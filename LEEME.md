@@ -1,5 +1,7 @@
 # Mi día — paquete de traspaso para construir el producto
 
+> **Estado al 30 nov 2026:** el stack ya está decidido (`docs/09-decisiones.md`, 52 a 62) y la Fase 0 está hecha. Para trabajar con tu Claude: `docs/como-trabajar.md`. Para saber cómo se publica: `docs/despliegue.md`. Lo de abajo es el traspaso original de Eyder.
+
 Para: Mixel · De: Eyder · 29 nov 2026
 
 Este paquete contiene todo lo que se definió del tablero "Mi día" (nombre de trabajo; el nombre comercial sigue abierto) para pasarlo de prototipo a producto real con Claude Code.

@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-11-30 · Fase 0 · repo, base y despliegue
+
+**Hecho:** decisiones de la sección A en `09-decisiones.md` (52 a 62). Proyecto Next.js 16 que levanta, con lint, tipos, pruebas (Vitest, 4 pasan) y build en `pnpm revisar`, más la misma revisión en GitHub Actions (`.github/workflows/revision.yml`). Página provisional en `/` y comprobación en `/api/salud`, que dicen si la app llega a la base. Primera migración `supabase/migrations/20261130185613_esquema_inicial.sql`: el esquema de Eyder con `users.id` ligado a Supabase Auth y RLS en las 14 tablas. Se corrió por primera vez en un PostgreSQL real (PGlite): aplica sin errores y bloquea el segundo toque del día, la ficha propia en Recibidos, Hecho sin fecha, el avance de 33% y el título vacío. `pnpm db:probar` repite eso con cada migración nueva.
+
+**Falta de esta fase:** nada de código. La base real, el repo en GitHub y el servicio en Dokploy se dan de alta aparte (ver `docs/despliegue.md`).
+
+**Decisiones tomadas:** sin `output: "standalone"` (Nixpacks arranca con `next start`); `.env` en el repo con valores públicos, para que clonar no pida secretos; Supabase CLI como dependencia del proyecto (`pnpm exec supabase`), sin instalar nada aparte.
+
+**Dudas para Mixel o Eyder:** A7 (servicio de correo para los enlaces de acceso) y A8 (base de pruebas), en `10-pendientes-abiertos.md`.
+
+**Siguiente paso:** Fase 1 de `08-backlog.md`: autenticación, workspace, políticas RLS (las pruebas de permisos van contra la base real con dos cuentas), función única de «hoy» en la zona del usuario y datos de ejemplo.
+
+---
+
 ## 2026-11-29 · Fase previa · prototipo y especificación
 
 **Hecho:** prototipo de un solo archivo (`prototype/index.html`) con todo el comportamiento; especificación completa en `docs/`; esquema propuesto en `db/schema.sql`; tokens, tabla del cielo e iconos en `design/`.

@@ -13,7 +13,7 @@ Producto de intra. Kanban personal con ritual de inicio y cierre del día, deleg
 - Reglas (plan, cierre, racha, toque, avance): `docs/02-reglas-de-negocio.md`
 - Pantallas y textos: `docs/03-flujos-y-pantallas.md`
 - Campana y avisos: `docs/04-notificaciones.md`
-- Tablas y operaciones: `docs/05-modelo-de-datos.md` y `db/schema.sql`
+- Tablas y operaciones: `docs/05-modelo-de-datos.md`; el esquema vigente es `supabase/migrations/` (`db/schema.sql` es la propuesta original)
 - Colores, vidrio, cielo, reloj: `docs/06-diseno.md`, `design/tokens.css`, `design/sky.json`
 - Animaciones: `docs/07-animaciones.md`
 - Qué sigue: `docs/08-backlog.md`
@@ -44,4 +44,24 @@ Lee solo el documento que la tarea necesita. No los cargues todos.
 
 ## Stack y comandos
 
-POR DEFINIR por Mixel. Cuando se decida, escribe aquí: lenguaje, framework, base de datos, cómo levantar el proyecto, cómo correr pruebas y lint.
+Next.js 16 (App Router) + React 19 + TypeScript + Supabase (Postgres, Auth, Realtime) + pnpm + Vitest. Sin Tailwind: el CSS se porta del prototipo y de `design/tokens.css`. Capturas contra el prototipo con Playwright (se instala en la Fase 2). Decisiones y porqués en `docs/09-decisiones.md`.
+
+```
+pnpm install       # una vez, al clonar
+pnpm dev           # http://localhost:3000 (usa la base real de Supabase, ver .env)
+pnpm test          # pruebas unitarias (Vitest)
+pnpm db:probar     # aplica todas las migraciones en un Postgres vacío en memoria
+pnpm revisar       # lint + tipos + pruebas + migraciones + build: correr antes de cada PR
+pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
+```
+
+- `/api/salud` responde si la app llega a la base.
+- `.env` está en el repo y solo lleva valores públicos (URL y llave pública de Supabase). Un secreto nunca va ahí: va en `.env.local` (ignorado) o en Dokploy.
+
+## Cómo trabajamos (Mixel y Eyder, cada quien con su Claude)
+
+- Al empezar cualquier pedido: `git checkout main && git pull`. Luego una rama nueva por pedido (`cambio/<tema-corto>`).
+- Al terminar: `pnpm revisar`, commit, `git push -u origin <rama>` y `gh pr create` con un resumen en español de qué cambió y cómo se comprobó. Dale a la persona el link del PR.
+- Se publica solo cuando la persona lo pide («publícalo», «súbelo»): `gh pr merge --squash --delete-branch`. Al llegar a `main`, Dokploy publica la app (mi-dia.intralabs.ai) en unos minutos y Supabase aplica las migraciones nuevas. Después comprueba `/api/salud`.
+- Base de datos: todo cambio es un archivo nuevo en `supabase/migrations/` (`pnpm db:nueva`). Nunca edites una migración ya fusionada, nunca corras SQL de escritura a mano contra la base real, y toda tabla nueva lleva RLS (`pnpm db:probar` falla si no).
+- Si `main` cambió mientras trabajabas, `git pull --rebase origin main` antes del PR. Si dos migraciones chocan, renombra la tuya con una fecha más nueva.

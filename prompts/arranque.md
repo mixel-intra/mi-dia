@@ -8,6 +8,8 @@ Estas recomendaciones siguen la guía oficial de buenas prácticas de Claude Cod
 
 ## Sesión 1 · Entender y decidir el stack (modo plan)
 
+> **Ya se hizo el 30 nov 2026** (decisiones 52 a 62 en `docs/09-decisiones.md`; Fase 0 en `docs/BITACORA.md`). Empieza en la Sesión 2, solo con la Fase 1.
+
 Empieza en modo plan (`Shift+Tab` hasta ver "plan mode on", o `claude --permission-mode plan`).
 
 ```text

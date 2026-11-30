@@ -1,0 +1,22 @@
+# dependencias
+/node_modules
+
+# next
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# variables de entorno: `.env` SÍ va en el repo (solo valores públicos).
+# Cualquier secreto va en `.env.local`, que nunca se sube.
+.env*.local
+
+# supabase (archivos temporales del CLI)
+supabase/.temp/
+supabase/.branches/
+
+# varios
+.DS_Store
+/.playwright-mcp/
+/test-results/
+/playwright-report/

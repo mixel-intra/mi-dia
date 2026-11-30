@@ -2,16 +2,14 @@
 
 Lo que **no** está decidido. Claude Code: si tu tarea toca algo de esta lista, no lo supongas; pregunta.
 
-## A. Decide Mixel antes de construir
+## A. Decide Mixel
+
+A1–A6 (stack, cuentas, tiempo real, aparte o módulo, web o móvil, orden de las fichas) se decidieron el 30 nov 2026: ver `09-decisiones.md`, decisiones 52 a 62.
 
 | # | Pregunta | Por qué importa | Nota |
 | --- | --- | --- | --- |
-| A1 | **Stack:** lenguaje, framework de interfaz, base de datos. | Define todo lo demás. | El esquema está en PostgreSQL solo como punto de partida. No se sabe qué usa hoy la plataforma intra. |
-| A2 | **Autenticación:** ¿cuentas propias o las de la plataforma intra? | Define `users` y permisos. | |
-| A3 | **Tiempo real:** websocket, eventos del servidor, o el tiempo real de la base de datos. | Enviados, conversación, toques y campana dependen de esto. | |
-| A4 | **¿Producto aparte o módulo de la plataforma intra?** | Cambia el repo, la navegación, las cuentas y el nombre. | Eyder no lo ha definido. |
-| A5 | **Aplicación web, móvil nativa, o ambas.** | El prototipo es web adaptable. | |
-| A6 | Cómo se guarda el orden de las fichas. | Arrastrar mucho no debe reescribir toda la columna. | Se propone posición fraccionaria. |
+| A7 | Correo de los enlaces de acceso: ¿con qué servicio se mandan (SMTP propio)? | El correo de Supabase de fábrica manda muy pocos por hora; sirve para probar, no para el equipo. | Resolver en la Fase 1. |
+| A8 | ¿Cuándo se crea la base de pruebas, separada de la real? | Hoy hay una sola base y todavía no tiene usuarios reales. | Antes de la Fase 8. |
 
 ## B. Decide Eyder (producto)
 
