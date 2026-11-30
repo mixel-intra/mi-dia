@@ -86,7 +86,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | --- | --- | --- | --- |
 | 52 | **Stack:** Next.js 16 + React 19 + TypeScript + Supabase + pnpm + Vitest; Playwright para capturas. | Es el mismo de mesa y de la plataforma intra: el equipo y Claude ya lo conocen, y volverlo módulo después sería mudarlo, no rehacerlo. | M |
 | 53 | Sin Tailwind: se porta el CSS del prototipo y `design/tokens.css`. | El vidrio ya está aprobado (decisión 3); reescribirlo en otro sistema arriesga cambiarlo. | C, aceptado |
-| 54 | **Producto aparte**, no módulo de la plataforma (por ahora): repo `intra-org/mi-dia`, Supabase propio, subdominio propio. | La plataforma es de Larry y tiene datos de clientes; dentro, cada cambio pasaría por él. | M |
+| 54 | **Producto aparte**, no módulo de la plataforma (por ahora): repo `mixel-intra/mi-dia`, Supabase propio, subdominio propio. | La plataforma es de Larry y tiene datos de clientes; dentro, cada cambio pasaría por él. | M |
 | 55 | **Cuentas propias** con Supabase Auth (enlace al correo, solo @intralabs.ai). `users.id` = id de la cuenta. | Es para el equipo de intra; no hace falta cruzarlo con los usuarios de la plataforma. | M |
 | 56 | **Tiempo real** con Supabase Realtime, que respeta las mismas políticas RLS. | Sin servidor propio que mantener. | M |
 | 57 | Web adaptable al teléfono; nada nativo. | El prototipo ya es web adaptable. | M |
@@ -94,6 +94,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 59 | **Despliegue en Dokploy** (VPS de intra), publica solo cada cambio a `main`. | Igual que mesa y sin costo por persona. Vercel gratis no publica repos privados de una organización ni commits de otro autor; Pro costaba ~20 USD/mes por persona. | M |
 | 60 | **Migraciones en `supabase/migrations/`**, aplicadas por la integración de GitHub de Supabase al llegar a `main`. Una sola base por ahora; una de pruebas antes de la Fase 8. | Nadie corre SQL a mano y el historial queda en el repo. Sin usuarios reales todavía, una segunda base no se justifica. | M |
 | 61 | Trabajo en ramas con PR y revisión automática; Claude fusiona cuando la persona dice «publícalo». | Dos personas con su Claude no se pisan y cada una ve qué cambió la otra. | M |
+| 63 | El repo vive en la cuenta personal de Mixel (`mixel-intra`), no en `intra-org`. Eyder entra como colaborador. | Colaboradores sin costo y Eyder solo ve este repo. A cambio, GitHub gratis no impone la regla de «solo por PR»: la sigue cada Claude por `CLAUDE.md`. Se puede transferir a `intra-org` después sin perder historial. | M |
 | 62 | RLS activo en todas las tablas desde la primera migración, sin políticas hasta la Fase 1. | Con la llave pública en el repo, nada queda abierto por accidente. | C |
 
 ## Referencias que se consultaron

@@ -4,11 +4,11 @@ Para Eyder (y para cualquiera que se sume). Una página.
 
 ## Una sola vez
 
-1. **Acepta la invitación** a `intra-org/mi-dia` que te llega de GitHub. Si te llega la de Supabase, acéptala también.
+1. **Acepta la invitación** a `mixel-intra/mi-dia` que te llega de GitHub. Si te llega la de Supabase, acéptala también.
 2. **Abre Claude Code** y pégale esto:
 
    ```text
-   Clona https://github.com/intra-org/mi-dia en mi carpeta de proyectos.
+   Clona https://github.com/mixel-intra/mi-dia en mi carpeta de proyectos.
    Instala lo que me falte para correrlo (git, Node 22 o más nuevo, pnpm y la
    herramienta gh de GitHub con mi sesión iniciada), corre pnpm install y
    pnpm dev, y ábreme http://localhost:3000.
@@ -16,7 +16,7 @@ Para Eyder (y para cualquiera que se sume). Una página.
 
    Si ves «Mi día» y «Base de datos conectada», ya quedó. No hace falta ninguna contraseña ni archivo secreto: la conexión a la base ya viene en el repo.
 
-   A mano, por si acaso: `gh repo clone intra-org/mi-dia`, luego `cd mi-dia`, `pnpm install` y `pnpm dev`.
+   A mano, por si acaso: `gh repo clone mixel-intra/mi-dia`, luego `cd mi-dia`, `pnpm install` y `pnpm dev`.
 
 ## Cada vez que quieras cambiar algo
 
