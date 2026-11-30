@@ -1,0 +1,122 @@
+
+/* ══ v8: summary strip on top, Sent drawer with threads, ritual scenes ══ */
+
+/* the progress strip sits beside the summary line, so the board keeps its full width */
+.app{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  grid-template-areas:"top top" "nudge dock" "filters filters" "board board" "hint hint"}
+.top{padding-bottom:8px}
+.nudge-row{grid-area:nudge;flex:initial;align-self:center;padding:0 24px 14px}
+.dock{align-self:center;width:auto;margin:0 24px 14px 0;padding:8px 20px 8px 12px;border-radius:999px;flex-direction:row;gap:22px}
+.stat{flex-direction:row;gap:9px;text-align:left}
+.stat .ring{width:38px;height:38px}
+.stat .txt{align-items:flex-start}
+.board{padding-right:24px}
+.board::after{content:"";flex:0 0 1px}
+.column{min-width:220px}
+
+/* header button for what I sent */
+.btn-ghost{position:relative;height:40px;padding:0 16px 0 13px;border:0;border-radius:999px;display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;font-weight:600}
+.btn-ghost:hover{background:var(--glass-strong)}
+.btn-ghost .n,.cmt.unread{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.btn-ghost .n{display:grid;place-items:center}
+
+/* comment counters on cards and rows */
+.cmt{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:12px;color:var(--ink-2)}
+.cmt svg{width:12px;height:12px}
+.cmt.unread{gap:3px;padding:0 7px 0 5px}
+
+/* ── Sent drawer: slides in from the right ── */
+dialog.drawer{margin:0 0 0 auto;width:min(450px,100%);height:100%;max-height:100%;border-radius:30px 0 0 30px}
+dialog.drawer[open]{animation:drawer-in .36s var(--ease)}
+dialog.drawer.closing{animation:drawer-out .2s ease-in forwards}
+dialog.drawer::backdrop{background:rgba(12,14,22,.16);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+@keyframes drawer-in{from{transform:translateX(100%)}}
+@keyframes drawer-out{to{transform:translateX(100%)}}
+.sent-row{display:block;padding:0;overflow:hidden}
+.s-top{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px 9px;border:0;background:none;color:inherit;font:inherit;text-align:left;border-radius:16px}
+.s-top:hover{background:var(--hover)}
+.s-main{display:block}
+.s-title,.s-meta{display:block}
+.track{display:flex;gap:3px;padding:0 12px 11px}
+.track i{flex:1;height:4px;border-radius:2px;background:var(--ink-3);opacity:.35}
+.track i.on{background:var(--tone);opacity:1}
+.s-thread{display:flex;flex-direction:column;gap:10px;padding:2px 12px 12px;animation:rise .28s var(--ease)}
+.thread{display:flex;flex-direction:column;gap:6px}
+.thread-empty{margin:0;font-size:13px;color:var(--ink-2)}
+.msg{align-self:flex-start;max-width:88%;padding:8px 12px;border-radius:14px 14px 14px 4px;background:var(--card);font-size:14px;line-height:1.35;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px var(--edge-soft)}
+.msg.mine{align-self:flex-end;border-radius:14px 14px 4px 14px;background:var(--cta-bg);color:var(--cta-ink);box-shadow:none}
+.msg small{display:block;margin-top:2px;font-size:11px;opacity:.66}
+.reply{display:flex;align-items:center;gap:8px}
+.reply input{flex:1;min-width:0;height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--card);font-size:14px;box-shadow:inset 0 0 0 1px var(--edge-soft)}
+.reply input:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.reply button{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--cta-bg);color:var(--cta-ink);display:grid;place-items:center}
+.more-btn.danger{color:var(--danger);font-size:13px;padding:2px 0}
+.f-label{font-size:12px;font-weight:600;color:var(--ink-2)}
+#fThread{display:flex;flex-direction:column;gap:10px}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+
+/* ── Ritual scenes: a morning to plan, a dusk to close ── */
+dialog.ritual-dlg{width:min(480px,calc(100% - 32px))}
+.scene{height:190px;overflow:hidden}
+.scene svg{display:block;width:100%;height:100%}
+.ritual{padding-top:18px}
+.ritual-title{font-size:28px}
+.dawn,.late{opacity:0}
+.b1{transform:translate(150px,62px)}
+.b2{transform:translate(184px,46px)}
+.b3{transform:translate(118px,86px)}
+.wing{transform-box:fill-box;transform-origin:center}
+.st{opacity:.9}
+dialog[open] .dawn,dialog[open] .late{animation:veil 2.4s ease-out both}
+dialog[open] .sun,dialog[open] .moon{animation:rise-up 2.4s cubic-bezier(.2,.7,.2,1) both}
+dialog[open] .clouds{animation:drift 9s ease-in-out infinite alternate}
+dialog[open] .b1{animation:fly1 9s .7s linear infinite both}
+dialog[open] .b2{animation:fly2 11s 1.6s linear infinite both}
+dialog[open] .b3{animation:fly3 10s 2.6s linear infinite both}
+dialog[open] .wing{animation:flap .42s ease-in-out infinite alternate}
+dialog[open] .st{animation:blink 2.2s ease-in-out infinite alternate both}
+dialog[open] .s2{animation-delay:.5s} dialog[open] .s3{animation-delay:1s} dialog[open] .s4{animation-delay:1.5s} dialog[open] .s5{animation-delay:.8s} dialog[open] .s6{animation-delay:1.9s}
+@keyframes veil{from{opacity:1}}
+@keyframes rise-up{from{transform:translateY(78px)}}
+@keyframes drift{to{transform:translateX(16px)}}
+@keyframes fly1{from{transform:translate(-30px,96px)}to{transform:translate(470px,30px)}}
+@keyframes fly2{from{transform:translate(-30px,72px)}to{transform:translate(470px,16px)}}
+@keyframes fly3{from{transform:translate(-30px,116px)}to{transform:translate(470px,58px)}}
+@keyframes flap{to{transform:scaleY(.25)}}
+@keyframes blink{from{opacity:.2}}
+/* the words arrive after the scene, one beat at a time */
+dialog.ritual-dlg[open] .ritual-title{animation:rise .6s .55s var(--ease) both}
+dialog.ritual-dlg[open] .ritual-sub{animation:rise .6s .8s var(--ease) both}
+dialog.ritual-dlg[open] .pick-h,dialog.ritual-dlg[open] .score{animation:rise .5s 1s var(--ease) both}
+dialog.ritual-dlg[open] .pick,dialog.ritual-dlg[open] .rev-row{animation:rise .5s 1.1s var(--ease) both}
+dialog.ritual-dlg[open] .advice,dialog.ritual-dlg[open] .more-btn{animation:rise .5s 1.35s var(--ease) both}
+dialog.ritual-dlg[open] .btn-wide,dialog.ritual-dlg[open] .text-btn{animation:rise .5s 1.5s var(--ease) both}
+
+@media (max-width:759px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto;
+    grid-template-areas:"top" "nudge" "dock" "filters" "segments" "board" "hint"}
+  .top{padding-bottom:6px}
+  h1{font-size:30px}
+  .top-actions{gap:8px}
+  .btn-ghost{width:40px;padding:0;justify-content:center}
+  .btn-ghost .lbl{display:none}
+  .btn-ghost .n{position:absolute;top:-5px;right:-5px}
+  .nudge-row{padding:0 16px 12px}
+  .dock{margin:0 16px 12px;padding:10px 16px;border-radius:28px;justify-content:space-between;gap:8px}
+  .board{padding-right:16px}
+  dialog.drawer{margin:auto 0 0;width:100%;height:auto;max-height:92%;border-radius:30px 30px 0 0}
+  dialog.drawer[open]{animation-name:sheet-in}
+  dialog.drawer.closing{animation:none}
+  dialog.ritual-dlg{width:100%}
+  .scene{height:170px}
+  .reply input{font-size:16px}
+}
+.top{flex-wrap:nowrap}
+.top > div:first-child{min-width:0}
+h1{white-space:nowrap}
+@media (max-width:759px){
+  .top{gap:8px}
+  .top-actions{gap:6px}
+  .nudge-row{align-items:center;justify-content:space-between}
+  .day-btn{margin-top:0}
+}

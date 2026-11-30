@@ -1,0 +1,257 @@
+
+/* ══ v14: shadow room, header view toggle, notifications, red-hot streak, a sky that is alive ══ */
+
+/* columns keep their whole shadow: the scroller gets padding to paint it in, and gives the space back with negative margins */
+.dock,.foot{position:relative;z-index:2}
+@media (min-width:760px){
+  .board{padding:4px 46px 52px 24px;margin:0 -34px -38px 0}
+}
+@media (max-width:759px){
+  .board{padding-bottom:46px;margin-bottom:-34px}
+}
+
+/* header */
+.icon-btn .n{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+#bellBtn,#viewBtn{position:relative;margin-left:0}
+@media (max-width:759px){
+  #sentBtn,#viewBtn{display:none}
+}
+
+/* notifications */
+.notif{width:348px;min-width:0;max-height:min(70vh,540px);overflow-y:auto;padding:8px}
+.notif-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 8px;font-size:13px;font-weight:600}
+.menu.notif .notif-head button{width:auto;min-height:0;padding:4px 6px;color:var(--accent);font-size:13px;font-weight:600}
+.menu.notif .notif-item{display:flex;align-items:flex-start;gap:10px;width:100%;min-height:0;padding:10px 8px;border-radius:12px;text-align:left}
+.notif-item .avatar{margin:1px 0 0}
+.notif-item .nt{flex:1;min-width:0}
+.notif-item b{display:block;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.notif-item .nx{display:block;margin-top:1px;font-size:13px;line-height:1.35;color:var(--ink-2);overflow-wrap:anywhere}
+.notif-empty{margin:0;padding:14px 8px 18px;text-align:center;font-size:14px;color:var(--ink-2)}
+@media (max-width:759px){
+  .notif{position:fixed;left:16px;right:16px;top:72px;width:auto}
+}
+
+/* streak on fire: five business days or more turns it red and keeps counting */
+:root{--hot:#ff3b30}
+.stat.hot .arc{stroke:var(--hot)}
+.stat.hot .ico{fill:var(--hot);stroke:var(--hot)}
+.stat.hot .week{gap:3px}
+.stat.hot .week i,.stat.hot .week i:first-child,.stat.hot .week i:last-child{width:5px;border-radius:50%;background:var(--hot)}
+@keyframes hot{from{filter:drop-shadow(0 0 1px color-mix(in srgb,var(--hot) 50%,transparent))}to{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--hot) 80%,transparent))}}
+
+/* ── Living sky: slow clouds and a passing bird by day; stars that glint and a rare shooting star at night ── */
+.skylife{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.cloud{position:absolute;left:0;width:300px;height:84px;opacity:.5;will-change:transform;transition:opacity 1.2s;
+  background:radial-gradient(70px 26px at 28% 62%,rgba(255,255,255,.75),rgba(255,255,255,.28) 55%,transparent 100%),
+    radial-gradient(96px 36px at 52% 46%,rgba(255,255,255,.8),rgba(255,255,255,.3) 55%,transparent 100%),
+    radial-gradient(72px 26px at 76% 64%,rgba(255,255,255,.7),rgba(255,255,255,.26) 55%,transparent 100%);
+  animation:cloud 150s linear infinite}
+.c1{top:4%;animation-delay:-44s}
+.c2{top:14%;width:230px;opacity:.38;animation-duration:215s;animation-delay:-150s}
+.c3{top:25%;width:360px;opacity:.3;animation-duration:265s;animation-delay:-92s}
+@keyframes cloud{from{transform:translateX(-380px)}to{transform:translateX(100vw)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cloud{opacity:.1}}
+:root[data-theme="dark"] .cloud{opacity:.1}
+:root[data-night] .cloud{opacity:0}
+.skybird{position:absolute;left:0;top:12%;width:22px;height:10px;opacity:0;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.skybird.go{animation:bird 17s linear 1 both}
+.skybird.go .wing{animation:flap .38s ease-in-out infinite alternate}
+@keyframes bird{0%{opacity:0;transform:translate(-40px,70px)}5%{opacity:.5}95%{opacity:.5}100%{opacity:0;transform:translate(100vw,-50px)}}
+.stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:0;transition:opacity 1.2s}
+:root[data-night] .stars i{opacity:.28;animation:star var(--d,7s) ease-in-out var(--w,0s) infinite both}
+@keyframes star{0%,64%,100%{opacity:.2}80%{opacity:.95}}
+.shoot{position:absolute;width:120px;height:1.5px;border-radius:2px;opacity:0;background:linear-gradient(270deg,transparent,rgba(255,255,255,.95))}
+.shoot.go{animation:shoot 1.15s ease-out 1 both}
+@keyframes shoot{0%{opacity:0;transform:translate(0,0) rotate(-24deg) scaleX(.25)}16%{opacity:1}100%{opacity:0;transform:translate(-360px,160px) rotate(-24deg) scaleX(1)}}
+html.dragging .skylife *{animation-play-state:paused}
+
+/* ══ v15 ══ */
+/* column shadows fall straight down: no sideways bleed, so the gap between columns stays clean at any hour */
+:root{--shadow-col:0 24px 40px -24px rgba(20,24,40,.24),0 1px 3px rgba(20,24,40,.05)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--shadow-col:0 24px 40px -24px rgba(0,0,0,.6),0 1px 3px rgba(0,0,0,.25)}}
+:root[data-theme="dark"],:root[data-night]{--shadow-col:0 24px 40px -24px rgba(0,0,0,.6),0 1px 3px rgba(0,0,0,.25)}
+.column,.dock{box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge-soft),var(--shadow-col)}
+.column.is-target{box-shadow:inset 0 0 0 2px var(--accent),var(--shadow-col)}
+
+/* the day dial sits on the sky itself: no pill, only the hairline between the dial and the day button */
+.foot .daypill,.foot .daypill.glass{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;border-radius:0}
+
+/* ══ v16: calmer sky, a cleaner task sheet, the nudge ══ */
+
+/* ── Sky, calmer: the colour lives in a short band at the top and melts out before it reaches the cards.
+      --sky-k stretches that band (≈1 by day, taller at dawn and sunset, when the colour is the point). ── */
+@property --sky-k{syntax:'<number>';inherits:true;initial-value:1}
+:root{--sky-k:1}
+body{
+  background:radial-gradient(120% calc(26% * var(--sky-k)) at 50% calc(16% * var(--sky-k)),var(--gl) 0%,color-mix(in oklab,var(--gl) 52%,transparent) 40%,transparent 76%),
+    linear-gradient(to bottom,var(--st) 0%,var(--sm) calc(13% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 90%,transparent) calc(17% * var(--sky-k)),color-mix(in oklab,var(--sm) 76%,transparent) calc(21% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 60%,transparent) calc(25% * var(--sky-k)),color-mix(in oklab,var(--sm) 44%,transparent) calc(29% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 29%,transparent) calc(33% * var(--sky-k)),color-mix(in oklab,var(--sm) 17%,transparent) calc(37% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 8%,transparent) calc(41% * var(--sky-k)),color-mix(in oklab,var(--sm) 2%,transparent) calc(46% * var(--sky-k)),transparent calc(52% * var(--sky-k))),
+    var(--aurora),var(--bg);
+  transition:--sky-top 1.2s ease,--sky-mid 1.2s ease,--glow 1.2s ease,--sky-k 1.2s ease;
+}
+@supports (background:linear-gradient(in oklab,#000,#fff)){
+  body{background:radial-gradient(120% calc(26% * var(--sky-k)) at 50% calc(16% * var(--sky-k)),var(--gl) 0%,color-mix(in oklab,var(--gl) 52%,transparent) 40%,transparent 76%),
+    linear-gradient(to bottom in oklab,var(--st) 0%,var(--sm) calc(13% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 90%,transparent) calc(17% * var(--sky-k)),color-mix(in oklab,var(--sm) 76%,transparent) calc(21% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 60%,transparent) calc(25% * var(--sky-k)),color-mix(in oklab,var(--sm) 44%,transparent) calc(29% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 29%,transparent) calc(33% * var(--sky-k)),color-mix(in oklab,var(--sm) 17%,transparent) calc(37% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 8%,transparent) calc(41% * var(--sky-k)),color-mix(in oklab,var(--sm) 2%,transparent) calc(46% * var(--sky-k)),transparent calc(52% * var(--sky-k))),
+    var(--aurora),var(--bg);}
+}
+.c2{top:9%}
+.c3{top:15%}
+
+/* ── Task sheet: an existing task opens as title, last status, conversation; the rest waits under "Más detalles" ── */
+.cur{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge-soft)}
+.cur p{margin:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.cur small{font-size:12px;color:var(--ink-2)}
+.more > summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:32px;cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);border-radius:8px;-webkit-user-select:none;user-select:none}
+.more > summary::-webkit-details-marker{display:none}
+.more > summary::after{content:"";width:7px;height:7px;margin-top:-3px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);transition:transform .2s var(--ease)}
+.more[open] > summary::after{transform:rotate(225deg);margin-top:4px}
+.more > summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.more-body{display:flex;flex-direction:column;gap:16px;padding-top:12px}
+.more.flat > summary{display:none}
+.more.flat .more-body{padding-top:0}
+.urge-note{margin:0;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;font-size:14px;font-weight:600;color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent)}
+.urge-note svg{flex:none;width:15px;height:15px}
+
+/* ── The nudge: red is the only thing that changes ── */
+.urge{display:inline-flex;align-items:center;gap:4px;color:var(--danger);font-weight:600}
+.urge svg{width:12px;height:12px}
+.nudge-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:0;border-radius:999px;background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger);font-size:13px;font-weight:600}
+.nudge-btn svg{width:14px;height:14px}
+.nudge-btn:hover{background:color-mix(in srgb,var(--danger) 16%,transparent)}
+.nudge-btn:disabled{background:none;padding-left:0;color:var(--ink-2)}
+.s-meta .nudged{color:var(--danger);font-weight:600}
+.menu.notif .notif-item.urgent{background:color-mix(in srgb,var(--danger) 9%,transparent)}
+.notif-item.urgent b{color:var(--danger)}
+.notif-item .nb{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--danger);color:#fff}
+.notif-item .nb svg{width:14px;height:14px}
+.icon-btn .n.hot{background:var(--danger)}
+
+#fThreadField > .f-label{display:none}
+
+/* the nudge leaves a line in the conversation */
+.msg-sys{align-self:center;display:flex;align-items:center;gap:6px;max-width:100%;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent);text-align:center}
+.msg-sys svg{flex:none;width:12px;height:12px}
+
+.pick-note{margin:-2px 0 4px;font-size:12px;color:var(--ink-2)}
+
+/* who sent it sits right under the column name, small */
+.sheet-head + .from-note{margin:-14px 0 -6px;padding-left:16px;font-size:12px}
+
+/* ══ v21 ══ */
+/* ── Focus mode: lights off on everything but today ── */
+html.focus .column:not(#col-doing),html.focus .filters,html.focus .segments{display:none}
+html.focus .board{justify-content:center}
+html.focus #col-doing{flex:0 1 560px;max-width:560px}
+.stat-btn[aria-pressed="true"] .trk{stroke:var(--accent);opacity:.9}
+.stat-btn[aria-pressed="true"] .lbl{color:var(--accent);font-weight:600}
+.focus-exit{grid-area:1/3/2/4;justify-self:end;border:0;background:none;padding:8px 0;border-radius:8px;color:var(--accent);font-size:14px;font-weight:600}
+.focus-exit:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:759px){
+  html.focus #col-doing{flex:1 1 auto;max-width:none}
+  .focus-exit{align-self:center;padding:2px 0}
+}
+
+/* ── Compact view: the title, plus only what asks for action (who sent it, urgent, due today or late, high priority, unread) ── */
+.board.compact .tag,.board.compact .plan-chip,.board.compact .meta .avatar,.board.compact .cmt:not(.unread),
+.board.compact .due:not(.is-late):not(.is-today){display:none}
+.board.compact .meta > .prio{font-size:0;gap:0}
+.board.compact .meta:not(:has(.from-txt,.urge,.due.is-late,.due.is-today,.prio,.cmt.unread)){display:none}
+
+/* ══ v22: optional progress ══ */
+.pbar{display:flex;align-items:center;gap:8px;margin-top:9px}
+.pbar i{flex:1;height:4px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 38%,transparent),var(--ok)) 0 0/var(--p,0%) 100% no-repeat,color-mix(in srgb,var(--ink) 10%,transparent);transition:background-size .6s var(--ease)}
+.pbar span{flex:none;font-size:11px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.s-main .pbar{margin-top:7px;max-width:260px}
+.prog{display:flex;flex-direction:column;gap:8px}
+.prog-top{display:flex;align-items:baseline;gap:8px}
+.prog-top output{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ok)}
+.link-sm{margin-left:auto;border:0;background:none;padding:2px 0;border-radius:6px;color:var(--ink-2);font-size:12px;font-weight:500}
+.link-sm:hover{color:var(--ink)}
+#fProg{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer}
+#fProg::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 38%,transparent),var(--ok)) 0 0/var(--p,0%) 100% no-repeat,color-mix(in srgb,var(--ink) 10%,transparent)}
+#fProg::-moz-range-track{height:8px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 38%,transparent),var(--ok)) 0 0/var(--p,0%) 100% no-repeat,color-mix(in srgb,var(--ink) 10%,transparent)}
+#fProg::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(20,24,40,.28),0 0 0 .5px rgba(20,24,40,.12)}
+#fProg::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(20,24,40,.28),0 0 0 .5px rgba(20,24,40,.12)}
+#fProg:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:99px}
+
+/* ══ v23: motion where it earns its place ══ */
+
+/* ── Progress, alive: a slow light travels along the green, like a blade that is switched on ── */
+@keyframes sheen{from{transform:translateX(-130%)}to{transform:translateX(330%)}}
+@keyframes sheenSlow{0%{transform:translateX(-130%)}50%,100%{transform:translateX(330%)}}
+@keyframes saberGlow{from{box-shadow:0 0 6px color-mix(in srgb,var(--ok) 45%,transparent),0 0 1px var(--ok)}to{box-shadow:0 0 14px color-mix(in srgb,var(--ok) 70%,transparent),0 0 2px var(--ok)}}
+.slider{position:relative;height:28px}
+.sl-track{position:absolute;left:0;right:0;top:10px;height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.sl-fill{position:absolute;left:0;top:0;bottom:0;width:calc(12px + (100% - 24px) * var(--pn,0));border-radius:99px;overflow:hidden;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 50%,#fff),var(--ok));animation:saberGlow 4.5s ease-in-out infinite alternate}
+.sl-fill::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:sheen 7s linear infinite}
+.slider.snap .sl-fill{transition:width .2s var(--ease)}
+.slider.zero .sl-fill{opacity:0}
+#fProg{position:absolute;inset:0;height:28px}
+#fProg::-webkit-slider-runnable-track{background:none}
+#fProg::-moz-range-track{background:none}
+#fProg::-webkit-slider-thumb{transition:transform .15s var(--ease)}
+#fProg:active::-webkit-slider-thumb{transform:scale(1.14)}
+#fProg::-moz-range-thumb{transition:transform .15s var(--ease)}
+#fProg:active::-moz-range-thumb{transform:scale(1.14)}
+.prog-top output{transition:color .2s}
+/* on cards the same light passes every few seconds: enough to read as alive, not enough to pull the eye */
+.pbar i{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.pbar i b{display:block;position:relative;height:100%;width:var(--p,0%);border-radius:99px;overflow:hidden;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 45%,transparent),var(--ok));transition:width .6s var(--ease)}
+.pbar i b::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);animation:sheenSlow 14s linear infinite}
+html.dragging .pbar i b::after{animation-play-state:paused}
+
+/* ── Buttons answer the finger; menus open instead of appearing ── */
+.icon-btn,.f-btn,.day-btn,.col-add,.nudge-btn,.text-btn,.more-btn,.focus-exit,.danger-btn,.link-sm,.s-top,.notif-item{transition:transform .14s var(--ease),background-color .18s,color .18s,opacity .18s}
+.icon-btn:active,.f-btn:active,.day-btn:active,.col-add:active,.nudge-btn:active{transform:scale(.93)}
+.text-btn:active,.more-btn:active,.focus-exit:active,.danger-btn:active,.link-sm:active{transform:scale(.96);opacity:.65}
+.stat-btn:active .ring{transform:scale(.93)}
+.seg span,.chip span{transition:background-color .22s var(--ease),color .22s,box-shadow .22s}
+.seg label:active span,.chip:active span{transform:scale(.97)}
+@keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.96)}}
+.menu:not([hidden]){transform-origin:top right;animation:menuIn .2s var(--ease)}
+@keyframes iconIn{from{opacity:0;transform:scale(.6) rotate(-18deg)}}
+#viewBtn svg{animation:iconIn .28s var(--ease)}
+.more[open] > .more-body{animation:rise .26s var(--ease)}
+.prog:not([hidden]),.cur:not([hidden]){animation:rise .26s var(--ease)}
+/* expanded ↔ compact: what comes back fades in while the card grows */
+@keyframes fadeIn{from{opacity:0}}
+.board.view-anim .card .last,.board.view-anim .card .meta,.board.view-anim .card .pbar{animation:fadeIn .34s var(--ease)}
+
+/* ── Good news in the bell ── */
+.menu.notif .notif-item.good{background:color-mix(in srgb,var(--ok) 11%,transparent)}
+.notif-item.good b{color:color-mix(in srgb,var(--ok) 62%,var(--ink))}
+.notif-item .nb.ok{background:var(--ok)}
+.notif-item .nb.ok svg{width:13px;height:13px}
+
+.menu.notif .notif-item + .notif-item{margin-top:3px}
+
+/* ══ v25: plan / close dialogs keep their buttons in sight; only the list scrolls ══ */
+dialog.ritual-dlg[open]{display:flex;flex-direction:column;overflow:hidden}
+.ritual-dlg .scene{flex:none}
+.ritual-dlg .sheet.ritual{flex:1 1 auto;min-height:0}
+.ritual-dlg .ritual-title,.ritual-dlg .ritual-sub,.ritual-dlg .score{flex:none}
+.ritual-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;margin:0 -10px;padding:2px 10px 20px;
+  scrollbar-width:thin;scrollbar-color:var(--ink-3) transparent;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+.ritual-scroll:focus{outline:0}
+.ritual-foot{flex:none;display:flex;flex-direction:column;gap:10px;margin-top:-6px}
+@media (max-height:620px){.ritual-dlg .scene{display:none}}
+@media (max-width:759px){.ritual-dlg .scene{height:132px}}
+@media (max-height:700px) and (min-width:760px){.ritual-dlg .scene{height:132px}}
+
+/* ══ v26: the dial sits alone and centred; the day button joins it only when it applies ══ */
+.foot .daypill{gap:0;padding:0;justify-content:center}
+.dp-extra{display:grid;grid-template-columns:0fr;opacity:0;transition:grid-template-columns .7s var(--ease),opacity .3s}
+.dp-extra.on{grid-template-columns:1fr;opacity:1;transition:grid-template-columns .7s var(--ease),opacity .5s .3s}
+.dp-in{min-width:0;overflow:hidden;display:flex;align-items:center;gap:14px;white-space:nowrap}
+.dp-in > .dp-sep{margin-left:14px}
+.dp-in > .day-btn{margin-right:2px}

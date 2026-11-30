@@ -1,0 +1,361 @@
+# 02 · Reglas de negocio
+
+Cada sección termina con **casos de prueba**. Conviértelos en pruebas automatizadas: son el criterio de "funciona".
+
+Nombres internos de las columnas: `inbox` (Recibidos), `todo` (Por hacer), `doing` (Hoy), `review` (En revisión), `done` (Hecho).
+
+---
+
+## 0. Tiempo y zona horaria
+
+- Cada usuario tiene una zona horaria (IANA). Por defecto, la del espacio de trabajo: `America/Merida`.
+- **"Hoy" es la fecha local del usuario.** Plan, cierre, racha, toque diario y "vence hoy" se calculan con esa fecha, no con UTC.
+- Los instantes (creado, comentado, hecho) se guardan en UTC. Las fechas de calendario (vence, día del plan, día del toque) se guardan como fecha sin hora.
+- **Días hábiles: lunes a viernes.** Sin días festivos por ahora (ver pendientes abiertos).
+- **El día va de 6:00 a 19:00.** De 19:00 a 6:00 es de noche: reloj con luna e interfaz en paleta nocturna.
+- Saludo por hora local: antes de 12:00 "Buenos días", antes de 19:00 "Buenas tardes", después "Buenas noches".
+- Fechas relativas: hoy, ayer, "hace N días". Vencimientos: "Hoy", "Mañana", "Ayer", o "3 dic". Vencido: "Venció ayer" o "Venció 3 dic".
+
+**Casos de prueba**
+- Usuario en Mérida a las 23:30 del lunes: un pendiente terminado cuenta para el lunes, aunque en UTC ya sea martes.
+- Sábado y domingo no son días hábiles.
+- A las 18:59 es de día; a las 19:00 es de noche; a las 5:59 es de noche; a las 6:00 es de día.
+
+---
+
+## 1. Fichas y columnas
+
+- Una ficha vive en una sola columna de un solo tablero, con una posición dentro de la columna.
+- Mover una ficha a otra columna registra la fecha local en que entró (`since`). Sirve para "ahí desde hace N días".
+- Mover a **Hecho**: guarda de qué columna venía y la fecha en que se terminó.
+- Sacar de **Hecho**: borra la fecha de terminado.
+- **Palomita en la ficha:** la manda a Hecho, arriba de la columna. Si ya está en Hecho, la regresa a la columna de donde venía; si venía de Recibidos o no se sabe, a Por hacer.
+- **Recibidos solo recibe por envío.** No se puede arrastrar ni mover con teclado una ficha hacia Recibidos, salvo regresar una que salió de ahí durante el mismo arrastre. Recibidos no tiene botón "+".
+- Cambiar de columna apaga la marca de "nuevo" y la marca "Urge" (ver Toque).
+- Cada cambio de columna muestra un aviso con **Deshacer** durante 5 segundos. Deshacer restaura el estado completo anterior.
+
+**Arrastrar**
+- Ratón: el arrastre empieza al mover más de 4 px.
+- Dedo o lápiz: mantener presionado 220 ms.
+- Mientras arrastras: la ficha flota, queda un hueco donde caerá, las demás se recorren, y el tablero se desplaza solo cerca de los bordes.
+- Teclado: con una ficha enfocada, Mayús + flechas la mueve; Enter o Espacio la abre.
+
+**Casos de prueba**
+- Ficha en Hoy → palomita → queda en Hecho con fecha de hoy. Palomita otra vez → regresa a Hoy.
+- Ficha que llegó a Recibidos y se marcó hecha → al desmarcar regresa a Por hacer, no a Recibidos.
+- Mayús + flecha izquierda sobre una ficha en Por hacer no hace nada.
+- Mover y luego Deshacer deja el tablero idéntico a antes.
+
+---
+
+## 2. Crear
+
+Dos caminos:
+
+- **Rápido:** el "+" del encabezado de una columna abre un campo ahí mismo. Enter guarda, Esc cancela, salir del campo guarda si hay texto. La ficha queda arriba de esa columna.
+- **Con detalle:** el botón "Nuevo" abre la ficha completa (título, estatus, notas, para quién, estado, prioridad, fecha, etiqueta). Por defecto va a Por hacer.
+
+Reglas:
+- El título es obligatorio; se limpian espacios repetidos.
+- Prioridad por defecto: media.
+- Una ficha nueva hereda los filtros activos cuando son únicos (una etiqueta, una prioridad, fecha de hoy), para que no desaparezca al crearse. Si aun así el filtro la oculta, el aviso lo dice y ofrece "Ver todo".
+- Crear directamente en Hecho le pone fecha de terminado de hoy.
+
+**Casos de prueba**
+- "+" en Hoy, escribir "Llamar al banco", Enter → ficha arriba de Hoy.
+- Título vacío → no se crea nada.
+- Con filtro "Etiqueta: Ventas" activo, lo creado nace con etiqueta Ventas.
+
+---
+
+## 3. Enviar, Recibidos y Enviados
+
+**Enviar**
+- En la ficha, el campo "Para" elige a quién va. Solo aparece en fichas propias (las que nadie te mandó).
+- Al enviar: la ficha deja tu tablero y aparece arriba del **Recibidos** del destinatario, marcada como nueva.
+- Queda registrado quién la envió y cuándo.
+- Si estaba en tu plan del día, sale del plan.
+- Una ficha recibida no se puede reenviar a un tercero (ver pendientes abiertos).
+
+**Recibidos (el destinatario)**
+- La ficha muestra "De Ana". Al abrirla, bajo el nombre de la columna dice "De Ana Ríos · ayer". Ese dato se conserva aunque la mueva a otra columna.
+- El destinatario decide a qué columna la pasa. El remitente no puede moverla.
+
+**Enviados (el remitente)**
+- Panel lateral derecho con todo lo que mandó, agrupado por persona. Cada grupo muestra "N de M hechos".
+- Cada fila: título, "Enviado hace N días", una nota de estado y el estatus a la derecha.
+  - En Recibidos: estatus "Recibido"; nota "aún sin acomodar" (menos de 2 días) o "sigue sin acomodar" (2 días o más, resaltado).
+  - En otra columna: estatus con el nombre de la columna; nota "ahí desde ayer".
+  - En Hecho: estatus "Hecho"; nota "hecho ayer".
+- Muestra también el último estatus que escribió el destinatario y su barra de avance, si los tiene.
+- Filtros del panel: por persona (varias a la vez) y por estado. **Por defecto abre en "Abiertos"**; luego "Hechos" y "Todos".
+- Encabezado: "6 enviados · 1 hecho · 2 sin acomodar".
+- Una fila que cambió de columna desde la última vez que abriste el panel se marca "Cambió".
+
+**Retirar**
+- Solo mientras siga en Recibidos del otro: "Retirar y regresarlo a mi tablero". Vuelve a tu Por hacer, sin remitente.
+
+**Casos de prueba**
+- Eyder envía a Ana → desaparece del tablero de Eyder, aparece primera en Recibidos de Ana con "De Eyder".
+- Ana la pasa a Hoy → Eyder ve estatus "Hoy" y "ahí desde hoy".
+- Ana ya la movió → Eyder no ve el botón de retirar.
+- Enviado hace 3 días y sigue en Recibidos → nota "sigue sin acomodar".
+
+---
+
+## 4. Conversación
+
+- Existe solo en fichas enviadas, entre remitente y destinatario.
+- El remitente escribe desde Enviados (abriendo la fila). El destinatario, desde la ficha.
+- La conversación muestra los últimos mensajes con altura limitada (4 o 5) y un botón para abrirla completa.
+- Lo no leído se cuenta por persona. Abrir la conversación la marca como leída.
+- La ficha muestra un globo con el número de mensajes; resaltado cuando hay sin leer.
+
+**Casos de prueba**
+- Ana escribe → Eyder tiene 1 sin leer en esa fila → la abre → 0.
+- Los mensajes propios nunca cuentan como no leídos.
+
+---
+
+## 5. El toque ("esto urge")
+
+- En Enviados, al abrir una fila que no está en Hecho: botón "Dar un toque: esto urge".
+- **Uno por pendiente por día** (fecha local del remitente). Después el botón dice "Toque enviado hoy" y queda deshabilitado. El servidor debe rechazar un segundo.
+- Deja una línea en la conversación: "Diste un toque: esto urge · hoy 9:46 a.m." (el otro lee "Eyder dio un toque: esto urge"). Esa línea **no cuenta como mensaje**: no suma al globo ni a no leídos.
+- Al destinatario:
+  - Le llega una notificación roja, hasta arriba de la campana, y la campana se pone roja.
+  - La ficha muestra "Urge" en rojo y, al abrirla, una franja roja "Eyder te dio un toque: esto urge."
+- La notificación se da por vista cuando abre la ficha.
+- **La marca "Urge" se queda hasta que la ficha cambie de columna.**
+- En Enviados, la fila muestra "· Toque hoy" en rojo mientras siga activa.
+
+**Casos de prueba**
+- Dos toques el mismo día al mismo pendiente → solo uno se registra, una sola línea en la conversación.
+- Toque el lunes, otro el martes → permitido.
+- El destinatario abre la ficha → la notificación desaparece, "Urge" sigue.
+- El destinatario la mueve a Hoy → "Urge" desaparece.
+- No se puede dar toque a un pendiente en Hecho.
+
+---
+
+## 6. Último estatus e historial
+
+- Cada ficha tiene un estatus de texto libre ("Ya cayó el pago; falta el complemento"). El título no cambia.
+- Al abrir una ficha con estatus: se ve el estatus actual como texto, con su hora, y debajo un campo vacío "Actualizar estatus". Escribir y Enter lo reemplaza.
+- Sin estatus: un solo campo "Estatus".
+- Cada estatus nuevo se agrega al historial con hora y columna. El historial está en "Más detalles".
+- No se puede dejar en blanco, solo reemplazar.
+- En el tablero, la vista expandida muestra el último estatus en la ficha; la compacta no.
+
+**Casos de prueba**
+- Estatus "A" → actualizar a "B" → la ficha muestra "B"; historial: A, B.
+- Guardar con el campo vacío no cambia nada.
+
+---
+
+## 7. Avance (opcional)
+
+- Para pendientes que no se terminan en un día. Por defecto una ficha no tiene avance.
+- Se activa en "Más detalles" → "Agregar avance (%)". Una vez activo, la barra vive arriba, junto al estatus. "Quitar" lo elimina.
+- De 0 a 100. Mientras arrastras sube de uno en uno; al soltar se acomoda al múltiplo de 5 más cercano. Se guarda siempre en múltiplos de 5.
+- Solo lo mueve quien tiene la ficha. El remitente lo ve en Enviados.
+- La ficha muestra una barra verde delgada con el porcentaje (no en Hecho).
+- Cada cambio queda en el historial: "Avance 55%".
+- **Subir el avance cuenta como haber trabajado el pendiente ese día** (ver secciones 9 y 11). Bajarlo no.
+- **Llegar a 100% manda la ficha a Hecho**, con celebración y Deshacer.
+
+**Casos de prueba**
+- 40% → 55%: historial "Avance 55%"; cuenta como avanzado hoy.
+- 55% → 40%: se guarda, pero no cuenta como avanzado hoy.
+- Soltar en 37% → queda 35%. Soltar en 38% → 40%.
+- 100% → la ficha pasa a Hecho.
+
+---
+
+## 8. Empezar el día
+
+- **Una vez al día.** La primera vez que entras en el día, si no hay plan y hay pendientes, se abre solo.
+- Si eliges "Ahora no": abajo, junto al reloj, queda el botón **"Empezar mi día"** hasta que lo empieces. A cualquier hora.
+- Sin pendientes no hay nada que planear: no aparece.
+
+**Qué muestra**
+1. Saludo y resumen: "Ayer planeaste 3 y cerraste 2. Ya traes 4 en Hoy. Decide qué sigue y qué agregas: lo marcado es el total de tu día."
+2. **"Ya traes en Hoy":** las fichas de la columna Hoy, marcadas. "Lo que desmarques regresa a Por hacer."
+3. **"Te sugiero agregar":** candidatos del resto del tablero, ordenados por puntaje.
+4. "Ver los otros N": lo demás.
+5. Botón "Empezar mi día con N" (N = total marcado) y "Ahora no", siempre a la vista. Solo la lista se desplaza.
+
+**Puntaje de candidatos** (el motivo es el texto bajo cada ficha)
+
+| Puntaje | Condición | Motivo |
+| --- | --- | --- |
+| 100 | La dejaste para hoy al cerrar el día anterior | "Lo dejaste para hoy" |
+| 90 | Vencida | "Venció ayer" |
+| 80 | Vence hoy | "Vence hoy" |
+| 70 | Está en Recibidos | "Te lo envió Ana ayer" |
+| 60 | Lleva 4 días o más en Hoy o En revisión | "Lleva 5 días en Hoy sin cerrarse" / "4 días en En revisión" |
+| 55 | Lleva 7 días o más en Por hacer | "8 días sin moverse" |
+| 40 | Prioridad alta | "Prioridad alta" |
+| 30 | Vence mañana | "Vence mañana" |
+| 0 | Nada de lo anterior | nombre de la columna |
+
+Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no participan.
+
+**Cuántas sugerencias y cuántas premarcadas**
+- Número objetivo `n`: 3 por defecto. Si hay un día anterior cerrado: si cerraste todo lo planeado, el mismo número; si no, lo que cerraste + 1 (mínimo 2). Siempre entre 1 y 5.
+- Se muestran como sugerencia las de puntaje mayor a 0, hasta `max(3, 6 − las que ya traes en Hoy)`.
+- Se premarcan sugerencias solo para completar `n`: `max(0, n − las que ya traes en Hoy)`.
+- Con más de 5 marcadas: "Más de 5 suele ser demasiado para un solo día."
+- Con cero marcadas el botón dice "Elige al menos uno" y está deshabilitado.
+
+**Al confirmar**
+- Lo marcado que estaba en Recibidos o Por hacer **brinca a Hoy** (al final de la columna).
+- Lo marcado que estaba en En revisión se queda ahí, con la marca "Hoy".
+- Lo desmarcado que estaba en Hoy **regresa a Por hacer** (arriba).
+- Se guarda el plan del día con las fichas elegidas. Se borra la lista de "dejadas para hoy".
+- Aviso: "Plan listo: 4 para hoy · 1 regresó a Por hacer".
+
+**Casos de prueba**
+- 4 fichas en Hoy, `n` = 3 → 4 marcadas arriba, 0 sugerencias premarcadas, botón "Empezar mi día con 4".
+- 1 ficha en Hoy, `n` = 3 → se premarcan las 2 sugerencias de mayor puntaje.
+- Desmarcar una de Hoy y confirmar → esa ficha queda en Por hacer.
+- Marcar una de Recibidos y confirmar → queda en Hoy, sin marca de nueva.
+- Ayer planeó 4 y cerró 1 → `n` = 2. Planeó 3 y cerró 3 → `n` = 3.
+- "Ahora no" → sin plan; el botón "Empezar mi día" sigue abajo; no se vuelve a abrir solo ese día.
+
+---
+
+## 9. Cómo cuenta el día
+
+- Con plan: el anillo "Hoy" muestra `hechas o avanzadas / planeadas`.
+- **Una ficha del plan cuenta si está en Hecho o si su avance subió hoy.**
+- Sin plan: el anillo muestra cuántas terminaste hoy.
+- "Fuera del plan": lo que terminaste hoy que no estaba en el plan.
+- Los números se calculan sobre todo el tablero, no sobre lo filtrado.
+
+**Casos de prueba**
+- Plan de 4, una terminada y a otra le subió el avance → 2/4.
+- Plan de 4, terminó 4 del plan y 1 que no estaba → 4/4 y 1 fuera del plan.
+
+---
+
+## 10. Cerrar el día
+
+- El botón **"Cerrar mi día" aparece a partir de las 17:00 hora local**, y solo si el día se empezó. Antes de esa hora el reloj queda solo y centrado.
+- Si el día no se empezó, nunca aparece "Cerrar mi día": aparece "Empezar mi día".
+- Una vez cerrado: "Día cerrado · 2 de 4". No se vuelve a abrir ese día.
+
+**Qué muestra**
+1. "Así te fue hoy, Eyder" y una línea según el resultado:
+   - Todo cerrado: "Cerraste todo lo que te propusiste."
+   - Algo cerrado: "Avanzaste. Veamos qué quedó y qué haces con ello."
+   - Nada: "Hoy no salió, y pasa. Lo que cuenta es cómo acomodas mañana."
+2. Marcador: "2 de 4 de tu plan · y 1 más fuera del plan".
+3. Cada ficha del plan. Las no terminadas tienen dos opciones: **Mañana** (por defecto) o **Después**. Si tienen avance: "· 55% (avanzó hoy)".
+4. "Para mañana": hasta 3 consejos.
+5. "Cerrar el día" y "Seguir trabajando", siempre a la vista.
+
+**Al confirmar**
+- Las marcadas "Mañana" quedan como "dejadas para hoy": mañana salen primero, con puntaje 100.
+- Se guarda el resumen del día: planeadas, cerradas, fuera del plan.
+- Si cerraste todo el plan: confeti grande.
+- Aviso: "Día cerrado. Descansa."
+
+**Consejos** (en este orden, máximo 3)
+1. Siempre uno sobre el plan:
+   - Todo cerrado: "Cerraste todo lo que te propusiste. Mañana repite la dosis o súbele a N+1 si traes aire." (sin la segunda parte si ya eran 5).
+   - La mitad o más: "Te quedaste a N de cerrar el plan. Mañana empieza por lo que quedó, antes que cualquier otra cosa."
+   - Menos de la mitad: "Planeaste N y cerraste M. Mañana elige M+1: pesa más cerrar todo lo planeado que planear mucho."
+2. Si algo lleva 4 días o más en Hoy o En revisión (el más viejo): «"Título" lleva N días en tu Hoy. Pártelo en un paso que sí puedas cerrar mañana.»
+3. Si algo que mandaste lleva 2 días o más en Recibidos del otro (el más viejo): «Ana no ha revisado "Título" desde hace N días. Vale un mensaje.»
+4. Si tienes fichas en Recibidos: "Tienes N en Recibidos sin acomodar. Decide temprano: lo haces, lo agendas o lo regresas."
+5. Si cerraste algo fuera del plan: "Además cerraste N fuera del plan. Si eran urgentes, bien; si no, te jalaron de lo importante."
+6. Racha de 3 o más: "Llevas N días seguidos cerrando algo. Esa constancia vale más que un día heroico."
+
+**Casos de prueba**
+- Día empezado, 16:59 → no hay botón. 17:00 → aparece.
+- Día sin empezar, 20:00 → "Empezar mi día", nunca "Cerrar mi día".
+- Cerrar con 2 pendientes en "Mañana" → al día siguiente salen primero con "Lo dejaste para hoy".
+- Plan de 4, cerró 1 → consejo "Planeaste 4 y cerraste 1. Mañana elige 2…".
+
+---
+
+## 11. Racha
+
+- Cuenta **días hábiles seguidos** en que terminaste algo **o** subiste el avance de algo.
+- Los fines de semana no suman ni rompen.
+- Si hoy es día hábil y aún no haces nada, hoy no rompe la racha: se cuenta desde el día hábil anterior.
+- **Siempre 5 puntitos** (lunes a viernes de la semana en curso); se encienden los días con actividad.
+- **Sigue contando después de 5:** 6 días, 7 días, 10 días.
+- **Con 5 o más se pone roja** y los cinco puntitos quedan encendidos. No dice "semana completa".
+- Al llegar a 5 por primera vez: confeti grande y "5 días en racha".
+
+**Casos de prueba**
+- Actividad jueves, viernes y lunes; hoy martes sin actividad → racha 3.
+- Actividad lunes y miércoles, martes no → el miércoles la racha es 1.
+- Viernes con actividad, sábado y domingo sin nada, lunes con actividad → racha 2.
+- Racha 7 → "7 días", roja, 5 puntitos encendidos.
+
+---
+
+## 12. Celebraciones
+
+| Evento | Qué pasa | Texto |
+| --- | --- | --- |
+| Marcar una ficha como hecha | Confeti chico desde la palomita | "Marcado como hecho" |
+| Terminar la última del plan | Confeti grande en toda la pantalla | "Plan de hoy cumplido" |
+| Cumplir el plan subiendo un avance | Confeti grande | "Plan de hoy cumplido" |
+| Dejar el tablero sin pendientes | Confeti grande | "Todo hecho. Tablero limpio." |
+| Llegar a 5 días de racha | Confeti grande | "5 días en racha" |
+| Cerrar el día con todo el plan cumplido | Confeti grande | "Día cerrado. Descansa." |
+
+- Con `prefers-reduced-motion` no hay confeti.
+- En teléfono, vibración corta al marcar hecho; más larga en las grandes.
+
+---
+
+## 13. Modo concentración
+
+- Se activa tocando el anillo "Hoy". Se sale con el mismo anillo, con Esc o con "Salir de concentración" abajo.
+- Solo se ve la columna Hoy, centrada. Se ocultan las demás columnas, los filtros y el selector de columnas del teléfono.
+- **La campana solo deja pasar los toques.** Lo demás se guarda; la campana dice cuántos avisos esperan al salir.
+- Sin temporizador, sin pomodoro, sin tocar el calendario.
+- No se guarda entre sesiones: al recargar, sale.
+
+**Casos de prueba**
+- 4 avisos normales y 1 toque → en concentración la campana muestra 1, roja.
+- Al salir → vuelve a mostrar 5.
+
+---
+
+## 14. Búsqueda y filtros
+
+- Búsqueda por texto en título, notas, etiqueta y nombre del remitente; ignora acentos y mayúsculas.
+- Grupos: **Enviado por** (cada persona y "Propios"), **Fecha** (Mi plan de hoy, Vencidos, Hoy, Próximos 7 días, Sin fecha), **Etiqueta**, **Prioridad**.
+- Varios valores en un grupo: cualquiera de ellos. Entre grupos: todos deben cumplirse.
+- Cada valor elegido se vuelve una pastilla que se quita con un toque. "Limpiar" quita todo. Se muestra cuántas fichas quedan.
+- Los filtros no afectan los anillos ni los conteos del día.
+- No se guardan entre sesiones.
+
+**Casos de prueba**
+- Etiqueta "Ventas" + "Marketing" → fichas de cualquiera de las dos.
+- Etiqueta "Ventas" + Prioridad "Alta" → solo las que cumplen ambas.
+- Buscar "facturacion" encuentra "Facturación".
+
+---
+
+## 15. Vista expandida y compacta
+
+- Un icono junto a los tres puntos alterna; al pasar el cursor dice a cuál cambia. En teléfono vive en el menú.
+- Se guarda como preferencia del usuario.
+- **Expandida:** título, último estatus, etiqueta, fecha, prioridad, remitente, mensajes, avance.
+- **Compacta:** título y solo lo que pide actuar: de quién viene (en Recibidos), "Urge", vence hoy o ya venció, la bandera de prioridad alta sin texto, mensajes sin leer, y la barra de avance. Una ficha sin nada de eso queda en puro título.
+
+---
+
+## 16. Reloj y cielo
+
+- El reloj es un medio círculo: el sol recorre el arco de 6:00 a 19:00. De noche, una luna y estrellas.
+- Posición en el día: `f = (minutos − 360) / 780`, entre 0 y 1.
+- El color del sol y del fondo dependen de `f`. Tablas en `design/sky.json`; el detalle está en `docs/06-diseno.md`.
+- Se actualiza cada 30 segundos.

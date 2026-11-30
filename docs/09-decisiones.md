@@ -1,0 +1,93 @@
+# 09 · Bitácora de decisiones
+
+Qué se decidió durante el diseño y por qué. Sirve para no volver a discutir lo ya resuelto y para no "arreglar" cosas que son así a propósito.
+
+Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso Claude y Eyder lo aceptó o no lo objetó (estos son los más revisables).
+
+## Apariencia
+
+| # | Decisión | Por qué | Decide |
+| --- | --- | --- | --- |
+| 1 | Vidrio esmerilado sobrio, estilo Apple. | Petición original: estético, minimalista, sencillo. | E |
+| 2 | **El color solo como señal. Nada de arcoíris.** | Una primera versión con aurora de colores se rechazó de plano. | E |
+| 3 | La apariencia del vidrio quedó aprobada: no tocarla. | "Eso ya quedó muy bien. Eso no lo toques." | E |
+| 4 | Sin emojis. Iconos de línea. | Petición explícita. | E |
+| 5 | Pocos botones; nada innecesario. | Petición explícita y repetida. | E |
+| 6 | La columna derecha (anillos) es vertical y de vidrio, no negra; el tablero se desplaza sin pasar por debajo. | La versión negra contrastaba demasiado; una versión arriba se probó y se prefirió a la derecha. | E |
+| 7 | La sombra de las columnas cae solo hacia abajo. | Derramada a los lados, se encimaba entre columnas y se veía una franja gris. | E (reportó) / C |
+| 8 | El cielo cambia por hora, con degradado difuminado en OKLab. | Pidió un fondo vivo, bien hecho, "no gradientes a lo pendejo". | E |
+| 9 | De día el cielo es una franja pálida arriba; el atardecer sí luce. | A Mixel le cansaba la vista; Eyder quiso conservar el atardecer. Se bajó dos veces la intensidad del azul de la mañana. | M + E |
+| 10 | Cielo vivo apenas perceptible: nubes, pájaro, estrellas, estrella fugaz. | "Que apenas se vea que está vivo", sin distraer. | E |
+| 11 | El reloj es un medio círculo con sol que cambia de color y luna de noche. | Idea de Eyder (ver el día avanzar); diseño propio. | E |
+| 12 | El reloj va abajo, sin pastilla, centrado. | Arriba se sentía amontonado; la pastilla sobraba. | E |
+| 13 | Animaciones solo donde explican o responden; la luz de la barra de avance, lenta. | "Detallitos que lo hacen ver más caro"; la primera velocidad se sintió rápida. | E |
+
+## Tablero y fichas
+
+| # | Decisión | Por qué | Decide |
+| --- | --- | --- | --- |
+| 14 | Cinco columnas fijas: Recibidos, Por hacer, Hoy, En revisión, Hecho. | Nombres cortos. | E |
+| 15 | "En curso" se renombró a **"Hoy"**. | Así la columna es el plan del día y el modo concentración es esa columna sola. | C, aceptado |
+| 16 | "En revisión" es para lo que espera a alguien de fuera. | Lo interno ya se sigue en Enviados. | E |
+| 17 | No hay columna "Esta semana". | Sin ritual semanal se vuelve un segundo "Por hacer". | C, aceptado |
+| 18 | El título del tablero es "Mi día". | "Pendientes" no gustaba. | E |
+| 19 | Crear rápido con "+" en la columna; crear con detalle con "Nuevo". | Dos necesidades distintas, sin llenar de botones. | E |
+| 20 | Ficha abierta: solo título, estatus y conversación; lo demás en "Más detalles". | "Que se vea lo más limpio posible." | E |
+| 21 | "Último estatus" es texto libre con historial; el título no cambia. | Reemplaza la idea de columnas de "monitoreo". | E |
+| 22 | El estatus actual se muestra aparte del campo para actualizarlo. | Editando el mismo campo no se entendía cómo cambiarlo. | E |
+| 23 | Vista compacta: título y solo lo que pide actuar. | Preguntó qué quitar; criterio "¿qué me va a morder?". | C, aceptado |
+| 24 | Filtros con selección múltiple que se vuelven pastillas removibles. | La primera versión de filtros estaba "muy mal hecha". | E |
+
+## Delegar
+
+| # | Decisión | Por qué | Decide |
+| --- | --- | --- | --- |
+| 25 | Los tableros son personales; nadie ve el tablero de otro. | Ver el tablero de cada quien "está de hueva". | E |
+| 26 | Delegar funciona como correo: Recibidos y Enviados. | Petición explícita. | E |
+| 27 | Enviados es un panel lateral derecho con animación. | Petición explícita. | E |
+| 28 | Enviados se agrupa por persona, con separación clara. | "Casi no se ve la separación entre uno y otro." | E |
+| 29 | Enviados abre en "Abiertos". | Petición explícita. | E |
+| 30 | Las filas de Enviados no llevan barra de pasos; solo estatus y, si aplica, avance. | "Ya te sale el estatus"; la barra no agregaba. | E |
+| 31 | La conversación tiene altura limitada y botón para expandir. | Se extendía hacia abajo sin fin. | E |
+| 32 | El toque: rojo, hasta arriba de la campana, y deja línea en la conversación. | Petición explícita. | E |
+| 33 | **Un toque por pendiente al día.** | En otras herramientas, "urgente" sin límite se abusa. Eyder lo confirmó: "que solo te deje uno al día". | C, confirmado por E |
+| 34 | La marca "Urge" se apaga al mover la ficha de columna. | Moverla es atenderla. | C |
+| 35 | Solo se puede retirar un envío mientras siga en Recibidos. | Después ya es del otro. | C |
+
+## El día
+
+| # | Decisión | Por qué | Decide |
+| --- | --- | --- | --- |
+| 36 | Empezar el día: una vez al día, se abre solo, con sugerencias. | Petición explícita. | E |
+| 37 | Al planear se muestra primero lo que ya traes en Hoy; lo marcado es el total del día. | Antes sumaba a ciegas a lo que ya había. | E |
+| 38 | Lo desmarcado de Hoy regresa a Por hacer; lo elegido brinca a Hoy. | Petición (primera parte) y propuesta aceptada (segunda). | E + C |
+| 39 | Si dices "Ahora no", "Empezar mi día" se queda abajo hasta que lo hagas. | "Siempre tiene que haber un empezar mi día." | E |
+| 40 | **"Cerrar mi día" aparece desde las 17:00.** | "Nadie debe cerrar su día antes." | E |
+| 41 | En los diálogos del día, los botones quedan fijos y solo la lista se desplaza. | El botón se iba hasta abajo. | E |
+| 42 | **"Hoy" significa "trabájalo hoy".** Subir el avance cuenta para el día y para la racha. | Un manual de identidad no se termina en un día. | E + C |
+| 43 | Avance opcional con barra; 100% manda a Hecho. | Petición (barra) y propuesta (100%). | E + C |
+| 44 | El anillo "Hoy" mide el plan del día, no el porcentaje total del tablero. | El total "nunca se va a llenar al 100". | E |
+| 45 | Racha en días hábiles, cinco puntitos; sigue contando y se pone roja con 5 o más. Sin "semana completa". | Petición explícita. | E |
+| 46 | Confeti al terminar; confeti grande al cumplir el plan. | Petición explícita. | E |
+| 47 | Modo concentración: solo la columna Hoy y solo pasan los toques. Sin temporizador. | Preguntó qué sí agrega valor; se revisó cómo lo hace Sunsama. | C, aceptado |
+| 48 | Nada de integraciones externas por ahora. | "No quiero hacer ese tipo de conexiones ahorita." | E |
+
+## Notificaciones
+
+| # | Decisión | Por qué | Decide |
+| --- | --- | --- | --- |
+| 49 | Una campana que avisa y lleva al lugar. | "No sabes si ya te llegó una tarea ni si alguien te contestó." | E |
+| 50 | Verde cuando alguien termina algo que pediste. | Petición explícita. | E |
+| 51 | No se avisa cuando alguien sube el avance. | Para no llenar la campana de ruido. | C |
+
+## Referencias que se consultaron
+
+- **Motivación:** principio del progreso (Amabile), efecto de gradiente hacia la meta, progreso dotado; estudios sobre rachas y sobre tablas de posiciones que generan envidia. De ahí: racha sí, tabla de posiciones no.
+- **Planear:** hacer un plan concreto libera la mente de pendientes (Masicampo y Baumeister); rituales de planeación y cierre de Sunsama.
+- **Captura rápida:** la entrada rápida de Things 3.
+- **Filtros:** guías de Baymard. **Agrupación:** región común, de Nielsen Norman Group.
+- **Degradados:** paradas con curva de desaceleración e interpolación en OKLab para evitar la zona gris.
+- **Urgente:** Microsoft Teams reenvía un mensaje urgente cada 2 minutos durante 20; sin reglas, se abusa. De ahí el límite de un toque al día.
+- **Porcentaje:** en el foro de Asana piden un deslizador simple; Workfront pasa a "Completo" al llegar a 100%.
+- **Concentración:** el Focus Mode de Sunsama (una sola tarea, temporizador, pausa notificaciones de Slack o Teams).
+- **Pantallas de referencia:** Mobbin.

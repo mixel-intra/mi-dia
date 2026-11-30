@@ -1,0 +1,80 @@
+
+/* ══ v12: sky backdrop, night palette, footer day dial, business-day streak ══ */
+:root[data-night]{
+  --bg:#0c0d11;
+  --aurora:
+    radial-gradient(60% 56% at 0% 0%, rgba(58,70,102,.55) 0%, transparent 64%),
+    radial-gradient(52% 52% at 100% 0%, rgba(44,48,66,.65) 0%, transparent 64%),
+    radial-gradient(62% 60% at 100% 100%, rgba(38,54,88,.45) 0%, transparent 62%),
+    radial-gradient(52% 52% at 0% 100%, rgba(54,48,46,.45) 0%, transparent 62%);
+  --ink:#f6f5fa; --ink-2:rgba(246,245,250,.70); --ink-3:rgba(246,245,250,.36);
+  --glass:rgba(255,255,255,.07); --glass-strong:rgba(255,255,255,.13); --card:rgba(255,255,255,.11);
+  --sheet:rgba(28,29,34,.84); --field:rgba(255,255,255,.09);
+  --edge:rgba(255,255,255,.24); --edge-soft:rgba(255,255,255,.10); --hover:rgba(255,255,255,.10);
+  --accent:#4da3ff; --ok:#30d158; --warn:#ff9f0a; --danger:#ff6b61;
+  --t-todo:#98989f; --t-doing:#4da3ff; --t-review:#ffb340; --t-done:#30d158;
+  --cta-bg:#ffffff; --cta-ink:#111016; --toast-bg:rgba(255,255,255,.18); --grain:.14;
+  --shadow-glass:0 14px 44px rgba(0,0,0,.40); --shadow-card:0 4px 14px rgba(0,0,0,.22);
+  --shadow-lift:0 28px 54px rgba(0,0,0,.65),0 6px 14px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+
+/* ── Sky: one eased vertical wash (colour at the top that melts into the neutral base) plus a horizon glow.
+      Stops follow an ease-out curve and interpolate in OKLab, so there is no banding and no grey middle. ── */
+@property --sky-top{syntax:'<color>';inherits:true;initial-value:#68b4fc}
+@property --sky-mid{syntax:'<color>';inherits:true;initial-value:#b6dcff}
+@property --glow{syntax:'<color>';inherits:true;initial-value:transparent}
+:root{--sky-top:#68b4fc;--sky-mid:#b6dcff;--glow:transparent;--st:var(--sky-top);--sm:var(--sky-mid);--gl:var(--glow)}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--st:color-mix(in oklab,var(--sky-top) 42%,#06070d);--sm:color-mix(in oklab,var(--sky-mid) 24%,#06070d);--gl:color-mix(in oklab,var(--glow) 50%,transparent)}
+}
+:root[data-theme="dark"],:root[data-night]{--st:color-mix(in oklab,var(--sky-top) 42%,#06070d);--sm:color-mix(in oklab,var(--sky-mid) 24%,#06070d);--gl:color-mix(in oklab,var(--glow) 50%,transparent)}
+body{
+  background:radial-gradient(130% 44% at 50% 36%,var(--gl) 0%,color-mix(in oklab,var(--gl) 52%,transparent) 40%,transparent 76%),
+    linear-gradient(to bottom,var(--st) 0%,var(--sm) 30%,
+      color-mix(in oklab,var(--sm) 92%,transparent) 36%,color-mix(in oklab,var(--sm) 80%,transparent) 42%,
+      color-mix(in oklab,var(--sm) 64%,transparent) 48%,color-mix(in oklab,var(--sm) 46%,transparent) 54%,
+      color-mix(in oklab,var(--sm) 30%,transparent) 60%,color-mix(in oklab,var(--sm) 17%,transparent) 66%,
+      color-mix(in oklab,var(--sm) 8%,transparent) 72%,color-mix(in oklab,var(--sm) 2%,transparent) 79%,transparent 86%),
+    var(--aurora),var(--bg);
+  transition:--sky-top 1.2s ease,--sky-mid 1.2s ease,--glow 1.2s ease;
+}
+@supports (background:linear-gradient(in oklab,#000,#fff)){
+  body{background:radial-gradient(130% 44% at 50% 36%,var(--gl) 0%,color-mix(in oklab,var(--gl) 52%,transparent) 40%,transparent 76%),
+    linear-gradient(to bottom in oklab,var(--st) 0%,var(--sm) 30%,
+      color-mix(in oklab,var(--sm) 92%,transparent) 36%,color-mix(in oklab,var(--sm) 80%,transparent) 42%,
+      color-mix(in oklab,var(--sm) 64%,transparent) 48%,color-mix(in oklab,var(--sm) 46%,transparent) 54%,
+      color-mix(in oklab,var(--sm) 30%,transparent) 60%,color-mix(in oklab,var(--sm) 17%,transparent) 66%,
+      color-mix(in oklab,var(--sm) 8%,transparent) 72%,color-mix(in oklab,var(--sm) 2%,transparent) 79%,transparent 86%),
+    var(--aurora),var(--bg);}
+}
+
+/* ── Footer: the day dial sits bottom centre; columns stop above it ── */
+.foot{grid-area:foot;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:10px 24px 14px}
+.foot .hint{grid-area:1/1/2/2;margin:0;padding:0}
+.foot .daypill{grid-area:1/2/2/3;height:66px;padding:0 10px 0 16px;gap:14px}
+.dayclock svg{width:100px;height:56px}
+.dc-time-svg{font:600 11px var(--font-body);fill:var(--ink);font-variant-numeric:tabular-nums}
+.toast{bottom:96px}
+.simbar{bottom:96px}
+@media (min-width:760px){
+  .app{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top top" "filters filters" "board dock" "foot foot"}
+  .top{padding-bottom:16px}
+}
+@media (max-width:759px){
+  .app{grid-template-rows:auto auto auto auto minmax(0,1fr) auto;grid-template-areas:"top" "dock" "filters" "segments" "board" "foot"}
+  .top{padding-bottom:12px}
+  .foot{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 16px 12px}
+  .foot .daypill{width:100%;height:60px;justify-content:space-between}
+  .dayclock svg{width:92px;height:52px}
+}
+
+/* ── Streak: five business days; a full week gets its own look ── */
+.stat.hot .ring{animation:hot 2.2s ease-in-out infinite alternate}
+.stat.hot .ico{fill:var(--warn);stroke:var(--warn)}
+.stat.hot .week{gap:0}
+.stat.hot .week i{width:8px;border-radius:0}
+.stat.hot .week i:first-child{border-radius:3px 0 0 3px}
+.stat.hot .week i:last-child{border-radius:0 3px 3px 0}
+.stat.hot .week i.now{box-shadow:none}
+@keyframes hot{from{filter:drop-shadow(0 0 1px color-mix(in srgb,var(--warn) 50%,transparent))}to{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--warn) 75%,transparent))}}

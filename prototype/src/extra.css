@@ -1,0 +1,112 @@
+
+/* ══ Summary dock, filters, feedback animations ══ */
+
+/* app grid: board with the dock at its right; on phones everything stacks */
+.app{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto;
+  grid-template-areas:"top top" "filters filters" "board dock" "hint hint"}
+.top{grid-area:top;flex-wrap:wrap;gap:6px 16px}
+.filters{grid-area:filters}
+.segments{grid-area:segments}
+.board{grid-area:board;min-width:0;min-height:0;padding-right:16px}
+.dock{grid-area:dock}
+.hint{grid-area:hint}
+.nudge{flex:1 0 100%;margin:0;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+#filterBtn{display:none;position:relative}
+.badge{position:absolute;top:7px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
+
+/* ── Summary dock: same glass as the columns; only the rings carry color ── */
+.dock{align-self:start;margin:4px 24px 0 0;width:98px;padding:20px 0 18px;border-radius:36px;color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;gap:18px}
+.stat{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.stat .ring{width:52px;height:52px;flex:none}
+.stat .trk{stroke:var(--ink-3);opacity:.45}
+.stat .arc{transition:stroke-dashoffset .7s var(--ease)}
+.arc-all{stroke:var(--ok)} .arc-day{stroke:var(--t-doing)} .arc-streak{stroke:var(--warn)}
+.stat .ico{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.stat .txt{display:flex;flex-direction:column;align-items:center;gap:2px}
+.stat b{font-size:14px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .lbl{font-size:11px;line-height:1.15;color:var(--ink-2)}
+.stat.tick .ring{animation:tick .5s var(--ease)}
+.week{display:flex;gap:3px;margin-top:5px}
+.week i{width:5px;height:5px;border-radius:50%;background:var(--ink-3)}
+.week i.on{background:var(--warn)}
+.week i.now{box-shadow:0 0 0 1.5px var(--ink-2)}
+@keyframes tick{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+
+/* ── Filter bar: search, one Filters button, and each active filter as a removable pill ── */
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 24px 14px}
+.f-search{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;flex:0 1 230px;min-width:150px;color:var(--ink-2)}
+.f-search input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:13px;color:var(--ink)}
+.f-search input::placeholder{color:var(--ink-2)}
+.f-search:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.f-btn{flex:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border:0;border-radius:999px;color:var(--ink);font-size:13px;font-weight:500}
+.f-btn:hover{background:var(--glass-strong)}
+.f-btn .n{min-width:18px;height:18px;padding:0 5px;border-radius:999px;display:grid;place-items:center;background:var(--cta-bg);color:var(--cta-ink);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.pills{display:contents}
+.pill{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 8px 0 14px;border:0;border-radius:999px;
+  background:var(--card);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap;
+  box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge-soft),var(--shadow-card);animation:pill-in .22s var(--ease)}
+.pill .x{display:grid;place-items:center}
+.pill svg{width:18px;height:18px;color:var(--ink-2)}
+.pill:hover svg{color:var(--ink)}
+.pill-q{display:none}
+@keyframes pill-in{from{opacity:0;transform:scale(.9)}}
+.f-count{flex:none;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.f-clear{flex:none;height:36px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--accent);font-size:13px;font-weight:600}
+
+/* filter sheet */
+.fs-title{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-.018em}
+.text-btn:disabled{opacity:.35;cursor:default}
+.fs-search{display:none;flex:none;height:44px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge-soft)}
+.fs-groups{display:flex;flex-direction:column;gap:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:999px;background:var(--field);color:var(--ink);font-size:14px;font-weight:500;box-shadow:inset 0 0 0 1px var(--edge-soft);transition:background .15s,color .15s}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--tag)}
+.chip input:checked + span{background:var(--cta-bg);color:var(--cta-ink);box-shadow:0 4px 12px rgba(16,20,36,.20)}
+.chip input:checked + span::before{content:"";width:9px;height:5px;margin:-3px 1px 0 0;border-left:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(-45deg)}
+.chip input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.btn-wide{height:48px;border:0;border-radius:999px;background:var(--cta-bg);color:var(--cta-ink);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.btn-wide:active{transform:scale(.985)}
+
+/* ── Menu extras ── */
+.menu-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 6px 0 12px;font-size:14px}
+.stepper{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.stepper b{min-width:18px;text-align:center;font-weight:600}
+.menu .stepper button{width:30px;min-height:30px;height:30px;padding:0;border-radius:50%;background:var(--field);text-align:center;font-size:16px;line-height:1;box-shadow:inset 0 0 0 1px var(--edge-soft)}
+.menu hr{border:0;height:1px;margin:4px 8px;background:var(--ink-3);opacity:.5}
+
+/* ── Feedback: a state change is acknowledged once ── */
+.card.pulse::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 0 2px var(--tone);animation:pulse .75s var(--ease) 1 both}
+@keyframes pulse{from{opacity:.95;inset:0}to{opacity:0;inset:-9px}}
+.card.pulse.is-done .check .ring{animation:pop .45s var(--ease) 1}
+.card.pulse.is-done .check svg path{stroke-dasharray:14;stroke-dashoffset:14;animation:draw .32s .12s ease-out 1 forwards}
+@keyframes pop{0%{transform:scale(.55)}55%{transform:scale(1.22)}100%{transform:scale(1)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+.count.bump{animation:bump .42s var(--ease) 1}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:80;pointer-events:none}
+
+@media (max-width:759px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
+    grid-template-areas:"top" "dock" "filters" "segments" "board" "hint"}
+  .board{padding-right:16px}
+  .nudge{font-size:13px}
+  #filterBtn{display:grid}
+  .dock{align-self:auto;width:auto;margin:0 16px 12px;padding:10px 16px;border-radius:28px;flex-direction:row;justify-content:space-between;gap:8px}
+  .stat{flex-direction:row;gap:9px;text-align:left}
+  .stat .ring{width:38px;height:38px}
+  .stat .txt{align-items:flex-start}
+  .week{display:none}
+  /* on phones the bar only exists while something is filtered: pills in one scrolling row */
+  .filters{display:none;flex-wrap:nowrap;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .filters.active{display:flex}
+  .filters .f-search,.filters .f-btn{display:none}
+  .pill-q{display:inline-flex}
+  .fs-search{display:flex}
+  /* 16px keeps iOS from zooming the page when a field takes focus */
+  .f-search input,.composer textarea,.f-notes,.field input,.field select{font-size:16px}
+}

@@ -1,0 +1,77 @@
+
+/* ══ v9: dock back on the right, grouped Sent list, chat box, last status, day dial ══ */
+
+@media (min-width:760px){
+  /* the board scrolls sideways inside its own area and never runs under the dock */
+  .app{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+    grid-template-areas:"top top" "nudge nudge" "filters filters" "board dock" "hint hint"}
+  .dock{align-self:start;width:98px;margin:4px 24px 0 6px;padding:20px 0 18px;border-radius:36px;flex-direction:column;gap:18px}
+  .stat{flex-direction:column;gap:6px;text-align:center}
+  .stat .ring{width:52px;height:52px}
+  .stat .txt{align-items:center}
+  .board{padding-right:12px}
+  .board::after{display:none}
+  .column{min-width:200px}
+}
+
+/* cards: the tag's dot lines up with the title; the last status sits under the title */
+.meta > .tag:first-child{margin-left:-7px}
+.last{display:flex;align-items:flex-start;gap:6px;margin-top:5px;font-size:13px;line-height:1.35;color:var(--ink-2);overflow-wrap:anywhere}
+.last svg,.s-note svg{flex:none;width:12px;height:12px;margin-top:3px;color:var(--ink-3)}
+.board.compact .last{display:none}
+#viewBtn{margin-left:auto}
+
+/* task sheet: status history stays folded */
+.hist{font-size:13px}
+.hist summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--ink-2);padding:2px 0;border-radius:6px}
+.hist-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.hist-row:first-of-type{margin-top:6px}
+.hist-row span:last-child{flex:none;font-size:12px;color:var(--ink-2);white-space:nowrap}
+
+/* ── Sent: one region per person, rows inside separated by hairlines ── */
+.sent-body{gap:16px}
+#planBody{gap:8px}
+.sent-group{border-radius:22px;background:var(--field);overflow:hidden;box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge-soft),var(--shadow-card)}
+.sent-head{margin:0;padding:13px 14px 11px;font-size:14px}
+.sent-group .sent-row{border-radius:0;background:none;box-shadow:none;border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.sent-group .s-top{border-radius:0;padding:12px 14px 9px}
+.sent-group .track{padding:0 14px 12px}
+.s-note{display:flex;align-items:flex-start;gap:6px;margin-top:4px;font-size:13px;line-height:1.35;color:var(--ink)}
+
+/* ── Chat box: its own inset region, a few messages tall, scrolls inside, expands on demand ── */
+.s-thread{padding:0 14px 14px}
+.chatbox{display:flex;flex-direction:column;gap:10px;margin-top:4px;padding:12px;border-radius:18px;background:color-mix(in srgb,var(--ink) 5%,transparent);box-shadow:inset 0 0 0 1px var(--edge-soft)}
+.chat-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.icon-sm{flex:none;width:30px;height:30px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge-soft)}
+.icon-sm:hover{background:var(--card-solid,var(--card))}
+.thread{max-height:236px;overflow-y:auto;overscroll-behavior:contain;padding:1px 2px;scrollbar-width:thin;scrollbar-color:var(--ink-3) transparent}
+.field .chatbox{margin-top:0}
+.chat{display:flex;flex-direction:column;gap:14px;height:100%;padding:20px}
+.chat-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.chat-kicker{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.chat-title{margin:0;font-family:var(--font-display);font-size:19px;line-height:1.2;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+.chat .icon-btn{flex:none;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge-soft)}
+.chat-thread{flex:1;min-height:0;max-height:none;gap:8px}
+
+/* ── Day dial: the sun crosses a half circle from morning to evening, then the moon takes over ── */
+.dayclock{flex:none;display:flex;align-items:center;gap:8px}
+.dayclock svg{width:64px;height:38px;overflow:visible}
+.dc-track{fill:none;stroke:var(--ink-3);stroke-width:1.5;stroke-dasharray:1.5 3.5;stroke-linecap:round}
+.dc-arc{fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round}
+.dc-base{stroke:var(--ink-3);stroke-width:1.5;stroke-linecap:round}
+.dc-sun{fill:var(--warn)}
+.dc-glow{fill:var(--warn);opacity:.24}
+.dc-moon{fill:var(--t-doing);display:none}
+.dayclock.night .dc-sun,.dayclock.night .dc-glow{display:none}
+.dayclock.night .dc-moon{display:block}
+.dayclock.night .dc-arc{stroke:var(--t-doing)}
+.dc-time{font-size:13px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+@media (max-width:759px){
+  .dayclock svg{width:50px;height:30px}
+  .dc-time{display:none}
+  .day-btn .long{display:none}
+  dialog#chat{height:92%}
+}
+.col-head{padding:17px 12px 10px 16px;gap:8px}
+.col-head h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

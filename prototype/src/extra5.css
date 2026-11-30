@@ -1,0 +1,58 @@
+
+/* ══ v10: day pill, dial that changes through the day, dock = today · streak | sent ══ */
+.nudge-row{padding-bottom:16px}
+.daypill{display:inline-flex;align-items:center;gap:12px;height:48px;padding:0 6px 0 16px;border-radius:999px}
+.dp-sep{flex:none;width:1px;height:22px;background:var(--ink-3);opacity:.55}
+.daypill .day-btn{height:36px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.daypill .day-btn:hover{background:var(--hover)}
+.dp-done{padding-right:12px;font-size:13px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.dc-arc{stroke:url(#dcGrad)}
+.dc-glow{transform-box:fill-box;transform-origin:center;animation:breathe 3.2s ease-in-out infinite alternate}
+.dc-moon{fill:#5b7fe0}
+.dc-stars{display:none;fill:var(--ink-2)}
+.dayclock.night .dc-stars{display:block}
+.dayclock.night .dc-stars circle{animation:blink 2.2s ease-in-out infinite alternate both}
+.dayclock.night .dc-stars .s2{animation-delay:.7s}
+.dayclock.night .dc-stars .s3{animation-delay:1.3s}
+.dayclock.night .dc-moon{transform-box:fill-box;transform-origin:center;animation:sway 4s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scale(1.4);opacity:.1}}
+@keyframes sway{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+
+/* dock: what depends on me, a rule, then what depends on others */
+.dock-sep{flex:none;background:var(--ink-3);opacity:.5}
+.arc-sent{stroke:var(--ink)}
+@media (min-width:760px){
+  .dock-sep{width:38px;height:1px}
+  .week{display:flex}
+  .news{top:0;right:14px}
+}
+@media (max-width:759px){
+  .daypill{width:100%;justify-content:space-between}
+  .dc-time{display:inline}
+  .day-btn .long{display:inline}
+  .dock-sep{width:1px;height:28px}
+  .stat-btn .txt{display:flex}
+  .news{top:-2px;left:28px;right:auto}
+}
+
+/* ── The backdrop follows the day: a quiet wash of the hour's light over the neutral base ── */
+@property --sky{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --sky2{syntax:'<color>';inherits:true;initial-value:transparent}
+@property --dusk{syntax:'<color>';inherits:true;initial-value:transparent}
+:root{--sky:transparent;--sky2:transparent;--dusk:transparent}
+body{
+  background:linear-gradient(var(--dusk),var(--dusk)),
+    radial-gradient(78% 64% at 8% 0%,var(--sky) 0%,transparent 72%),
+    radial-gradient(72% 62% at 100% 100%,var(--sky2) 0%,transparent 72%),
+    var(--aurora),var(--bg);
+  transition:--sky 1.2s ease,--sky2 1.2s ease,--dusk 1.2s ease;
+}
+/* test tool: scrub through the day */
+.simbar{position:fixed;left:24px;bottom:22px;z-index:65;display:flex;align-items:center;gap:12px;height:50px;padding:0 8px 0 18px;border-radius:999px;font-size:13px;font-weight:600}
+.simbar input[type=range]{width:240px;accent-color:var(--accent)}
+.simbar output{min-width:74px;font-variant-numeric:tabular-nums}
+.simbar .icon-sm{background:var(--field)}
+@media (max-width:759px){
+  .simbar{left:16px;right:16px;bottom:16px}
+  .simbar input[type=range]{flex:1;width:auto;min-width:0}
+}

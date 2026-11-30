@@ -1,0 +1,144 @@
+# 05 · Modelo de datos
+
+El esquema completo está en `db/schema.sql` (PostgreSQL). Es una **propuesta**, derivada de lo que el prototipo guarda. Su sintaxis se validó con el analizador de PostgreSQL, pero no se ha ejecutado contra una base real ni probado con datos. Ajústala al stack que se elija.
+
+## Cómo guarda hoy el prototipo (para traducir)
+
+Un objeto en `localStorage` con un tablero por persona:
+
+```
+state = {
+  me: 'eyder',                       // quién está viendo
+  view: 'full' | 'compact',
+  boards: {
+    [personaId]: {
+      cols: { inbox: [task], todo: [task], doing: [task], review: [task], done: [task] },
+      plan: { date, ids: [taskId], closed } | null,
+      carry: [taskId],               // las que dejó "para mañana" al cerrar
+      history: [{ date, planned, done, extra }],
+      prompted: 'YYYY-MM-DD',        // día en que ya se le abrió el plan solo
+      sentSeen: { [taskId]: columna },   // última columna que vio en Enviados
+      adv: { 'YYYY-MM-DD': 1 }       // días en que subió algún avance
+    }
+  }
+}
+
+task = {
+  id, title, notes, tag, prio: 'baja'|'media'|'alta', due: 'YYYY-MM-DD'|'',
+  prev,                 // columna de la que venía al marcarse hecha
+  doneAt, since,        // fechas locales
+  from, sentAt,         // quién la envió y cuándo
+  isNew,                // recién llegada a Recibidos, sin abrir
+  status,               // último estatus (texto)
+  log: [{ text, at, col }],                    // historial de estatus y avances
+  comments: [{ by, text, at, nudge? }],        // conversación; nudge = línea de toque
+  seen: { [personaId]: n },                    // cuántos mensajes ha leído cada quien
+  nudge: { by, day, seen } | null,             // toque activo
+  prog: 0..100 | null, progAt: 'YYYY-MM-DD'    // avance y día en que subió
+}
+```
+
+El orden dentro de la columna es el orden del arreglo.
+
+## Tablas propuestas
+
+| Tabla | Qué guarda | Equivale en el prototipo a |
+| --- | --- | --- |
+| `workspaces` | El equipo. Zona horaria y hora de cierre por defecto. | — |
+| `users` | Personas. Nombre, correo, zona horaria, vista preferida. | `PEOPLE`, `state.view` |
+| `tags` | Etiquetas con color, por equipo. | `TAGS` |
+| `tasks` | Las fichas. | `task` |
+| `task_log` | Historial de estatus y de avance. | `task.log` |
+| `comments` | Mensajes y líneas de toque. | `task.comments` |
+| `comment_reads` | Hasta dónde leyó cada persona en cada ficha. | `task.seen` |
+| `nudges` | Toques. Único por ficha, remitente y día. | `task.nudge` |
+| `day_plans` | Un plan por persona por día; resumen al cerrar. | `plan`, `history`, `prompted` |
+| `day_plan_items` | Las fichas de cada plan y qué pasó con cada una. | `plan.ids`, `carry` |
+| `activity_days` | Días en que la persona terminó o avanzó algo. Alimenta la racha. | `doneAt` + `adv` |
+| `task_events` | Bitácora de todo lo que le pasa a una ficha. | — (nuevo) |
+| `notifications` | Avisos de la campana. | calculado al vuelo |
+| `sent_views` | Última columna que el remitente vio de cada enviado. | `sentSeen` |
+
+## Campos de `tasks`, uno por uno
+
+| Campo | Tipo | Notas |
+| --- | --- | --- |
+| `id` | uuid | |
+| `workspace_id` | uuid | |
+| `owner_id` | uuid | **En el tablero de quién vive.** Cambia al enviarla. |
+| `col` | enum | `inbox`, `todo`, `doing`, `review`, `done` |
+| `position` | numérico | Orden dentro de la columna. Usa posiciones fraccionarias para insertar sin renumerar. |
+| `title` | texto | Obligatorio. |
+| `notes` | texto | |
+| `tag_id` | uuid, nulo | |
+| `priority` | enum | `baja`, `media` (defecto), `alta` |
+| `due_on` | fecha, nulo | Vencimiento. |
+| `prev_col` | enum, nulo | De dónde venía al marcarse hecha. |
+| `done_at` | instante, nulo | |
+| `done_on` | fecha, nulo | Fecha local de quien la terminó. Para racha y "hechas hoy". |
+| `since_on` | fecha | Fecha local en que entró a la columna actual. |
+| `sent_by` | uuid, nulo | Remitente. Nulo si es propia. |
+| `sent_at` | instante, nulo | |
+| `is_new` | booleano | Llegó a Recibidos y no se ha abierto ni movido. |
+| `status_text` | texto | Último estatus. |
+| `status_at` | instante, nulo | |
+| `progress` | 0–100, nulo | Múltiplos de 5. Nulo = sin avance. |
+| `progress_on` | fecha, nulo | Último día local en que **subió**. |
+| `created_by`, `created_at`, `updated_at` | | |
+
+## Valores que se calculan, no se guardan
+
+| Valor | Cómo |
+| --- | --- |
+| No leídos de una ficha para una persona | Mensajes de otros (tipo `message`) posteriores a su `comment_reads.last_read_at`. |
+| Toque activo ("Urge") | Toque de la ficha con `cleared_at` nulo. |
+| Toque sin ver | Toque con `seen_at` nulo. |
+| ¿Ya dio toque hoy? | Existe toque con `local_day` = hoy del remitente. |
+| Avanzó hoy | `progress_on` = hoy local. |
+| Progreso del plan | Fichas del plan en Hecho, más las que avanzaron hoy. |
+| Fuera del plan | Terminadas hoy que no están en el plan. |
+| Racha | Días hábiles consecutivos en `activity_days` (regla en `02`, sección 11). |
+| Candidatos del plan | Puntaje de la sección 8 de `02`. |
+| ¿Se muestra "Cerrar mi día"? | Hay plan de hoy sin cerrar y la hora local ≥ hora de cierre. |
+
+## Operaciones (la API que hace falta)
+
+Cada una es una transacción. La columna "Efectos" es lo que debe pasar además del cambio obvio.
+
+| Operación | Quién | Efectos |
+| --- | --- | --- |
+| `createTask(col, title, …)` | dueño | Posición arriba de la columna. `since_on` = hoy. No se puede crear en `inbox`. |
+| `updateTask(id, campos)` | dueño | Título, notas, etiqueta, prioridad, fecha. |
+| `moveTask(id, col, antesDe)` | dueño | Reglas de la sección 1. Si cambia de columna: `since_on`, `is_new` = falso, limpia el toque. A `done`: `prev_col`, `done_at`, `done_on`, registra actividad del día. Si tiene remitente: aviso `status` o `done`. No se puede mover a `inbox`. |
+| `toggleDone(id)` | dueño | Atajo de lo anterior. |
+| `deleteTask(id)` | dueño | |
+| `sendTask(id, paraQuién)` | dueño de una ficha propia | `owner_id` = destinatario, `col` = `inbox` arriba, `sent_by`, `sent_at`, `is_new` = verdadero. La saca del plan del remitente. Aviso `new`. |
+| `retractTask(id)` | remitente | Solo si sigue en `inbox`. Regresa a `todo` del remitente, sin remitente. Borra el aviso `new`. |
+| `setStatus(id, texto)` | dueño | No vacío. Agrega a `task_log`. |
+| `setProgress(id, 0–100 o nulo)` | dueño | Múltiplo de 5. Agrega a `task_log`. Si sube: `progress_on` = hoy y actividad del día. Si llega a 100: mueve a `done`. |
+| `addComment(id, texto)` | remitente o dueño | Solo en fichas enviadas. Aviso `comment` o `reply` al otro. |
+| `markRead(id)` | cualquiera de los dos | Actualiza `comment_reads`. |
+| `nudge(id)` | remitente | No en `done`. Uno por día local. Crea el toque, una línea tipo `nudge` en la conversación y el aviso `nudge`. |
+| `seeNudge(id)` | dueño | Al abrir la ficha: `seen_at`. |
+| `openTask(id)` | dueño | `is_new` = falso, `seeNudge`, `markRead`. |
+| `startDay(ids)` | usuario | Una vez al día. Crea el plan; mueve a `doing` lo elegido de `inbox`/`todo`; regresa a `todo` lo no elegido de `doing`. |
+| `dismissPlanPrompt()` | usuario | Marca que hoy ya se le mostró. |
+| `closeDay(decisiones)` | usuario | Solo con plan abierto y hora ≥ cierre. Guarda el resumen y marca cada ficha pendiente como `carry` o `later`. |
+| `markAllNotificationsRead()` | usuario | |
+| `openSent()` | remitente | Actualiza `sent_views`; da por vistos los avisos `status` y `done`. |
+| `setView(full/compact)` | usuario | |
+
+## Permisos
+
+- Una persona solo lee y modifica las fichas de **su** tablero (`owner_id` = ella).
+- El remitente puede **leer** de una ficha enviada: título, columna, `since_on`, `done_on`, estatus, avance y conversación. No puede moverla ni editarla.
+- El remitente puede: comentar, dar toque, y retirar mientras esté en `inbox`.
+- Nadie ve el tablero completo de otra persona.
+
+## Tiempo real
+
+Hace falta que le llegue al usuario conectado, sin recargar: fichas nuevas en Recibidos, cambios en sus enviados, mensajes, toques y avisos. El mecanismo depende del stack (ver pendientes abiertos).
+
+## Zona horaria: dónde importa
+
+Cada campo `*_on` y `local_day` es una fecha **en la zona del usuario que hizo la acción**. Calcúlala en el servidor con la zona del usuario; no confíes en la fecha que mande el navegador.

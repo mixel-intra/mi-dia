@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="ring" viewBox="0 0 50 50" aria-hidden="true"><style>.trk{stroke:#d9dbe1}.arc{stroke:#0a84ff}.ico{fill:none;stroke:#1b1a22;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}</style><!-- En la app los colores van por CSS: pista var(--ink) al 12%, arco según el anillo (Hoy = --t-doing, Racha = --warn o --hot, Enviados = --ink). -->
+        <circle class="trk" cx="25" cy="25" r="19" fill="none" stroke-width="4"></circle>
+        <circle class="arc arc-all" cx="25" cy="25" r="19" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.38" stroke-dashoffset="119.38" transform="rotate(-90 25 25)"></circle>
+        <path class="ico" d="M19.5 25.5l3.8 3.8 7.2-8.2"></path>
+      </svg>

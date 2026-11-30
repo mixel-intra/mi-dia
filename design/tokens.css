@@ -1,0 +1,147 @@
+/* Mi día · tokens de diseño, extraídos del prototipo (prototype/src/*.css).
+   Tres paletas con los mismos nombres: clara, oscura (según el sistema) y nocturna (la interfaz la activa de 19:00 a 6:00 con data-night). */
+
+/* ── 1. Paleta clara y oscura ── */
+:root{
+  /* Layout: one-screen app. A quiet neutral backdrop; every surface is glass.
+     Color appears only as signal: status dots, tag dots, overdue, done, and the drop target. */
+  --bg:#eef0f4;
+  --aurora:
+    radial-gradient(60% 56% at 0% 0%, rgba(168,182,208,.80) 0%, transparent 64%),
+    radial-gradient(52% 52% at 100% 0%, rgba(204,210,224,.85) 0%, transparent 64%),
+    radial-gradient(62% 60% at 100% 100%, rgba(178,192,216,.70) 0%, transparent 62%),
+    radial-gradient(52% 52% at 0% 100%, rgba(222,218,212,.80) 0%, transparent 62%);
+  --ink:#1b1a22;
+  --ink-2:rgba(27,26,34,.66);
+  --ink-3:rgba(27,26,34,.34);
+  --glass:rgba(255,255,255,.34);
+  --glass-strong:rgba(255,255,255,.56);
+  --card:rgba(255,255,255,.68);
+  --sheet:rgba(255,255,255,.84);
+  --field:rgba(255,255,255,.58);
+  --edge:rgba(255,255,255,.90);
+  --edge-soft:rgba(255,255,255,.46);
+  --hover:rgba(255,255,255,.42);
+  --accent:#0071e3;
+  --ok:#28c15a;
+  --warn:#ff9500;
+  --danger:#d70015;
+  --t-todo:#8e8e93; --t-doing:#0a84ff; --t-review:#ff9500; --t-done:#28c15a;
+  --cta-bg:#17161d; --cta-ink:#ffffff;
+  --toast-bg:rgba(22,20,32,.80);
+  --grain:.10;
+  --shadow-glass:0 14px 44px rgba(20,24,40,.13);
+  --shadow-card:0 4px 14px rgba(20,24,40,.09);
+  --shadow-lift:0 28px 54px rgba(16,20,36,.30),0 6px 14px rgba(16,20,36,.14);
+  --blur:blur(26px) saturate(175%);
+  --font-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;
+  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c0d11;
+    --aurora:
+    radial-gradient(60% 56% at 0% 0%, rgba(58,70,102,.55) 0%, transparent 64%),
+    radial-gradient(52% 52% at 100% 0%, rgba(44,48,66,.65) 0%, transparent 64%),
+    radial-gradient(62% 60% at 100% 100%, rgba(38,54,88,.45) 0%, transparent 62%),
+    radial-gradient(52% 52% at 0% 100%, rgba(54,48,46,.45) 0%, transparent 62%);
+    --ink:#f6f5fa; --ink-2:rgba(246,245,250,.70); --ink-3:rgba(246,245,250,.36);
+    --glass:rgba(255,255,255,.07); --glass-strong:rgba(255,255,255,.13); --card:rgba(255,255,255,.11);
+    --sheet:rgba(28,29,34,.84); --field:rgba(255,255,255,.09);
+    --edge:rgba(255,255,255,.24); --edge-soft:rgba(255,255,255,.10); --hover:rgba(255,255,255,.10);
+    --accent:#4da3ff; --ok:#30d158; --warn:#ff9f0a; --danger:#ff6b61;
+    --t-todo:#98989f; --t-doing:#4da3ff; --t-review:#ffb340; --t-done:#30d158;
+    --cta-bg:#ffffff; --cta-ink:#111016; --toast-bg:rgba(255,255,255,.18); --grain:.14;
+    --shadow-glass:0 14px 44px rgba(0,0,0,.40); --shadow-card:0 4px 14px rgba(0,0,0,.22);
+    --shadow-lift:0 28px 54px rgba(0,0,0,.65),0 6px 14px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c0d11;
+  --aurora:
+    radial-gradient(60% 56% at 0% 0%, rgba(58,70,102,.55) 0%, transparent 64%),
+    radial-gradient(52% 52% at 100% 0%, rgba(44,48,66,.65) 0%, transparent 64%),
+    radial-gradient(62% 60% at 100% 100%, rgba(38,54,88,.45) 0%, transparent 62%),
+    radial-gradient(52% 52% at 0% 100%, rgba(54,48,46,.45) 0%, transparent 62%);
+  --ink:#f6f5fa; --ink-2:rgba(246,245,250,.70); --ink-3:rgba(246,245,250,.36);
+  --glass:rgba(255,255,255,.07); --glass-strong:rgba(255,255,255,.13); --card:rgba(255,255,255,.11);
+  --sheet:rgba(28,29,34,.84); --field:rgba(255,255,255,.09);
+  --edge:rgba(255,255,255,.24); --edge-soft:rgba(255,255,255,.10); --hover:rgba(255,255,255,.10);
+  --accent:#4da3ff; --ok:#30d158; --warn:#ff9f0a; --danger:#ff6b61;
+  --t-todo:#98989f; --t-doing:#4da3ff; --t-review:#ffb340; --t-done:#30d158;
+  --cta-bg:#ffffff; --cta-ink:#111016; --toast-bg:rgba(255,255,255,.18); --grain:.14;
+  --shadow-glass:0 14px 44px rgba(0,0,0,.40); --shadow-card:0 4px 14px rgba(0,0,0,.22);
+  --shadow-lift:0 28px 54px rgba(0,0,0,.65),0 6px 14px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+
+/* ── 2. Paleta nocturna: igual a la oscura; la pone el reloj, no el sistema ── */
+:root[data-night]{
+  --bg:#0c0d11;
+  --aurora:
+    radial-gradient(60% 56% at 0% 0%, rgba(58,70,102,.55) 0%, transparent 64%),
+    radial-gradient(52% 52% at 100% 0%, rgba(44,48,66,.65) 0%, transparent 64%),
+    radial-gradient(62% 60% at 100% 100%, rgba(38,54,88,.45) 0%, transparent 62%),
+    radial-gradient(52% 52% at 0% 100%, rgba(54,48,46,.45) 0%, transparent 62%);
+  --ink:#f6f5fa; --ink-2:rgba(246,245,250,.70); --ink-3:rgba(246,245,250,.36);
+  --glass:rgba(255,255,255,.07); --glass-strong:rgba(255,255,255,.13); --card:rgba(255,255,255,.11);
+  --sheet:rgba(28,29,34,.84); --field:rgba(255,255,255,.09);
+  --edge:rgba(255,255,255,.24); --edge-soft:rgba(255,255,255,.10); --hover:rgba(255,255,255,.10);
+  --accent:#4da3ff; --ok:#30d158; --warn:#ff9f0a; --danger:#ff6b61;
+  --t-todo:#98989f; --t-doing:#4da3ff; --t-review:#ffb340; --t-done:#30d158;
+  --cta-bg:#ffffff; --cta-ink:#111016; --toast-bg:rgba(255,255,255,.18); --grain:.14;
+  --shadow-glass:0 14px 44px rgba(0,0,0,.40); --shadow-card:0 4px 14px rgba(0,0,0,.22);
+  --shadow-lift:0 28px 54px rgba(0,0,0,.65),0 6px 14px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+
+
+/* ── 3. Sombra de columnas: cae hacia abajo, sin derramarse a los lados ── */
+:root{--shadow-col:0 24px 40px -24px rgba(20,24,40,.24),0 1px 3px rgba(20,24,40,.05)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--shadow-col:0 24px 40px -24px rgba(0,0,0,.6),0 1px 3px rgba(0,0,0,.25)}}
+:root[data-theme="dark"],:root[data-night]{--shadow-col:0 24px 40px -24px rgba(0,0,0,.6),0 1px 3px rgba(0,0,0,.25)}
+
+/* ── 4. Racha encendida (5 días o más) ── */
+:root{--hot:#ff3b30}
+
+/* ── 5. El cielo: variables que el reloj actualiza y el degradado que las usa ── */
+@property --sky-top{syntax:'<color>';inherits:true;initial-value:#68b4fc}
+@property --sky-mid{syntax:'<color>';inherits:true;initial-value:#b6dcff}
+@property --glow{syntax:'<color>';inherits:true;initial-value:transparent}
+:root{--sky-top:#68b4fc;--sky-mid:#b6dcff;--glow:transparent;--st:var(--sky-top);--sm:var(--sky-mid);--gl:var(--glow)}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--st:color-mix(in oklab,var(--sky-top) 42%,#06070d);--sm:color-mix(in oklab,var(--sky-mid) 24%,#06070d);--gl:color-mix(in oklab,var(--glow) 50%,transparent)}
+}
+:root[data-theme="dark"],:root[data-night]{--st:color-mix(in oklab,var(--sky-top) 42%,#06070d);--sm:color-mix(in oklab,var(--sky-mid) 24%,#06070d);--gl:color-mix(in oklab,var(--glow) 50%,transparent)}
+
+@property --sky-k{syntax:'<number>';inherits:true;initial-value:1}
+:root{--sky-k:1}
+body{
+  background:radial-gradient(120% calc(26% * var(--sky-k)) at 50% calc(16% * var(--sky-k)),var(--gl) 0%,color-mix(in oklab,var(--gl) 52%,transparent) 40%,transparent 76%),
+    linear-gradient(to bottom,var(--st) 0%,var(--sm) calc(13% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 90%,transparent) calc(17% * var(--sky-k)),color-mix(in oklab,var(--sm) 76%,transparent) calc(21% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 60%,transparent) calc(25% * var(--sky-k)),color-mix(in oklab,var(--sm) 44%,transparent) calc(29% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 29%,transparent) calc(33% * var(--sky-k)),color-mix(in oklab,var(--sm) 17%,transparent) calc(37% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 8%,transparent) calc(41% * var(--sky-k)),color-mix(in oklab,var(--sm) 2%,transparent) calc(46% * var(--sky-k)),transparent calc(52% * var(--sky-k))),
+    var(--aurora),var(--bg);
+  transition:--sky-top 1.2s ease,--sky-mid 1.2s ease,--glow 1.2s ease,--sky-k 1.2s ease;
+}
+@supports (background:linear-gradient(in oklab,#000,#fff)){
+  body{background:radial-gradient(120% calc(26% * var(--sky-k)) at 50% calc(16% * var(--sky-k)),var(--gl) 0%,color-mix(in oklab,var(--gl) 52%,transparent) 40%,transparent 76%),
+    linear-gradient(to bottom in oklab,var(--st) 0%,var(--sm) calc(13% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 90%,transparent) calc(17% * var(--sky-k)),color-mix(in oklab,var(--sm) 76%,transparent) calc(21% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 60%,transparent) calc(25% * var(--sky-k)),color-mix(in oklab,var(--sm) 44%,transparent) calc(29% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 29%,transparent) calc(33% * var(--sky-k)),color-mix(in oklab,var(--sm) 17%,transparent) calc(37% * var(--sky-k)),
+      color-mix(in oklab,var(--sm) 8%,transparent) calc(41% * var(--sky-k)),color-mix(in oklab,var(--sm) 2%,transparent) calc(46% * var(--sky-k)),transparent calc(52% * var(--sky-k))),
+    var(--aurora),var(--bg);}
+}
+
+/* ── 6. Receta de vidrio ── */
+.glass{
+  background:var(--glass);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge-soft),var(--shadow-glass);
+}
