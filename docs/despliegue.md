@@ -2,7 +2,7 @@
 
 | Pieza | Dónde | Cómo se actualiza |
 | --- | --- | --- |
-| App | Vercel, en la cuenta de Mixel. Producción: *se anota aquí al primer despliegue* | GitHub Actions la publica cuando la revisión pasa en `main` (job «publicar» de `.github/workflows/revision.yml`) |
+| App | Vercel, proyecto `mi-dia` en la cuenta de Mixel. Producción: **https://mi-dia-phi-silk.vercel.app** | GitHub Actions la publica cuando la revisión pasa en `main` (job «publicar» de `.github/workflows/revision.yml`) |
 | Base | Supabase, proyecto propio `mi-dia` | La integración de GitHub de Supabase aplica las migraciones nuevas de `supabase/migrations/` al llegar a `main` |
 | Revisión | GitHub Actions | En cada PR y en cada cambio a `main` |
 
@@ -24,7 +24,7 @@ No hace falta ninguna variable de entorno en Vercel: la URL y la llave pública 
 
 | Secreto | Qué es | Quién lo pone |
 | --- | --- | --- |
-| `VERCEL_TOKEN` | Token de la cuenta de Vercel de Mixel (vercel.com/account/tokens) | Mixel lo pega; nunca se escribe en el repo ni en el chat |
+| `VERCEL_TOKEN` | Token de la cuenta de Vercel de Mixel (vercel.com/account/tokens), con alcance «mixel-8990's projects» → All Projects. Un token limitado a un solo proyecto no sirve: `vercel pull` falla con «Could not retrieve Project Settings». Vence el 1 dic 2027. | Mixel lo pega; nunca se escribe en el repo ni en el chat |
 | `VERCEL_ORG_ID` | Id de la cuenta en Vercel (sale de `.vercel/project.json` al ligar el proyecto) | Claude |
 | `VERCEL_PROJECT_ID` | Id del proyecto en Vercel (mismo archivo) | Claude |
 
