@@ -3,7 +3,7 @@
 | Pieza | Dónde | Cómo se actualiza |
 | --- | --- | --- |
 | App | Vercel, proyecto `mi-dia` en la cuenta de Mixel. Producción: **https://mi-dia-phi-silk.vercel.app** | GitHub Actions la publica cuando la revisión pasa en `main` (job «publicar» de `.github/workflows/revision.yml`) |
-| Base | Supabase, proyecto propio `mi-dia` | La integración de GitHub de Supabase aplica las migraciones nuevas de `supabase/migrations/` al llegar a `main` |
+| Base | Supabase, proyecto `mi-dia` (ref `yymokhlqjwbtrgvyespz`, región Américas) en la organización gratis «Mi dia» de la cuenta `mixel+midia@intralabs.ai` | La integración de GitHub de Supabase aplica las migraciones nuevas de `supabase/migrations/` al llegar a `main` |
 | Revisión | GitHub Actions | En cada PR y en cada cambio a `main` |
 
 ## Por qué publica GitHub Actions y no Vercel directo
@@ -30,11 +30,13 @@ No hace falta ninguna variable de entorno en Vercel: la URL y la llave pública 
 
 Si faltan, la Action no falla: avisa que no publicó.
 
-## Alta en Supabase (una sola vez)
+## Supabase (hecho el 1 dic 2026)
 
-1. Proyecto `mi-dia` en la organización de intra.
-2. En **Project Settings → Integrations → GitHub**, conectar `mixel-intra/mi-dia` con el directorio `supabase` y activar **Deploy to production** desde `main`.
-3. La URL y la llave pública (`sb_publishable_…`) van en `.env`. La llave secreta no va en el repo.
+1. Cuenta nueva `mixel+midia@intralabs.ai` (alias del correo de Mixel), organización gratis «Mi dia» y proyecto `mi-dia`. Va aparte porque las cuentas de Mixel ya tenían ocupados sus 2 proyectos gratis (plataforma-prod y mesa). La contraseña de la base la generó Supabase; está en Project Settings → Database.
+2. **Project Settings → Integrations → GitHub:** conectado a `mixel-intra/mi-dia`, directorio de trabajo `.` (la carpeta `supabase/` está en la raíz) y **Deploy to production** desde `main`.
+3. La URL y la llave publishable están en `.env`. La llave secreta no va en el repo.
+4. Opciones del proyecto: Data API activa, acceso automático de la API a tablas nuevas y RLS automático en tablas nuevas. Igual, cada migración activa RLS de forma explícita.
+5. **Plan gratis:** el proyecto se pausa si pasa una semana sin uso y tiene 500 MB. Si se pausa, se reactiva en el panel. Si crece o se usa a diario, conviene Pro (25 USD/mes).
 
 ## Dominio propio (después)
 

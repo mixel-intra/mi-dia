@@ -19,7 +19,7 @@ Formato de cada entrada:
 
 **Hecho:** ya no se publica en Dokploy: Larry no tenía tiempo y Mixel no tiene acceso (decisión 64). Ahora el job «publicar» de `.github/workflows/revision.yml` publica en Vercel con el token de Mixel cuando la revisión pasa en `main`. `vercel.json` apaga la integración de Git de Vercel. Se quitó `nixpacks.toml`.
 
-**Falta de esta fase:** que Mixel cree el proyecto de Supabase y conecte su integración de GitHub; con eso `/api/salud` pasa de 503 a 200.
+**Supabase (decisión 65):** proyecto `mi-dia` (`yymokhlqjwbtrgvyespz`) en una cuenta nueva y gratis, conectado a GitHub con «Deploy to production» desde `main`. La URL y la llave publishable están en `.env`.
 
 **Comprobado:** proyecto `mi-dia` en Vercel. La producción https://mi-dia-phi-silk.vercel.app responde 200. GitHub Actions publicó en producción, primero lanzado a mano y luego con un push normal a `main`. `/api/salud` responde 503 «Faltan variables de Supabase», que es lo esperado mientras no haya base.
 

@@ -98,6 +98,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 62 | RLS activo en todas las tablas desde la primera migración, sin políticas hasta la Fase 1. | Con la llave pública en el repo, nada queda abierto por accidente. | C |
 
 | 64 | **(1 dic) Despliegue en Vercel, no en Dokploy.** Publica una GitHub Action con el token de Vercel de Mixel cuando la revisión pasa en `main`; la integración de Git de Vercel queda apagada (`vercel.json`). | Larry no tenía tiempo y Mixel no tiene acceso a Dokploy; montar uno propio era rentar y configurar un servidor. El plan gratis de Vercel solo publica por Git los commits del dueño: por eso publica la Action con el token de Mixel. Si Vercel bloquea los cambios de Eyder, o por la cláusula de uso no comercial del plan gratis, se pasa a Pro solo con Mixel (~20 USD/mes) sin cambiar nada más. | M |
+| 65 | **(1 dic) Supabase en una cuenta nueva y gratis** (`mixel+midia@intralabs.ai`, organización «Mi dia»). | Mixel no quería usar sus organizaciones existentes. Supabase da 2 proyectos gratis por persona y los suyos ya estaban ocupados (plataforma-prod y mesa). No se encontró regla que prohíba el alias; si Supabase lo objetara o el uso crece, se pasa a Pro. | M |
 
 ## Referencias que se consultaron
 
