@@ -20,3 +20,6 @@ supabase/.branches/
 /.playwright-mcp/
 /test-results/
 /playwright-report/
+
+# vercel (lo crea `vercel link`)
+.vercel

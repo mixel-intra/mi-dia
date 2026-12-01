@@ -15,13 +15,27 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-01 · Fase 0 · cambio de despliegue a Vercel
+
+**Hecho:** ya no se publica en Dokploy: Larry no tenía tiempo y Mixel no tiene acceso (decisión 64). Ahora el job «publicar» de `.github/workflows/revision.yml` publica en Vercel con el token de Mixel cuando la revisión pasa en `main`. `vercel.json` apaga la integración de Git de Vercel. Se quitó `nixpacks.toml`.
+
+**Falta de esta fase:** que Mixel cree el proyecto de Supabase y el de Vercel y ponga el token; el primer despliegue; anotar la dirección de producción en `docs/despliegue.md`.
+
+**Decisiones tomadas:** decisión 64. La Action no falla si todavía no hay secretos: solo avisa.
+
+**Dudas para Mixel o Eyder:** ninguna nueva.
+
+**Siguiente paso:** igual que la entrada de abajo, Fase 1.
+
+---
+
 ## 2026-11-30 · Fase 0 · repo, base y despliegue
 
 **Hecho:** decisiones de la sección A en `09-decisiones.md` (52 a 62). Proyecto Next.js 16 que levanta, con lint, tipos, pruebas (Vitest, 4 pasan) y build en `pnpm revisar`, más la misma revisión en GitHub Actions (`.github/workflows/revision.yml`). Página provisional en `/` y comprobación en `/api/salud`, que dicen si la app llega a la base. Primera migración `supabase/migrations/20261130185613_esquema_inicial.sql`: el esquema de Eyder con `users.id` ligado a Supabase Auth y RLS en las 14 tablas. Se corrió por primera vez en un PostgreSQL real (PGlite): aplica sin errores y bloquea el segundo toque del día, la ficha propia en Recibidos, Hecho sin fecha, el avance de 33% y el título vacío. `pnpm db:probar` repite eso con cada migración nueva.
 
 **Falta de esta fase:** nada de código. La base real, el repo en GitHub y el servicio en Dokploy se dan de alta aparte (ver `docs/despliegue.md`).
 
-**Decisiones tomadas:** sin `output: "standalone"` (Nixpacks arranca con `next start`); `.env` en el repo con valores públicos, para que clonar no pida secretos; Supabase CLI como dependencia del proyecto (`pnpm exec supabase`), sin instalar nada aparte.
+**Decisiones tomadas:** sin `output: "standalone"`; `.env` en el repo con valores públicos, para que clonar no pida secretos; Supabase CLI como dependencia del proyecto (`pnpm exec supabase`), sin instalar nada aparte.
 
 **Dudas para Mixel o Eyder:** A7 (servicio de correo para los enlaces de acceso) y A8 (base de pruebas), en `10-pendientes-abiertos.md`.
 

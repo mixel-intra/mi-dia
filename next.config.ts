@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
-// Se publica en el VPS de intra con Dokploy (build Nixpacks), igual que mesa.
-// Sin `output: "standalone"` a propósito: Nixpacks arranca con `pnpm start`
-// (next start) y así no hay que copiar a mano .next/static ni public.
+// Se publica en Vercel desde GitHub Actions (ver docs/despliegue.md). Vercel no necesita
+// configuración especial para Next.js.
 const nextConfig: NextConfig = {};
 
 export default nextConfig;

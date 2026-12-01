@@ -91,11 +91,13 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 56 | **Tiempo real** con Supabase Realtime, que respeta las mismas políticas RLS. | Sin servidor propio que mantener. | M |
 | 57 | Web adaptable al teléfono; nada nativo. | El prototipo ya es web adaptable. | M |
 | 58 | Orden de las fichas con posición fraccionaria (`position double precision`). | Mover una ficha no reescribe la columna. | C, aceptado |
-| 59 | **Despliegue en Dokploy** (VPS de intra), publica solo cada cambio a `main`. | Igual que mesa y sin costo por persona. Vercel gratis no publica repos privados de una organización ni commits de otro autor; Pro costaba ~20 USD/mes por persona. | M |
+| 59 | ~~**Despliegue en Dokploy** (VPS de intra), publica solo cada cambio a `main`.~~ Reemplazada por la 64. | Igual que mesa y sin costo por persona. Vercel gratis no publica repos privados de una organización ni commits de otro autor; Pro costaba ~20 USD/mes por persona. | M |
 | 60 | **Migraciones en `supabase/migrations/`**, aplicadas por la integración de GitHub de Supabase al llegar a `main`. Una sola base por ahora; una de pruebas antes de la Fase 8. | Nadie corre SQL a mano y el historial queda en el repo. Sin usuarios reales todavía, una segunda base no se justifica. | M |
 | 61 | Trabajo en ramas con PR y revisión automática; Claude fusiona cuando la persona dice «publícalo». | Dos personas con su Claude no se pisan y cada una ve qué cambió la otra. | M |
 | 63 | El repo vive en la cuenta personal de Mixel (`mixel-intra`), no en `intra-org`. Eyder entra como colaborador. | Colaboradores sin costo y Eyder solo ve este repo. A cambio, GitHub gratis no impone la regla de «solo por PR»: la sigue cada Claude por `CLAUDE.md`. Se puede transferir a `intra-org` después sin perder historial. | M |
 | 62 | RLS activo en todas las tablas desde la primera migración, sin políticas hasta la Fase 1. | Con la llave pública en el repo, nada queda abierto por accidente. | C |
+
+| 64 | **(1 dic) Despliegue en Vercel, no en Dokploy.** Publica una GitHub Action con el token de Vercel de Mixel cuando la revisión pasa en `main`; la integración de Git de Vercel queda apagada (`vercel.json`). | Larry no tenía tiempo y Mixel no tiene acceso a Dokploy; montar uno propio era rentar y configurar un servidor. El plan gratis de Vercel solo publica por Git los commits del dueño: por eso publica la Action con el token de Mixel. Si Vercel bloquea los cambios de Eyder, o por la cláusula de uso no comercial del plan gratis, se pasa a Pro solo con Mixel (~20 USD/mes) sin cambiar nada más. | M |
 
 ## Referencias que se consultaron
 

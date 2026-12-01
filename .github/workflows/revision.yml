@@ -1,19 +1,25 @@
-# Corre en cada PR y en cada cambio a main. Si algo falla, no se fusiona.
-# Lo mismo que `pnpm revisar` en local.
+# Revisión: corre en cada PR y en cada cambio a main. Si algo falla, no se fusiona.
+# Es lo mismo que `pnpm revisar` en local.
+#
+# Publicar: cuando la revisión pasa en main, se publica en Vercel con el token de Mixel
+# (secretos VERCEL_TOKEN, VERCEL_ORG_ID y VERCEL_PROJECT_ID del repo). Se publica desde
+# aquí y no desde la integración de Git de Vercel, que en el plan gratis solo publica los
+# commits del dueño de la cuenta (vercel.json la deja apagada).
 name: Revisión
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   revisar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -23,3 +29,45 @@ jobs:
       - run: pnpm test
       - run: pnpm db:probar
       - run: pnpm build
+
+  publicar:
+    needs: revisar
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publicar-produccion
+      cancel-in-progress: false
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: ¿Ya están los secretos de Vercel?
+        id: secretos
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::notice::Faltan los secretos de Vercel en el repo; no se publica. Ver docs/despliegue.md."
+            echo "listos=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "listos=si" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.secretos.outputs.listos == 'si'
+        uses: actions/checkout@v5
+      - if: steps.secretos.outputs.listos == 'si'
+        uses: pnpm/action-setup@v4
+      - if: steps.secretos.outputs.listos == 'si'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: steps.secretos.outputs.listos == 'si'
+        run: pnpm dlx vercel@50 pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - if: steps.secretos.outputs.listos == 'si'
+        run: pnpm dlx vercel@50 build --prod --token="$VERCEL_TOKEN"
+      - if: steps.secretos.outputs.listos == 'si'
+        name: Publicar en producción
+        run: |
+          url=$(pnpm dlx vercel@50 deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "Publicado: $url"
+          echo "### Publicado en Vercel" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"

@@ -56,12 +56,12 @@ pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
 ```
 
 - `/api/salud` responde si la app llega a la base.
-- `.env` está en el repo y solo lleva valores públicos (URL y llave pública de Supabase). Un secreto nunca va ahí: va en `.env.local` (ignorado) o en Dokploy.
+- `.env` está en el repo y solo lleva valores públicos (URL y llave pública de Supabase). Un secreto nunca va ahí: va en `.env.local` (ignorado) o en los secretos del repo en GitHub.
 
 ## Cómo trabajamos (Mixel y Eyder, cada quien con su Claude)
 
 - Al empezar cualquier pedido: `git checkout main && git pull`. Luego una rama nueva por pedido (`cambio/<tema-corto>`).
 - Al terminar: `pnpm revisar`, commit, `git push -u origin <rama>` y `gh pr create` con un resumen en español de qué cambió y cómo se comprobó. Dale a la persona el link del PR.
-- Se publica solo cuando la persona lo pide («publícalo», «súbelo»): `gh pr merge --squash --delete-branch`. Al llegar a `main`, Dokploy publica la app (mi-dia.intralabs.ai) en unos minutos y Supabase aplica las migraciones nuevas. Después comprueba `/api/salud`.
+- Se publica solo cuando la persona lo pide («publícalo», «súbelo»): `gh pr merge --squash --delete-branch`. Al llegar a `main`, GitHub Actions corre la revisión y, si pasa, publica en Vercel (job «publicar», unos 3 minutos; `gh run watch`), y Supabase aplica las migraciones nuevas. Después comprueba `/api/salud` en la dirección de producción (`docs/despliegue.md`). No conectes la integración de Git de Vercel: en el plan gratis solo publica los commits de Mixel.
 - Base de datos: todo cambio es un archivo nuevo en `supabase/migrations/` (`pnpm db:nueva`). Nunca edites una migración ya fusionada, nunca corras SQL de escritura a mano contra la base real, y toda tabla nueva lleva RLS (`pnpm db:probar` falla si no).
 - Si `main` cambió mientras trabajabas, `git pull --rebase origin main` antes del PR. Si dos migraciones chocan, renombra la tuya con una fecha más nueva.

@@ -25,7 +25,7 @@ Abre Claude Code **dentro de la carpeta `mi-dia`** y pide el cambio con tus pala
 1. Baja lo último de `main`, para no pisar lo que hizo Mixel.
 2. Hace el cambio en una rama aparte y corre las pruebas (`pnpm revisar`).
 3. Abre un PR y te da el link. Ahí se ve qué cambió, y GitHub vuelve a correr las pruebas.
-4. Cuando le digas **«publícalo»**, lo fusiona a `main`. En unos minutos está en **https://mi-dia.intralabs.ai** y, si el cambio trae algo de base de datos, Supabase lo aplica solo.
+4. Cuando le digas **«publícalo»**, lo fusiona a `main`. En unos minutos está publicado en la dirección de producción (la de `docs/despliegue.md`) y, si el cambio trae algo de base de datos, Supabase lo aplica solo.
 
 Ejemplos de pedidos:
 
