@@ -12,10 +12,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vitest run --project unidad",
+    "test:watch": "vitest --project unidad",
     "revisar": "pnpm lint && pnpm typecheck && pnpm test && pnpm db:probar && pnpm build",
-    "db:probar": "node scripts/probar-migraciones.mjs",
+    "db:probar": "vitest run --project base",
     "db:nueva": "supabase migration new",
     "db:estado": "supabase migration list --linked"
   },

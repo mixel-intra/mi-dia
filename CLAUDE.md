@@ -49,8 +49,8 @@ Next.js 16 (App Router) + React 19 + TypeScript + Supabase (Postgres, Auth, Real
 ```
 pnpm install       # una vez, al clonar
 pnpm dev           # http://localhost:3000 (usa la base real de Supabase, ver .env)
-pnpm test          # pruebas unitarias (Vitest)
-pnpm db:probar     # aplica todas las migraciones en un Postgres vacío en memoria
+pnpm test          # pruebas unitarias (Vitest, src/**/*.test.ts)
+pnpm db:probar     # migraciones en un Postgres vacío en memoria (PGlite) + pruebas de permisos, cuentas y «hoy» (supabase/pruebas/)
 pnpm revisar       # lint + tipos + pruebas + migraciones + build: correr antes de cada PR
 pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
 ```
@@ -65,4 +65,6 @@ pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
 - Al terminar: `pnpm revisar`, commit, `git push -u origin <rama>` y `gh pr create` con un resumen en español de qué cambió y cómo se comprobó. Dale a la persona el link del PR.
 - Se publica solo cuando la persona lo pide («publícalo», «súbelo»): `gh pr merge --squash --delete-branch`. Al llegar a `main`, GitHub Actions corre la revisión y, si pasa, publica en Vercel (job «publicar», unos 3 minutos; `gh run watch`), y Supabase aplica las migraciones nuevas. Después comprueba `/api/salud` en la dirección de producción (`docs/despliegue.md`). No conectes la integración de Git de Vercel: en el plan gratis solo publica los commits de Mixel.
 - Base de datos: todo cambio es un archivo nuevo en `supabase/migrations/` (`pnpm db:nueva`). Nunca edites una migración ya fusionada, nunca corras SQL de escritura a mano contra la base real, y toda tabla nueva lleva RLS (`pnpm db:probar` falla si no).
+- **La base real empieza y sigue sin datos de ejemplo**: hay una sola base y `pnpm dev` también la usa. Los datos de ejemplo del prototipo viven solo en `supabase/pruebas/datos-de-ejemplo.ts` y se cargan en memoria. No crees `supabase/seed.sql` (`pnpm db:probar` falla si existe).
+- Permisos: cada política nueva lleva su prueba en `supabase/pruebas/` con `comoUsuario()` (rol `authenticated` y `auth.uid()` simulado). Cualquier fecha que se guarde sale de `public.hoy()`; en la app, de `src/lib/tiempo` (decisión 72).
 - Si `main` cambió mientras trabajabas, `git pull --rebase origin main` antes del PR. Si dos migraciones chocan, renombra la tuya con una fecha más nueva.

@@ -9,7 +9,7 @@ A1–A6 (stack, cuentas, tiempo real, aparte o módulo, web o móvil, orden de l
 | # | Pregunta | Por qué importa | Nota |
 | --- | --- | --- | --- |
 | ~~A7~~ | ~~Correo de los enlaces de acceso: ¿con qué servicio se mandan (SMTP propio)?~~ | Resuelto el 1 dic: se entra con Google y no se mandan enlaces por correo (decisión 66). | — |
-| A8 | ¿Cuándo se crea la base de pruebas, separada de la real? | Hoy hay una sola base y todavía no tiene usuarios reales. | Antes de la Fase 8. |
+| A8 | ¿Cuándo se crea la base de pruebas, separada de la real? | Hoy hay una sola base y `pnpm dev` también la usa. Mientras tanto, los datos de ejemplo solo viven en las pruebas en memoria (decisión 73). | Antes de la Fase 8. |
 
 ## B. Decide Eyder (producto)
 
@@ -23,7 +23,7 @@ A1–A6 (stack, cuentas, tiempo real, aparte o módulo, web o móvil, orden de l
 | B6 | ¿Se puede reenviar a un tercero un pendiente recibido? | No. |
 | B7 | ¿Avisar al remitente cuando suben el avance? | No. |
 | B8 | ¿Se puede dejar un estatus en blanco? | No, solo reemplazar. |
-| B9 | ¿Quién crea y edita las etiquetas? | Cinco fijas: Ventas, Marketing, Producto, Finanzas, Operación. |
+| ~~B9~~ | ~~¿Quién crea y edita las etiquetas?~~ | Resuelto el 1 dic: las cinco fijas del prototipo, en la migración de la Fase 1; cambiarlas es una migración nueva (decisión 75). |
 | B10 | Las fichas en Hecho, ¿se archivan con el tiempo? | Se quedan para siempre. |
 | B11 | ¿Qué pasa con las fichas y los envíos de alguien que sale del equipo? | Sin definir. |
 | B12 | ¿Hay un administrador que vea todo? | No. Principio actual: nadie ve el tablero de otro. |

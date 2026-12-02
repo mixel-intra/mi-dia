@@ -15,6 +15,30 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-01 · Fase 1 · datos y cuentas
+
+**Hecho:** migración `20261202002055_cuentas_y_permisos.sql`.
+- **Equipo:** uno solo, intra, para todo intralabs.ai (`workspaces.email_domain`), con las cinco etiquetas del prototipo (decisión 75).
+- **Personas:** mixel, eyder, david, larry, lou y joss @intralabs.ai quedan dadas de alta por la migración, para que se les puedan enviar pendientes antes de que entren (decisión 74). Mientras no entran, su id es provisional.
+- **Cuentas:** al entrar por primera vez con Google, un trigger en `auth.users` liga su fila con el id de su cuenta y el nombre de Google; el cambio de id llega a todas sus fichas y avisos. Quien no estaba dado de alta (pero es de intralabs.ai) recibe su fila en ese momento. La migración también rellena las cuentas que ya habían entrado.
+- **Permisos:** políticas RLS en las 14 tablas. Cada quien solo ve su tablero; el remitente lee lo que envió con `enviados()`, solo los campos de `05`. Tabla completa en `05-modelo-de-datos.md`, «Cómo quedó en la base».
+- **«Hoy»:** `public.hoy()` en la base y `src/lib/tiempo` en la app (día local, días hábiles, día y noche, saludo, fechas relativas y vencimientos), con los mismos casos.
+- `/estado` dice con qué nombre, en qué equipo y qué día es para quien entró: sirve para comprobar en producción que la migración quedó.
+
+**Comprobado:** `pnpm test`: 32 pruebas de tiempo y entrada. `pnpm db:probar`: 64 pruebas en PGlite con cuentas simuladas y los datos de ejemplo del prototipo. Ahí se ve que a alguien dado de alta se le puede asignar una ficha antes de que entre y que, al entrar, la ve; que Eyder no lee, edita ni borra fichas de Ana, ni pidiéndolas por id; que el remitente ve sus 6 enviados sin notas ni historial; que un tercero no ve la conversación; y que sin sesión, o con una cuenta de gmail.com, no se ve ninguna tabla. Para comprobar que las pruebas sí detectan una fuga, se agregó una migración temporal que abría las fichas al remitente: fallaron 5 pruebas. Luego se borró.
+
+**Cambió en el repo:** `pnpm db:probar` ahora es Vitest (proyecto `base`, `supabase/pruebas/`) y reemplaza a `scripts/probar-migraciones.mjs`. También falla si una tabla no tiene RLS, si una política deja pasar a `anon`, si las migraciones traen datos (fuera del equipo, sus seis personas y sus cinco etiquetas) o si aparece `supabase/seed.sql`.
+
+**Falta de esta fase:** nada.
+
+**Decisiones tomadas:** 69 a 75. Las personas y las etiquetas se gestionan con migraciones (una por cada alta o baja).
+
+**Dudas para Mixel o Eyder:** ninguna nueva. B9 quedó resuelta (decisión 75).
+
+**Siguiente paso:** la Fase 2 · El tablero ya corre en paralelo (sesión `mi-dia-fase-2`) y se conecta a este esquema al fusionarse. Se quitan el rewrite de `/` en `next.config.ts` y `scripts/copiar-prototipo.mjs`, y se pinta el tablero real con estas políticas. Las fichas se crean, se editan y se borran directo en `tasks` (el `since_on` lo pone `hoy()`). Las reglas de mover (sección 1 de `02`) van en la base o en una función de servidor, con sus pruebas en `supabase/pruebas/`. En la Fase 4, el tiempo real de Enviados no puede escuchar `tasks`, porque el remitente no la lee: tendrá que ir por Broadcast o por los avisos (decisión 71).
+
+---
+
 ## 2026-12-01 · Fase 0 · prototipo publicado sin tareas de ejemplo
 
 **Hecho:** la copia del prototipo que se publica en `/` empieza vacía para todos (decisión 68). La hace `scripts/copiar-prototipo.mjs`; `prototype/index.html` no se tocó.

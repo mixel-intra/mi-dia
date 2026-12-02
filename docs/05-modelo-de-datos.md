@@ -1,6 +1,6 @@
 # 05 · Modelo de datos
 
-El esquema completo está en `db/schema.sql` (PostgreSQL). Es una **propuesta**, derivada de lo que el prototipo guarda. Su sintaxis se validó con el analizador de PostgreSQL, pero no se ha ejecutado contra una base real ni probado con datos. Ajústala al stack que se elija.
+El esquema **vigente** está en `supabase/migrations/` (Supabase / PostgreSQL) y se prueba con `pnpm db:probar`. `db/schema.sql` es la propuesta original de Eyder, de la que salió; ya no se actualiza.
 
 ## Cómo guarda hoy el prototipo (para traducir)
 
@@ -44,8 +44,8 @@ El orden dentro de la columna es el orden del arreglo.
 
 | Tabla | Qué guarda | Equivale en el prototipo a |
 | --- | --- | --- |
-| `workspaces` | El equipo. Zona horaria y hora de cierre por defecto. | — |
-| `users` | Personas. Nombre, correo, zona horaria, vista preferida. | `PEOPLE`, `state.view` |
+| `workspaces` | El equipo. Zona horaria y hora de cierre por defecto. `email_domain`: el dominio de correo que entra a ese equipo. Hay uno solo: intra / intralabs.ai (decisión 70). | — |
+| `users` | Personas. Nombre, correo, zona horaria, vista preferida. Su `id` es el de la cuenta en Supabase Auth desde que la persona entra por primera vez con Google (trigger, decisión 69). Las seis del equipo se dieron de alta antes, por migración, con un id provisional que el trigger reemplaza al entrar; el cambio llega a todas sus filas (decisión 74). | `PEOPLE`, `state.view` |
 | `tags` | Etiquetas con color, por equipo. | `TAGS` |
 | `tasks` | Las fichas. | `task` |
 | `task_log` | Historial de estatus y de avance. | `task.log` |
@@ -135,6 +135,32 @@ Cada una es una transacción. La columna "Efectos" es lo que debe pasar además 
 - El remitente puede: comentar, dar toque, y retirar mientras esté en `inbox`.
 - Nadie ve el tablero completo de otra persona.
 
+### Cómo quedó en la base (Fase 1, decisión 71)
+
+Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, probadas en `supabase/pruebas/permisos.test.ts`. Todas son para el rol `authenticated`; sin sesión (`anon`) o con una cuenta que no es del equipo no se ve nada.
+
+| Tabla | Lee | Escribe directo |
+| --- | --- | --- |
+| `workspaces`, `tags` | lo de mi equipo (las cinco etiquetas vienen en la migración, decisión 75) | — |
+| `users` | a mi equipo (para «Para» y los nombres) | solo mi `view` |
+| `tasks` | **solo las de mi tablero** | crear, editar y borrar las mías; nunca `owner_id`, `sent_by`, `sent_at`, `created_by` ni `workspace_id` |
+| `task_log` | de mis fichas | agregar a mis fichas |
+| `comments` | conversación de una ficha enviada, si soy dueño o remitente | — |
+| `comment_reads` | las mías | las mías, en conversaciones donde estoy |
+| `nudges` | los que di y los que me dieron | — |
+| `day_plans`, `day_plan_items`, `activity_days` | los míos | — |
+| `task_events` | de mis fichas o hechos por mí | — |
+| `notifications` | las mías | solo `read_at` |
+| `sent_views` | las mías | las mías, de lo que envié |
+
+- **El remitente no lee la fila de `tasks`** de lo que envió. Lo lee con `select * from enviados()`, que regresa solo id, `owner_id` (para quién), título, columna, `since_on`, `done_on`, `sent_at`, estatus y avance. La conversación la lee de `comments`. Así no ve notas, etiqueta, prioridad, vencimiento ni historial del otro.
+- **Lo que toca a otra persona** (enviar, retirar, comentar, dar un toque, empezar y cerrar el día) no se abre como escritura directa: será una función de servidor (security definer) en su fase, que hace todo en una transacción y crea los avisos.
+- Los ayudantes de las políticas viven en el esquema `privado`, que la API no expone.
+
+### Datos de ejemplo
+
+La base real no lleva datos de ejemplo. El ejemplo del prototipo está traducido a estas tablas en `supabase/pruebas/datos-de-ejemplo.ts` y solo se carga en memoria (PGlite) para las pruebas.
+
 ## Tiempo real
 
 Hace falta que le llegue al usuario conectado, sin recargar: fichas nuevas en Recibidos, cambios en sus enviados, mensajes, toques y avisos. El mecanismo depende del stack (ver pendientes abiertos).
@@ -142,3 +168,7 @@ Hace falta que le llegue al usuario conectado, sin recargar: fichas nuevas en Re
 ## Zona horaria: dónde importa
 
 Cada campo `*_on` y `local_day` es una fecha **en la zona del usuario que hizo la acción**. Calcúlala en el servidor con la zona del usuario; no confíes en la fecha que mande el navegador.
+
+- En la base: `public.hoy()` (el día de quien consulta: su zona, si no la del equipo) y `public.dia_local(zona, instante)`. `since_on` y los `local_day` la toman por defecto. `public.zona_horaria()` dice qué zona aplica.
+- En la app: `src/lib/tiempo/tiempo.ts` (`hoy`, `diaLocal`, `esDiaHabil`, `esDeNoche`, `saludo`, `haceCuanto`, `vencimiento`).
+- Las dos pasan los mismos casos (`src/lib/tiempo/casos.ts`). Decisión 72.
