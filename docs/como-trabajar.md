@@ -37,6 +37,7 @@ Ejemplos de pedidos:
 
 - **Lo que no esté en `main` no existe para el otro.** Si dejas algo a medias, pídele a Claude que lo suba como PR en borrador.
 - **La base de datos solo cambia con migraciones** (archivos en `supabase/migrations/`). Nadie corre SQL a mano contra la base real.
+- **La base real no lleva datos de ejemplo.** `pnpm dev` usa la misma base que producción: lo que crees ahí lo ve el equipo como real. Los datos de ejemplo del prototipo solo viven en las pruebas en memoria (`supabase/pruebas/`).
 - **Ningún secreto va en el repo.** Si Claude pide una contraseña o una llave secreta, pregúntale a Mixel antes.
 - **Las decisiones de producto son tuyas** (`docs/10-pendientes-abiertos.md`, sección B). Cuando decidas una, pídele a Claude que la pase a `docs/09-decisiones.md`.
 
