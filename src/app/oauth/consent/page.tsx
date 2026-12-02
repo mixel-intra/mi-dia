@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
+import { esRegresoDeClaude } from "@/lib/mcp/clientes";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 // Pantalla de permiso del conector de Claude. Supabase (servidor OAuth 2.1) manda aquí a la
 // persona con ?authorization_id=… cuando Claude pide conectarse. El proxy ya exige sesión de
-// intralabs.ai: si no había, la persona entró con Google y volvió aquí.
+// intralabs.ai: si no había, la persona entró con Google y volvió aquí. Solo se puede dar permiso
+// a Claude (lib/mcp/clientes): una app que regresaría a otro sitio no se puede permitir.
 
 export const metadata = { title: "Conectar con Claude · Mi día" };
 export const dynamic = "force-dynamic";
@@ -26,10 +28,37 @@ export default async function Permiso({ searchParams }: { searchParams: Promise<
   if (error || !data) {
     return <Aviso texto="Esta solicitud ya no es válida o venció. Vuelve a conectar Mi día desde Claude." />;
   }
-  // Ya le habías dado permiso a este cliente: Supabase regresa directo a Claude.
-  if (!("authorization_id" in data)) redirect(data.redirect_url);
+  // Ya le habías dado permiso a este cliente: Supabase regresa directo a él (solo si es Claude).
+  if (!("authorization_id" in data)) {
+    if (esRegresoDeClaude(data.redirect_url)) redirect(data.redirect_url);
+    return <Aviso texto="Mi día solo se puede conectar con Claude." />;
+  }
 
   const cliente = data.client?.name || "Claude";
+
+  if (!esRegresoDeClaude(data.redirect_uri)) {
+    let destino = "otro sitio";
+    try {
+      destino = new URL(data.redirect_uri).host || destino;
+    } catch {
+      // Sin dirección legible: se queda «otro sitio».
+    }
+    return (
+      <main className="provisional">
+        <h1>No es Claude</h1>
+        <p>
+          «{cliente}» pide usar tu Mi día, pero regresaría a {destino}, que no es Claude. Mi día solo se puede conectar con
+          Claude. Si no lo esperabas, no lo permitas y avísale a Mixel.
+        </p>
+        <form method="post" action="/oauth/decision" className="permiso">
+          <input type="hidden" name="authorization_id" value={data.authorization_id} />
+          <button type="submit" name="decision" value="rechazar" className="boton">
+            No permitir
+          </button>
+        </form>
+      </main>
+    );
+  }
 
   return (
     <main className="provisional">

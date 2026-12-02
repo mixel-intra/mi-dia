@@ -65,7 +65,7 @@ Cómo se usa: `docs/conector-claude.md`. Para que funcione, en **Supabase → Au
 
 1. **OAuth Server** prendido.
 2. **Authorization Path:** `/oauth/consent`. La pantalla de permiso queda en el Site URL más esa ruta: `https://midia.intralabs.ai/oauth/consent`. Por eso el Site URL tiene que ser el dominio de producción.
-3. **Dynamic client registration** (registro dinámico de clientes) prendido: Claude se registra solo al conectar. Los clientes registrados se ven en **Authentication → OAuth Apps**; revisa de vez en cuando que solo estén los de Claude.
+3. **Allow Dynamic OAuth Apps** (registro dinámico) prendido: Claude se registra solo al conectar. Supabase advierte que así cualquiera puede registrar una app; la app solo deja permitir a las que regresan a Claude (`src/lib/mcp/clientes.ts`). Los clientes registrados se ven en **Authentication → OAuth Apps**; revisa de vez en cuando que solo estén los de Claude.
 
 Comprobar: `https://yymokhlqjwbtrgvyespz.supabase.co/.well-known/oauth-authorization-server/auth/v1` responde JSON (si dice «OAuth server is disabled», falta el paso 1), y `https://midia.intralabs.ai/api/mcp` sin token responde 401 con `WWW-Authenticate: Bearer resource_metadata=…`.
 

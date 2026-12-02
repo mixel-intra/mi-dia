@@ -52,6 +52,7 @@ En Claude: **Personalizar → Conectores → Mi día → Desconectar**. Desde ah
 - **Permisos (OAuth 2.1):** los da el servidor OAuth de Supabase Auth del proyecto, en beta (decisión 115).
   - Claude lee `/.well-known/oauth-protected-resource/api/mcp`, que apunta a `https://yymokhlqjwbtrgvyespz.supabase.co/auth/v1`.
   - Se registra solo (registro dinámico) y manda a la persona a `/oauth/consent`. Esa pantalla está en `src/app/oauth/`, con su login y su regreso (`src/lib/auth/siguiente.ts`).
+  - Con el registro dinámico, cualquiera podría registrar una app con un nombre que parezca de confianza. Por eso la pantalla y `/oauth/decision` solo permiten apps que regresan a Claude: `https://claude.ai`, `https://claude.com` o `http://localhost` para Claude Code (`src/lib/mcp/clientes.ts`). A cualquier otra se le muestra «No es Claude» y no se puede permitir.
   - El token que recibe Claude es un JWT de Supabase de esa persona. `src/lib/mcp/token.ts` revisa firma, emisor, vencimiento y que el correo sea de intralabs.ai, y con ese mismo token se arma el cliente de Supabase, así que la RLS aplica igual que en la página.
 - **Configuración en Supabase:** ver `docs/despliegue.md`, «Conector de Claude».
 - **Agregar una herramienta:** primero la operación en el núcleo (si no existe), luego el puerto, luego la herramienta y su prueba en `herramientas.test.ts`.
