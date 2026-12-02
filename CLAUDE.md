@@ -56,6 +56,7 @@ pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
 ```
 
 - `/api/salud` responde si la app llega a la base.
+- Se entra solo con Google de intralabs.ai (`/login`); `src/proxy.ts` protege todo lo demás. `/estado` dice con qué cuenta entraste y si hay base. Hasta la Fase 2, `/` sirve el prototipo (`scripts/copiar-prototipo.mjs` + `next.config.ts`); al construir el tablero real, quita ese rewrite. Configuración de Google y Supabase en `docs/despliegue.md`.
 - `.env` está en el repo y solo lleva valores públicos (URL y llave pública de Supabase). Un secreto nunca va ahí: va en `.env.local` (ignorado) o en los secretos del repo en GitHub.
 
 ## Cómo trabajamos (Mixel y Eyder, cada quien con su Claude)

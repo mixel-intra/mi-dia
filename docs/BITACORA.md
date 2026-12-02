@@ -15,6 +15,22 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-01 · Fase 0 · entrada con Google y prototipo en línea
+
+**Hecho:** se entra solo con la cuenta de Google de intralabs.ai (decisión 66): pantalla de permiso Interno en Google Cloud, Google activo y correo apagado en Supabase, y revisión del dominio en el servidor (`src/lib/auth/dominio.ts`, 3 pruebas). `src/proxy.ts` protege todo menos `/login`, `/no-autorizado`, `/auth/*` y `/api/salud`. Mientras se construye, `/` muestra el prototipo de Eyder detrás del login (decisión 67) y la página de estado pasó a `/estado`, con el correo de quien entró y «Salir». Detalle de la configuración en `docs/despliegue.md`, «Entrada con Google».
+
+**Comprobado en local:** sin sesión, `/`, `/estado` y `/prototipo/index.html` mandan a `/login`; `/api/salud` responde 200 «conectada»; `pnpm revisar` pasa (7 pruebas).
+
+**Falta de esta fase:** nada. Lo de la Fase 1 (fila en `users` al entrar, políticas RLS, workspace) sigue pendiente.
+
+**Decisiones tomadas:** 66 y 67. A7 (SMTP) ya no aplica.
+
+**Dudas para Mixel o Eyder:** ninguna nueva.
+
+**Siguiente paso:** Fase 1 de `08-backlog.md`. Al entrar, crear la fila de `users` con el id de la cuenta de Google; políticas RLS; función de «hoy». Quitar el prototipo de `/` en la Fase 2.
+
+---
+
 ## 2026-12-01 · Fase 0 · cambio de despliegue a Vercel
 
 **Hecho:** ya no se publica en Dokploy: Larry no tenía tiempo y Mixel no tiene acceso (decisión 64). Ahora el job «publicar» de `.github/workflows/revision.yml` publica en Vercel con el token de Mixel cuando la revisión pasa en `main`. `vercel.json` apaga la integración de Git de Vercel. Se quitó `nixpacks.toml`.
