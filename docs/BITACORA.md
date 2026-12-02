@@ -24,6 +24,8 @@ Formato de cada entrada:
 - `/api/version` (el commit, desde `next.config.ts`): al volver a la pestaña y cada 5 minutos, si ya hay otra versión y no estás a la mitad de algo, la página se recarga sola.
 - Pruebas: `version.test.ts`. `pnpm revisar` en verde.
 
+- Al publicarlo, la prueba e2e «Mayús + flechas la mueve» falló dos veces en GitHub: una carrera que ya existía en `HojaFicha`. El «close» del diálogo llega en otra tarea, después de que el foco regresa a la ficha. Si en ese hueco llegaba Mayús + →, la ficha se movía a Hoy y luego el guardado de la hoja (con la columna de antes) la regresaba a Por hacer. Ahora la hoja se cierra y guarda en `cerrar()`, en el momento; el «close» de después ya no hace nada. Esa prueba pasó 20 de 20; antes fallaba 1 de cada 10 con este cambio.
+
 **Falta:** comprobarlo con una publicación real: con una pestaña abierta desde antes, cambiar algo después de publicar.
 **Decisiones tomadas:** 116.
 **Siguiente paso:** si alguien vuelve a ver «No se pudo guardar», buscar en los registros de Vercel (Logs) si es «Failed to find Server Action» o un error de la base.
