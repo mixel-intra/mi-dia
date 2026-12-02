@@ -1,5 +1,5 @@
 # Revisión: corre en cada PR y en cada cambio a main. Si algo falla, no se fusiona.
-# Es lo mismo que `pnpm revisar` en local.
+# Es lo mismo que `pnpm revisar` y `pnpm e2e` en local.
 #
 # Publicar: cuando la revisión pasa en main, se publica en Vercel con el token de Mixel
 # (secretos VERCEL_TOKEN, VERCEL_ORG_ID y VERCEL_PROJECT_ID del repo). Se publica desde
@@ -30,8 +30,28 @@ jobs:
       - run: pnpm db:probar
       - run: pnpm build
 
+  # El tablero en un navegador de verdad (Chrome ya viene en ubuntu-latest): arrastre con ratón
+  # y con el dedo, teclado, crear, hoja, eliminar y deshacer (`pnpm e2e`, contra /prueba).
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
   publicar:
-    needs: revisar
+    needs: [revisar, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     concurrency:

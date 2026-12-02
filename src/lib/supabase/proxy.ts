@@ -6,13 +6,17 @@ import { leerConfigSupabase } from "./config";
 // Rutas que se ven sin sesión.
 const RUTAS_PUBLICAS = ["/login", "/no-autorizado", "/api/salud"];
 
-export function esRutaPublica(ruta: string): boolean {
+// El tablero con datos de ejemplo (src/app/prueba): solo en desarrollo, para las pruebas con
+// Playwright. En producción la página responde 404 y además aquí no pasa sin sesión.
+const RUTAS_SOLO_DESARROLLO = ["/prueba"];
+
+export function esRutaPublica(ruta: string, entorno: string | undefined = process.env.NODE_ENV): boolean {
+  if (entorno === "development" && RUTAS_SOLO_DESARROLLO.includes(ruta)) return true;
   return RUTAS_PUBLICAS.includes(ruta) || ruta.startsWith("/auth/");
 }
 
 // Corre en cada visita (salvo estáticos de Next): refresca la sesión y deja pasar solo
-// a cuentas @intralabs.ai. El prototipo en /prototipo/ también pasa por aquí: a propósito
-// NO se dejan pasar archivos .html sin sesión.
+// a cuentas @intralabs.ai.
 export async function actualizarSesion(request: NextRequest) {
   let respuesta = NextResponse.next({ request });
 

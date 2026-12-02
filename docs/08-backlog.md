@@ -35,16 +35,18 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 ## Fase 2 · El tablero
 
 **Hacer**
-- [ ] Cinco columnas fijas, fichas ordenadas, conteo por columna.
-- [ ] Mover fichas: arrastre con ratón, con dedo (mantener presionado) y con teclado.
-- [ ] Palomita para marcar hecho y deshacer.
-- [ ] Crear rápido con "+" y crear con detalle con "Nuevo".
-- [ ] Hoja de la ficha: vista limpia y "Más detalles".
-- [ ] Eliminar.
-- [ ] Aviso inferior con "Deshacer".
-- [ ] Diseño adaptable: escritorio con desplazamiento horizontal propio; teléfono con una columna a la vez y selector.
+- [x] Cinco columnas fijas, fichas ordenadas, conteo por columna.
+- [x] Mover fichas: arrastre con ratón, con dedo (mantener presionado) y con teclado.
+- [x] Palomita para marcar hecho y deshacer.
+- [x] Crear rápido con "+" y crear con detalle con "Nuevo".
+- [x] Hoja de la ficha: vista limpia y "Más detalles".
+- [x] Eliminar.
+- [x] Aviso inferior con "Deshacer".
+- [x] Diseño adaptable: escritorio con desplazamiento horizontal propio; teléfono con una columna a la vez y selector.
 
 **Terminado cuando:** pasan los casos de las secciones 1 y 2 de `02`; **el arrastre funciona en un teléfono real** (iPhone y Android); captura a 1280 px y a 390 px comparada con el prototipo.
+
+**Pendiente:** probar el arrastre en un iPhone y en un Android reales (lo prueban Mixel o Eyder; en Chrome con toque emulado ya pasa).
 
 ---
 

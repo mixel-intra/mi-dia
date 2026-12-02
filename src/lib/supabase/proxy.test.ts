@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+import { esRutaPublica } from "./proxy";
+
+describe("Rutas sin sesión", () => {
+  it("/prueba (tablero con datos de ejemplo) solo pasa sin sesión en desarrollo", () => {
+    expect(esRutaPublica("/prueba", "development")).toBe(true);
+    expect(esRutaPublica("/prueba", "production")).toBe(false);
+    expect(esRutaPublica("/prueba", "test")).toBe(false);
+  });
+  it("el tablero y el estado siempre piden sesión", () => {
+    expect(esRutaPublica("/", "development")).toBe(false);
+    expect(esRutaPublica("/estado", "production")).toBe(false);
+    expect(esRutaPublica("/login", "production")).toBe(true);
+    expect(esRutaPublica("/auth/callback", "production")).toBe(true);
+  });
+});

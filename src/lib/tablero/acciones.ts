@@ -1,0 +1,205 @@
+"use server";
+
+// Acciones de servidor del tablero: lo único que escribe fichas en la base.
+//
+// - Usan la sesión de quien entra (crearClienteServidor): las políticas RLS de la Fase 1
+//   deciden qué puede leer y cambiar cada quien (solo su tablero).
+// - Las fechas que se guardan (since_on, done_on, done_at) salen de las mismas reglas que usa
+//   el navegador, pero con el reloj del servidor y la zona del usuario (docs/05: «no confíes
+//   en la fecha que mande el navegador»).
+// - Todo lo que llega se valida antes de escribir (filas.ts).
+
+import { crearClienteServidor } from "@/lib/supabase/server";
+import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
+import { relojDe } from "./fechas";
+import {
+  CAMPOS_FICHA,
+  filaAFicha,
+  filaEditable,
+  validarCambios,
+  validarColumna,
+  validarFicha,
+  validarId,
+  validarPosicion,
+  type FilaTarea,
+} from "./filas";
+import { colocar, crear, limpiarTitulo } from "./reglas";
+import type { Reacomodo } from "./repositorio";
+import type { CambiosFicha, ColumnaId, Ficha } from "./tipos";
+
+async function sesion() {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.auth.getClaims();
+  const uid = data?.claims?.sub;
+  if (typeof uid !== "string") throw new Error("Sin sesión");
+  return { supabase, uid };
+}
+
+type Supabase = Awaited<ReturnType<typeof sesion>>["supabase"];
+
+/** El reloj del usuario: su zona (la suya o la del equipo, public.zona_horaria()) y la hora del servidor. */
+async function relojDelUsuario(supabase: Supabase) {
+  const { data } = await supabase.rpc("zona_horaria");
+  return relojDe(typeof data === "string" && data ? data : ZONA_DEL_EQUIPO);
+}
+
+function revisar<T>(respuesta: { data: T | null; error: { message: string } | null }, que: string): T {
+  if (respuesta.error || respuesta.data === null) {
+    throw new Error(`No se pudo ${que}${respuesta.error ? `: ${respuesta.error.message}` : ""}`);
+  }
+  return respuesta.data;
+}
+
+async function leerFicha(supabase: Supabase, id: string): Promise<Ficha> {
+  const fila = revisar(
+    await supabase.from("tasks").select(CAMPOS_FICHA).eq("id", id).maybeSingle<FilaTarea>(),
+    "encontrar la ficha",
+  );
+  return filaAFicha(fila);
+}
+
+/** Todas las fichas del tablero de quien entra. */
+export async function cargarTablero(): Promise<Ficha[]> {
+  const { supabase } = await sesion();
+  const filas = revisar(
+    await supabase.from("tasks").select(CAMPOS_FICHA).order("position").returns<FilaTarea[]>(),
+    "cargar el tablero",
+  );
+  return filas.map(filaAFicha);
+}
+
+/** Crea una ficha en el tablero de quien entra (arriba de su columna; nunca en Recibidos). */
+export async function crearFicha(entrada: Ficha): Promise<Ficha[]> {
+  const { supabase, uid } = await sesion();
+  const id = validarId(entrada?.id);
+  const col = validarColumna(entrada?.col);
+  const position = validarPosicion(entrada?.position);
+  const cambios = validarCambios({
+    title: entrada?.title,
+    notes: entrada?.notes ?? "",
+    tagId: entrada?.tagId ?? null,
+    priority: entrada?.priority ?? "media",
+    dueOn: entrada?.dueOn ?? null,
+  });
+  const reloj = await relojDelUsuario(supabase);
+  const r = crear([], { id, col, title: cambios.title ?? "", ...cambios }, reloj);
+  if (!r) throw new Error("No se pudo crear: falta el título o la columna no acepta fichas");
+  const ficha = { ...r.despues[0], position };
+
+  const yo = revisar(
+    await supabase.from("users").select("workspace_id").eq("id", uid).maybeSingle<{ workspace_id: string }>(),
+    "encontrar tu equipo",
+  );
+  const fila = revisar(
+    await supabase
+      .from("tasks")
+      .insert({ id, workspace_id: yo.workspace_id, owner_id: uid, created_by: uid, ...filaEditable(ficha) })
+      .select(CAMPOS_FICHA)
+      .single<FilaTarea>(),
+    "crear la ficha",
+  );
+  return [filaAFicha(fila)];
+}
+
+/**
+ * Mueve una ficha a una columna y posición. Las fechas las pone el servidor con las reglas de
+ * la sección 1. `reacomodo`: otras fichas de la columna que cambiaron de posición.
+ */
+export async function moverFicha(
+  idFicha: string,
+  colDestino: ColumnaId,
+  posicion: number,
+  reacomodo: Reacomodo[],
+): Promise<Ficha[]> {
+  const { supabase } = await sesion();
+  const id = validarId(idFicha);
+  const col = validarColumna(colDestino);
+  const position = validarPosicion(posicion);
+  if (!Array.isArray(reacomodo) || reacomodo.length > 1000) throw new Error("Dato inválido: reacomodo");
+  const otras = reacomodo.map((r) => ({ id: validarId(r?.id), position: validarPosicion(r?.position) }));
+
+  const actual = await leerFicha(supabase, id);
+  if (col === "inbox" && actual.col !== "inbox") throw new Error("Recibidos solo recibe por envío");
+  const movida = colocar(actual, col, position, await relojDelUsuario(supabase));
+
+  const guardadas: Ficha[] = [];
+  const fila = revisar(
+    await supabase
+      .from("tasks")
+      .update({ ...filaEditable(movida), updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .select(CAMPOS_FICHA)
+      .single<FilaTarea>(),
+    "mover la ficha",
+  );
+  guardadas.push(filaAFicha(fila));
+  for (const o of otras) {
+    const f = revisar(
+      await supabase
+        .from("tasks")
+        .update({ position: o.position, updated_at: new Date().toISOString() })
+        .eq("id", o.id)
+        .select(CAMPOS_FICHA)
+        .single<FilaTarea>(),
+      "reacomodar la columna",
+    );
+    guardadas.push(filaAFicha(f));
+  }
+  return guardadas;
+}
+
+/** Título, notas, etiqueta, prioridad o fecha. */
+export async function editarFicha(idFicha: string, cambiosPedidos: CambiosFicha): Promise<Ficha[]> {
+  const { supabase } = await sesion();
+  const id = validarId(idFicha);
+  const cambios = validarCambios(cambiosPedidos);
+  const fila: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (cambios.title !== undefined) {
+    const titulo = limpiarTitulo(cambios.title);
+    if (titulo) fila.title = titulo;
+  }
+  if (cambios.notes !== undefined) fila.notes = cambios.notes.trim();
+  if (cambios.tagId !== undefined) fila.tag_id = cambios.tagId;
+  if (cambios.priority !== undefined) fila.priority = cambios.priority;
+  if (cambios.dueOn !== undefined) fila.due_on = cambios.dueOn;
+  const guardada = revisar(
+    await supabase.from("tasks").update(fila).eq("id", id).select(CAMPOS_FICHA).single<FilaTarea>(),
+    "guardar la ficha",
+  );
+  return [filaAFicha(guardada)];
+}
+
+export async function eliminarFicha(idFicha: string): Promise<void> {
+  const { supabase } = await sesion();
+  const id = validarId(idFicha);
+  const { error } = await supabase.from("tasks").delete().eq("id", id);
+  if (error) throw new Error(`No se pudo eliminar la ficha: ${error.message}`);
+}
+
+/** Deshacer: deja cada ficha exactamente como estaba y borra las que la operación creó. */
+export async function restaurarFichas(fichasPedidas: Ficha[], borrarPedidas: string[]): Promise<Ficha[]> {
+  const { supabase } = await sesion();
+  if (!Array.isArray(fichasPedidas) || !Array.isArray(borrarPedidas)) throw new Error("Dato inválido");
+  if (fichasPedidas.length + borrarPedidas.length > 1000) throw new Error("Dato inválido: demasiadas fichas");
+  const fichas = fichasPedidas.map(validarFicha);
+  const borrar = borrarPedidas.map(validarId);
+
+  if (borrar.length) {
+    const { error } = await supabase.from("tasks").delete().in("id", borrar);
+    if (error) throw new Error(`No se pudo deshacer: ${error.message}`);
+  }
+  const guardadas: Ficha[] = [];
+  for (const f of fichas) {
+    const fila = revisar(
+      await supabase
+        .from("tasks")
+        .update({ ...filaEditable(f), updated_at: new Date().toISOString() })
+        .eq("id", f.id)
+        .select(CAMPOS_FICHA)
+        .single<FilaTarea>(),
+      "deshacer",
+    );
+    guardadas.push(filaAFicha(fila));
+  }
+  return guardadas;
+}

@@ -48,6 +48,8 @@ Están implementados en el prototipo; revísalos.
 | C11 | El día va de 6:00 a 19:00 para el reloj, el cielo y la paleta nocturna. |
 | C12 | Los textos de los consejos al cerrar el día. |
 | C13 | Los filtros y la búsqueda no se guardan entre sesiones. |
+| C14 | Textos que no estaban en `03`: si un cambio no se pudo guardar, el aviso dice «No se pudo guardar. Revisa tu conexión.» y el tablero se recarga desde la base; si el tablero no carga, «No se pudo cargar tu tablero.» con «Intentar de nuevo». La Fase 8 revisa los errores de red. |
+| C15 | El campo «Etiqueta» las ordena alfabéticamente, porque `tags` no guarda un orden. El prototipo usaba Ventas, Marketing, Producto, Finanzas, Operación. |
 
 ## D. Lo que el prototipo no resuelve
 

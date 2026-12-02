@@ -44,7 +44,7 @@ Lee solo el documento que la tarea necesita. No los cargues todos.
 
 ## Stack y comandos
 
-Next.js 16 (App Router) + React 19 + TypeScript + Supabase (Postgres, Auth, Realtime) + pnpm + Vitest. Sin Tailwind: el CSS se porta del prototipo y de `design/tokens.css`. Capturas contra el prototipo con Playwright (se instala en la Fase 2). Decisiones y porqués en `docs/09-decisiones.md`.
+Next.js 16 (App Router) + React 19 + TypeScript + Supabase (Postgres, Auth, Realtime) + pnpm + Vitest. Sin Tailwind: el CSS se porta del prototipo y de `design/tokens.css`. Pruebas en el navegador y capturas contra el prototipo con Playwright, usando el Chrome de la máquina. Decisiones y porqués en `docs/09-decisiones.md`.
 
 ```
 pnpm install       # una vez, al clonar
@@ -52,11 +52,15 @@ pnpm dev           # http://localhost:3000 (usa la base real de Supabase, ver .e
 pnpm test          # pruebas unitarias (Vitest, src/**/*.test.ts)
 pnpm db:probar     # migraciones en un Postgres vacío en memoria (PGlite) + pruebas de permisos, cuentas y «hoy» (supabase/pruebas/)
 pnpm revisar       # lint + tipos + pruebas + migraciones + build: correr antes de cada PR
+pnpm e2e           # el tablero en Chrome (Playwright, e2e/) contra /prueba; también corre en cada PR
+pnpm capturas      # capturas del tablero y del prototipo a 1280 y 390 px en docs/capturas/fase-2/
 pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
 ```
 
 - `/api/salud` responde si la app llega a la base.
-- Se entra solo con Google de intralabs.ai (`/login`); `src/proxy.ts` protege todo lo demás. `/estado` dice con qué cuenta entraste y si hay base. Hasta la Fase 2, `/` sirve el prototipo (`scripts/copiar-prototipo.mjs` + `next.config.ts`); al construir el tablero real, quita ese rewrite. Configuración de Google y Supabase en `docs/despliegue.md`.
+- Se entra solo con Google de intralabs.ai (`/login`); `src/proxy.ts` protege todo lo demás. `/estado` dice con qué cuenta entraste y si hay base. Configuración de Google y Supabase en `docs/despliegue.md`.
+- `/` es el tablero: `src/app/page.tsx` lo carga y `src/components/tablero/` lo pinta, con CSS portado del prototipo (`tablero.css`). Las reglas de `02` son funciones puras en `src/lib/tablero/reglas.ts`, con sus pruebas. Se guarda con acciones de servidor (`src/lib/tablero/acciones.ts`): la sesión del usuario y la RLS, y las fechas las pone el servidor con las mismas reglas (decisión 77).
+- `/prueba` (solo en desarrollo; 404 en producción) es el tablero con los datos de ejemplo del prototipo en memoria: para probar sin tocar la base y para `pnpm e2e`. Con `?vacio`, sin fichas.
 - `.env` está en el repo y solo lleva valores públicos (URL y llave pública de Supabase). Un secreto nunca va ahí: va en `.env.local` (ignorado) o en los secretos del repo en GitHub.
 
 ## Cómo trabajamos (Mixel y Eyder, cada quien con su Claude)

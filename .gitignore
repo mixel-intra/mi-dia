@@ -24,5 +24,3 @@ supabase/.branches/
 # vercel (lo crea `vercel link`)
 .vercel
 
-# copia del prototipo que genera scripts/copiar-prototipo.mjs
-/public/prototipo/

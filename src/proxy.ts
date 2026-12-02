@@ -7,8 +7,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Todo, menos los estáticos de Next e imágenes/fuentes. Los .html (el prototipo) sí pasan,
-    // para que nadie lo vea sin entrar con su cuenta de intralabs.ai.
+    // Todo, menos los estáticos de Next e imágenes y fuentes.
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|ttf|otf|woff|woff2|map)$).*)",
   ],
 };

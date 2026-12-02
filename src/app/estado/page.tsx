@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { revisarBase } from "@/lib/supabase/estado";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -34,7 +35,9 @@ export default async function Estado() {
   return (
     <main className="provisional">
       <h1>Mi día</h1>
-      <p>En construcción. Mientras tanto, la página principal muestra el prototipo de Eyder.</p>
+      <p>
+        Estado de la app. <Link href="/">Ir a mi tablero</Link>.
+      </p>
       <p className="estado" data-ok={base.conectada ? "si" : "no"}>
         {base.conectada ? "Base de datos conectada" : `Base de datos sin conexión: ${base.motivo}`}
       </p>
