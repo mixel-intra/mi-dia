@@ -104,6 +104,7 @@ import "./fase3.css";
 import "./fase4.css";
 import "./fase5.css";
 import "./fase6.css";
+import "./fase8.css";
 import { Campana } from "./Campana";
 import { destinoAviso, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { diaLocal, haceCuanto, saludo } from "@/lib/tiempo/tiempo";
@@ -114,8 +115,19 @@ import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-se
 import { HiloConversacion } from "./HiloConversacion";
 import { PanelEnviados } from "./PanelEnviados";
 import { useTiempoReal, type CambioEnVivo } from "./useTiempoReal";
+import { comoServidor, esFallaDeRed, esperarConexion } from "@/lib/tablero/sin-conexion";
 
 const PISTA = "mi-dia-pista-arrastre";
+
+// ¿Hay red? Para el aviso «Sin conexión» (en el servidor se supone que sí).
+function suscribirRed(avisar: () => void) {
+  window.addEventListener("online", avisar);
+  window.addEventListener("offline", avisar);
+  return () => {
+    window.removeEventListener("online", avisar);
+    window.removeEventListener("offline", avisar);
+  };
+}
 const DURACION_AVISO = 5000;
 const CURVA = "cubic-bezier(.2,.8,.2,1)";
 
@@ -220,7 +232,7 @@ export function Tablero({
   const tablero = useRef<HTMLElement>(null);
   const repo = useRef<RepositorioTablero | null>(null);
   if (repo.current === null) {
-    repo.current = modo === "base" ? repositorioServidor : repositorioEnMemoria(fichasIniciales, zona, historialInicial);
+    repo.current = modo === "base" ? repositorioServidor : comoServidor(repositorioEnMemoria(fichasIniciales, zona, historialInicial));
   }
   const cola = useRef<Promise<unknown>>(Promise.resolve());
   const pendientes = useRef(new Map<string, number>());
@@ -240,7 +252,7 @@ export function Tablero({
   const [ritual, setRitual] = useState<Ritual | null>(null);
   const [concentrado, setConcentrado] = useState(false);
   const [repoDia] = useState<RepositorioDia>(() =>
-    modo === "base" ? repositorioDiaServidor : repositorioDiaEnMemoria(() => repo.current!),
+    modo === "base" ? repositorioDiaServidor : comoServidor(repositorioDiaEnMemoria(() => repo.current!)),
   );
   const ponerPlan = useCallback((p: PlanDelDia | null) => {
     planRef.current = p;
@@ -252,7 +264,7 @@ export function Tablero({
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
     modo === "base"
       ? repositorioDelegarServidor
-      : repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : []),
+      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [])),
   );
   const [conversaciones, setConversaciones] = useState<Record<string, Conversacion>>(conversacionesIniciales ?? {});
   const [panelEnviados, setPanelEnviados] = useState<{
@@ -392,7 +404,36 @@ export function Tablero({
     [confirmarBorrado],
   );
 
-  // ── Guardar: en orden, uno por uno; si falla, se vuelve a cargar el tablero ──
+  // ── Sin conexión (Fase 8): lo que no llegó por falta de red espera y se vuelve a mandar ──
+  const enLinea = useSyncExternalStore(suscribirRed, () => navigator.onLine, () => true);
+  const [esperandoRed, setEsperandoRed] = useState(false);
+  /** Cambios en la cola que aún no se guardan (para avisar antes de cerrar la página). */
+  const porGuardar = useRef(0);
+  const conReintento = useCallback(
+    async <T,>(operacion: () => Promise<T>): Promise<T> => {
+      let espero = false;
+      for (;;) {
+        try {
+          const r = await operacion();
+          if (espero) {
+            setEsperandoRed(false);
+            mostrarAviso("Volvió la conexión. Ya se guardó lo pendiente.");
+          }
+          return r;
+        } catch (error) {
+          if (!esFallaDeRed(error)) throw error;
+          if (!espero) {
+            espero = true;
+            setEsperandoRed(true);
+          }
+          await esperarConexion();
+        }
+      }
+    },
+    [mostrarAviso],
+  );
+
+  // ── Guardar: en orden, uno por uno; si la base lo rechaza, se vuelve a cargar el tablero ──
   const recargar = useCallback(async () => {
     try {
       const desdeLaBase = await repo.current!.cargar();
@@ -416,15 +457,17 @@ export function Tablero({
 
   function guardar(ids: string[], operacion: () => Promise<Ficha[] | void>) {
     for (const id of ids) pendientes.current.set(id, (pendientes.current.get(id) ?? 0) + 1);
+    porGuardar.current += 1;
     cola.current = cola.current.then(async () => {
       let guardadas: Ficha[] | void = undefined;
       let fallo = false;
       try {
-        guardadas = await operacion();
+        guardadas = await conReintento(operacion);
       } catch (error) {
         console.error(error);
         fallo = true;
       }
+      porGuardar.current -= 1;
       for (const id of ids) {
         const n = (pendientes.current.get(id) ?? 1) - 1;
         if (n > 0) pendientes.current.set(id, n);
@@ -953,7 +996,7 @@ export function Tablero({
     setAnterior({ dia: ahora.hoy, planeadas: c.planeadas, cerradas: c.cerradas, dejadas: manana });
     cola.current = cola.current.then(async () => {
       try {
-        await repoDia.cerrar(manana);
+        await conReintento(() => repoDia.cerrar(manana));
       } catch (error) {
         console.error(error);
         ponerPlan(p);
@@ -1025,6 +1068,23 @@ export function Tablero({
     void recargarEnviados();
   }, [recargarEnviados]);
 
+  // Sin conexión: avisar antes de cerrar la página si algo no se ha guardado; al volver la red,
+  // leer otra vez el tablero (lo que llegó en vivo mientras tanto se perdió).
+  useEffect(() => {
+    const alSalir = (e: BeforeUnloadEvent) => {
+      if (porGuardar.current > 0) e.preventDefault();
+    };
+    const alVolver = () => {
+      if (modo === "base") window.setTimeout(() => alCambioEnVivo(new Set(["fichas"])), 1000);
+    };
+    window.addEventListener("beforeunload", alSalir);
+    window.addEventListener("online", alVolver);
+    return () => {
+      window.removeEventListener("beforeunload", alSalir);
+      window.removeEventListener("online", alVolver);
+    };
+  }, [modo, alCambioEnVivo]);
+
   // ── Vista expandida o compacta: se guarda por usuario ──
   function alternarVista() {
     const nueva: Vista = vista === "full" ? "compact" : "full";
@@ -1042,7 +1102,7 @@ export function Tablero({
     anunciar(nueva === "full" ? "Vista expandida" : "Vista compacta");
     cola.current = cola.current.then(async () => {
       try {
-        await repo.current!.vista(nueva);
+        await conReintento(() => repo.current!.vista(nueva));
       } catch (error) {
         console.error(error);
         mostrarAviso("No se pudo guardar. Revisa tu conexión.");
@@ -1373,6 +1433,14 @@ export function Tablero({
         </footer>
       </div>
 
+      {!enLinea || esperandoRed ? (
+        <p className="sin-red glass" role="status">
+          <i aria-hidden="true" />
+          {esperandoRed
+            ? "Sin conexión. Tus cambios se guardan en cuanto vuelva."
+            : "Sin conexión. Lo que cambies se guarda en cuanto vuelva."}
+        </p>
+      ) : null}
       <Aviso aviso={aviso} visible={avisoVisible} alOcultar={ocultarAviso} />
       <div className="sr-only" aria-live="assertive">
         {anuncio}

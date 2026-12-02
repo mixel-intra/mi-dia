@@ -1,0 +1,38 @@
+/* Mi día · Fase 8: calidad. El aviso de «Sin conexión» (decisión 107): arriba al centro, sin
+   tapar el tablero, mientras no haya red o haya cambios esperando para guardarse. */
+.sin-red {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 70;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  animation: sin-red-entra 0.28s var(--ease);
+}
+.sin-red i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+@keyframes sin-red-entra {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sin-red {
+    animation: none;
+  }
+}
