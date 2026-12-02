@@ -15,6 +15,18 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-02 · Despliegue · dirección nueva: midia.intralabs.ai
+
+**Hecho:**
+- Vercel: `midia.intralabs.ai` agregado al proyecto `mi-dia` (Production), con el certificado ya emitido.
+- Cloudflare: un solo registro nuevo, CNAME `midia` → `bc5e9cf4dfbaf311.vercel-dns-017.com`, *DNS only*. No se tocó ningún otro registro de `intralabs.ai`.
+- Supabase: Site URL `https://midia.intralabs.ai`, y la dirección nueva sumada a Redirect URLs. Se dejaron la vieja y localhost.
+- `https://midia.intralabs.ai/api/salud` → 200 con la base conectada. El botón de Google regresa a `midia.intralabs.ai/auth/callback`. La dirección vieja sigue respondiendo 200.
+
+**Falta:** nada.
+**Decisiones tomadas:** 114.
+**Siguiente paso:** compartir `https://midia.intralabs.ai` con el equipo.
+
 ## 2026-12-02 · Despliegue · repo público para que se publique lo de Eyder
 
 **Hecho:**

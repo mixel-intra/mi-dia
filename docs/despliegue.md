@@ -2,7 +2,7 @@
 
 | Pieza | Dónde | Cómo se actualiza |
 | --- | --- | --- |
-| App | Vercel, proyecto `mi-dia` en la cuenta de Mixel. Producción: **https://mi-dia-phi-silk.vercel.app** | GitHub Actions la publica cuando la revisión pasa en `main` (job «publicar» de `.github/workflows/revision.yml`) |
+| App | Vercel, proyecto `mi-dia` en la cuenta de Mixel. Producción: **https://midia.intralabs.ai** (decisión 114; `https://mi-dia-phi-silk.vercel.app` sigue funcionando) | GitHub Actions la publica cuando la revisión pasa en `main` (job «publicar» de `.github/workflows/revision.yml`) |
 | Base | Supabase, proyecto `mi-dia` (ref `yymokhlqjwbtrgvyespz`, región Américas) en la organización gratis «Mi dia» de la cuenta `mixel+midia@intralabs.ai` | La integración de GitHub de Supabase aplica las migraciones nuevas de `supabase/migrations/` al llegar a `main` |
 | Revisión | GitHub Actions | En cada PR y en cada cambio a `main` |
 
@@ -48,9 +48,13 @@ Solo entran cuentas de Google de intralabs.ai (decisión 66).
 1. **Google Cloud:** proyecto «Mi dia» (`mi-dia-516422`) en la organización intralabs.ai. En Google Auth Platform la pantalla de permiso es **Interno**: app «Mi día», soporte y contacto mixel@intralabs.ai.
 2. **Cliente OAuth** «Mi día (Supabase)», tipo Aplicación web, con un solo URI de redireccionamiento: `https://yymokhlqjwbtrgvyespz.supabase.co/auth/v1/callback`. El ID de cliente es público (`777809083261-p7r7ub29mb838ri6rvomlho9pren1357.apps.googleusercontent.com`). El secreto solo se pudo ver al crearlo y está guardado únicamente en Supabase. Si hace falta otro, se crea uno nuevo en el mismo cliente (Clientes → Mi día (Supabase) → Agregar secreto) y lo pega Mixel en Supabase.
 3. **Supabase → Authentication → Sign In / Providers:** Google activo con ese ID y secreto; **Email apagado**. «Allow new users to sign up» sigue prendido para que alguien nuevo de intra pueda entrar la primera vez.
-4. **Supabase → Authentication → URL Configuration:** Site URL `https://mi-dia-phi-silk.vercel.app`; Redirect URLs `https://mi-dia-phi-silk.vercel.app/**` y `http://localhost:3000/**`. Si cambia el dominio, agrégalo aquí también.
+4. **Supabase → Authentication → URL Configuration:** Site URL `https://midia.intralabs.ai`; Redirect URLs `https://midia.intralabs.ai/**`, `https://mi-dia-phi-silk.vercel.app/**` y `http://localhost:3000/**`. Si cambia el dominio, agrégalo aquí también.
 5. **En la app:** `/login` (botón de Google, con `hd=intralabs.ai`), `/auth/callback` (cambia el código por la sesión y revisa el dominio), `/auth/salir`, `/no-autorizado`. `src/proxy.ts` manda a `/login` a quien no tenga sesión; solo `/login`, `/no-autorizado`, `/auth/*` y `/api/salud` quedan abiertas.
 
-## Dominio propio (después)
+## Dominio propio: midia.intralabs.ai (decisión 114, 2 dic 2026)
 
-Para usar `mi-dia.intralabs.ai`: agregarlo en Vercel (Project → Settings → Domains), crear el CNAME que Vercel indique en el DNS de intralabs.ai y sumarlo a las Redirect URLs de Supabase (paso 4 de arriba).
+1. **Vercel:** proyecto `mi-dia` → Domains → `midia.intralabs.ai` conectado a Production. El certificado lo genera Vercel solo.
+2. **Cloudflare** (cuenta «intra», zona `intralabs.ai`, donde también están los dominios de los clientes): un solo registro **CNAME `midia` → `bc5e9cf4dfbaf311.vercel-dns-017.com`**, con el proxy apagado (*DNS only*, nube gris). Con el proxy prendido, Vercel no puede emitir el certificado. No toques los demás registros de esa zona: son de producción.
+3. **Supabase:** Site URL y Redirect URLs del paso 4 de arriba.
+
+El código no tiene la URL escrita: el login arma la de regreso con el dominio desde el que se entra. Por eso `https://mi-dia-phi-silk.vercel.app` sigue funcionando igual.
