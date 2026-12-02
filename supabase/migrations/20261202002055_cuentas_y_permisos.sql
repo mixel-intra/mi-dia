@@ -1,15 +1,16 @@
 -- Mi día · Fase 1: cuentas, equipo, «hoy» y permisos (1 dic 2026)
 --
 -- 1. El equipo: una sola fila, todos los de intralabs.ai (decisión 70).
--- 2. Al entrar por primera vez con Google se crea la fila de public.users con el mismo id
---    de auth.users, por un trigger (decisión 69). Se rellenan las cuentas que ya entraron.
+-- 2. Las seis personas del equipo quedan dadas de alta (decisión 74). Al entrar por
+--    primera vez con Google, un trigger liga su fila (o la crea) con el id de su cuenta
+--    (decisión 69). Se rellenan las cuentas que ya entraron.
 -- 3. «Hoy» en la zona del usuario: public.hoy() (decisión 72). Las fechas *_on y local_day
 --    la toman por defecto.
 -- 4. Políticas RLS según docs/05-modelo-de-datos.md, sección Permisos (decisión 71):
 --    cada quien solo ve su tablero; el remitente lee lo que envió con public.enviados().
 --
--- Aquí NO hay datos de ejemplo: la base real empieza sin fichas. Los datos de ejemplo
--- viven solo en las pruebas en memoria (supabase/pruebas/datos-de-ejemplo.ts).
+-- Aquí NO hay datos de ejemplo: la base real empieza sin fichas; solo el equipo y su gente.
+-- Los datos de ejemplo viven solo en las pruebas en memoria (supabase/pruebas/datos-de-ejemplo.ts).
 
 -- ── 1. El equipo ───────────────────────────────────────────────────
 -- El dominio del correo decide a qué equipo entra cada cuenta.
@@ -67,14 +68,43 @@ as $$
        and (owner_id = (select auth.uid()) or sent_by = (select auth.uid())))
 $$;
 
--- ── 2. La fila de users al entrar por primera vez ──────────────────
--- Google manda el nombre en raw_user_meta_data (full_name o name). Si el correo no es de
--- un dominio con equipo, no se crea fila: esa cuenta no ve ni escribe nada.
+-- ── 2. Las personas del equipo ─────────────────────────────────────
+-- Las seis personas de intra se dan de alta aquí, antes de que entren, para que se les
+-- puedan enviar pendientes desde ya (decisión 74). Mientras no entran, su id es
+-- provisional. La primera vez que entran con Google, el trigger cambia ese id por el de su
+-- cuenta y el cambio llega a todas sus filas (on update cascade). Quien entra sin estar
+-- dado de alta, pero con correo de intralabs.ai, recibe su fila en ese momento.
+-- Desde que entra, users.id = auth.users.id: las políticas comparan con auth.uid().
+
+-- El id provisional no existe en auth.users: se quita esa llave foránea.
+alter table public.users drop constraint users_id_fkey;
+
+-- Toda llave que apunta a users.id sigue al id cuando cambia.
+do $$
+declare
+  r record;
+begin
+  for r in
+    select c.conname, c.conrelid::regclass as tabla, pg_get_constraintdef(c.oid) as def
+      from pg_constraint c
+     where c.contype = 'f' and c.confrelid = 'public.users'::regclass
+  loop
+    execute format('alter table %s drop constraint %I', r.tabla, r.conname);
+    execute format('alter table %s add constraint %I %s on update cascade', r.tabla, r.conname, r.def);
+  end loop;
+end
+$$;
+
+-- Al entrar por primera vez. Google manda el nombre en raw_user_meta_data (full_name o
+-- name). Si el correo no es de un dominio con equipo, no se crea fila: esa cuenta no ve
+-- ni escribe nada.
 create function privado.crear_persona()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 declare
   v_workspace uuid;
+  v_nombre    text := coalesce(nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
+                               nullif(btrim(new.raw_user_meta_data ->> 'name'), ''));
 begin
   select id into v_workspace
     from public.workspaces
@@ -83,14 +113,16 @@ begin
     return new;
   end if;
 
+  -- ¿Ya estaba dada de alta? Toma el id de su cuenta y el nombre que trae Google.
+  update public.users
+     set id = new.id, name = coalesce(v_nombre, name)
+   where email = lower(new.email) and id <> new.id;
+  if found then
+    return new;
+  end if;
+
   insert into public.users (id, workspace_id, name, email)
-  values (
-    new.id,
-    v_workspace,
-    coalesce(nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
-             nullif(btrim(new.raw_user_meta_data ->> 'name'), ''),
-             split_part(new.email, '@', 1)),
-    lower(new.email))
+  values (new.id, v_workspace, coalesce(v_nombre, split_part(new.email, '@', 1)), lower(new.email))
   on conflict (id) do nothing;
   return new;
 end
@@ -100,7 +132,7 @@ create trigger crear_persona_al_entrar
   after insert on auth.users
   for each row execute function privado.crear_persona();
 
--- Las cuentas que entraron antes de esta migración.
+-- Las cuentas que entraron antes de esta migración, con su id de verdad.
 insert into public.users (id, workspace_id, name, email)
 select a.id,
        w.id,
@@ -111,6 +143,19 @@ select a.id,
   from auth.users a
   join public.workspaces w on w.email_domain = lower(split_part(a.email, '@', 2))
 on conflict (id) do nothing;
+
+-- El resto del equipo, con id provisional hasta que entre. Son personas reales, no datos
+-- de ejemplo. El nombre se reemplaza por el de Google al entrar.
+insert into public.users (id, workspace_id, name, email)
+select gen_random_uuid(), w.id, p.nombre, p.correo
+  from (values ('Mixel', 'mixel@intralabs.ai'),
+               ('Eyder', 'eyder@intralabs.ai'),
+               ('David', 'david@intralabs.ai'),
+               ('Larry', 'larry@intralabs.ai'),
+               ('Lou',   'lou@intralabs.ai'),
+               ('Joss',  'joss@intralabs.ai')) as p (nombre, correo)
+  join public.workspaces w on w.email_domain = 'intralabs.ai'
+on conflict (email) do nothing;
 
 revoke all on all functions in schema privado from public;
 grant execute on function privado.mi_workspace(), privado.zona_de(uuid), privado.es_dueno(uuid),

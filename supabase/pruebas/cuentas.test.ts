@@ -38,7 +38,8 @@ describe("al entrar por primera vez con Google se crea la persona", () => {
       select w.name, w.timezone, count(u.id)::int as personas
         from public.workspaces w left join public.users u on u.workspace_id = w.id
        group by w.id`);
-    expect(rows).toEqual([{ name: "intra", timezone: "America/Merida", personas: 3 }]);
+    // Las 6 dadas de alta por la migración, más las 3 de arriba.
+    expect(rows).toEqual([{ name: "intra", timezone: "America/Merida", personas: 9 }]);
   });
 
   it("una cuenta de otro dominio no tiene fila y no ve nada", async () => {
@@ -60,8 +61,55 @@ describe("al entrar por primera vez con Google se crea la persona", () => {
   });
 });
 
+describe("el equipo queda dado de alta antes de entrar (decisión 74)", () => {
+  let db: PGlite;
+  beforeAll(async () => {
+    db = await crearBase();
+  });
+
+  const porCorreo = async (correo: string) =>
+    (await db.query<Persona>("select * from public.users where email = $1", [correo])).rows;
+
+  it("se le puede asignar una ficha a quien aún no entra; al entrar es suya y la ve", async () => {
+    const [provisional] = await porCorreo("lou@intralabs.ai");
+    const [mixel] = await porCorreo("mixel@intralabs.ai");
+    // Lo que hará «enviar» en la Fase 4: la ficha vive en el tablero de Lou.
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.tasks (workspace_id, owner_id, col, position, title, created_by, sent_by, sent_at, is_new)
+       values ($1, $2, 'inbox', 1, 'Bienvenida a Mi día', $3, $3, now(), true) returning id`,
+      [provisional.workspace_id, provisional.id, mixel.id],
+    );
+    await db.query("insert into public.notifications (user_id, kind, task_id, actor_id) values ($1, 'new', $2, $3)", [
+      provisional.id,
+      rows[0].id,
+      mixel.id,
+    ]);
+
+    const cuenta = await crearCuenta(db, { correo: "lou@intralabs.ai", nombre: "Lou Rivera" });
+
+    expect(await porCorreo("lou@intralabs.ai")).toEqual([
+      expect.objectContaining({ id: cuenta, name: "Lou Rivera" }),
+    ]);
+    expect(await db.query("select 1 from public.users where id = $1", [provisional.id])).toMatchObject({ rows: [] });
+    const fichas = await consultarComo<{ title: string }>(db, cuenta, "select title from public.tasks");
+    expect(fichas).toEqual([{ title: "Bienvenida a Mi día" }]);
+    expect(await consultarComo(db, cuenta, "select kind from public.notifications")).toEqual([{ kind: "new" }]);
+  });
+
+  it("si Google no manda nombre, se queda el que tenía", async () => {
+    const cuenta = await crearCuenta(db, { correo: "larry@intralabs.ai", metadatos: {} });
+    expect(await porCorreo("larry@intralabs.ai")).toEqual([expect.objectContaining({ id: cuenta, name: "Larry" })]);
+  });
+
+  it("antes de entrar, su id provisional no es de ninguna cuenta (Supabase no firma sesiones con él)", async () => {
+    const [joss] = await porCorreo("joss@intralabs.ai");
+    const { rows } = await db.query("select 1 from auth.users where id = $1", [joss.id]);
+    expect(rows).toEqual([]);
+  });
+});
+
 describe("las cuentas que entraron antes de esta fase reciben su fila", () => {
-  it("la migración las rellena desde auth.users", async () => {
+  it("la migración las rellena desde auth.users, con el id de su cuenta", async () => {
     const db = await crearBaseVacia();
     const [inicial, ...resto] = listarMigraciones();
     await aplicarMigracion(db, inicial);
@@ -69,13 +117,16 @@ describe("las cuentas que entraron antes de esta fase reciben su fila", () => {
     // Así está hoy la base real: cuentas en auth.users y public.users vacía.
     const { rows } = await db.query<{ id: string }>(
       `insert into auth.users (email, raw_user_meta_data) values
-         ('mixel@intralabs.ai', '{"full_name":"Mixel"}'),
+         ('mixel@intralabs.ai', '{"full_name":"Mixel Apellido"}'),
          ('fuera@ejemplo.com',  '{"full_name":"Fuera"}')
        returning id`,
     );
     for (const archivo of resto) await aplicarMigracion(db, archivo);
 
-    const personas = await db.query<Persona>("select id, name, email from public.users");
-    expect(personas.rows).toEqual([{ id: rows[0].id, name: "Mixel", email: "mixel@intralabs.ai" }]);
+    const mixel = await db.query<Persona>("select id, name from public.users where email = 'mixel@intralabs.ai'");
+    expect(mixel.rows).toEqual([{ id: rows[0].id, name: "Mixel Apellido" }]);
+    const { rows: correos } = await db.query<{ email: string }>("select email from public.users order by email");
+    expect(correos.map((c) => c.email)).not.toContain("fuera@ejemplo.com");
+    expect(correos).toHaveLength(6);
   });
 });

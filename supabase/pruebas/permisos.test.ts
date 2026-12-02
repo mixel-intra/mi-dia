@@ -246,8 +246,11 @@ describe("lo personal es de cada quien", () => {
 
 describe("el equipo", () => {
   it("cada quien ve a su equipo (para «Para» y los nombres), no a cuentas de fuera", async () => {
-    const filas = await consultarComo<{ name: string }>(db, eyder, "select name from public.users order by name");
-    expect(filas.map((f) => f.name)).toEqual(["Ana Ríos", "Diego Lara", "Eyder", "Luis Peña", "Sofía Méndez"]);
+    const filas = await consultarComo<{ name: string }>(db, eyder, "select name from public.users");
+    // Las cinco del ejemplo (Eyder ya estaba dado de alta) y las que dio de alta la migración.
+    expect(filas.map((f) => f.name).sort()).toEqual(
+      ["Ana Ríos", "David", "Diego Lara", "Eyder", "Joss", "Larry", "Lou", "Luis Peña", "Mixel", "Sofía Méndez"].sort(),
+    );
     expect(await consultarComo(db, eyder, "select name from public.workspaces")).toEqual([{ name: "intra" }]);
     const etiquetas = await consultarComo<{ name: string }>(db, eyder, "select name from public.tags");
     expect(etiquetas).toHaveLength(5);

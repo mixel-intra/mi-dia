@@ -45,7 +45,7 @@ El orden dentro de la columna es el orden del arreglo.
 | Tabla | Qué guarda | Equivale en el prototipo a |
 | --- | --- | --- |
 | `workspaces` | El equipo. Zona horaria y hora de cierre por defecto. `email_domain`: el dominio de correo que entra a ese equipo. Hay uno solo: intra / intralabs.ai (decisión 70). | — |
-| `users` | Personas. Nombre, correo, zona horaria, vista preferida. Su `id` es el de la cuenta en Supabase Auth; la fila la crea un trigger la primera vez que la persona entra con Google (decisión 69). | `PEOPLE`, `state.view` |
+| `users` | Personas. Nombre, correo, zona horaria, vista preferida. Su `id` es el de la cuenta en Supabase Auth desde que la persona entra por primera vez con Google (trigger, decisión 69). Las seis del equipo se dieron de alta antes, por migración, con un id provisional que el trigger reemplaza al entrar; el cambio llega a todas sus filas (decisión 74). | `PEOPLE`, `state.view` |
 | `tags` | Etiquetas con color, por equipo. | `TAGS` |
 | `tasks` | Las fichas. | `task` |
 | `task_log` | Historial de estatus y de avance. | `task.log` |
