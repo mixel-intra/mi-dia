@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esRegresoDeClaude } from "./clientes";
+import { esRegresoDeClaude, idDeSolicitud } from "./clientes";
 
 describe("Solo Claude puede recibir el permiso", () => {
   it("Claude en la web y Claude Code en tu computadora", () => {
@@ -19,5 +19,14 @@ describe("Solo Claude puede recibir el permiso", () => {
     expect(esRegresoDeClaude("miapp://callback")).toBe(false);
     expect(esRegresoDeClaude("no es una dirección")).toBe(false);
     expect(esRegresoDeClaude(null)).toBe(false);
+    expect(esRegresoDeClaude("https://claude.ai/otra/ruta")).toBe(false);
+  });
+
+  it("el id de la solicitud no puede traer rutas", () => {
+    expect(idDeSolicitud("3f1c2a7e-9b1d-4c2e-8f00-1a2b3c4d5e6f")).toBe("3f1c2a7e-9b1d-4c2e-8f00-1a2b3c4d5e6f");
+    expect(idDeSolicitud("../../reauthenticate")).toBeNull();
+    expect(idDeSolicitud("abc/def")).toBeNull();
+    expect(idDeSolicitud("")).toBeNull();
+    expect(idDeSolicitud(undefined)).toBeNull();
   });
 });

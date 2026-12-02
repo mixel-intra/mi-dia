@@ -43,7 +43,9 @@ Por ahora no puede empezar ni cerrar el día: eso se hace en la página.
 
 ## Quitarle el acceso
 
-En Claude: **Personalizar → Conectores → Mi día → Desconectar**. Desde ahí deja de poder usar tu Mi día.
+En Claude: **Personalizar → Conectores → Mi día → Desconectar**. Desde ahí Claude deja de usar tu Mi día; el permiso que ya tenía puede durar hasta una hora.
+
+Si alguien sale del equipo, además hay que borrar (o bloquear) su usuario en Supabase → Authentication → Users: así se corta también cualquier conexión que haya dejado.
 
 ## Cómo funciona (para quien lo mantiene)
 

@@ -31,7 +31,14 @@ export function clienteConToken(token: string) {
 export async function verificarToken(token: string): Promise<Conexion | null> {
   const { url } = leerConfigSupabase();
   const supabase = clienteConToken(token);
-  const { data, error } = await supabase.auth.getClaims(token);
+  let respuesta: Awaited<ReturnType<typeof supabase.auth.getClaims>>;
+  try {
+    respuesta = await supabase.auth.getClaims(token);
+  } catch {
+    // Un token mal formado puede hacer fallar la verificación: no sirve, y punto (401, no 500).
+    return null;
+  }
+  const { data, error } = respuesta;
   if (error || !data?.claims) return null;
   const c = data.claims;
   if (typeof c.sub !== "string" || c.role !== "authenticated") return null;

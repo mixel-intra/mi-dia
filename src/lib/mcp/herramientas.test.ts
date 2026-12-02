@@ -285,7 +285,14 @@ describe("Buscar a alguien del equipo", () => {
     expect(buscarIntegrante(EQUIPO, "david@intralabs.ai").id).toBe(DAVID);
   });
   it("si varias personas coinciden, pregunta cuál", () => {
-    const conDosDavid = [...EQUIPO, { id: "55555555-5555-4555-8555-555555555555", nombre: "David Ruiz", correo: "druiz@intralabs.ai" }];
-    expect(() => buscarIntegrante(conDosDavid, "dav")).toThrow("Hay varias personas que coinciden con «dav»: David, David Ruiz. ¿Cuál?");
+    const conDosDavid = [
+      { id: DAVID, nombre: "David Lara", correo: "dlara@intralabs.ai" },
+      { id: "55555555-5555-4555-8555-555555555555", nombre: "David Ruiz", correo: "druiz@intralabs.ai" },
+    ];
+    expect(() => buscarIntegrante(conDosDavid, "david")).toThrow("Hay varias personas que coinciden con «david»: David Lara, David Ruiz. ¿Cuál?");
+    expect(buscarIntegrante(conDosDavid, "ruiz").nombre).toBe("David Ruiz");
+  });
+  it("nunca por las primeras letras: así no le llega a otra persona por error", () => {
+    expect(() => buscarIntegrante(EQUIPO, "lar")).toThrow("No hay nadie en el equipo que se llame «lar»");
   });
 });

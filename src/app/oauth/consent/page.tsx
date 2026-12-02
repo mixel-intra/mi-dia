@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { esRegresoDeClaude } from "@/lib/mcp/clientes";
+import { esRegresoDeClaude, idDeSolicitud } from "@/lib/mcp/clientes";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 // Pantalla de permiso del conector de Claude. Supabase (servidor OAuth 2.1) manda aquí a la
@@ -20,7 +20,7 @@ function Aviso({ texto }: { texto: string }) {
 }
 
 export default async function Permiso({ searchParams }: { searchParams: Promise<{ authorization_id?: string }> }) {
-  const { authorization_id: id } = await searchParams;
+  const id = idDeSolicitud((await searchParams).authorization_id);
   if (!id) return <Aviso texto="Falta la solicitud de Claude. Vuelve a conectar Mi día desde Claude." />;
 
   const supabase = await crearClienteServidor();

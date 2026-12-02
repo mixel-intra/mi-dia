@@ -31,7 +31,7 @@ export function respuestaNoAutorizado(origen: string, motivo: "falta" | "invalid
   const encabezado =
     motivo === "falta"
       ? `Bearer resource_metadata="${metadatos}"`
-      : `Bearer error="invalid_token", error_description="El token no es válido o ya venció", resource_metadata="${metadatos}"`;
+      : `Bearer error="invalid_token", error_description="The access token is invalid or expired", resource_metadata="${metadatos}"`;
   return new Response(
     JSON.stringify({
       jsonrpc: "2.0",

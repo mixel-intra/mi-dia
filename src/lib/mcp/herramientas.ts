@@ -99,7 +99,7 @@ function buscarFicha(fichas: readonly Ficha[], id: string): Ficha {
   return ficha;
 }
 
-/** Alguien del equipo por nombre, primer nombre o correo (sin importar acentos ni mayúsculas). */
+/** Alguien del equipo por nombre completo, un nombre o apellido, o su correo (sin importar acentos ni mayúsculas). */
 export function buscarIntegrante(equipo: readonly Integrante[], texto: string): Integrante {
   const buscado = plegar(texto.trim());
   if (!buscado) throw new ErrorParaClaude("Dime a quién.");
@@ -108,9 +108,9 @@ export function buscarIntegrante(equipo: readonly Integrante[], texto: string): 
       plegar(p.nombre) === buscado ||
       (p.correo && (plegar(p.correo) === buscado || plegar(p.correo.split("@")[0]) === buscado)),
   );
-  const candidatos = exactos.length
-    ? exactos
-    : equipo.filter((p) => plegar(p.nombre).split(/\s+/).includes(buscado) || plegar(p.nombre).startsWith(buscado));
+  // Si no es el nombre completo ni el correo, un nombre o apellido completo (nunca las primeras letras:
+  // «Lu» no debe llegarle a Luis por error).
+  const candidatos = exactos.length ? exactos : equipo.filter((p) => plegar(p.nombre).split(/\s+/).includes(buscado));
   if (candidatos.length === 1) return candidatos[0];
   const nombres = equipo.map((p) => p.nombre).join(", ");
   if (!candidatos.length) throw new ErrorParaClaude(`No hay nadie en el equipo que se llame «${texto}». El equipo: ${nombres}.`);

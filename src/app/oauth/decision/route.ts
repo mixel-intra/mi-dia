@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { esRegresoDeClaude } from "@/lib/mcp/clientes";
+import { esRegresoDeClaude, idDeSolicitud } from "@/lib/mcp/clientes";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 // La respuesta de la pantalla de permiso: Supabase registra si se permitió o no y devuelve a
@@ -14,9 +14,9 @@ export async function POST(request: NextRequest) {
   }
 
   const formulario = await request.formData();
-  const id = formulario.get("authorization_id");
+  const id = idDeSolicitud(formulario.get("authorization_id"));
   const decision = formulario.get("decision");
-  if (typeof id !== "string" || !id || (decision !== "permitir" && decision !== "rechazar")) {
+  if (!id || (decision !== "permitir" && decision !== "rechazar")) {
     return NextResponse.redirect(`${origen}/oauth/consent`, 303);
   }
   const volver = NextResponse.redirect(`${origen}/oauth/consent?authorization_id=${encodeURIComponent(id)}`, 303);
