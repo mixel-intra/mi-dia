@@ -159,6 +159,10 @@ export function HojaFicha({
   const cerrar = (como: "guardar" | "cancelar" | "eliminar") => {
     motivo.current = como;
     dialogo.current?.close();
+    // El evento «close» del diálogo llega después, en otra tarea; el foco ya regresó a la ficha.
+    // Si en ese hueco llega Mayús + flecha, la ficha se movía y luego el guardado de la hoja (con la
+    // columna de antes) la regresaba. Se cierra aquí mismo; el «close» de después ya no hace nada.
+    alCerrarDialogo();
   };
 
   /** Clic fuera o Esc. Al editar se guarda como siempre; al crear, sin nada escrito solo se cierra. */
