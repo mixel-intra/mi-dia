@@ -38,6 +38,16 @@ Si faltan, la Action no falla: avisa que no publicó.
 4. Opciones del proyecto: Data API activa, acceso automático de la API a tablas nuevas y RLS automático en tablas nuevas. Igual, cada migración activa RLS de forma explícita.
 5. **Plan gratis:** el proyecto se pausa si pasa una semana sin uso y tiene 500 MB. Si se pausa, se reactiva en el panel. Si crece o se usa a diario, conviene Pro (25 USD/mes).
 
+## Entrada con Google (hecho el 1 dic 2026)
+
+Solo entran cuentas de Google de intralabs.ai (decisión 66).
+
+1. **Google Cloud:** proyecto «Mi dia» (`mi-dia-516422`) en la organización intralabs.ai. En Google Auth Platform la pantalla de permiso es **Interno**: app «Mi día», soporte y contacto mixel@intralabs.ai.
+2. **Cliente OAuth** «Mi día (Supabase)», tipo Aplicación web, con un solo URI de redireccionamiento: `https://yymokhlqjwbtrgvyespz.supabase.co/auth/v1/callback`. El ID de cliente es público (`777809083261-p7r7ub29mb838ri6rvomlho9pren1357.apps.googleusercontent.com`). El secreto solo se pudo ver al crearlo y está guardado únicamente en Supabase. Si hace falta otro, se crea uno nuevo en el mismo cliente (Clientes → Mi día (Supabase) → Agregar secreto) y lo pega Mixel en Supabase.
+3. **Supabase → Authentication → Sign In / Providers:** Google activo con ese ID y secreto; **Email apagado**. «Allow new users to sign up» sigue prendido para que alguien nuevo de intra pueda entrar la primera vez.
+4. **Supabase → Authentication → URL Configuration:** Site URL `https://mi-dia-phi-silk.vercel.app`; Redirect URLs `https://mi-dia-phi-silk.vercel.app/**` y `http://localhost:3000/**`. Si cambia el dominio, agrégalo aquí también.
+5. **En la app:** `/login` (botón de Google, con `hd=intralabs.ai`), `/auth/callback` (cambia el código por la sesión y revisa el dominio), `/auth/salir`, `/no-autorizado`. `src/proxy.ts` manda a `/login` a quien no tenga sesión; solo `/login`, `/no-autorizado`, `/auth/*` y `/api/salud` quedan abiertas.
+
 ## Dominio propio (después)
 
-Para usar `mi-dia.intralabs.ai`: agregarlo en Vercel (Project → Settings → Domains) y crear el CNAME que Vercel indique en el DNS de intralabs.ai.
+Para usar `mi-dia.intralabs.ai`: agregarlo en Vercel (Project → Settings → Domains), crear el CNAME que Vercel indique en el DNS de intralabs.ai y sumarlo a las Redirect URLs de Supabase (paso 4 de arriba).

@@ -72,3 +72,45 @@ body {
 .estado[data-ok="no"]::before {
   background: var(--danger);
 }
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  font: 600 15px/1 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.2s var(--ease);
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.boton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.aviso {
+  margin: 14px 0 0 !important;
+  color: var(--danger) !important;
+  font-size: 14px !important;
+}
+
+.sesion {
+  margin: 14px 0 0 !important;
+  font-size: 13px !important;
+}
+
+.sesion a {
+  color: var(--accent);
+}

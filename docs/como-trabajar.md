@@ -14,7 +14,7 @@ Para Eyder (y para cualquiera que se sume). Una página.
    pnpm dev, y ábreme http://localhost:3000.
    ```
 
-   Si ves «Mi día» y «Base de datos conectada», ya quedó. No hace falta ninguna contraseña ni archivo secreto: la conexión a la base ya viene en el repo.
+   Te va a pedir entrar con Google: usa tu cuenta de intralabs.ai (otra no entra). Después ves el prototipo, y en http://localhost:3000/estado debe decir «Base de datos conectada». No hace falta ninguna contraseña ni archivo secreto: la conexión a la base ya viene en el repo.
 
    A mano, por si acaso: `gh repo clone mixel-intra/mi-dia`, luego `cd mi-dia`, `pnpm install` y `pnpm dev`.
 

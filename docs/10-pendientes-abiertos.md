@@ -8,7 +8,7 @@ A1–A6 (stack, cuentas, tiempo real, aparte o módulo, web o móvil, orden de l
 
 | # | Pregunta | Por qué importa | Nota |
 | --- | --- | --- | --- |
-| A7 | Correo de los enlaces de acceso: ¿con qué servicio se mandan (SMTP propio)? | El correo de Supabase de fábrica manda muy pocos por hora; sirve para probar, no para el equipo. | Resolver en la Fase 1. |
+| ~~A7~~ | ~~Correo de los enlaces de acceso: ¿con qué servicio se mandan (SMTP propio)?~~ | Resuelto el 1 dic: se entra con Google y no se mandan enlaces por correo (decisión 66). | — |
 | A8 | ¿Cuándo se crea la base de pruebas, separada de la real? | Hoy hay una sola base y todavía no tiene usuarios reales. | Antes de la Fase 8. |
 
 ## B. Decide Eyder (producto)
