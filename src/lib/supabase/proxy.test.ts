@@ -6,6 +6,8 @@ describe("Rutas sin sesión", () => {
     expect(esRutaPublica("/prueba", "development")).toBe(true);
     expect(esRutaPublica("/prueba", "production")).toBe(false);
     expect(esRutaPublica("/prueba", "test")).toBe(false);
+    expect(esRutaPublica("/prueba/escenas", "development")).toBe(true);
+    expect(esRutaPublica("/prueba/escenas", "production")).toBe(false);
   });
   it("el tablero y el estado siempre piden sesión", () => {
     expect(esRutaPublica("/", "development")).toBe(false);

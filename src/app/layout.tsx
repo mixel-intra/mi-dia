@@ -14,7 +14,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es-MX">
+    // El tablero escribe el cielo de la hora en <html> antes de hidratar (src/app/page.tsx).
+    <html lang="es-MX" suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

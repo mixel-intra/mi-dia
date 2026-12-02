@@ -6,9 +6,10 @@ import { leerConfigSupabase } from "./config";
 // Rutas que se ven sin sesión.
 const RUTAS_PUBLICAS = ["/login", "/no-autorizado", "/api/salud"];
 
-// El tablero con datos de ejemplo (src/app/prueba): solo en desarrollo, para las pruebas con
-// Playwright. En producción la página responde 404 y además aquí no pasa sin sesión.
-const RUTAS_SOLO_DESARROLLO = ["/prueba"];
+// El tablero con datos de ejemplo (src/app/prueba) y las ilustraciones de los rituales
+// (src/app/prueba/escenas): solo en desarrollo, para las pruebas con Playwright. En producción
+// las páginas responden 404 y además aquí no pasan sin sesión.
+const RUTAS_SOLO_DESARROLLO = ["/prueba", "/prueba/escenas"];
 
 export function esRutaPublica(ruta: string, entorno: string | undefined = process.env.NODE_ENV): boolean {
   if (entorno === "development" && RUTAS_SOLO_DESARROLLO.includes(ruta)) return true;

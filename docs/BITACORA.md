@@ -15,6 +15,42 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-01 · Fase 7 · cielo, reloj y pulido
+
+**Hecho:** el tablero ya cambia con la hora del usuario, como el prototipo (decisiones 87 a 91). Todo lo nuevo está en `src/components/cielo/` y `src/lib/cielo/`; en el tablero solo se montan el cielo y el reloj y se dispara el confeti.
+- **Cielo por hora:** `src/lib/cielo/cielo.ts` lee `design/sky.json` y calcula las cuatro variables. `design/tokens.css` ya pintaba el degradado y lo cambia en 1.2 s. De 19:00 a 6:00 pone `data-night` y entra la paleta nocturna. Se quitó el cielo fijo de `tablero.css` (decisión 81).
+- **Sin parpadeo de noche:** `/` escribe el cielo de la hora con un script en línea antes de pintar (decisión 88).
+- **Reloj del día** en el centro del pie: sol con resplandor que respira; de noche, luna que se mece, tres estrellitas y el arco se detiene antes de la luna. Al cargar, el sol recorre el arco en 1.5 s. La hora y su texto para lector de pantalla («Son las 9:00 a.m. Va el 23% del día.») salen de la zona del usuario. El aviso inferior subió a 96 px.
+- **Cielo vivo:** 3 nubes, un pájaro de día y una estrella fugaz de noche cada 35 a 90 s, y 20 estrellas al azar. Se pausa al arrastrar, con la pestaña oculta y con movimiento reducido.
+- **Confeti:** el chico sale de la palomita o de donde cae la ficha arrastrada. El grande sale si ya no queda ningún pendiente, con «Todo hecho. Tablero limpio.». Hay vibración en el teléfono.
+- **Ilustraciones** de amanecer y anochecer, con sus animaciones, listas para los diálogos de la Fase 6; mientras, en `/prueba/escenas` (decisión 89).
+- **Movimiento reducido:** nada se anima: ni el cielo, ni el reloj, ni las escenas, ni el confeti, ni el pájaro.
+- **Animaciones de `07`:** se revisaron una por una. Las de Tablero y Botones de lo que hoy está en pantalla ya venían de la Fase 2; las demás llegan con su elemento (ver backlog).
+
+**Comprobado:**
+- `pnpm test`: 129 pruebas (con las de las Fases 3 a 5). `src/lib/cielo/cielo.test.ts` cubre día y noche (5:59, 6:00, 18:59, 19:00, 22:00), filas de `sky.json`, el reloj y el script, y compara minuto a minuto, de 6:00 a 19:00, con la cuenta y la tabla del prototipo.
+- `pnpm e2e`: 59 pruebas (con las de las Fases 3 a 5). Las 11 nuevas (`e2e/cielo.spec.ts`) cubren 9:00, 18:30 y 22:00; el paso a noche a las 19:00 sin recargar; el sol que termina en su lugar; el pájaro y la estrella fugaz; el confeti chico y el grande con «Tablero limpio»; y, con movimiento reducido, `document.getAnimations()` vacío, sin confeti ni pájaro, también en las escenas.
+- Script antes de pintar: con el script puesto en una página de prueba (de noche, hora real), `data-night` ya estaba antes de montarse el tablero y no hubo avisos de hidratación.
+- `pnpm revisar` pasa encima de las Fases 3 a 5 (también `pnpm db:probar`, 110 pruebas).
+- La prueba de teléfono «una columna a la vez» (Fase 2) medía la columna Hoy en cuanto cambiaba la pestaña activa, a medio desplazamiento suave, y pasaba o fallaba por unas decenas de milisegundos. Con el reloj del pie empezó a fallar siempre en la suite completa. Se midió que el desplazamiento tarda lo mismo con y sin la Fase 7 (≈ 530 ms) y termina en su lugar. La prueba ahora espera a que la columna llegue antes de medirla.
+
+**Capturas** (`pnpm capturas`, en `docs/capturas/fase-7/`, JPEG, retomadas con las Fases 3 a 5 en el tablero): tablero y prototipo a las 9:00, 13:00, 17:30, 18:30 y 22:00, a 1280 y 390 px, claro y oscuro, más las dos escenas. Coinciden el cielo de cada hora (amanecer pálido, azul de mediodía, hora dorada, atardecer que baja más, noche), la paleta nocturna, el reloj (sol, color, arco, luna, hora) y las escenas.
+
+Diferencias esperadas:
+- El reloj queda solo al centro: en el prototipo lo acompaña «Empezar mi día» o «Cerrar mi día» (Fase 6).
+- Las estrellas y las nubes caen en otro lugar, porque son al azar o dependen del momento de la animación.
+- Lo que ya se anotó en la Fase 2: Enviados, filtros, anillos, «De Ana», «Urge» y avance.
+
+**Falta de esta fase:** nada. Ver en un teléfono real cómo se sienten el cielo vivo y el confeti queda para la Fase 8 (pendiente D, «Suavidad de las animaciones»).
+
+**Decisiones tomadas:** 87 a 91. Además, el texto para lector de pantalla del reloj no repite el punto de «a.m.» (el prototipo decía «a.m..»).
+
+**Dudas para Mixel o Eyder:** ninguna nueva.
+
+**Siguiente paso:** la Fase 6 pone las escenas en sus diálogos, el botón del día y su raya dentro de `.daypill`, y llama `celebrar(true)` en plan cumplido, racha de 5 y cierre con todo cumplido (backlog, Fase 7, «Para la Fase 6»).
+
+---
+
 ## 2026-12-01 · Fase 5 · campana
 
 **Hecho:**

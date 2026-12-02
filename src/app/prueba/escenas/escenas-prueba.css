@@ -1,0 +1,24 @@
+/* Solo para /prueba/escenas: los dos diálogos uno debajo del otro, del ancho del prototipo. */
+.escenas-prueba {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 0;
+}
+.escenas-prueba dialog {
+  position: static;
+  width: min(480px, calc(100% - 32px));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 30px 30px 0 0;
+  overflow: hidden;
+  background: var(--sheet);
+}
+/* En teléfono los diálogos son hojas que salen desde abajo, de lado a lado. */
+@media (max-width: 759px) {
+  .escenas-prueba dialog {
+    width: 100%;
+  }
+}

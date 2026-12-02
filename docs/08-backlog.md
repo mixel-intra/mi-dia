@@ -111,16 +111,18 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 ## Fase 7 · Cielo, reloj y pulido
 
 **Hacer**
-- [ ] Reloj del día con sol y luna.
-- [ ] Cielo por hora desde `design/sky.json`, con transición.
-- [ ] Paleta nocturna de 19:00 a 6:00.
-- [ ] Cielo vivo: nubes, pájaro, estrellas, estrella fugaz.
-- [ ] Todas las animaciones de `07`.
-- [ ] Confeti chico y grande.
-- [ ] Ilustraciones de amanecer y anochecer.
-- [ ] `prefers-reduced-motion`.
+- [x] Reloj del día con sol y luna.
+- [x] Cielo por hora desde `design/sky.json`, con transición.
+- [x] Paleta nocturna de 19:00 a 6:00.
+- [x] Cielo vivo: nubes, pájaro, estrellas, estrella fugaz.
+- [x] Todas las animaciones de `07` cuyos elementos ya existen. Las demás llegan con su elemento: anillos y racha, armado de los diálogos y botón del día (Fase 6), avance, menús y filtros (Fase 3), Enviados (Fase 4), campana (Fase 5).
+- [x] Confeti chico y grande.
+- [x] Ilustraciones de amanecer y anochecer.
+- [x] `prefers-reduced-motion`.
 
 **Terminado cuando:** capturas a las 9:00, 13:00, 17:30, 18:30 y 22:00 (hora simulada) coinciden con el prototipo a la misma hora; con movimiento reducido no se anima nada.
+
+**Para la Fase 6:** poner `EscenaAmanecer` y `EscenaAnochecer` (`src/components/cielo/Escenas.tsx`) arriba de los diálogos de empezar y cerrar el día, el botón del día dentro de `.daypill` (`RelojDelDia.tsx`) y llamar `celebrar(true)` en plan cumplido, racha de 5 y cierre con todo cumplido.
 
 ---
 

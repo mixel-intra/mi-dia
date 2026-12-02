@@ -26,7 +26,7 @@ export default defineConfig({
   projects: [
     {
       name: "escritorio",
-      testMatch: /(escritorio|capturas)\.spec\.ts/,
+      testMatch: /(escritorio|capturas|cielo)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], channel: "chrome", viewport: { width: 1280, height: 800 } },
     },
     {

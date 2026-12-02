@@ -1,11 +1,12 @@
 import { Tablero } from "@/components/tablero/Tablero";
+import { cieloA, scriptDelCielo } from "@/lib/cielo/cielo";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { cargarAvisos } from "@/lib/tablero/acciones-delegar";
 import { conversacionesRecibidas } from "@/lib/tablero/conversaciones-servidor";
 import { relojDe } from "@/lib/tablero/fechas";
 import { CAMPOS_FICHA, filaAFicha, type FilaTarea } from "@/lib/tablero/filas";
 import { esVista, type Etiqueta, type Persona } from "@/lib/tablero/tipos";
-import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
+import { minutosDelDia, ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 
 // El tablero real. src/proxy.ts ya dejó pasar solo a quien entró con Google de intralabs.ai;
 // las políticas RLS de la Fase 1 hacen que cada quien lea solo sus fichas.
@@ -39,18 +40,23 @@ export default async function Inicio() {
     : {};
   // La campana (Fase 5): los avisos sin ver, desde el primer pintado.
   const avisos = yo ? await cargarAvisos().catch(() => []) : [];
+  const cielo = cieloA(minutosDelDia(zonaDelUsuario, new Date()));
   return (
-    <Tablero
-      modo="base"
-      fichasIniciales={fichas}
-      conversacionesIniciales={conversaciones}
-      avisosIniciales={avisos}
-      etiquetas={etiquetas.data ?? []}
-      personas={equipo.map(({ id, name }) => ({ id, name }))}
-      yo={yo}
-      vistaInicial={esVista(mia) ? mia : "full"}
-      zona={zonaDelUsuario}
-      hoyInicial={relojDe(zonaDelUsuario).hoy}
-    />
+    <>
+      {/* El cielo de la hora antes de pintar: de noche no parpadea la paleta clara (decisión 88). */}
+      <script dangerouslySetInnerHTML={{ __html: scriptDelCielo(cielo) }} />
+      <Tablero
+        modo="base"
+        fichasIniciales={fichas}
+        conversacionesIniciales={conversaciones}
+        avisosIniciales={avisos}
+        etiquetas={etiquetas.data ?? []}
+        personas={equipo.map(({ id, name }) => ({ id, name }))}
+        yo={yo}
+        vistaInicial={esVista(mia) ? mia : "full"}
+        zona={zonaDelUsuario}
+        hoyInicial={relojDe(zonaDelUsuario).hoy}
+      />
+    </>
   );
 }
