@@ -1,12 +1,17 @@
-// Reglas del tablero (docs/02-reglas-de-negocio.md, secciones 1 y 2), como funciones puras.
+// Reglas del tablero (docs/02-reglas-de-negocio.md, secciones 1, 2, 6, 7 y 14), como funciones puras.
 // Las usa el navegador para mostrar el cambio al instante y el servidor para guardarlo:
 // así las fechas que se guardan salen de la misma regla, con el reloj del servidor.
 
+import { diasEntre } from "@/lib/tiempo/tiempo";
 import {
   COLUMNAS,
+  PROPIOS,
   type CambiosFicha,
   type ColumnaId,
+  type EntradaHistorial,
   type Ficha,
+  type FiltroFecha,
+  type Filtros,
   type Prioridad,
   type Reloj,
   type Resultado,
@@ -167,6 +172,10 @@ export function crear(fichas: readonly Ficha[], nueva: NuevaFicha, reloj: Reloj)
     sentBy: null,
     sentAt: null,
     isNew: false,
+    statusText: "",
+    statusAt: null,
+    progress: null,
+    progressOn: null,
   };
   return { fichas: [...fichas, ficha], antes: [], despues: [ficha], borradas: [] };
 }
@@ -216,14 +225,23 @@ export function combinar(primero: Resultado, segundo: Resultado): Resultado {
 
 /**
  * Deshacer: regresa cada ficha tocada a como estaba y quita las que la operación creó.
- * El tablero queda idéntico al de antes.
+ * El tablero queda idéntico al de antes. El estatus y el avance no se deshacen (como en el
+ * prototipo): se quedan como están ahora, igual que su historial.
  */
 export function deshacer(fichas: readonly Ficha[], resultado: Resultado): Ficha[] {
   const creadas = new Set(resultado.despues.map((f) => f.id));
   for (const a of resultado.antes) creadas.delete(a.id);
   const porId = new Map(fichas.filter((f) => !creadas.has(f.id)).map((f) => [f.id, f]));
-  for (const a of resultado.antes) porId.set(a.id, a);
+  for (const a of resultado.antes) {
+    const actual = porId.get(a.id);
+    porId.set(a.id, actual ? { ...a, ...estatusYAvance(actual) } : a);
+  }
   return [...porId.values()];
+}
+
+/** Los campos de una ficha que solo cambian con su propia operación (y quedan en el historial). */
+export function estatusYAvance(f: Ficha): Pick<Ficha, "statusText" | "statusAt" | "progress" | "progressOn"> {
+  return { statusText: f.statusText, statusAt: f.statusAt, progress: f.progress, progressOn: f.progressOn };
 }
 
 /** Las fichas que una operación creó (deshacerla las borra). */
@@ -260,7 +278,7 @@ export function destinoConTeclado(
   return null;
 }
 
-/** Filtros activos que importan al crear (los arma la Fase 3). */
+/** Filtros activos que importan al crear (un subconjunto de `Filtros`). */
 export interface FiltrosActivos {
   etiquetas: string[];
   prioridades: Prioridad[];
@@ -282,4 +300,143 @@ export function valoresPorFiltro(
     priority: filtros.prioridades.length === 1 ? filtros.prioridades[0] : "media",
     dueOn: f.length && !f.includes("none") && (f.includes("today") || f.includes("week")) ? hoy : null,
   };
+}
+
+// ── Último estatus (sección 6) ──
+
+/** Una línea nueva del historial, sin id (lo pone quien la guarda). */
+export type LineaHistorial = Omit<EntradaHistorial, "id">;
+
+export interface CambioConHistorial {
+  ficha: Ficha;
+  /** Lo que se agrega al historial; nulo si el cambio no deja línea (quitar el avance). */
+  linea: LineaHistorial | null;
+}
+
+/**
+ * Reemplaza el estatus. Se limpian los espacios repetidos; vacío o igual al actual no cambia
+ * nada (no se puede dejar en blanco, solo reemplazar). Cada estatus nuevo va al historial con
+ * su hora y la columna donde estaba la ficha.
+ */
+export function cambiarEstatus(ficha: Ficha, texto: string, reloj: Reloj): CambioConHistorial | null {
+  const limpio = limpiarTitulo(texto);
+  if (!limpio || limpio === ficha.statusText) return null;
+  return {
+    ficha: { ...ficha, statusText: limpio, statusAt: reloj.ahora },
+    linea: { kind: "status", text: limpio, progress: null, col: ficha.col, at: reloj.ahora },
+  };
+}
+
+// ── Avance (sección 7) ──
+
+/** Al soltar, el avance se acomoda al múltiplo de 5 más cercano, de 0 a 100. */
+export function acomodarAvance(valor: number): number {
+  if (!Number.isFinite(valor)) return 0;
+  return Math.min(100, Math.max(0, Math.round(valor / 5) * 5));
+}
+
+/**
+ * Subir el avance cuenta como haber trabajado el pendiente ese día; bajarlo no. Agregar la
+ * barra en 0% tampoco: cuenta solo si el porcentaje sube de verdad (decisión 82).
+ */
+export function subioElAvance(antes: number | null, despues: number | null): boolean {
+  return despues !== null && despues > (antes ?? 0);
+}
+
+export interface CambioDeAvance extends CambioConHistorial {
+  /** Subió: cuenta como avanzado hoy. */
+  subio: boolean;
+  /** Llegó a 100% fuera de Hecho: la ficha pasa a Hecho. */
+  aHecho: boolean;
+}
+
+/**
+ * Pone, cambia o quita (nulo) el avance. Se guarda siempre en múltiplos de 5. Si sube,
+ * `progressOn` es hoy; si baja, se queda como estaba; al quitarlo se borra. Cada cambio queda en
+ * el historial («Avance 55%»), menos quitarlo.
+ */
+export function cambiarAvance(ficha: Ficha, valor: number | null, reloj: Reloj): CambioDeAvance | null {
+  const nuevo = valor === null ? null : acomodarAvance(valor);
+  if (nuevo === ficha.progress) return null;
+  const subio = subioElAvance(ficha.progress, nuevo);
+  const progressOn = nuevo === null ? null : subio ? reloj.hoy : ficha.progressOn;
+  return {
+    ficha: { ...ficha, progress: nuevo, progressOn },
+    linea:
+      nuevo === null ? null : { kind: "progress", text: `Avance ${nuevo}%`, progress: nuevo, col: ficha.col, at: reloj.ahora },
+    subio,
+    aHecho: nuevo === 100 && ficha.col !== "done",
+  };
+}
+
+/** «Avanzó hoy»: tiene avance y subió hoy (docs/05). */
+export function avanzoHoy(ficha: Ficha, hoy: string): boolean {
+  return ficha.progress !== null && ficha.progressOn === hoy;
+}
+
+// ── Búsqueda y filtros (sección 14) ──
+
+/** Sin acentos y en minúsculas, para buscar. */
+export function plegar(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+export interface ContextoFiltros {
+  /** «Hoy» del usuario. */
+  hoy: string;
+  /** Nombre de una etiqueta por id. */
+  etiqueta: (id: string) => string;
+  /** Nombre de una persona por id. */
+  persona: (id: string) => string;
+  /** ¿Está en el plan de hoy? (Fase 6) */
+  enPlan?: (id: string) => boolean;
+}
+
+/** Cuántos valores hay elegidos en los grupos (sin contar la búsqueda). */
+export function valoresElegidos(f: Filtros): number {
+  return f.enviadoPor.length + f.fechas.length + f.etiquetas.length + f.prioridades.length;
+}
+
+export function hayFiltros(f: Filtros): boolean {
+  return Boolean(f.texto.trim()) || valoresElegidos(f) > 0;
+}
+
+export function coincideFecha(ficha: Ficha, clave: FiltroFecha, ctx: ContextoFiltros): boolean {
+  if (clave === "plan") return ctx.enPlan?.(ficha.id) ?? false;
+  if (clave === "none") return !ficha.dueOn;
+  if (!ficha.dueOn) return false;
+  const dias = diasEntre(ctx.hoy, ficha.dueOn);
+  if (clave === "late") return dias < 0 && ficha.col !== "done";
+  if (clave === "today") return dias === 0;
+  return dias >= 0 && dias <= 7;
+}
+
+/**
+ * ¿La ficha pasa los filtros? Varios valores en un grupo: cualquiera de ellos. Entre grupos:
+ * todos. La búsqueda va por título, notas, etiqueta y nombre del remitente, sin acentos ni
+ * mayúsculas.
+ */
+export function coincide(ficha: Ficha, f: Filtros, ctx: ContextoFiltros): boolean {
+  if (f.enviadoPor.length && !f.enviadoPor.includes(ficha.sentBy ?? PROPIOS)) return false;
+  if (f.etiquetas.length && !(ficha.tagId && f.etiquetas.includes(ficha.tagId))) return false;
+  if (f.prioridades.length && !f.prioridades.includes(ficha.priority)) return false;
+  if (f.fechas.length && !f.fechas.some((k) => coincideFecha(ficha, k, ctx))) return false;
+  const q = plegar(f.texto.trim());
+  if (q) {
+    const donde = [
+      ficha.title,
+      ficha.notes,
+      ficha.tagId ? ctx.etiqueta(ficha.tagId) : "",
+      ficha.sentBy ? ctx.persona(ficha.sentBy) : "",
+    ].join(" ");
+    if (!plegar(donde).includes(q)) return false;
+  }
+  return true;
+}
+
+/** Cuántas fichas quedan con los filtros, de cuántas hay. */
+export function contarVisibles(fichas: readonly Ficha[], f: Filtros, ctx: ContextoFiltros): { visibles: number; total: number } {
+  const total = fichas.length;
+  if (!hayFiltros(f)) return { visibles: total, total };
+  return { visibles: fichas.filter((x) => coincide(x, f, ctx)).length, total };
 }

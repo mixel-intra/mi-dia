@@ -53,10 +53,10 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 ## Fase 3 · Estatus, avance, filtros y vistas
 
 **Hacer**
-- [ ] Último estatus con historial.
-- [ ] Avance opcional: barra deslizable, acomodo a múltiplos de 5, 100% manda a Hecho.
-- [ ] Búsqueda y filtros con pastillas.
-- [ ] Vista expandida y compacta, guardada por usuario.
+- [x] Último estatus con historial.
+- [x] Avance opcional: barra deslizable, acomodo a múltiplos de 5, 100% manda a Hecho.
+- [x] Búsqueda y filtros con pastillas.
+- [x] Vista expandida y compacta, guardada por usuario.
 
 **Terminado cuando:** pasan los casos de las secciones 6, 7, 14 y 15 de `02`.
 
@@ -99,6 +99,8 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 - [ ] Modo concentración con la campana filtrada.
 - [ ] Pie de página: los cinco estados (`03`, sección Pie de página).
 - [ ] Botones fijos en los dos diálogos; solo la lista se desplaza.
+- [ ] Encender «Mi plan de hoy» en el filtro Fecha (la regla ya existe: `enPlan` en `coincide`; decisión 85).
+- [ ] Registrar en `activity_days` el día en que se termina algo (el avance que sube ya lo registra `cambiar_avance`, decisión 83).
 
 **Terminado cuando:** pasan los casos de las secciones 8 a 13 de `02`, incluidos los de hora (16:59 y 17:00) con reloj simulado en las pruebas.
 

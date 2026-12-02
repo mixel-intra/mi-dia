@@ -157,11 +157,11 @@ Reglas:
 
 - Para pendientes que no se terminan en un día. Por defecto una ficha no tiene avance.
 - Se activa en "Más detalles" → "Agregar avance (%)". Una vez activo, la barra vive arriba, junto al estatus. "Quitar" lo elimina.
-- De 0 a 100. Mientras arrastras sube de uno en uno; al soltar se acomoda al múltiplo de 5 más cercano. Se guarda siempre en múltiplos de 5.
+- De 0 a 100. Mientras arrastras sube de uno en uno; al soltar se acomoda al múltiplo de 5 más cercano. Con teclado va de 5 en 5 (decisión 86). Se guarda siempre en múltiplos de 5.
 - Solo lo mueve quien tiene la ficha. El remitente lo ve en Enviados.
 - La ficha muestra una barra verde delgada con el porcentaje (no en Hecho).
 - Cada cambio queda en el historial: "Avance 55%".
-- **Subir el avance cuenta como haber trabajado el pendiente ese día** (ver secciones 9 y 11). Bajarlo no.
+- **Subir el avance cuenta como haber trabajado el pendiente ese día** (ver secciones 9 y 11). Bajarlo no. Agregar la barra en 0% tampoco: cuenta de nada a 5% o más (decisión 82).
 - **Llegar a 100% manda la ficha a Hecho**, con celebración y Deshacer.
 
 **Casos de prueba**
@@ -169,6 +169,7 @@ Reglas:
 - 55% → 40%: se guarda, pero no cuenta como avanzado hoy.
 - Soltar en 37% → queda 35%. Soltar en 38% → 40%.
 - 100% → la ficha pasa a Hecho.
+- Sin avance → agregar la barra y dejarla en 0%: no cuenta como avanzado hoy. A 5%: sí.
 
 ---
 

@@ -1,4 +1,4 @@
-// El tablero (docs/02-reglas-de-negocio.md, secciones 1 y 2).
+// El tablero (docs/02-reglas-de-negocio.md, secciones 1, 2, 6, 7, 14 y 15).
 // Una ficha tiene los mismos datos que una fila de public.tasks, en camelCase.
 
 export type ColumnaId = "inbox" | "todo" | "doing" | "review" | "done";
@@ -66,7 +66,61 @@ export interface Ficha {
   sentAt: string | null;
   /** Llegó a Recibidos y no se ha abierto ni movido. */
   isNew: boolean;
+  /** Último estatus (texto libre); vacío si no tiene. */
+  statusText: string;
+  /** Cuándo se puso el último estatus (ISO, UTC). */
+  statusAt: string | null;
+  /** Avance de 0 a 100, en múltiplos de 5; nulo = sin avance. */
+  progress: number | null;
+  /** Último día local en que el avance subió. */
+  progressOn: string | null;
 }
+
+/** Una línea del historial de la ficha (public.task_log): un estatus o un avance. */
+export interface EntradaHistorial {
+  id: string;
+  kind: "status" | "progress";
+  /** El estatus, o «Avance 55%». */
+  text: string;
+  progress: number | null;
+  /** En qué columna estaba la ficha. */
+  col: ColumnaId | null;
+  /** Instante (ISO, UTC). */
+  at: string;
+}
+
+/** Una persona del equipo (public.users): para «Enviado por» y para buscar por remitente. */
+export interface Persona {
+  id: string;
+  name: string;
+}
+
+export type Vista = "full" | "compact";
+
+export function esVista(valor: unknown): valor is Vista {
+  return valor === "full" || valor === "compact";
+}
+
+/** Grupo «Fecha» de los filtros. */
+export type FiltroFecha = "plan" | "late" | "today" | "week" | "none";
+
+/** Valor de «Enviado por» para las fichas propias. */
+export const PROPIOS = "-";
+
+/**
+ * Búsqueda y filtros (docs/02, sección 14). Varios valores en un grupo: cualquiera de ellos.
+ * Entre grupos: todos deben cumplirse. No se guardan entre sesiones.
+ */
+export interface Filtros {
+  texto: string;
+  /** Ids de remitente, o PROPIOS. */
+  enviadoPor: string[];
+  fechas: FiltroFecha[];
+  etiquetas: string[];
+  prioridades: Prioridad[];
+}
+
+export const SIN_FILTROS: Filtros = { texto: "", enviadoPor: [], fechas: [], etiquetas: [], prioridades: [] };
 
 export interface Etiqueta {
   id: string;

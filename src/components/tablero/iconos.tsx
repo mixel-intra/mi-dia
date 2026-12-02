@@ -25,6 +25,76 @@ export function IconoBandera() {
   );
 }
 
+// ── Fase 3 (design/icons/): estatus, buscar, filtros, quitar, menú y vistas ──
+
+export function IconoEstatus() {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <path
+        d="M2.5 2v4.2a1.6 1.6 0 0 0 1.6 1.6h5.4M7.2 5.4l2.4 2.4-2.4 2.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function IconoBuscar() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M9.4 9.4l3 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function IconoFiltros({ tam = 14 }: { tam?: number }) {
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M2 4h12M4.5 8h7M6.5 12h3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function IconoQuitar() {
+  return (
+    <svg viewBox="0 0 18 18" aria-hidden="true">
+      <circle cx="9" cy="9" r="8" fill="currentColor" opacity=".14" />
+      <path d="M6.4 6.4l5.2 5.2M11.6 6.4l-5.2 5.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function IconoMenu() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="3" cy="8" r="1.5" fill="currentColor" />
+      <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+      <circle cx="13" cy="8" r="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function IconoVistaExpandida() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M2 2.8h10M2 8.2h10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <path d="M2 5.2h6M2 10.8h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" opacity=".55" />
+    </svg>
+  );
+}
+
+export function IconoVistaCompacta() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M2 3.5h10M2 7h10M2 10.5h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function IconoMas({ tam = 13, grosor = 1.8 }: { tam?: number; grosor?: number }) {
   return (
     <svg width={tam} height={tam} viewBox="0 0 14 14" aria-hidden="true">

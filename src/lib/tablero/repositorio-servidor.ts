@@ -2,10 +2,14 @@
 // Next ejecuta las acciones de un mismo navegador una por una, en orden.
 
 import {
+  cambiarAvanceFicha,
+  cambiarEstatusFicha,
+  cambiarVista,
   cargarTablero,
   crearFicha,
   editarFicha,
   eliminarFicha,
+  historialDe,
   moverFicha,
   restaurarFichas,
 } from "./acciones";
@@ -18,4 +22,8 @@ export const repositorioServidor: RepositorioTablero = {
   editar: (id, cambios) => editarFicha(id, cambios),
   eliminar: (id) => eliminarFicha(id),
   restaurar: (fichas, borrar) => restaurarFichas(fichas, borrar),
+  estatus: (id, texto) => cambiarEstatusFicha(id, texto),
+  avance: (id, valor) => cambiarAvanceFicha(id, valor),
+  historial: (id) => historialDe(id),
+  vista: (vista) => cambiarVista(vista),
 };

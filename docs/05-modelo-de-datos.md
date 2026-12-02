@@ -114,8 +114,8 @@ Cada una es una transacción. La columna "Efectos" es lo que debe pasar además 
 | `deleteTask(id)` | dueño | |
 | `sendTask(id, paraQuién)` | dueño de una ficha propia | `owner_id` = destinatario, `col` = `inbox` arriba, `sent_by`, `sent_at`, `is_new` = verdadero. La saca del plan del remitente. Aviso `new`. |
 | `retractTask(id)` | remitente | Solo si sigue en `inbox`. Regresa a `todo` del remitente, sin remitente. Borra el aviso `new`. |
-| `setStatus(id, texto)` | dueño | No vacío. Agrega a `task_log`. |
-| `setProgress(id, 0–100 o nulo)` | dueño | Múltiplo de 5. Agrega a `task_log`. Si sube: `progress_on` = hoy y actividad del día. Si llega a 100: mueve a `done`. |
+| `setStatus(id, texto)` | dueño | No vacío. Agrega a `task_log`. En la base: `public.cambiar_estatus` (decisión 83). |
+| `setProgress(id, 0–100 o nulo)` | dueño | Múltiplo de 5. Agrega a `task_log`. Si sube: `progress_on` = hoy y actividad del día (poner la barra en 0% no es subir, decisión 82). Si llega a 100: mueve a `done` (lo hace el tablero con `moveTask`, para que tenga Deshacer). En la base: `public.cambiar_avance`. |
 | `addComment(id, texto)` | remitente o dueño | Solo en fichas enviadas. Aviso `comment` o `reply` al otro. |
 | `markRead(id)` | cualquiera de los dos | Actualiza `comment_reads`. |
 | `nudge(id)` | remitente | No en `done`. Uno por día local. Crea el toque, una línea tipo `nudge` en la conversación y el aviso `nudge`. |
@@ -148,7 +148,7 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 | `comments` | conversación de una ficha enviada, si soy dueño o remitente | — |
 | `comment_reads` | las mías | las mías, en conversaciones donde estoy |
 | `nudges` | los que di y los que me dieron | — |
-| `day_plans`, `day_plan_items`, `activity_days` | los míos | — |
+| `day_plans`, `day_plan_items`, `activity_days` | los míos | `activity_days`: solo mi día de hoy (Fase 3, decisión 83) |
 | `task_events` | de mis fichas o hechos por mí | — |
 | `notifications` | las mías | solo `read_at` |
 | `sent_views` | las mías | las mías, de lo que envié |
@@ -156,6 +156,7 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 - **El remitente no lee la fila de `tasks`** de lo que envió. Lo lee con `select * from enviados()`, que regresa solo id, `owner_id` (para quién), título, columna, `since_on`, `done_on`, `sent_at`, estatus y avance. La conversación la lee de `comments`. Así no ve notas, etiqueta, prioridad, vencimiento ni historial del otro.
 - **Lo que toca a otra persona** (enviar, retirar, comentar, dar un toque, empezar y cerrar el día) no se abre como escritura directa: será una función de servidor (security definer) en su fase, que hace todo en una transacción y crea los avisos.
 - Los ayudantes de las políticas viven en el esquema `privado`, que la API no expone.
+- **Estatus y avance (Fase 3)** se escriben con `public.cambiar_estatus(tarea, texto)` y `public.cambiar_avance(tarea, avance)` (`supabase/migrations/20261202011359_estatus_y_avance.sql`). Son `security invoker`: corren con la sesión de quien llama y la RLS decide. Pruebas en `supabase/pruebas/estatus-y-avance.test.ts`.
 
 ### Datos de ejemplo
 

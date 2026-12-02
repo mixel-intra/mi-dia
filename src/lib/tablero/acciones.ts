@@ -14,18 +14,24 @@ import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 import { relojDe } from "./fechas";
 import {
   CAMPOS_FICHA,
+  CAMPOS_HISTORIAL,
   filaAFicha,
+  filaAHistorial,
   filaEditable,
+  validarAvance,
   validarCambios,
   validarColumna,
+  validarEstatus,
   validarFicha,
   validarId,
   validarPosicion,
+  validarVista,
+  type FilaHistorial,
   type FilaTarea,
 } from "./filas";
 import { colocar, crear, limpiarTitulo } from "./reglas";
 import type { Reacomodo } from "./repositorio";
-import type { CambiosFicha, ColumnaId, Ficha } from "./tipos";
+import type { CambiosFicha, ColumnaId, EntradaHistorial, Ficha, Vista } from "./tipos";
 
 async function sesion() {
   const supabase = await crearClienteServidor();
@@ -174,6 +180,68 @@ export async function eliminarFicha(idFicha: string): Promise<void> {
   const id = validarId(idFicha);
   const { error } = await supabase.from("tasks").delete().eq("id", id);
   if (error) throw new Error(`No se pudo eliminar la ficha: ${error.message}`);
+}
+
+/**
+ * Último estatus (docs/02, sección 6): public.cambiar_estatus lo reemplaza y lo agrega al
+ * historial en una sola transacción, con la hora de la base. Vacío o igual no cambia nada.
+ */
+export async function cambiarEstatusFicha(idFicha: string, texto: string): Promise<Ficha[]> {
+  const { supabase } = await sesion();
+  const id = validarId(idFicha);
+  const estatus = validarEstatus(texto);
+  const fila = revisar(
+    await supabase
+      .rpc("cambiar_estatus", { p_tarea: id, p_texto: estatus })
+      .select(CAMPOS_FICHA)
+      .single<FilaTarea>(),
+    "guardar el estatus",
+  );
+  return [filaAFicha(fila)];
+}
+
+/**
+ * Avance (docs/02, sección 7): public.cambiar_avance compara contra lo guardado; si sube,
+ * cuenta como trabajado hoy (progress_on y activity_days, con el «hoy» del usuario).
+ * Pasar a Hecho al llegar a 100% lo hace el tablero con moverFicha, para poder deshacerlo.
+ */
+export async function cambiarAvanceFicha(idFicha: string, valor: number | null): Promise<Ficha[]> {
+  const { supabase } = await sesion();
+  const id = validarId(idFicha);
+  const avance = validarAvance(valor);
+  const fila = revisar(
+    await supabase
+      .rpc("cambiar_avance", { p_tarea: id, p_avance: avance })
+      .select(CAMPOS_FICHA)
+      .single<FilaTarea>(),
+    "guardar el avance",
+  );
+  return [filaAFicha(fila)];
+}
+
+/** El historial de estatus y avance de una ficha propia, del más viejo al más nuevo. */
+export async function historialDe(idFicha: string): Promise<EntradaHistorial[]> {
+  const { supabase } = await sesion();
+  const id = validarId(idFicha);
+  const filas = revisar(
+    await supabase
+      .from("task_log")
+      .select(CAMPOS_HISTORIAL)
+      .eq("task_id", id)
+      .order("created_at")
+      .order("id")
+      .returns<FilaHistorial[]>(),
+    "leer el historial",
+  );
+  return filas.map(filaAHistorial);
+}
+
+/** Vista expandida o compacta (docs/02, sección 15): la única columna de users que cada quien cambia. */
+export async function cambiarVista(valor: Vista): Promise<void> {
+  const { supabase, uid } = await sesion();
+  const vista = validarVista(valor);
+  const { error } = await supabase.from("users").update({ view: vista }).eq("id", uid);
+  if (error) throw new Error(`No se pudo guardar la vista: ${error.message}`);
 }
 
 /** Deshacer: deja cada ficha exactamente como estaba y borra las que la operación creó. */

@@ -2,6 +2,7 @@
 
 // Una columna del tablero: punto de color, nombre, conteo, «+» (menos en Recibidos), el campo
 // de crear rápido y la lista. Mientras se arrastra, el hueco se pinta aquí.
+// Con filtros, la lista trae solo lo que pasa y el conteo dice «2/5».
 
 import { Fragment, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { Columna as DatosColumna, Etiqueta, Ficha } from "@/lib/tablero/tipos";
@@ -12,8 +13,13 @@ import { movimientoReducido } from "./useFlip";
 
 interface Props {
   col: DatosColumna;
+  /** Las que se ven (con filtros, solo las que pasan). */
   fichas: Ficha[];
+  /** Cuántas hay en la columna, filtradas o no. */
+  total: number;
+  filtrando: boolean;
   etiquetas: Map<string, Etiqueta>;
+  nombre: (id: string) => string;
   hoy: string;
   arrastre: EstadoArrastre | null;
   compositor: ReactNode;
@@ -23,26 +29,42 @@ interface Props {
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
 }
 
-export function Columna({ col, fichas, etiquetas, hoy, arrastre, compositor, alAgregar, alAbrir, alPalomear, alTecla }: Props) {
+export function Columna({
+  col,
+  fichas,
+  total,
+  filtrando,
+  etiquetas,
+  nombre,
+  hoy,
+  arrastre,
+  compositor,
+  alAgregar,
+  alAbrir,
+  alPalomear,
+  alTecla,
+}: Props) {
   const conteo = useRef<HTMLSpanElement>(null);
-  const anterior = useRef<number | null>(null);
+  const anterior = useRef<string | null>(null);
   const n = fichas.length;
+  const texto = filtrando ? `${n}/${total}` : String(total);
 
   // El conteo brinca cuando cambia (no al cargar).
   useLayoutEffect(() => {
     const el = conteo.current;
-    if (anterior.current !== null && anterior.current !== n && el && !movimientoReducido()) {
+    if (anterior.current !== null && anterior.current !== texto && el && !movimientoReducido()) {
       el.classList.remove("bump");
       void el.offsetWidth;
       el.classList.add("bump");
     }
-    anterior.current = n;
-  }, [n]);
+    anterior.current = texto;
+  }, [texto]);
 
   const aqui = arrastre && arrastre.col === col.id ? arrastre : null;
   const hueco = aqui ? <div className="placeholder" style={{ height: aqui.alto }} aria-hidden="true" /> : null;
-  const oculta = col.id === "inbox" && n === 0;
-  const vacio = col.id === "done" ? "Lo que termines aparece aquí." : "Sin pendientes.";
+  const oculta = col.id === "inbox" && total === 0;
+  const vacio =
+    filtrando && total ? "Nada con este filtro." : col.id === "done" ? "Lo que termines aparece aquí." : "Sin pendientes.";
 
   return (
     <section
@@ -54,8 +76,12 @@ export function Columna({ col, fichas, etiquetas, hoy, arrastre, compositor, alA
       <header className="col-head">
         <span className="dot" />
         <h2 id={`h-${col.id}`}>{col.nombre}</h2>
-        <span className="count" ref={conteo} aria-label={`${n} pendientes`}>
-          {n}
+        <span
+          className="count"
+          ref={conteo}
+          aria-label={filtrando ? `${n} de ${total} con este filtro` : `${total} pendientes`}
+        >
+          {texto}
         </span>
         {col.id === "inbox" ? null : (
           <button
@@ -79,6 +105,7 @@ export function Columna({ col, fichas, etiquetas, hoy, arrastre, compositor, alA
             <FichaTarjeta
               ficha={f}
               etiqueta={f.tagId ? etiquetas.get(f.tagId) : undefined}
+              remitente={f.sentBy ? nombre(f.sentBy) : ""}
               hoy={hoy}
               esOrigen={arrastre?.id === f.id}
               alAbrir={alAbrir}

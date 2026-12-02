@@ -1,17 +1,21 @@
 "use client";
 
-// La ficha en el tablero (docs/03, «La ficha en el tablero»): palomita, título y la fila de
-// datos. En esta fase: etiqueta, fecha y prioridad alta. Estatus y avance llegan en la Fase 3;
-// remitente, «Urge» y mensajes en la Fase 4; la marca «Hoy» del plan en la Fase 6.
+// La ficha en el tablero (docs/03, «La ficha en el tablero»): palomita, título, último estatus
+// (solo en la vista expandida), la fila de datos y la barra de avance (fuera de Hecho).
+// Fila de datos: «De Ana» en Recibidos, etiqueta, fecha y prioridad alta. «Urge», mensajes y
+// las iniciales del remitente llegan en la Fase 4; la marca «Hoy» del plan, en la Fase 6.
+// La vista compacta la resuelve el CSS (.board.compact, fase3.css).
 
 import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { vencimiento } from "@/lib/tiempo/tiempo";
 import { columna, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
-import { IconoBandera, IconoCalendario, IconoPalomita } from "./iconos";
+import { IconoBandera, IconoCalendario, IconoEstatus, IconoPalomita } from "./iconos";
 
 interface Props {
   ficha: Ficha;
   etiqueta: Etiqueta | undefined;
+  /** Nombre de quien la envió, si la envió alguien. */
+  remitente: string;
   hoy: string;
   esOrigen: boolean;
   alAbrir: (id: string) => void;
@@ -19,11 +23,13 @@ interface Props {
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
 }
 
-function FichaTarjetaSinMemo({ ficha, etiqueta, hoy, esOrigen, alAbrir, alPalomear, alTecla }: Props) {
+function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, hoy, esOrigen, alAbrir, alPalomear, alTecla }: Props) {
   const hecha = ficha.col === "done";
   const vence = ficha.dueOn ? vencimiento(ficha.dueOn, hoy, hecha) : null;
   const alta = ficha.priority === "alta" && !hecha;
-  const conDatos = Boolean(etiqueta || vence || alta);
+  const de = ficha.col === "inbox" && remitente ? remitente.split(" ")[0] : "";
+  const conDatos = Boolean(de || etiqueta || vence || alta);
+  const avance = ficha.progress !== null && !hecha ? ficha.progress : null;
 
   const palomear = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -38,7 +44,7 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, hoy, esOrigen, alAbrir, alPalome
       tabIndex={0}
       data-id={ficha.id}
       style={etiqueta ? ({ "--tag": etiqueta.color } as CSSProperties) : undefined}
-      aria-label={`${ficha.title}. ${columna(ficha.col).nombre}. Enter para abrir, Mayús más flechas para mover.`}
+      aria-label={`${ficha.title}. ${columna(ficha.col).nombre}${remitente ? `. Enviado por ${remitente}` : ""}. Enter para abrir, Mayús más flechas para mover.`}
       onClick={() => alAbrir(ficha.id)}
       onKeyDown={(e) => alTecla(e, ficha.id)}
     >
@@ -56,8 +62,15 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, hoy, esOrigen, alAbrir, alPalome
       </button>
       <div className="card-body">
         <div className="title">{ficha.title}</div>
+        {ficha.statusText ? (
+          <div className="last">
+            <IconoEstatus />
+            <span>{ficha.statusText}</span>
+          </div>
+        ) : null}
         {conDatos ? (
           <div className="meta">
+            {de ? <span className="from-txt">De {de}</span> : null}
             {etiqueta ? (
               <span className="tag">
                 <i />
@@ -76,6 +89,14 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, hoy, esOrigen, alAbrir, alPalome
                 Alta
               </span>
             ) : null}
+          </div>
+        ) : null}
+        {avance !== null ? (
+          <div className="pbar" role="img" aria-label={`Avance ${avance}%`} style={{ "--p": `${avance}%` } as CSSProperties}>
+            <i>
+              <b />
+            </i>
+            <span>{avance}%</span>
           </div>
         ) : null}
       </div>

@@ -78,8 +78,8 @@ button {
   margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: "top" "board" "foot";
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "top" "filters" "board" "foot";
 }
 .glass {
   background: var(--glass);
@@ -891,8 +891,8 @@ dialog.hoja:focus {
 /* ── Teléfono ─────────────────────────────── */
 @media (max-width: 759px) {
   .app {
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: "top" "segments" "board" "foot";
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top" "filters" "segments" "board" "foot";
   }
   .top {
     gap: 8px;

@@ -1,10 +1,16 @@
-// Casos de prueba de docs/02-reglas-de-negocio.md, secciones 1 (fichas y columnas) y 2 (crear).
+// Casos de prueba de docs/02-reglas-de-negocio.md: secciones 1 (fichas y columnas), 2 (crear),
+// 6 (último estatus), 7 (avance) y 14 (búsqueda y filtros).
 
 import { describe, expect, it } from "vitest";
 import {
+  acomodarAvance,
   alternarHecho,
+  avanzoHoy,
+  cambiarAvance,
+  cambiarEstatus,
   colocar,
   combinar,
+  contarVisibles,
   crear,
   creadasPor,
   deColumna,
@@ -12,12 +18,16 @@ import {
   destinoConTeclado,
   editar,
   eliminar,
+  hayFiltros,
   limpiarTitulo,
   mover,
+  valoresElegidos,
   valoresPorFiltro,
+  coincide,
+  type ContextoFiltros,
 } from "./reglas";
 import { relojDe } from "./fechas";
-import type { ColumnaId, Ficha, Reloj } from "./tipos";
+import { SIN_FILTROS, type ColumnaId, type Ficha, type Filtros, type Reloj } from "./tipos";
 
 const LUNES: Reloj = { hoy: "2026-11-30", ahora: "2026-11-30T15:00:00.000Z" };
 const MARTES: Reloj = { hoy: "2026-12-01", ahora: "2026-12-01T15:00:00.000Z" };
@@ -39,6 +49,10 @@ function ficha(id: string, col: ColumnaId, position: number, extra: Partial<Fich
     sentBy: null,
     sentAt: null,
     isNew: false,
+    statusText: "",
+    statusAt: null,
+    progress: null,
+    progressOn: null,
     ...extra,
   };
 }
@@ -259,5 +273,182 @@ describe("Editar y eliminar", () => {
     expect(r.fichas.some((f) => f.id === "h1")).toBe(false);
     expect(r.borradas).toEqual(["h1"]);
     expect(porId(deshacer(r.fichas, r))).toEqual(porId(antes));
+  });
+});
+
+describe("02 · 6. Último estatus e historial", () => {
+  it("estatus «A» → actualizar a «B»: la ficha muestra «B»; historial: A, B", () => {
+    const historial: string[] = [];
+    let f = ficha("h1", "doing", 0);
+    for (const texto of ["A", "B"]) {
+      const c = cambiarEstatus(f, texto, MARTES)!;
+      f = c.ficha;
+      historial.push(c.linea!.text);
+    }
+    expect(f.statusText).toBe("B");
+    expect(f.statusAt).toBe(MARTES.ahora);
+    expect(historial).toEqual(["A", "B"]);
+  });
+  it("cada estatus va al historial con su hora y la columna", () => {
+    const c = cambiarEstatus(ficha("v1", "review", 0), "En espera del abogado", MARTES)!;
+    expect(c.linea).toEqual({ kind: "status", text: "En espera del abogado", progress: null, col: "review", at: MARTES.ahora });
+  });
+  it("guardar con el campo vacío no cambia nada", () => {
+    const f = ficha("h1", "doing", 0, { statusText: "A" });
+    expect(cambiarEstatus(f, "", MARTES)).toBeNull();
+    expect(cambiarEstatus(f, "   ", MARTES)).toBeNull();
+  });
+  it("el mismo estatus no se repite en el historial; se limpian los espacios", () => {
+    const f = ficha("h1", "doing", 0, { statusText: "Ya cayó el pago" });
+    expect(cambiarEstatus(f, "  Ya   cayó el pago ", MARTES)).toBeNull();
+    expect(cambiarEstatus(f, "Falta el  complemento", MARTES)!.ficha.statusText).toBe("Falta el complemento");
+  });
+  it("el título no cambia", () => {
+    const f = ficha("h1", "doing", 0);
+    expect(cambiarEstatus(f, "Nuevo", MARTES)!.ficha.title).toBe(f.title);
+  });
+});
+
+describe("02 · 7. Avance", () => {
+  it("40% → 55%: historial «Avance 55%»; cuenta como avanzado hoy", () => {
+    const f = ficha("h1", "doing", 0, { progress: 40, progressOn: LUNES.hoy });
+    const c = cambiarAvance(f, 55, MARTES)!;
+    expect(c.linea!.text).toBe("Avance 55%");
+    expect(c.linea!.progress).toBe(55);
+    expect(c.subio).toBe(true);
+    expect(c.ficha.progressOn).toBe(MARTES.hoy);
+    expect(avanzoHoy(c.ficha, MARTES.hoy)).toBe(true);
+  });
+  it("55% → 40%: se guarda, pero no cuenta como avanzado hoy", () => {
+    const f = ficha("h1", "doing", 0, { progress: 55, progressOn: LUNES.hoy });
+    const c = cambiarAvance(f, 40, MARTES)!;
+    expect(c.ficha.progress).toBe(40);
+    expect(c.linea!.text).toBe("Avance 40%");
+    expect(c.subio).toBe(false);
+    expect(c.ficha.progressOn).toBe(LUNES.hoy);
+    expect(avanzoHoy(c.ficha, MARTES.hoy)).toBe(false);
+  });
+  it("soltar en 37 → queda 35; soltar en 38 → 40", () => {
+    expect(acomodarAvance(37)).toBe(35);
+    expect(acomodarAvance(38)).toBe(40);
+    expect(cambiarAvance(ficha("h1", "doing", 0, { progress: 20 }), 37, MARTES)!.ficha.progress).toBe(35);
+  });
+  it("de 0 a 100, siempre en múltiplos de 5", () => {
+    expect(acomodarAvance(-10)).toBe(0);
+    expect(acomodarAvance(2)).toBe(0);
+    expect(acomodarAvance(98)).toBe(100);
+    expect(acomodarAvance(140)).toBe(100);
+    expect(acomodarAvance(Number.NaN)).toBe(0);
+  });
+  it("100% → la ficha pasa a Hecho", () => {
+    const c = cambiarAvance(ficha("h1", "doing", 0, { progress: 80 }), 100, MARTES)!;
+    expect(c.aHecho).toBe(true);
+    // Ya en Hecho no se vuelve a mover.
+    expect(cambiarAvance(ficha("d1", "done", 0, { progress: 80 }), 100, MARTES)!.aHecho).toBe(false);
+  });
+  it("agregar la barra en 0% no cuenta como avanzado hoy; agregarla en 5% sí (decisión 82)", () => {
+    const sin = ficha("h1", "doing", 0);
+    const cero = cambiarAvance(sin, 0, MARTES)!;
+    expect(cero.ficha.progress).toBe(0);
+    expect(cero.subio).toBe(false);
+    expect(cero.linea!.text).toBe("Avance 0%");
+    expect(avanzoHoy(cero.ficha, MARTES.hoy)).toBe(false);
+    expect(cambiarAvance(sin, 5, MARTES)!.subio).toBe(true);
+    expect(cambiarAvance(cero.ficha, 5, MARTES)!.subio).toBe(true);
+  });
+  it("«Quitar» borra el avance y no deja línea en el historial", () => {
+    const c = cambiarAvance(ficha("h1", "doing", 0, { progress: 40, progressOn: MARTES.hoy }), null, MARTES)!;
+    expect(c.ficha.progress).toBeNull();
+    expect(c.ficha.progressOn).toBeNull();
+    expect(c.linea).toBeNull();
+  });
+  it("el mismo porcentaje no cambia nada", () => {
+    expect(cambiarAvance(ficha("h1", "doing", 0, { progress: 40 }), 42, MARTES)).toBeNull();
+    expect(cambiarAvance(ficha("h1", "doing", 0), null, MARTES)).toBeNull();
+  });
+  it("deshacer un cambio de columna no deshace el estatus ni el avance", () => {
+    const antes = tablero();
+    const r = mover(antes, "h1", "done", null, MARTES)!;
+    const conAvance = r.fichas.map((f) =>
+      f.id === "h1" ? { ...f, statusText: "Listo", statusAt: MARTES.ahora, progress: 100, progressOn: MARTES.hoy } : f,
+    );
+    const h1 = deshacer(conAvance, r).find((f) => f.id === "h1")!;
+    expect(h1.col).toBe("doing");
+    expect(h1.statusText).toBe("Listo");
+    expect(h1.progress).toBe(100);
+    expect(h1.progressOn).toBe(MARTES.hoy);
+  });
+});
+
+describe("02 · 14. Búsqueda y filtros", () => {
+  const ETIQUETAS: Record<string, string> = { ventas: "Ventas", marketing: "Marketing", finanzas: "Finanzas" };
+  const PERSONAS: Record<string, string> = { ana: "Ana Ríos", diego: "Diego Lara" };
+  const ctx: ContextoFiltros = {
+    hoy: MARTES.hoy,
+    etiqueta: (id) => ETIQUETAS[id] ?? "",
+    persona: (id) => PERSONAS[id] ?? "",
+  };
+  const fichas: Ficha[] = [
+    ficha("a", "todo", 0, { tagId: "ventas", priority: "alta", title: "Propuesta del hotel" }),
+    ficha("b", "todo", 1, { tagId: "ventas", title: "Contrato de iguala" }),
+    ficha("c", "doing", 0, { tagId: "marketing", priority: "alta", title: "Creativos de diciembre" }),
+    ficha("d", "doing", 1, { tagId: "finanzas", title: "Facturación de noviembre", notes: "Timbrar" }),
+    ficha("e", "inbox", 0, { sentBy: "ana", title: "Revisar presupuesto", dueOn: "2026-12-01" }),
+    ficha("f", "review", 0, { title: "Reporte", dueOn: "2026-11-30" }),
+    ficha("g", "done", 0, { title: "Conciliar pagos", dueOn: "2026-11-28" }),
+    ficha("h", "todo", 2, { title: "Cotizar licencias", dueOn: "2026-12-08" }),
+    ficha("i", "todo", 3, { title: "Sesión de fotos", dueOn: "2026-12-09" }),
+  ];
+  const con = (parcial: Partial<Filtros>) => ({ ...SIN_FILTROS, ...parcial });
+  const quedan = (f: Filtros) => fichas.filter((x) => coincide(x, f, ctx)).map((x) => x.id);
+
+  it("Etiqueta «Ventas» + «Marketing» → fichas de cualquiera de las dos", () => {
+    expect(quedan(con({ etiquetas: ["ventas", "marketing"] }))).toEqual(["a", "b", "c"]);
+  });
+  it("Etiqueta «Ventas» + Prioridad «Alta» → solo las que cumplen ambas", () => {
+    expect(quedan(con({ etiquetas: ["ventas"], prioridades: ["alta"] }))).toEqual(["a"]);
+  });
+  it("buscar «facturacion» encuentra «Facturación»", () => {
+    expect(quedan(con({ texto: "facturacion" }))).toEqual(["d"]);
+    expect(quedan(con({ texto: "  FACTURACIÓN " }))).toEqual(["d"]);
+  });
+  it("la búsqueda va por título, notas, etiqueta y nombre del remitente", () => {
+    expect(quedan(con({ texto: "timbrar" }))).toEqual(["d"]);
+    expect(quedan(con({ texto: "marketing" }))).toEqual(["c"]);
+    expect(quedan(con({ texto: "rios" }))).toEqual(["e"]);
+  });
+  it("Enviado por: cada persona y «Propios»", () => {
+    expect(quedan(con({ enviadoPor: ["ana"] }))).toEqual(["e"]);
+    expect(quedan(con({ enviadoPor: ["-"] }))).not.toContain("e");
+    expect(quedan(con({ enviadoPor: ["-", "ana"] }))).toHaveLength(fichas.length);
+  });
+  it("Fecha: vencidos (no en Hecho), hoy, próximos 7 días y sin fecha", () => {
+    expect(quedan(con({ fechas: ["late"] }))).toEqual(["f"]);
+    expect(quedan(con({ fechas: ["today"] }))).toEqual(["e"]);
+    expect(quedan(con({ fechas: ["week"] }))).toEqual(["e", "h"]);
+    expect(quedan(con({ fechas: ["none"] }))).toEqual(["a", "b", "c", "d"]);
+    expect(quedan(con({ fechas: ["late", "today"] }))).toEqual(["e", "f"]);
+  });
+  it("«Mi plan de hoy» usa el plan del día (Fase 6); sin plan no deja nada", () => {
+    expect(quedan(con({ fechas: ["plan"] }))).toEqual([]);
+    const conPlan = { ...ctx, enPlan: (id: string) => id === "b" };
+    expect(fichas.filter((x) => coincide(x, con({ fechas: ["plan"] }), conPlan)).map((x) => x.id)).toEqual(["b"]);
+  });
+  it("cuenta cuántas fichas quedan de cuántas hay", () => {
+    expect(contarVisibles(fichas, con({ etiquetas: ["ventas"] }), ctx)).toEqual({ visibles: 2, total: 9 });
+    expect(contarVisibles(fichas, SIN_FILTROS, ctx)).toEqual({ visibles: 9, total: 9 });
+  });
+  it("sin filtros pasa todo; la búsqueda con solo espacios no filtra", () => {
+    expect(hayFiltros(SIN_FILTROS)).toBe(false);
+    expect(hayFiltros(con({ texto: "   " }))).toBe(false);
+    expect(hayFiltros(con({ prioridades: ["alta"] }))).toBe(true);
+    expect(valoresElegidos(con({ etiquetas: ["ventas", "marketing"], prioridades: ["alta"] }))).toBe(3);
+    expect(quedan(SIN_FILTROS)).toHaveLength(fichas.length);
+  });
+  it("una ficha nueva hereda los filtros únicos y no desaparece al crearse", () => {
+    const filtros = con({ etiquetas: ["ventas"], prioridades: ["alta"], fechas: ["today"] });
+    const v = valoresPorFiltro(filtros, MARTES.hoy);
+    const r = crear([], { id: "n", col: "todo", title: "Nueva", ...v }, MARTES)!;
+    expect(coincide(r.despues[0], filtros, ctx)).toBe(true);
   });
 });
