@@ -5,7 +5,7 @@
 // remitente, «Urge» y mensajes en la Fase 4; la marca «Hoy» del plan en la Fase 6.
 
 import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
-import { vencimiento } from "@/lib/tablero/fechas";
+import { vencimiento } from "@/lib/tiempo/tiempo";
 import { columna, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
 import { IconoBandera, IconoCalendario, IconoPalomita } from "./iconos";
 
@@ -21,7 +21,7 @@ interface Props {
 
 function FichaTarjetaSinMemo({ ficha, etiqueta, hoy, esOrigen, alAbrir, alPalomear, alTecla }: Props) {
   const hecha = ficha.col === "done";
-  const vence = vencimiento(ficha.dueOn, hoy, hecha);
+  const vence = ficha.dueOn ? vencimiento(ficha.dueOn, hoy, hecha) : null;
   const alta = ficha.priority === "alta" && !hecha;
   const conDatos = Boolean(etiqueta || vence || alta);
 
@@ -65,7 +65,7 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, hoy, esOrigen, alAbrir, alPalome
               </span>
             ) : null}
             {vence ? (
-              <span className={`due${vence.vencido ? " is-late" : ""}${vence.esHoy ? " is-today" : ""}`}>
+              <span className={`due${vence.vencida ? " is-late" : ""}${vence.esHoy ? " is-today" : ""}`}>
                 <IconoCalendario />
                 {vence.texto}
               </span>

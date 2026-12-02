@@ -15,6 +15,44 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-01 · Fase 2 · el tablero
+
+**Hecho:** `/` ya es el tablero real detrás del login y reemplaza al prototipo (decisiones 76 a 81). Se quitaron el rewrite, `scripts/copiar-prototipo.mjs` y `public/prototipo/`; `prototype/index.html` sigue intacto.
+- Cinco columnas con su conteo; Recibidos se oculta vacía. Cada ficha lleva palomita, título, etiqueta, fecha («Venció ayer» en rojo) y «Alta».
+- Mover: con ratón (más de 4 px), con el dedo (mantener 220 ms) y con Mayús + flechas. Mientras arrastras: ficha flotante, hueco, las demás se recorren y el tablero se desplaza solo cerca de los bordes. Esc cancela. Recibidos no acepta fichas.
+- Palomita y regresar, «+» de cada columna, «Nuevo» (también con N), la hoja con «Más detalles», eliminar, y aviso inferior con «Deshacer» de 5 s.
+- Teléfono: una columna a la vez, el selector arriba y la hoja que sale desde abajo.
+- Animaciones de `07` (Tablero), con `prefers-reduced-motion` respetado. El CSS está portado del prototipo, sin Tailwind (`src/components/tablero/tablero.css`).
+- **Guardado:** acciones de servidor con la sesión del usuario y la RLS de la Fase 1. Las fechas las pone el servidor con las mismas reglas puras que usa la pantalla (decisión 77). Deshacer reescribe las fichas tal como estaban y eliminar se aplaza hasta que se va el aviso (decisión 78).
+- `/prueba`: el tablero con los datos de ejemplo del prototipo en memoria, solo en desarrollo (decisión 79).
+
+**Comprobado:**
+- `pnpm test`: 65 pruebas. Incluye los casos de las secciones 1 y 2 de `02` (`src/lib/tablero/reglas.test.ts`), además de validación, fechas y rutas.
+- `pnpm db:probar`: 68 pruebas. La nueva, `supabase/pruebas/tablero.test.ts`, hace en PGlite las mismas escrituras que las acciones, columna por columna, como usuario autenticado: crear, mover a Hecho, deshacer y borrar pasan la RLS; otra persona no ve, no mueve ni borra; no se crea en Recibidos ni se cambia de dueño.
+- `pnpm e2e`: 20 pruebas en Chrome, a 1280 px y a 390 px con toque emulado: arrastre con ratón entre columnas y dentro de una, Recibidos que no acepta, Esc, teclado, «+» (Enter, Esc, salir del campo, vacío), «Nuevo», hoja, eliminar, deshacer, aviso que se va a los 5 s, mantener presionado y arrastrar, deslizar sin levantar, y arrastrar al borde para cambiar de columna.
+- `pnpm revisar` pasa.
+
+**Capturas** (`pnpm capturas`, en `docs/capturas/fase-2/`): tablero y prototipo a las 10:00 del martes 1 dic, a 1280 y 390 px, claro y oscuro. Coinciden el encabezado, el vidrio, las columnas, las fichas, la fila de datos, el selector del teléfono y el cielo de la mañana.
+
+Diferencias, todas de otras fases:
+- Enviados, vista, campana y «···» (Fases 3 a 5).
+- Buscador y filtros (Fase 3).
+- Anillos y pie con reloj y «Empezar mi día» (Fases 6 y 7).
+- En las fichas: «De Ana», «Urge», mensajes, último estatus y avance (Fases 3 y 4).
+- Sin el anillo de la derecha, las columnas son más anchas, así que algunas filas de datos caben en una línea.
+
+**Falta de esta fase:** probar el arrastre en un iPhone y un Android reales (Mixel o Eyder). En Chrome con toque emulado ya pasa.
+
+**Decisiones tomadas:** 76 a 81. Mixel eligió las 5 etiquetas del prototipo (quedaron en la migración de la Fase 1, decisión 75) y dejar el estatus en la Fase 3. `next.config.ts` lleva `agentRules: false`, porque `next dev` escribía un `AGENTS.md` genérico en la raíz y las instrucciones viven en `CLAUDE.md`.
+
+**Dudas para Mixel o Eyder:** C14 (textos de error) y C15 (orden de las etiquetas) en `10-pendientes-abiertos.md`.
+
+**Siguiente paso:** la Fase 3 (estatus con historial, avance, filtros y vistas) se construye sobre `src/lib/tablero/`:
+- La regla para heredar filtros al crear (`valoresPorFiltro`) ya está probada.
+- La hoja y la ficha tienen comentarios donde entra cada cosa.
+
+---
+
 ## 2026-12-01 · Fase 1 · datos y cuentas
 
 **Hecho:** migración `20261202002055_cuentas_y_permisos.sql`.

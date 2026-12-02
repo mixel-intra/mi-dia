@@ -2,7 +2,7 @@ import { Tablero } from "@/components/tablero/Tablero";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { relojDe } from "@/lib/tablero/fechas";
 import { CAMPOS_FICHA, filaAFicha, type FilaTarea } from "@/lib/tablero/filas";
-import { ZONA_DEL_EQUIPO } from "@/lib/tablero/tiempo-temporal";
+import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 import type { Etiqueta } from "@/lib/tablero/tipos";
 
 // El tablero real. src/proxy.ts ya dejó pasar solo a quien entró con Google de intralabs.ai;

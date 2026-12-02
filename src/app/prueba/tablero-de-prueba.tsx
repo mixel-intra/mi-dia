@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Tablero } from "@/components/tablero/Tablero";
 import { ETIQUETAS_DE_PRUEBA, fichasDePrueba } from "@/lib/tablero/datos-de-prueba";
 import { relojDe } from "@/lib/tablero/fechas";
-import { ZONA_DEL_EQUIPO } from "@/lib/tablero/tiempo-temporal";
+import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 
 // ?vacio muestra el tablero sin fichas, como lo verá alguien la primera vez.
 export default function TableroDePrueba() {

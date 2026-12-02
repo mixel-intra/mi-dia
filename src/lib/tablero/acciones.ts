@@ -10,6 +10,7 @@
 // - Todo lo que llega se valida antes de escribir (filas.ts).
 
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 import { relojDe } from "./fechas";
 import {
   CAMPOS_FICHA,
@@ -24,7 +25,6 @@ import {
 } from "./filas";
 import { colocar, crear, limpiarTitulo } from "./reglas";
 import type { Reacomodo } from "./repositorio";
-import { ZONA_DEL_EQUIPO } from "./tiempo-temporal";
 import type { CambiosFicha, ColumnaId, Ficha } from "./tipos";
 
 async function sesion() {

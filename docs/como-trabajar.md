@@ -14,7 +14,7 @@ Para Eyder (y para cualquiera que se sume). Una página.
    pnpm dev, y ábreme http://localhost:3000.
    ```
 
-   Te va a pedir entrar con Google: usa tu cuenta de intralabs.ai (otra no entra). Después ves el prototipo, y en http://localhost:3000/estado debe decir «Base de datos conectada». No hace falta ninguna contraseña ni archivo secreto: la conexión a la base ya viene en el repo.
+   Te va a pedir entrar con Google: usa tu cuenta de intralabs.ai (otra no entra). Después ves tu tablero (vacío al inicio), y en http://localhost:3000/estado debe decir «Base de datos conectada». No hace falta ninguna contraseña ni archivo secreto: la conexión a la base ya viene en el repo.
 
    A mano, por si acaso: `gh repo clone mixel-intra/mi-dia`, luego `cd mi-dia`, `pnpm install` y `pnpm dev`.
 
@@ -37,7 +37,7 @@ Ejemplos de pedidos:
 
 - **Lo que no esté en `main` no existe para el otro.** Si dejas algo a medias, pídele a Claude que lo suba como PR en borrador.
 - **La base de datos solo cambia con migraciones** (archivos en `supabase/migrations/`). Nadie corre SQL a mano contra la base real.
-- **La base real no lleva datos de ejemplo.** `pnpm dev` usa la misma base que producción: lo que crees ahí lo ve el equipo como real. Los datos de ejemplo del prototipo solo viven en las pruebas en memoria (`supabase/pruebas/`).
+- **La base real no lleva datos de ejemplo.** `pnpm dev` usa la misma base que producción: lo que crees ahí lo ve el equipo como real. Los datos de ejemplo del prototipo solo viven en las pruebas en memoria (`supabase/pruebas/`) y en http://localhost:3000/prueba, que es el tablero con esos datos sin tocar la base (solo existe con `pnpm dev`).
 - **Ningún secreto va en el repo.** Si Claude pide una contraseña o una llave secreta, pregúntale a Mixel antes.
 - **Las decisiones de producto son tuyas** (`docs/10-pendientes-abiertos.md`, sección B). Cuando decidas una, pídele a Claude que la pase a `docs/09-decisiones.md`.
 

@@ -2,7 +2,7 @@
 // Son las fichas del tablero de Eyder en el prototipo (prototype/src/body.html, seed()),
 // con las fechas contadas desde «hoy», para comparar capturas contra el prototipo.
 
-import { diasEntre, sumarDias } from "./fechas";
+import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
 import type { ColumnaId, Etiqueta, Ficha, Prioridad } from "./tipos";
 
 export const ETIQUETAS_DE_PRUEBA: Etiqueta[] = [
@@ -13,17 +13,12 @@ export const ETIQUETAS_DE_PRUEBA: Etiqueta[] = [
   { id: "etq-operacion", name: "Operación", color: "#ff9f0a" },
 ];
 
-function esHabil(fecha: string): boolean {
-  const d = new Date(`${fecha}T00:00:00Z`).getUTCDay();
-  return d > 0 && d < 6;
-}
-
 /** El n-ésimo día hábil hacia atrás (0 = hoy si es hábil; si no, el último hábil). */
 function habilAtras(hoy: string, n: number): string {
   let fecha = hoy;
   let k = 0;
   for (;;) {
-    if (esHabil(fecha)) {
+    if (esDiaHabil(fecha)) {
       if (k === n) return fecha;
       k++;
     }
@@ -87,7 +82,3 @@ export function fichasDePrueba(hoy: string): Ficha[] {
   });
 }
 
-/** Para pruebas: cuántos días lleva una ficha en su columna. */
-export function diasEnColumna(f: Ficha, hoy: string): number {
-  return diasEntre(f.sinceOn, hoy);
-}
