@@ -140,7 +140,8 @@ Ver `docs/04-notificaciones.md`.
 
 ## Accesibilidad
 
-- Todo se puede hacer con teclado: Tab para llegar, Enter o Espacio para abrir, Mayús + flechas para mover, Esc para cerrar. Atajos: N crea uno nuevo, F o / lleva al buscador, E cambia entre vista expandida y compacta, C entra o sale de concentración.
+- Todo se puede hacer con teclado: Tab para llegar, Enter o Espacio para abrir, Mayús + flechas para mover, Esc para cerrar. Atajos: N crea uno nuevo, F o / abre el buscador grande, E cambia entre vista expandida y compacta, C entra o sale de concentración.
+- **Buscador grande** (decisión 118): al centro, campo "Buscar". Vacío: "Busca en tu tablero y en lo que enviaste." Sin resultados: "Nada con esa búsqueda." Cada resultado: título y, debajo, su columna (y etiqueta o "De Ana"), o "Enviado a Ana Ríos · Hoy". Pie: "Flechas para moverte · Enter abre · Esc cierra".
 - Cada movimiento se anuncia a lectores de pantalla ("Título: Hoy, posición 2 de 4").
 - Los anillos y el reloj tienen descripción en texto ("Plan de hoy: 2 de 4 hechos o con avance", "Son las 10:00 a.m. Va el 31% del día.").
 - El color nunca es la única señal: "Urge" lleva texto e icono; lo vencido dice "Venció".

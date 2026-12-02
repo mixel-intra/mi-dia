@@ -140,7 +140,7 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 
 ## Lo que sigue (pedido por Eyder el 2 dic; propuesta, falta decidir)
 
-Lo chico ya se hizo (decisión 117). Lo demás se agrupa en fases; cada una necesita diseño (con referencias de Mobbin) y casi todas una migración. El orden es la recomendación de Claude.
+Lo chico ya se hizo (decisión 117). Las fases 9 y 10 tienen prototipo para probar en `/prueba/ideas` (solo en desarrollo). Lo demás se agrupa en fases; cada una necesita diseño (con referencias de Mobbin) y casi todas una migración. El orden es la recomendación de Claude.
 
 ### Fase 9 · Etiquetas propias
 - [ ] Cada persona crea sus etiquetas (nombre e icono de línea o punto de color tenue). Reemplazan a las cinco fijas (decisión 75). Sin hashtags.
@@ -163,7 +163,7 @@ Lo chico ya se hizo (decisión 117). Lo demás se agrupa en fases; cada una nece
 ### Fase 12 · Perfil, archivo y buscador grande
 - [ ] Perfil: foto, puesto, un estado corto.
 - [ ] Archivar lo de Hecho (resuelve B10) y un lugar para consultarlo.
-- [ ] Buscador a pantalla completa con F (hoy F enfoca el buscador de la barra).
+- [x] Buscador grande con F o / (decisión 118). Falta: cómo se abre en teléfono.
 
 ### Fase 13 · Calendario y recurrentes
 - [ ] Vista de mes, semana y día. Dos fechas distintas: «fecha de entrega» (cuándo lo esperan) y «día en que lo trabajo» (cuándo lo programo yo); horas estimadas, opcional.

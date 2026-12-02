@@ -105,6 +105,8 @@ import "./fase4.css";
 import "./fase5.css";
 import "./fase6.css";
 import "./fase8.css";
+import "./fase9.css";
+import { Buscador } from "./Buscador";
 import { Campana } from "./Campana";
 import { destinoAviso, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { diaLocal, haceCuanto, saludo } from "@/lib/tiempo/tiempo";
@@ -252,6 +254,7 @@ export function Tablero({
   const actividadRef = useRef(actividad);
   const [ritual, setRitual] = useState<Ritual | null>(null);
   const [concentrado, setConcentrado] = useState(false);
+  const [buscador, setBuscador] = useState(false);
   const [repoDia] = useState<RepositorioDia>(() =>
     modo === "base" ? repositorioDiaServidor : comoServidor(repositorioDiaEnMemoria(() => repo.current!)),
   );
@@ -1129,8 +1132,8 @@ export function Tablero({
   // ya hay otra y no estás a la mitad de algo, la página se recarga antes de que cambies algo.
   const ocupado = useRef(false);
   useEffect(() => {
-    ocupado.current = Boolean(hoja || compositor || ritual || hojaFiltros || panelEnviados.abierto || concentrado);
-  }, [hoja, compositor, ritual, hojaFiltros, panelEnviados.abierto, concentrado]);
+    ocupado.current = Boolean(hoja || compositor || ritual || hojaFiltros || panelEnviados.abierto || concentrado || buscador);
+  }, [hoja, compositor, ritual, hojaFiltros, panelEnviados.abierto, concentrado, buscador]);
   useEffect(() => {
     if (modo !== "base" || VERSION_LOCAL === "local") return;
     let revisando = false;
@@ -1259,10 +1262,8 @@ export function Tablero({
         setHoja({ tipo: "crear", col: "todo" });
       },
       f: () => {
-        const campo = document.querySelector<HTMLInputElement>(".filters .f-search input");
-        if (!campo || !campo.offsetParent) return;
-        campo.focus();
-        campo.select();
+        setCompositor(null);
+        setBuscador(true);
       },
       e: () => alternarVista(),
       c: () => concentrar(!concentrado),
@@ -1574,6 +1575,20 @@ export function Tablero({
             ) : undefined
           }
           alCerrar={(cierre) => cerrarHoja(hoja, cierre)}
+        />
+      ) : null}
+
+      {buscador ? (
+        <Buscador
+          fichas={fichas}
+          enviados={enviados}
+          contexto={contexto}
+          alCerrar={() => setBuscador(false)}
+          alElegir={(h) => {
+            setBuscador(false);
+            if (h.tipo === "ficha") abrirFicha(h.id);
+            else setPanelEnviados({ abierto: true, persona: h.persona, estado: h.hecho ? "done" : "open", fila: h.id });
+          }}
         />
       ) : null}
 

@@ -5,6 +5,19 @@ Claude Code: al terminar cada sesión agrega una entrada **arriba**. La siguient
 Formato de cada entrada:
 
 ```
+
+## 2026-12-02 · Buscador grande y prototipos de cuadrante y etiquetas (decisión 118)
+
+**Hecho:** buscador grande con F o / (`Buscador.tsx`, reglas en `buscador.ts`); página `/prueba/ideas` (solo en desarrollo) con tres prototipos: el punto de prioridad en la hoja, la vista Cuadrante y las etiquetas propias con «Lo tiene Claude». Reglas del cuadrante en `cuadrante.ts`, con pruebas. Sin migraciones.
+
+**Cómo se comprobó:** `pnpm revisar` y `pnpm e2e` (una prueba nueva de atajos y buscador); a mano en `/prueba` y `/prueba/ideas` a 1280 y 375 px.
+
+**Falta:** decidir B15 a B18 (`10`) antes de llevar cuadrante y etiquetas al tablero y a la base; cómo se abre el buscador en teléfono.
+
+**Siguiente paso:** con las respuestas de Eyder, Fase 9 (etiquetas propias) con su migración.
+
+---
+
 ## 2026-12-02 · Pulido de Enviados, campana, estatus y atajos (decisión 117)
 
 **Hecho:** buscador en Enviados, cada enviado como tarjeta, «Eliminar» con pregunta mientras siga en Recibidos, línea entre avisos de la campana, «Estatus» en un solo control, «Fecha de entrega», y atajos F, E y C. Sin migraciones.
