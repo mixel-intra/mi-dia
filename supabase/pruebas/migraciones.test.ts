@@ -29,7 +29,7 @@ describe("las migraciones aplican en un PostgreSQL vacío", () => {
     expect(rows.map((r) => r.politica)).toEqual([]);
   });
 
-  it("la base empieza sin datos de ejemplo: solo el equipo y su gente, ninguna ficha", async () => {
+  it("la base empieza sin datos de ejemplo: solo el equipo, su gente y sus etiquetas; ninguna ficha", async () => {
     const { rows: tablas } = await db.query<{ tabla: string }>(`
       select c.relname as tabla from pg_class c join pg_namespace n on n.oid = c.relnamespace
        where n.nspname = 'public' and c.relkind = 'r' order by 1`);
@@ -38,7 +38,15 @@ describe("las migraciones aplican en un PostgreSQL vacío", () => {
       const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from public.${tabla}`);
       if (rows[0].n > 0) conFilas[tabla] = rows[0].n;
     }
-    expect(conFilas).toEqual({ workspaces: 1, users: 6 });
+    expect(conFilas).toEqual({ workspaces: 1, users: 6, tags: 5 });
+    const { rows: etiquetas } = await db.query<{ name: string; color: string }>("select name, color from public.tags");
+    expect(Object.fromEntries(etiquetas.map((e) => [e.name, e.color]))).toEqual({
+      Ventas: "#0a84ff",
+      Marketing: "#bf5af2",
+      Producto: "#30b0c7",
+      Finanzas: "#34c759",
+      Operación: "#ff9f0a",
+    });
     const { rows: personas } = await db.query<{ email: string }>("select email from public.users order by email");
     expect(personas.map((p) => p.email)).toEqual(
       ["david", "eyder", "joss", "larry", "lou", "mixel"].map((n) => `${n}@intralabs.ai`),

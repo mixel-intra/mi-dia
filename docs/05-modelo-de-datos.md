@@ -141,7 +141,7 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 
 | Tabla | Lee | Escribe directo |
 | --- | --- | --- |
-| `workspaces`, `tags` | lo de mi equipo | — |
+| `workspaces`, `tags` | lo de mi equipo (las cinco etiquetas vienen en la migración, decisión 75) | — |
 | `users` | a mi equipo (para «Para» y los nombres) | solo mi `view` |
 | `tasks` | **solo las de mi tablero** | crear, editar y borrar las mías; nunca `owner_id`, `sent_by`, `sent_at`, `created_by` ni `workspace_id` |
 | `task_log` | de mis fichas | agregar a mis fichas |

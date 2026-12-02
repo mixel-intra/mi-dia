@@ -116,10 +116,15 @@ export async function cargarDatosDeEjemplo(db: PGlite, hoy = "2026-12-01"): Prom
 
   const etiquetas = {} as Record<Etiqueta, string>;
   for (const [nombre, color] of Object.entries(ETIQUETAS) as [Etiqueta, string][]) {
-    const { rows } = await db.query<{ id: string }>(
-      "insert into public.tags (workspace_id, name, color) values ($1, $2, $3) returning id",
+    // Las del equipo ya vienen en la migración; si faltara alguna, se crea.
+    await db.query(
+      "insert into public.tags (workspace_id, name, color) values ($1, $2, $3) on conflict (workspace_id, name) do nothing",
       [workspace, nombre, color],
     );
+    const { rows } = await db.query<{ id: string }>("select id from public.tags where workspace_id = $1 and name = $2", [
+      workspace,
+      nombre,
+    ]);
     etiquetas[nombre] = rows[0].id;
   }
 

@@ -23,7 +23,7 @@ A1–A6 (stack, cuentas, tiempo real, aparte o módulo, web o móvil, orden de l
 | B6 | ¿Se puede reenviar a un tercero un pendiente recibido? | No. |
 | B7 | ¿Avisar al remitente cuando suben el avance? | No. |
 | B8 | ¿Se puede dejar un estatus en blanco? | No, solo reemplazar. |
-| B9 | ¿Quién crea y edita las etiquetas? ¿Son estas cinco las del equipo real? | Cinco fijas: Ventas, Marketing, Producto, Finanzas, Operación. En la base real todavía no hay ninguna (decisión 70): hacen falta antes de que la Fase 2 deje elegir etiqueta. |
+| ~~B9~~ | ~~¿Quién crea y edita las etiquetas?~~ | Resuelto el 1 dic: las cinco fijas del prototipo, en la migración de la Fase 1; cambiarlas es una migración nueva (decisión 75). |
 | B10 | Las fichas en Hecho, ¿se archivan con el tiempo? | Se quedan para siempre. |
 | B11 | ¿Qué pasa con las fichas y los envíos de alguien que sale del equipo? | Sin definir. |
 | B12 | ¿Hay un administrador que vea todo? | No. Principio actual: nadie ve el tablero de otro. |

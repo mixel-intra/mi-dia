@@ -9,7 +9,8 @@
 -- 4. Políticas RLS según docs/05-modelo-de-datos.md, sección Permisos (decisión 71):
 --    cada quien solo ve su tablero; el remitente lee lo que envió con public.enviados().
 --
--- Aquí NO hay datos de ejemplo: la base real empieza sin fichas; solo el equipo y su gente.
+-- Aquí NO hay datos de ejemplo: la base real empieza sin fichas; solo el equipo, su gente y
+-- sus etiquetas.
 -- Los datos de ejemplo viven solo en las pruebas en memoria (supabase/pruebas/datos-de-ejemplo.ts).
 
 -- ── 1. El equipo ───────────────────────────────────────────────────
@@ -19,6 +20,17 @@ alter table public.workspaces
 
 insert into public.workspaces (name, email_domain, timezone)
 values ('intra', 'intralabs.ai', 'America/Merida');
+
+-- Las etiquetas del equipo: las cinco fijas del prototipo (decisión 75). Son configuración
+-- del equipo, no datos de ejemplo. Cambiarlas es una migración nueva.
+insert into public.tags (workspace_id, name, color)
+select w.id, e.nombre, e.color
+  from (values ('Ventas',    '#0a84ff'),
+               ('Marketing', '#bf5af2'),
+               ('Producto',  '#30b0c7'),
+               ('Finanzas',  '#34c759'),
+               ('Operación', '#ff9f0a')) as e (nombre, color)
+  join public.workspaces w on w.email_domain = 'intralabs.ai';
 
 -- ── Ayudantes ──────────────────────────────────────────────────────
 -- Viven en un esquema que la API no expone. Son security definer para que una política
