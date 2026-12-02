@@ -63,12 +63,17 @@ test("palomita con teclado y «Deshacer» del aviso", async ({ page }) => {
   expect(await titulos(page, "doing")).toContain("Flujo de WhatsApp para recuperar leads fríos");
 });
 
-test("N crea con detalle; Esc cancela; el «+» de una columna con Enter y Esc", async ({ page }) => {
+test("N crea con detalle; Esc pregunta y se descarta con teclado; el «+» de una columna con Enter y Esc", async ({ page }) => {
   await abrir(page, "10:00");
   await page.keyboard.press("n");
   await expect(page.locator("dialog.hoja[open]")).toBeVisible();
   await page.keyboard.type("Llamar al banco");
   await page.keyboard.press("Escape");
+  // Decisión 112: con algo escrito, Esc pregunta; el foco va a «Agregar».
+  await expect(page.getByRole("alertdialog", { name: "¿Agregar este pendiente?" })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Descartar" })).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.locator("dialog.hoja[open]")).toHaveCount(0);
   expect(await titulos(page, "todo")).not.toContain("Llamar al banco");
   await tabHasta(page, enfocado(page.locator('#col-doing [data-add="doing"]')));

@@ -69,7 +69,7 @@ Se guarda al tocar "Listo", al dar Enter en el estatus o al cerrar. No hay botó
 
 ## Flujo: crear con detalle
 
-Misma hoja, con todo visible y sin "Más detalles". Botones "Cancelar" y "Agregar". Si eliges a alguien en "Para", el botón cambia a "Enviar", se oculta el campo Estado y la ficha va al Recibidos de esa persona. En una ficha propia ya creada, elegir a alguien en "Para" también cambia "Listo" por "Enviar".
+Misma hoja, con todo visible y sin "Más detalles". Botones "Cancelar" y "Agregar". Si eliges a alguien en "Para", el botón cambia a "Enviar", se oculta el campo Estado y la ficha va al Recibidos de esa persona. En una ficha propia ya creada, elegir a alguien en "Para" también cambia "Listo" por "Enviar". Al crear, si escribiste algo y cierras sin elegir (clic fuera o Esc), la hoja pregunta: "¿Enviar a Ana Ríos?" o "¿Agregar este pendiente?", con "Enviar" o "Agregar", "Descartar" y "Seguir editando" (decisión 112).
 
 ## Flujo: empezar el día
 

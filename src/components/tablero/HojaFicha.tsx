@@ -14,6 +14,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { momento } from "@/lib/tablero/fechas";
+import { hayAlgoEscrito, sePuedeGuardar } from "@/lib/tablero/hoja";
 import { acomodarAvance } from "@/lib/tablero/reglas";
 import {
   columna,
@@ -89,13 +90,16 @@ export function HojaFicha({
   const detalles = useRef<HTMLDetailsElement>(null);
   const barra = useRef<HTMLInputElement>(null);
   const agregarAvance = useRef<HTMLButtonElement>(null);
-  const motivo = useRef<"guardar" | "cancelar" | "eliminar">("guardar");
+  // Al crear, «salir» = cerrar sin decidir (clic fuera, Esc o un cierre que fuerza el navegador).
+  const motivo = useRef<"guardar" | "cancelar" | "eliminar" | "salir">(ficha === null ? "salir" : "guardar");
   const [v, setV] = useState<ValoresHoja>(inicial);
   // Mientras arrastras, la barra sube de uno en uno; al soltar se acomoda al múltiplo de 5.
   const [crudo, setCrudo] = useState(inicial.avance ?? 0);
   const [acomodando, setAcomodando] = useState(false);
   const [historial, setHistorial] = useState<EntradaHistorial[] | null>(null);
   const cerrado = useRef(false);
+  // Al crear: clic fuera o Esc con algo escrito pregunta qué hacer, en la misma hoja (decisión 112).
+  const [preguntando, setPreguntando] = useState(false);
   const conAvance = v.avance !== null;
 
   const cambiar = <K extends keyof ValoresHoja>(campo: K, valor: ValoresHoja[K]) => setV((x) => ({ ...x, [campo]: valor }));
@@ -157,10 +161,43 @@ export function HojaFicha({
     dialogo.current?.close();
   };
 
+  /** Clic fuera o Esc. Al editar se guarda como siempre; al crear, sin nada escrito solo se cierra. */
+  const salir = () => {
+    if (!crear) cerrar("guardar");
+    else if (hayAlgoEscrito(v)) setPreguntando(true);
+    else cerrar("cancelar");
+  };
+
+  // Al preguntar, el foco va a la primera opción (Enviar o Agregar; sin título, Descartar).
+  useEffect(() => {
+    if (preguntando) dialogo.current?.querySelector<HTMLButtonElement>(".pregunta button")?.focus();
+  }, [preguntando]);
+
+  const seguirEditando = () => {
+    setPreguntando(false);
+    requestAnimationFrame(() => titulo.current?.focus());
+  };
+
   const alCerrarDialogo = () => {
     if (cerrado.current) return;
-    cerrado.current = true;
     const m = motivo.current;
+    if (m === "salir") {
+      // El navegador cerró la hoja sin que eligieras (p. ej. dos Esc seguidos): con algo escrito
+      // se vuelve a abrir con la pregunta; sin nada, se descarta.
+      if (hayAlgoEscrito(v)) {
+        setPreguntando(true);
+        // Fuera del evento: dentro, el mismo Esc la vuelve a cerrar.
+        setTimeout(() => {
+          const d = dialogo.current;
+          if (d && !d.open && !cerrado.current) d.showModal();
+        }, 0);
+        return;
+      }
+      cerrado.current = true;
+      alCerrar({ tipo: "cancelar" });
+      return;
+    }
+    cerrado.current = true;
     if (m === "guardar") alCerrar({ tipo: "guardar", valores: { ...v, avance: v.avance === null ? null : acomodarAvance(crudo) } });
     else alCerrar({ tipo: m });
   };
@@ -193,15 +230,20 @@ export function HojaFicha({
         if (e.target === dialogo.current) alCerrarDialogo();
       }}
       onCancel={(e) => {
-        // Esc: al crear, cancela; al editar, cierra y guarda.
-        if (e.target === dialogo.current && crear) motivo.current = "cancelar";
+        // Esc: al editar, cierra y guarda; al crear, pregunta si escribiste algo (decisión 112).
+        if (e.target !== dialogo.current) return;
+        e.preventDefault();
+        if (preguntando) seguirEditando();
+        else salir();
       }}
       onClick={(e) => {
-        if (e.target === dialogo.current) cerrar("guardar");
+        // Con la pregunta a la vista, clic fuera no hace nada: hay que elegir.
+        if (e.target === dialogo.current && !preguntando) salir();
       }}
     >
       <form
         className="sheet"
+        hidden={preguntando}
         onSubmit={(e) => {
           e.preventDefault();
           cerrar("guardar");
@@ -432,6 +474,32 @@ export function HojaFicha({
           </div>
         </details>
       </form>
+
+      {preguntando ? (
+        <div className="sheet pregunta" role="alertdialog" aria-labelledby="preguntaTitulo" aria-describedby="preguntaTexto">
+          <h2 className="pregunta-titulo" id="preguntaTitulo">
+            {!sePuedeGuardar(v)
+              ? "¿Descartar lo que escribiste?"
+              : enviando
+                ? `¿Enviar a ${destinatarios.find((p) => p.id === v.para)?.name ?? "esa persona"}?`
+                : "¿Agregar este pendiente?"}
+          </h2>
+          <p className="pregunta-texto" id="preguntaTexto">
+            {sePuedeGuardar(v) ? "Si lo descartas, se pierde lo que escribiste." : "Sin título no se puede guardar."}
+          </p>
+          {sePuedeGuardar(v) ? (
+            <button className="btn-wide" type="button" onClick={() => cerrar("guardar")}>
+              {enviando ? "Enviar" : "Agregar"}
+            </button>
+          ) : null}
+          <button className="danger-btn center" type="button" onClick={() => cerrar("cancelar")}>
+            Descartar
+          </button>
+          <button className="text-btn center" type="button" onClick={seguirEditando}>
+            Seguir editando
+          </button>
+        </div>
+      ) : null}
     </dialog>
   );
 }
