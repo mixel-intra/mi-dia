@@ -15,6 +15,21 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-02 · Despliegue · repo público para que se publique lo de Eyder
+
+**Hecho:**
+- Los PR #12 y #13 de Eyder no llegaban a producción. Vercel marcó sus despliegues como *Blocked* («the commit author did not have contributing access»), y la Action se quedó en «Building...» más de 20 minutos.
+- Mixel decidió hacer público el repo, como `dashboard-partners`, donde sí se publica lo que sube David (decisión 113). Antes se revisó todo el historial: no hay secretos.
+- Al volver a correr el job «publicar», Vercel publicó #13 (que incluye #12) en ~20 s: *Ready* y *Current*. En producción, Enviados ya carga sin «No se pudo cargar lo que enviaste».
+- El paso «Publicar en producción» ahora tiene `timeout-minutes: 10`, para que un bloqueo falle en vez de colgarse 6 h.
+
+**Falta:** confirmar con el próximo merge de Eyder que se publique solo. La publicación del 2 dic la volvió a lanzar Mixel.
+**Decisiones tomadas:** 113.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** si el próximo despliegue de Eyder sale *Blocked*, revisar `docs/despliegue.md`.
+
+---
+
 ## 2026-12-02 · Fase 8 · calidad
 
 **Hecho:**

@@ -84,8 +84,12 @@ jobs:
         run: pnpm dlx vercel@50 pull --yes --environment=production --token="$VERCEL_TOKEN"
       - if: steps.secretos.outputs.listos == 'si'
         run: pnpm dlx vercel@50 build --prod --token="$VERCEL_TOKEN"
+      # Si Vercel bloquea el despliegue (p. ej. por el autor del commit), `vercel deploy` se queda
+      # en «Building...» y la Action colgaría hasta 6 h. Con el límite falla a los 10 min y se ve.
+      # Publicar tarda ~20 s (decisión 113).
       - if: steps.secretos.outputs.listos == 'si'
         name: Publicar en producción
+        timeout-minutes: 10
         run: |
           url=$(pnpm dlx vercel@50 deploy --prebuilt --prod --token="$VERCEL_TOKEN")
           echo "Publicado: $url"
