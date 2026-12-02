@@ -5,17 +5,21 @@ dialog.spot {
   margin: 14vh auto auto;
   width: min(600px, calc(100% - 28px));
   max-height: 72vh;
-  overflow: visible;
-  background: none;
+  overflow: hidden;
+  border-radius: 26px;
+  /* Vidrio esmerilado, como los botones de arriba: deja ver el tablero y el cielo detrás.
+     Va en el propio diálogo: en un hijo, Chrome no desenfoca lo que hay bajo la capa superior. */
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), 0 30px 80px rgba(10, 12, 24, 0.3);
   color: var(--ink);
 }
 dialog.spot:focus {
   outline: none;
 }
 dialog.spot::backdrop {
-  background: rgba(12, 14, 22, 0.22);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(12, 14, 22, 0.1);
 }
 dialog.spot[open] {
   animation: spot-in 0.22s var(--ease);
@@ -30,12 +34,6 @@ dialog.spot[open] {
   display: flex;
   flex-direction: column;
   max-height: 72vh;
-  border-radius: 26px;
-  background: var(--sheet);
-  -webkit-backdrop-filter: blur(34px) saturate(180%);
-  backdrop-filter: blur(34px) saturate(180%);
-  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), 0 34px 90px rgba(10, 12, 24, 0.38);
-  overflow: hidden;
 }
 .spot-campo {
   display: flex;
@@ -156,5 +154,38 @@ dialog.spot[open] {
 @media (prefers-reduced-motion: reduce) {
   dialog.spot[open] {
     animation: none;
+  }
+}
+
+/* ── Entrar y salir de concentración (C): la columna Hoy viaja a su lugar y lo demás se desvanece ── */
+html.vt-foco #col-doing {
+  view-transition-name: col-hoy;
+}
+html.vt-foco::view-transition-group(col-hoy) {
+  animation-duration: 0.46s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+html.vt-foco::view-transition-old(col-hoy),
+html.vt-foco::view-transition-new(col-hoy) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+html.vt-foco::view-transition-old(root) {
+  animation: foco-sale 0.26s ease both;
+}
+html.vt-foco::view-transition-new(root) {
+  animation: foco-entra 0.36s ease 0.1s both;
+}
+@keyframes foco-sale {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@keyframes foco-entra {
+  from {
+    opacity: 0;
+    transform: scale(1.012);
   }
 }

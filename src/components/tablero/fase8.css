@@ -155,7 +155,7 @@
   font-size: 14px;
 }
 
-/* Enviados: buscador, y cada pendiente es su propia tarjeta bajo el nombre de la persona */
+/* Enviados: buscador; la lista queda como estaba (una región por persona, filas con línea fina) */
 .f-search.sent-search {
   flex: none;
   height: 38px;
@@ -166,33 +166,41 @@
 .f-search.sent-search input {
   font-size: 14px;
 }
-.sent-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border-radius: 0;
-  background: none;
-  overflow: visible;
-  box-shadow: none;
-}
-.sent-head {
-  padding: 4px 4px 0;
-}
-.sent-row {
-  border-top: 0;
-  border-radius: 18px;
-  background: var(--field);
-  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-card);
-}
-.sent-row:has(.s-top[aria-expanded="true"]) {
-  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent), var(--shadow-card);
-}
 .s-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 4px 16px;
+}
+/* Eliminar: un basurero discreto, que solo se pinta de rojo al pasar o enfocar */
+.s-trash {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -6px -6px -6px 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+  transition: transform 0.14s var(--ease), background-color 0.18s, color 0.18s;
+}
+.s-trash svg {
+  width: 17px;
+  height: 17px;
+}
+.s-trash:hover,
+.s-trash:focus-visible {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+.s-trash:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+.s-trash:active {
+  transform: scale(0.9);
 }
 .s-confirm {
   display: flex;
@@ -213,17 +221,25 @@
   color: var(--ink-2);
 }
 
-/* La campana: una línea fina entre un aviso y el siguiente */
+/* La campana: una línea fina entre avisos, corta: empieza donde empieza el texto (no bajo el
+   avatar) y se desvanece hacia la derecha. Se esconde junto al aviso que tienes bajo el cursor. */
 .menu.notif .notif-item + .notif-item {
   position: relative;
-  margin-top: 7px;
+  margin-top: 5px;
 }
 .menu.notif .notif-item + .notif-item::before {
   content: "";
   position: absolute;
-  left: 8px;
-  right: 8px;
-  top: -4px;
+  left: 46px;
+  right: 14px;
+  top: -3px;
   height: 1px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 11%, transparent), color-mix(in srgb, var(--ink) 4%, transparent) 70%, transparent);
+  transition: opacity 0.18s;
+}
+.menu.notif .notif-item:hover::before,
+.menu.notif .notif-item:hover + .notif-item::before,
+.menu.notif .notif-item.urgent::before,
+.menu.notif .notif-item.urgent + .notif-item::before {
+  opacity: 0;
 }

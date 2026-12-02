@@ -105,7 +105,7 @@ Panel que entra desde la derecha (en teléfono, desde abajo).
 - Campo "Buscar en enviados". Sin resultados: "Nada con esa búsqueda."
 - Pastillas de personas (selección múltiple).
 - "Abiertos · Hechos · Todos"
-- Un bloque por persona: iniciales, nombre, "0 de 2 hechos". Debajo, cada pendiente es su propia tarjeta; la que está abierta lleva un borde azul fino.
+- Un bloque por persona: iniciales, nombre, "0 de 2 hechos". Debajo, sus pendientes en una sola región, separados por una línea fina. Al abrir uno que sigue en Recibidos, a la derecha de «Retirar» hay un basurero (Eliminar).
 - Cada fila: título, "Enviado hace 3 días · sigue sin acomodar", último estatus, barra de avance, estatus a la derecha, globo de mensajes.
 - Al abrir una fila: "Conversación con Ana", campo "Escríbele a Ana…", "Dar un toque: esto urge", y si aplica "Retirar y regresarlo a mi tablero" y "Eliminar" (pregunta: "Se elimina para ti y para Ana, con su conversación. No se puede deshacer." · "Eliminar" · "Cancelar").
 - Vacío: "Aún no envías nada. Crea un pendiente con el botón Nuevo y elige a quién va en "Para"."

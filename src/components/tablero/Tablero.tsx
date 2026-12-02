@@ -98,6 +98,7 @@ import { HojaFiltros } from "./HojaFiltros";
 import { IconoEnviados, IconoFiltros, IconoMas } from "./iconos";
 import { useArrastre } from "./useArrastre";
 import { movimientoReducido, useFlip } from "./useFlip";
+import { flushSync } from "react-dom";
 import { BotonVista, MenuMas } from "./Vista";
 import "./tablero.css";
 import "./fase3.css";
@@ -1040,9 +1041,22 @@ export function Tablero({
 
   const concentrar = useCallback(
     (si: boolean) => {
-      setConcentrado(si);
-      setCompositor(null);
-      if (si && tablero.current) tablero.current.scrollLeft = 0;
+      const aplicar = () => {
+        setConcentrado(si);
+        setCompositor(null);
+        // La clase también la pone el efecto; aquí va de una vez para que la transición la capture.
+        document.documentElement.classList.toggle("focus", si);
+        if (si && tablero.current) tablero.current.scrollLeft = 0;
+      };
+      // Con transiciones de vista, la columna Hoy viaja a su lugar y lo demás se desvanece.
+      const raiz = document.documentElement;
+      if (typeof document.startViewTransition === "function" && !movimientoReducido()) {
+        raiz.classList.add("vt-foco");
+        const t = document.startViewTransition(() => flushSync(aplicar));
+        void t.finished.catch(() => undefined).then(() => raiz.classList.remove("vt-foco"));
+      } else {
+        aplicar();
+      }
       anunciar(si ? "Modo concentración: solo tu día. Solo los toques pasan por la campana." : "Saliste de concentración.");
     },
     [anunciar],
