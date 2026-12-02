@@ -48,17 +48,17 @@ Están implementados en el prototipo; revísalos.
 | C11 | El día va de 6:00 a 19:00 para el reloj, el cielo y la paleta nocturna. |
 | C12 | Los textos de los consejos al cerrar el día. |
 | C13 | Los filtros y la búsqueda no se guardan entre sesiones. |
-| C14 | Textos que no estaban en `03`: si un cambio no se pudo guardar, el aviso dice «No se pudo guardar. Revisa tu conexión.» y el tablero se recarga desde la base; si el tablero no carga, «No se pudo cargar tu tablero.» con «Intentar de nuevo». La Fase 8 revisa los errores de red. |
+| C14 | Textos que no estaban en `03`: si la base rechaza un cambio, el aviso dice «No se pudo guardar. Revisa tu conexión.» y el tablero se recarga desde la base; si el tablero no carga, «No se pudo cargar tu tablero.» con «Intentar de nuevo». Sin red (Fase 8): «Sin conexión. Lo que cambies se guarda en cuanto vuelva.» arriba, y al volver «Volvió la conexión. Ya se guardó lo pendiente.». |
 | C15 | El campo «Etiqueta» las ordena alfabéticamente, porque `tags` no guarda un orden. El prototipo usaba Ventas, Marketing, Producto, Finanzas, Operación. |
 
 ## D. Lo que el prototipo no resuelve
 
 - **Varias personas a la vez.** Todo vive en un navegador. No hay conflictos, ni sincronización, ni dos personas moviendo lo mismo.
 - **"Deshacer" con servidor.** El prototipo restaura una copia completa del estado. Con base de datos hay que definir qué se deshace y cómo (por ejemplo, la operación inversa durante 5 segundos).
-- **Sin conexión.** No se pensó.
+- **Sin conexión.** Desde la Fase 8: lo que cambies sin red espera en orden y se guarda solo al volver; arriba sale «Sin conexión…» y, si intentas cerrar la página con algo sin guardar, el navegador pregunta (decisión 107). Lo que otro hizo mientras tanto se vuelve a leer al regresar la red. Falta probarlo en un teléfono real con la red cortada de verdad.
 - **Volumen.** Nunca se probó con cientos de fichas. La columna Hecho crece sin límite.
 - **Arrastre con el dedo.** Solo se probó en emulación, nunca en un teléfono real.
-- **Rendimiento del vidrio.** El desenfoque de fondo es caro; nunca se midió en un teléfono de gama media.
+- **Rendimiento del vidrio.** Medido en la Fase 8 con emulación de teléfono (390 px, CPU 4× más lenta): con y sin desenfoque da lo mismo (56 y 57 cuadros por segundo al pasar de columna en columna). La emulación no reproduce la tarjeta gráfica de un teléfono, que es donde cuesta el desenfoque: falta medirlo en un Android de gama media real (decisión 109).
 - **Suavidad de las animaciones.** Se comprobó que se disparan, no cómo se sienten en un equipo real.
 - **Cambio de zona horaria.** Qué pasa con el plan y la racha si alguien viaja.
 - **Seguridad y privacidad.** Nada definido más allá de "cada quien ve lo suyo".
