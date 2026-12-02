@@ -11,7 +11,7 @@ import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from "r
 import { vencimiento } from "@/lib/tiempo/tiempo";
 import type { Conversacion } from "@/lib/tablero/delegar";
 import { columna, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
-import { IconoBandera, IconoBurbuja, IconoCalendario, IconoCampana, IconoEstatus, IconoPalomita } from "./iconos";
+import { IconoBandera, IconoBurbuja, IconoCalendario, IconoCampana, IconoEstatus, IconoPalomita, IconoSol } from "./iconos";
 
 function iniciales(nombre: string): string {
   return nombre
@@ -33,12 +33,14 @@ interface Props {
   urgeNombre?: string;
   hoy: string;
   esOrigen: boolean;
+  /** Está en el plan de hoy (Fase 6): fuera de la columna Hoy lleva la marca «Hoy». */
+  enPlan?: boolean;
   alAbrir: (id: string) => void;
   alPalomear: (id: string, origen: { x: number; y: number }) => void;
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
 }
 
-function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, alAbrir, alPalomear, alTecla }: Props) {
+function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alTecla }: Props) {
   const hecha = ficha.col === "done";
   const vence = ficha.dueOn ? vencimiento(ficha.dueOn, hoy, hecha) : null;
   const alta = ficha.priority === "alta" && !hecha;
@@ -47,7 +49,8 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
   const mensajes = conversacion?.total ?? 0;
   const noLeidos = conversacion?.noLeidos ?? 0;
   const avatar = ficha.sentBy && ficha.col !== "inbox" && remitente ? iniciales(remitente) : "";
-  const conDatos = Boolean(de || etiqueta || vence || alta || urge || mensajes || avatar);
+  const marcaPlan = enPlan && !hecha && ficha.col !== "doing";
+  const conDatos = Boolean(de || etiqueta || vence || alta || urge || marcaPlan || mensajes || avatar);
   const avance = ficha.progress !== null && !hecha ? ficha.progress : null;
 
   const palomear = (e: MouseEvent<HTMLButtonElement>) => {
@@ -112,6 +115,12 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
               <span className="prio">
                 <IconoBandera />
                 Alta
+              </span>
+            ) : null}
+            {marcaPlan ? (
+              <span className="plan-chip">
+                <IconoSol />
+                Hoy
               </span>
             ) : null}
             {mensajes ? (

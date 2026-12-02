@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { hayToque, ordenarAvisos, segundaLinea, tituloAviso, type Aviso } from "@/lib/tablero/avisos";
+import { textoEsperan } from "@/lib/tablero/dia";
 import { IconoCampana, IconoPalomita } from "./iconos";
 import { iniciales } from "./PanelEnviados";
 
@@ -15,9 +16,12 @@ interface Props {
   nombre: (id: string) => string;
   alElegir: (aviso: Aviso) => void;
   alMarcarTodo: () => void;
+  /** Modo concentración (Fase 6): solo pasan los toques; `esperan` son los demás. */
+  concentrado?: boolean;
+  esperan?: number;
 }
 
-export function Campana({ avisos, nombre, alElegir, alMarcarTodo }: Props) {
+export function Campana({ avisos, nombre, alElegir, alMarcarTodo, concentrado = false, esperan = 0 }: Props) {
   const [abierta, setAbierta] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
   const caja = useRef<HTMLDivElement>(null);
@@ -61,7 +65,7 @@ export function Campana({ avisos, nombre, alElegir, alMarcarTodo }: Props) {
         <div className="menu glass notif">
           <div className="notif-head">
             <span>Notificaciones</span>
-            {n ? (
+            {n && !concentrado ? (
               <button
                 type="button"
                 onClick={() => {
@@ -72,7 +76,7 @@ export function Campana({ avisos, nombre, alElegir, alMarcarTodo }: Props) {
               </button>
             ) : null}
           </div>
-          {!n ? <p className="notif-empty">Estás al día. Nada nuevo.</p> : null}
+          {!n ? <p className="notif-empty">{concentrado ? textoEsperan(esperan) : "Estás al día. Nada nuevo."}</p> : null}
           {lista.map((a) => (
             <button
               key={a.id}
@@ -102,6 +106,11 @@ export function Campana({ avisos, nombre, alElegir, alMarcarTodo }: Props) {
               </span>
             </button>
           ))}
+          {n && esperan ? (
+            <p className="notif-empty">
+              {esperan} {esperan === 1 ? "aviso más te espera" : "avisos más te esperan"} al salir de concentración.
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

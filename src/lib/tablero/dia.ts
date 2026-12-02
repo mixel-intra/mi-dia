@@ -103,7 +103,8 @@ export function proponerDia(fichas: readonly Ficha[], c: Contexto, anterior: Dia
     .filter((f) => f.col !== "done")
     .sort((a, b) => orden(a) - orden(b))
     .map((f) => puntuar(f, c));
-  const enHoy = todas.filter((x) => x.ficha.col === "doing");
+  // Lo de Hoy también va por puntaje («Lo dejaste para hoy» primero), como en el prototipo.
+  const enHoy = todas.filter((x) => x.ficha.col === "doing").sort((a, b) => b.puntaje - a.puntaje);
   const resto = todas.filter((x) => x.ficha.col !== "doing").sort((a, b) => b.puntaje - a.puntaje);
   const sugeridas = resto.filter((x) => x.puntaje > 0).slice(0, Math.max(3, 6 - enHoy.length));
   const otras = resto.filter((x) => !sugeridas.includes(x));
@@ -341,3 +342,47 @@ export function avisosEnConcentracion(avisos: readonly Aviso[], concentrado: boo
 export function textoEsperan(esperan: number): string {
   return `En concentración solo pasan los toques.${esperan ? ` ${esperan} ${esperan === 1 ? "aviso te espera" : "avisos te esperan"} al salir.` : ""}`;
 }
+
+// ── Aplicar el plan al tablero (lo mismo que public.empezar_dia, para verlo al instante) ──
+
+/**
+ * Lo elegido que estaba en Recibidos o Por hacer brinca al final de Hoy (en el orden elegido);
+ * lo de En revisión se queda; lo que estaba en Hoy y no se eligió regresa arriba de Por hacer.
+ */
+export function aplicarPlan(
+  fichas: readonly Ficha[],
+  elegidas: readonly string[],
+  hoy: string,
+): { fichas: Ficha[]; aHoy: number; regresaron: number } {
+  const porId = new Map(fichas.map((f) => [f.id, { ...f }]));
+  const enCol = (col: Ficha["col"]) => [...porId.values()].filter((f) => f.col === col).sort((a, b) => a.position - b.position);
+  let maximo = enCol("doing").reduce((m, f) => Math.max(m, f.position), 0);
+  let aHoy = 0;
+  for (const id of elegidas) {
+    const f = porId.get(id);
+    if (!f || (f.col !== "inbox" && f.col !== "todo")) continue;
+    maximo += 1;
+    porId.set(id, { ...f, col: "doing", position: maximo, sinceOn: hoy, isNew: false });
+    aHoy++;
+  }
+  let minimo = enCol("todo").reduce((m, f) => Math.min(m, f.position), 0);
+  let regresaron = 0;
+  const elegidasSet = new Set(elegidas);
+  for (const f of enCol("doing").reverse()) {
+    if (elegidasSet.has(f.id)) continue;
+    minimo -= 1;
+    porId.set(f.id, { ...f, col: "todo", position: minimo, sinceOn: hoy });
+    regresaron++;
+  }
+  return { fichas: [...porId.values()], aHoy, regresaron };
+}
+
+/** Lo que el tablero necesita saber del día al cargar. */
+export interface EstadoDia {
+  plan: PlanDelDia | null;
+  anterior: DiaCerrado | null;
+  /** Días con actividad (terminar o avanzar algo), para la racha. */
+  actividad: string[];
+}
+
+export const SIN_DIA: EstadoDia = { plan: null, anterior: null, actividad: [] };

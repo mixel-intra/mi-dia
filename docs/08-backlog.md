@@ -94,15 +94,15 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 ## Fase 6 · El día
 
 **Hacer**
-- [ ] Empezar el día: se abre solo una vez, candidatos con puntaje, lo que ya traes en Hoy, mover a Hoy y regresar a Por hacer.
-- [ ] Anillo "Hoy" con la regla de hecho o avanzado.
-- [ ] Cerrar el día: visible desde las 17:00 hora local, marcador, Mañana o Después, consejos.
-- [ ] Racha por días hábiles; roja con 5 o más.
-- [ ] Modo concentración con la campana filtrada.
-- [ ] Pie de página: los cinco estados (`03`, sección Pie de página).
-- [ ] Botones fijos en los dos diálogos; solo la lista se desplaza.
-- [ ] Encender «Mi plan de hoy» en el filtro Fecha (la regla ya existe: `enPlan` en `coincide`; decisión 85).
-- [ ] Registrar en `activity_days` el día en que se termina algo (el avance que sube ya lo registra `cambiar_avance`, decisión 83).
+- [x] Empezar el día: se abre solo una vez, candidatos con puntaje, lo que ya traes en Hoy, mover a Hoy y regresar a Por hacer.
+- [x] Anillo "Hoy" con la regla de hecho o avanzado.
+- [x] Cerrar el día: visible desde las 17:00 hora local, marcador, Mañana o Después, consejos.
+- [x] Racha por días hábiles; roja con 5 o más.
+- [x] Modo concentración con la campana filtrada.
+- [x] Pie de página: los cinco estados (`03`, sección Pie de página).
+- [x] Botones fijos en los dos diálogos; solo la lista se desplaza.
+- [x] Encender «Mi plan de hoy» en el filtro Fecha (la regla ya existe: `enPlan` en `coincide`; decisión 85).
+- [x] Registrar en `activity_days` el día en que se termina algo (el avance que sube ya lo registra `cambiar_avance`, decisión 83).
 
 **Terminado cuando:** pasan los casos de las secciones 8 a 13 de `02`, incluidos los de hora (16:59 y 17:00) con reloj simulado en las pruebas.
 
@@ -122,7 +122,7 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 
 **Terminado cuando:** capturas a las 9:00, 13:00, 17:30, 18:30 y 22:00 (hora simulada) coinciden con el prototipo a la misma hora; con movimiento reducido no se anima nada.
 
-**Para la Fase 6:** poner `EscenaAmanecer` y `EscenaAnochecer` (`src/components/cielo/Escenas.tsx`) arriba de los diálogos de empezar y cerrar el día, el botón del día dentro de `.daypill` (`RelojDelDia.tsx`) y llamar `celebrar(true)` en plan cumplido, racha de 5 y cierre con todo cumplido.
+**Para la Fase 6 (hecho en la Fase 6):** las escenas van arriba de los diálogos de empezar y cerrar el día, el botón del día vive dentro de `.daypill` (`RelojDelDia.tsx`, como `children`) y el confeti grande sale en plan cumplido, racha de 5 y cierre con todo cumplido.
 
 ---
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { dibujoDelReloj, horaEnTexto, posicionDelDia, textoDelReloj } from "@/lib/cielo/cielo";
 import { sinMovimiento } from "./movimiento";
 import { useMinutos } from "./useMinutos";
@@ -9,11 +9,11 @@ import { useMinutos } from "./useMinutos";
 // 6:00 a 19:00 y la luna de 19:00 a 6:00. Al cargar, el sol recorre el arco desde el inicio
 // hasta su lugar en 1.5 s, desacelerando (07, «Pie de página»).
 //
-// `daypill` se queda como contenedor: ahí la Fase 6 agrega la raya y el botón del día.
+// `daypill` es el contenedor: la Fase 6 pone a la derecha la raya y el botón del día (`children`).
 
 const RECORRIDO_MS = 1500;
 
-export function RelojDelDia({ zona }: { zona: string }) {
+export function RelojDelDia({ zona, children }: { zona: string; children?: ReactNode }) {
   const minutos = useMinutos(zona);
   const arco = useRef<SVGPathElement>(null);
   const cuerpo = useRef<SVGGElement>(null);
@@ -94,6 +94,7 @@ export function RelojDelDia({ zona }: { zona: string }) {
           </g>
         </svg>
       </div>
+      {children}
     </div>
   );
 }

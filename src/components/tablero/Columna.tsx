@@ -23,6 +23,8 @@ interface Props {
   nombre: (id: string) => string;
   /** Mensajes y toques de las fichas recibidas (Fase 4). */
   conversaciones: Record<string, Conversacion>;
+  /** Las fichas del plan de hoy (Fase 6). */
+  enPlan?: ReadonlySet<string>;
   hoy: string;
   arrastre: EstadoArrastre | null;
   compositor: ReactNode;
@@ -40,6 +42,7 @@ export function Columna({
   etiquetas,
   nombre,
   conversaciones,
+  enPlan,
   hoy,
   arrastre,
   compositor,
@@ -114,6 +117,7 @@ export function Columna({
               urgeNombre={f.sentBy && conversaciones[f.id]?.urgePor ? nombre(conversaciones[f.id].urgePor!) : undefined}
               hoy={hoy}
               esOrigen={arrastre?.id === f.id}
+              enPlan={enPlan?.has(f.id) ?? false}
               alAbrir={alAbrir}
               alPalomear={alPalomear}
               alTecla={alTecla}

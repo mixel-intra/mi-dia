@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Aviso } from "./avisos";
 import {
   anilloHoy,
+  aplicarPlan,
   avisosEnConcentracion,
   avisoPlanListo,
   botonEmpezar,
@@ -72,6 +73,12 @@ describe("02 · 8. Empezar el día", () => {
     expect(p.marcadas.size).toBe(4);
     expect(p.sugeridas.filter((s) => p.marcadas.has(s.ficha.id))).toHaveLength(0);
     expect(botonEmpezar(p.marcadas.size).texto).toBe("Empezar mi día con 4");
+  });
+
+  it("«Ya traes en Hoy» va por puntaje: lo que dejaste para hoy primero, luego lo que vence", () => {
+    const [a, b, dejada, venceHoy] = [f("doing"), f("doing"), f("doing"), f("doing", { dueOn: HOY })];
+    const p = proponerDia([a, b, dejada, venceHoy], { ...ctx, dejadas: new Set([dejada.id]) }, null);
+    expect(p.enHoy.map((c) => c.ficha.id)).toEqual([dejada.id, venceHoy.id, a.id, b.id]);
   });
 
   it("1 ficha en Hoy, n = 3 → se premarcan las 2 sugerencias de mayor puntaje", () => {
@@ -258,5 +265,24 @@ describe("02 · 13. Concentración", () => {
     expect(dentro.esperan).toBe(4);
     expect(textoEsperan(4)).toBe("En concentración solo pasan los toques. 4 avisos te esperan al salir.");
     expect(avisosEnConcentracion(avisos, false).visibles).toHaveLength(5);
+  });
+});
+
+describe("02 · 8. Al confirmar el plan", () => {
+  it("de Recibidos brinca al final de Hoy sin marca de nueva; lo desmarcado de Hoy regresa arriba de Por hacer; En revisión se queda", () => {
+    const h1 = f("doing", { position: 1 });
+    const h2 = f("doing", { position: 2 });
+    const t1 = f("todo", { position: 1 });
+    const r1 = f("inbox", { sentBy: "ana", isNew: true });
+    const v1 = f("review");
+    const { fichas, aHoy, regresaron } = aplicarPlan([h1, h2, t1, r1, v1], [h1.id, r1.id, v1.id], HOY);
+    const por = new Map(fichas.map((x) => [x.id, x]));
+    expect(aHoy).toBe(1);
+    expect(regresaron).toBe(1);
+    expect(por.get(r1.id)).toMatchObject({ col: "doing", isNew: false, sinceOn: HOY });
+    expect(por.get(r1.id)!.position).toBeGreaterThan(por.get(h1.id)!.position);
+    expect(por.get(h2.id)).toMatchObject({ col: "todo" });
+    expect(por.get(h2.id)!.position).toBeLessThan(por.get(t1.id)!.position);
+    expect(por.get(v1.id)!.col).toBe("review");
   });
 });

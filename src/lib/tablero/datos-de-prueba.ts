@@ -4,6 +4,7 @@
 
 import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
 import type { Aviso } from "./avisos";
+import type { EstadoDia } from "./dia";
 import type { Enviado, Mensaje } from "./delegar";
 import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona, Prioridad } from "./tipos";
 
@@ -290,4 +291,34 @@ export function avisosDePrueba(hoy: string): Aviso[] {
     { id: "aviso-4", tipo: "reply", fichaId: "enviado-2", actor: "ana", texto: "Hoy queda. Me faltaba el acceso al Business Manager.", aCol: null, at: aLas(hoy, "07:40"), titulo: "Enviar accesos del pixel al cliente nuevo" },
     { id: "aviso-5", tipo: "done", fichaId: "enviado-4", actor: "diego", texto: null, aCol: null, at: aLas(ayer, "18:00"), titulo: "Reporte de leads de la semana" },
   ];
+}
+
+// ── Fase 6: el día, como en el prototipo (seed()): ayer planeó 3 y cerró 2, dejó para hoy
+// «Onboarding de cliente nuevo», y terminó algo los últimos 3 días hábiles. ──
+//
+// En /prueba, `?dia=` elige cómo empieza el día:
+// - «abierto» (sin parámetro): hoy ya se le abrió solo; abajo queda «Empezar mi día».
+// - «nuevo»: primera vez del día; «Empezar mi día» se abre solo.
+// - «empezado»: plan con lo de Hoy y el reporte de En revisión.
+// - «cerrado»: ese mismo plan, ya cerrado.
+export type ModoDiaDePrueba = "abierto" | "nuevo" | "empezado" | "cerrado";
+
+export function diaDePrueba(hoy: string, modo: ModoDiaDePrueba = "abierto"): EstadoDia {
+  const fichas = fichasDePrueba(hoy);
+  const onboarding = fichas.find((f) => f.title.startsWith("Onboarding"))!;
+  const delPlan = fichas.filter((f) => f.col === "doing" || f.title.startsWith("Reporte mensual")).map((f) => f.id);
+  const base = { dia: hoy, abierto: true, empezado: false, cerrado: false, fichas: [] as string[], planeadas: null, cerradas: null };
+  const plan =
+    modo === "nuevo"
+      ? null
+      : modo === "abierto"
+        ? base
+        : modo === "empezado"
+          ? { ...base, empezado: true, fichas: delPlan }
+          : { ...base, empezado: true, cerrado: true, fichas: delPlan, planeadas: delPlan.length, cerradas: 1 };
+  return {
+    plan,
+    anterior: { dia: sumarDias(hoy, -1), planeadas: 3, cerradas: 2, dejadas: [onboarding.id] },
+    actividad: [habilAtras(hoy, 0), habilAtras(hoy, 1), habilAtras(hoy, 2)],
+  };
 }
