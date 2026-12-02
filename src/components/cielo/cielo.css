@@ -1,0 +1,294 @@
+/* Mi día · cielo vivo, reloj del día y confeti (Fase 7).
+   Portado de prototype/src/extra4.css a extra7.css con los valores finales. El degradado del
+   cielo y la paleta nocturna viven en design/tokens.css; aquí solo lo que se mueve encima.
+   Docs: 06-diseno.md («El cielo», «El reloj del día»), 07-animaciones.md («Cielo», «Pie», «Confeti»). */
+
+/* ── Cielo vivo: nubes lentas y un pájaro de día; estrellas y una estrella fugaz rara de noche ── */
+.skylife {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cloud {
+  position: absolute;
+  left: 0;
+  width: 300px;
+  height: 84px;
+  opacity: 0.5;
+  will-change: transform;
+  transition: opacity 1.2s;
+  background:
+    radial-gradient(70px 26px at 28% 62%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.28) 55%, transparent 100%),
+    radial-gradient(96px 36px at 52% 46%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.3) 55%, transparent 100%),
+    radial-gradient(72px 26px at 76% 64%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.26) 55%, transparent 100%);
+  animation: cielo-nube 150s linear infinite;
+}
+.c1 {
+  top: 4%;
+  animation-delay: -44s;
+}
+.c2 {
+  top: 14%;
+  width: 230px;
+  opacity: 0.38;
+  animation-duration: 215s;
+  animation-delay: -150s;
+}
+.c3 {
+  top: 25%;
+  width: 360px;
+  opacity: 0.3;
+  animation-duration: 265s;
+  animation-delay: -92s;
+}
+@keyframes cielo-nube {
+  from {
+    transform: translateX(-380px);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cloud {
+    opacity: 0.1;
+  }
+}
+:root[data-theme="dark"] .cloud {
+  opacity: 0.1;
+}
+:root[data-night] .cloud {
+  opacity: 0;
+}
+.skybird {
+  position: absolute;
+  left: 0;
+  top: 12%;
+  width: 22px;
+  height: 10px;
+  opacity: 0;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.skybird .wing {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.skybird.go {
+  animation: cielo-pajaro 17s linear 1 both;
+}
+.skybird.go .wing {
+  animation: aleteo 0.38s ease-in-out infinite alternate;
+}
+@keyframes cielo-pajaro {
+  0% {
+    opacity: 0;
+    transform: translate(-40px, 70px);
+  }
+  5% {
+    opacity: 0.5;
+  }
+  95% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(100vw, -50px);
+  }
+}
+@keyframes aleteo {
+  to {
+    transform: scaleY(0.25);
+  }
+}
+.stars i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+:root[data-night] .stars i {
+  opacity: 0.28;
+  animation: cielo-estrella var(--d, 7s) ease-in-out var(--w, 0s) infinite both;
+}
+@keyframes cielo-estrella {
+  0%,
+  64%,
+  100% {
+    opacity: 0.2;
+  }
+  80% {
+    opacity: 0.95;
+  }
+}
+.shoot {
+  position: absolute;
+  width: 120px;
+  height: 1.5px;
+  border-radius: 2px;
+  opacity: 0;
+  background: linear-gradient(270deg, transparent, rgba(255, 255, 255, 0.95));
+}
+.shoot.go {
+  animation: cielo-fugaz 1.15s ease-out 1 both;
+}
+@keyframes cielo-fugaz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-24deg) scaleX(0.25);
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-360px, 160px) rotate(-24deg) scaleX(1);
+  }
+}
+/* Mientras se arrastra una ficha, el cielo se queda quieto. */
+html.dragging .skylife * {
+  animation-play-state: paused;
+}
+
+/* ── Reloj del día: vive directo sobre el cielo, sin pastilla alrededor ── */
+.foot .daypill {
+  grid-area: 1/2/2/3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 66px;
+}
+.dayclock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dayclock svg {
+  width: 100px;
+  height: 56px;
+  overflow: visible;
+}
+.dc-track {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 1.5 3.5;
+  stroke-linecap: round;
+}
+.dc-arc {
+  fill: none;
+  stroke: url(#reloj-degradado);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.dc-base {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.dc-time-svg {
+  font: 600 11px var(--font-body);
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.dc-sun {
+  fill: var(--warn);
+}
+.dc-glow {
+  fill: var(--warn);
+  opacity: 0.24;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: reloj-respira 3.2s ease-in-out infinite alternate;
+}
+.dc-moon {
+  display: none;
+  fill: #5b7fe0;
+}
+.dc-stars {
+  display: none;
+  fill: var(--ink-2);
+}
+.dayclock.night .dc-sun,
+.dayclock.night .dc-glow {
+  display: none;
+}
+.dayclock.night .dc-moon {
+  display: block;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: reloj-mece 4s ease-in-out infinite alternate;
+}
+.dayclock.night .dc-arc {
+  stroke: var(--t-doing);
+}
+.dayclock.night .dc-stars {
+  display: block;
+}
+.dayclock.night .dc-stars circle {
+  animation: reloj-parpadeo 2.2s ease-in-out infinite alternate both;
+}
+.dayclock.night .dc-stars .s2 {
+  animation-delay: 0.7s;
+}
+.dayclock.night .dc-stars .s3 {
+  animation-delay: 1.3s;
+}
+@keyframes reloj-respira {
+  to {
+    transform: scale(1.4);
+    opacity: 0.1;
+  }
+}
+@keyframes reloj-mece {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+@keyframes reloj-parpadeo {
+  from {
+    opacity: 0.2;
+  }
+}
+@media (max-width: 759px) {
+  .foot .daypill {
+    width: 100%;
+    height: 60px;
+  }
+  .dayclock svg {
+    width: 92px;
+    height: 52px;
+  }
+}
+
+/* ── Confeti: un lienzo a pantalla completa que no bloquea clics ── */
+.confeti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 80;
+  pointer-events: none;
+}
+
+/* Con movimiento reducido no se mueve nada: ni el cielo, ni el reloj, ni el cambio de color por hora. */
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .skylife *,
+  .dayclock * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

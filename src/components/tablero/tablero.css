@@ -2,7 +2,8 @@
    Portado de prototype/src/base.css y extra*.css con los valores finales (el prototipo sobreescribe
    reglas versión tras versión; aquí queda solo la última). Colores, vidrio y cielo vienen de
    design/tokens.css. Sin Tailwind (decisión 53).
-   Lo que es de otras fases (anillos, filtros, reloj, Enviados, campana, rituales) no está aquí. */
+   Lo que es de otras fases (anillos, filtros, Enviados, campana, rituales) no está aquí; el cielo
+   vivo, el reloj del pie y el confeti están en src/components/cielo/ (Fase 7). */
 
 /* ── Base ─────────────────────────────────── */
 *,
@@ -34,13 +35,6 @@ body:has(> .app)::before {
   opacity: var(--grain);
   mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-/* El cielo queda fijo a media mañana (sky.json, f = 0.3) hasta la Fase 7, que lo calcula por hora. */
-:root:has(body > .app) {
-  --sky-top: rgba(104, 180, 252, 0.4);
-  --sky-mid: rgba(182, 220, 255, 0.34);
-  --glow: rgba(255, 255, 255, 0);
-  --sky-k: 0.9;
 }
 button,
 input,
@@ -560,7 +554,7 @@ html.dragging * {
   padding: 10px 24px 14px;
 }
 .hint {
-  grid-area: 1/1/2/4;
+  grid-area: 1/1/2/2;
   margin: 0;
   padding: 0;
   font-size: 12px;
@@ -582,7 +576,7 @@ html.dragging * {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom));
+  bottom: calc(96px + env(safe-area-inset-bottom)); /* encima del reloj del pie */
   z-index: 70;
   transform: translate(-50%, 10px);
   display: flex;

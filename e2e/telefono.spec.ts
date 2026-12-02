@@ -33,9 +33,14 @@ test("una columna a la vez, con el selector arriba", async ({ page }) => {
 
   await selector.getByRole("button", { name: /Hoy/ }).click();
   await expect(selector.getByRole("button", { name: /Hoy/ })).toHaveAttribute("aria-current", "true");
-  const hoy = (await columna(page, "doing").boundingBox())!;
-  expect(hoy.x).toBeGreaterThan(0);
-  expect(hoy.x + hoy.width).toBeLessThan(390);
+  // El desplazamiento es suave (≈ 500 ms) y la pestaña cambia a medio camino: se mide al llegar.
+  await expect
+    .poll(async () => {
+      const hoy = (await columna(page, "doing").boundingBox())!;
+      return hoy.x + hoy.width;
+    })
+    .toBeLessThan(390);
+  expect((await columna(page, "doing").boundingBox())!.x).toBeGreaterThan(0);
   await expect(page.locator(".hint .touch")).toBeVisible();
 });
 

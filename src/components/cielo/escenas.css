@@ -1,0 +1,150 @@
+/* Mi día · ilustraciones de amanecer y anochecer (Fase 7).
+   Portado de prototype/src/extra3.css y extra7.css (v25). Todo va dentro de `.scene` para no
+   chocar con otras clases (`.sun`, `.moon`, `.wing`). Se anima al abrirse el diálogo. */
+
+.scene {
+  flex: none;
+  height: 190px;
+  overflow: hidden;
+}
+.scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.scene .dawn,
+.scene .late {
+  opacity: 0;
+}
+.scene .b1 {
+  transform: translate(150px, 62px);
+}
+.scene .b2 {
+  transform: translate(184px, 46px);
+}
+.scene .b3 {
+  transform: translate(118px, 86px);
+}
+.scene .wing {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.scene .st {
+  opacity: 0.9;
+}
+
+/* El cielo se aclara y el sol (o la luna) sube en 2.4 s; luego la vida sigue despacio. */
+dialog[open] .scene .dawn,
+dialog[open] .scene .late {
+  animation: escena-velo 2.4s ease-out both;
+}
+dialog[open] .scene .sun,
+dialog[open] .scene .moon {
+  animation: escena-sube 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+dialog[open] .scene .clouds {
+  animation: escena-deriva 9s ease-in-out infinite alternate;
+}
+dialog[open] .scene .b1 {
+  animation: escena-vuelo1 9s 0.7s linear infinite both;
+}
+dialog[open] .scene .b2 {
+  animation: escena-vuelo2 11s 1.6s linear infinite both;
+}
+dialog[open] .scene .b3 {
+  animation: escena-vuelo3 10s 2.6s linear infinite both;
+}
+dialog[open] .scene .wing {
+  animation: escena-aleteo 0.42s ease-in-out infinite alternate;
+}
+dialog[open] .scene .st {
+  animation: escena-parpadeo 2.2s ease-in-out infinite alternate both;
+}
+dialog[open] .scene .s2 {
+  animation-delay: 0.5s;
+}
+dialog[open] .scene .s3 {
+  animation-delay: 1s;
+}
+dialog[open] .scene .s4 {
+  animation-delay: 1.5s;
+}
+dialog[open] .scene .s5 {
+  animation-delay: 0.8s;
+}
+dialog[open] .scene .s6 {
+  animation-delay: 1.9s;
+}
+@keyframes escena-velo {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes escena-sube {
+  from {
+    transform: translateY(78px);
+  }
+}
+@keyframes escena-deriva {
+  to {
+    transform: translateX(16px);
+  }
+}
+@keyframes escena-vuelo1 {
+  from {
+    transform: translate(-30px, 96px);
+  }
+  to {
+    transform: translate(470px, 30px);
+  }
+}
+@keyframes escena-vuelo2 {
+  from {
+    transform: translate(-30px, 72px);
+  }
+  to {
+    transform: translate(470px, 16px);
+  }
+}
+@keyframes escena-vuelo3 {
+  from {
+    transform: translate(-30px, 116px);
+  }
+  to {
+    transform: translate(470px, 58px);
+  }
+}
+@keyframes escena-aleteo {
+  to {
+    transform: scaleY(0.25);
+  }
+}
+@keyframes escena-parpadeo {
+  from {
+    opacity: 0.2;
+  }
+}
+
+/* Más bajita en teléfono y en pantallas bajas; fuera si no cabe. */
+@media (max-width: 759px) {
+  .scene {
+    height: 132px;
+  }
+}
+@media (max-height: 700px) and (min-width: 760px) {
+  .scene {
+    height: 132px;
+  }
+}
+@media (max-height: 620px) {
+  .scene {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -58,6 +58,9 @@ import {
   type Resultado,
   type Vista,
 } from "@/lib/tablero/tipos";
+import { Cielo } from "../cielo/Cielo";
+import { celebrar, type Punto } from "../cielo/confeti";
+import { RelojDelDia } from "../cielo/RelojDelDia";
 import { Aviso, type DatosAviso } from "./Aviso";
 import { BarraFiltros } from "./BarraFiltros";
 import { Columna } from "./Columna";
@@ -187,6 +190,7 @@ export function Tablero({
   const timerAviso = useRef(0);
   const enfocar = useRef<string | null>(null);
   const pulso = useRef<string | null>(null);
+  const fiesta = useRef<{ id: string; grande: boolean; origen?: Punto } | null>(null);
   const prepararFlip = useFlip(tablero);
 
   // ── Delegar (Fase 4) ──
@@ -261,6 +265,14 @@ export function Tablero({
   const ponerFichas = useCallback((nuevas: Ficha[]) => {
     fichasRef.current = nuevas;
     setFichas(nuevas);
+  }, []);
+
+  // Al llegar una ficha a Hecho (02 §12): confeti chico desde la palomita, o grande si ya no
+  // queda ningún pendiente. Se dispara después de pintar; devuelve el aviso del tablero limpio.
+  const alTerminar = useCallback((despues: Ficha[], id: string, origen?: Punto): string | null => {
+    const limpio = !despues.some((f) => f.col !== "done");
+    fiesta.current = { id, grande: limpio, origen };
+    return limpio ? "Todo hecho. Tablero limpio." : null;
   }, []);
 
   const anunciar = useCallback((texto: string) => {
@@ -363,7 +375,12 @@ export function Tablero({
 
   // ── Mover ──
   const moverFicha = useCallback(
-    (id: string, col: ColumnaId, antesDe: string | null, op: { flip?: boolean; mensaje?: string; enfocar?: boolean } = {}) => {
+    (
+      id: string,
+      col: ColumnaId,
+      antesDe: string | null,
+      op: { flip?: boolean; mensaje?: string; enfocar?: boolean; origen?: Punto } = {},
+    ) => {
       const antes = fichasRef.current.find((f) => f.id === id);
       const r = mover(fichasRef.current, id, col, antesDe, reloj());
       if (!antes || !r) {
@@ -386,28 +403,25 @@ export function Tablero({
       const titulo = r.despues.find((f) => f.id === id)!.title;
       anunciar(`${titulo}: ${columna(col).nombre}, posición ${lista.findIndex((f) => f.id === id) + 1} de ${lista.length}`);
       if (cambioCol) {
-        const texto = op.mensaje ?? (col === "done" ? "Marcado como hecho" : `Movido a ${columna(col).nombre}`);
+        const limpio = col === "done" ? alTerminar(r.fichas, id, op.origen) : null;
+        const texto = limpio ?? op.mensaje ?? (col === "done" ? "Marcado como hecho" : `Movido a ${columna(col).nombre}`);
         mostrarAviso(texto, { etiqueta: "Deshacer", alHacer: () => deshacerUltima(r) });
-        try {
-          if (col === "done") navigator.vibrate?.(10);
-        } catch {
-          // sin vibración
-        }
       }
       return r;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reloj, prepararFlip, ponerFichas, anunciar, mostrarAviso, deshacerUltima],
+    [reloj, prepararFlip, ponerFichas, anunciar, mostrarAviso, deshacerUltima, alTerminar],
   );
 
   const palomear = useCallback(
-    (id: string) => {
+    (id: string, origen?: Punto) => {
       const ficha = fichasRef.current.find((f) => f.id === id);
       if (!ficha) return;
       const a = alternarHecho(fichasRef.current, id, reloj());
       if (!a) return;
       moverFicha(id, a.destino, primeraDe(fichasRef.current, a.destino, id), {
         mensaje: ficha.col === "done" ? `Regresó a ${columna(a.destino).nombre}` : "Marcado como hecho",
+        origen,
       });
     },
     [reloj, moverFicha],
@@ -431,8 +445,8 @@ export function Tablero({
       setCompositor(null);
       ocultarAviso();
     },
-    alSoltar: (id, col, antesDe) => {
-      const r = moverFicha(id, col, antesDe, { flip: false, enfocar: true });
+    alSoltar: (id, col, antesDe, origen) => {
+      const r = moverFicha(id, col, antesDe, { flip: false, enfocar: true, origen });
       if (r) ocultarPista();
     },
     alCancelar: (id) => {
@@ -472,9 +486,9 @@ export function Tablero({
   );
 
   const alPalomear = useCallback(
-    (id: string) => {
+    (id: string, origen: Punto) => {
       if (suprimirClic()) return;
-      palomear(id);
+      palomear(id, origen);
     },
     [suprimirClic, palomear],
   );
@@ -748,7 +762,8 @@ export function Tablero({
     if (m) {
       guardarMovimiento(m, id);
       irAColumna(destino);
-      const texto = destino === "done" ? "Marcado como hecho" : `Movido a ${columna(destino).nombre}`;
+      const limpio = destino === "done" ? alTerminar(r.fichas, id) : null;
+      const texto = limpio ?? (destino === "done" ? "Marcado como hecho" : `Movido a ${columna(destino).nombre}`);
       mostrarAviso(texto, { etiqueta: "Deshacer", alHacer: () => deshacerUltima(r) });
     } else if (avanceGuardado !== null) {
       mostrarAviso(`Avance: ${avanceGuardado}%`);
@@ -886,6 +901,17 @@ export function Tablero({
         setTimeout(() => el.classList.remove("pulse"), 900);
       }
     }
+    if (fiesta.current) {
+      const { id, grande } = fiesta.current;
+      let { origen } = fiesta.current;
+      fiesta.current = null;
+      if (!origen && !grande) {
+        const r = t.querySelector(`.card[data-id="${id}"]`)?.getBoundingClientRect();
+        if (r && r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight)
+          origen = { x: r.left + 22, y: r.top + 22 };
+      }
+      celebrar(grande, origen);
+    }
   });
 
   // ── Pintar ──
@@ -923,6 +949,7 @@ export function Tablero({
 
   return (
     <>
+      <Cielo zona={zona} />
       <div className="app">
         <header className="top">
           <div>
@@ -1048,6 +1075,7 @@ export function Tablero({
             <span className="mouse">Arrastra una ficha para cambiarla de estado. Teclado: Mayús + flechas mueve, N crea uno nuevo.</span>
             <span className="touch">Mantén presionada una ficha y arrástrala para cambiarla de estado.</span>
           </p>
+          <RelojDelDia zona={zona} />
         </footer>
       </div>
 
