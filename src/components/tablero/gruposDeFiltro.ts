@@ -19,7 +19,7 @@ export interface GrupoFiltro {
 
 /**
  * Enviado por (cada persona del equipo menos tú, y «Propios»), Fecha, Etiqueta y Prioridad.
- * «Mi plan de hoy» llega con el plan del día en la Fase 6 (decisión 84).
+ * «Mi plan de hoy» (Fase 6) va primero en Fecha, como en el prototipo.
  */
 export function gruposDeFiltro(personas: readonly Persona[], yo: string, etiquetas: readonly Etiqueta[]): GrupoFiltro[] {
   return [
@@ -35,6 +35,7 @@ export function gruposDeFiltro(personas: readonly Persona[], yo: string, etiquet
       clave: "fechas",
       titulo: "Fecha",
       opciones: [
+        { valor: "plan", texto: "Mi plan de hoy" },
         { valor: "late", texto: "Vencidos" },
         { valor: "today", texto: "Hoy" },
         { valor: "week", texto: "Próximos 7 días" },

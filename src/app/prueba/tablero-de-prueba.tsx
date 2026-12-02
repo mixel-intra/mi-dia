@@ -7,23 +7,29 @@ import {
   PERSONAS_DE_PRUEBA,
   YO_DE_PRUEBA,
   avisosDePrueba,
+  diaDePrueba,
   enviosDePrueba,
   fichasDePrueba,
   historialDePrueba,
   recibidasDePrueba,
+  type ModoDiaDePrueba,
 } from "@/lib/tablero/datos-de-prueba";
+import { SIN_DIA } from "@/lib/tablero/dia";
 import { relojDe } from "@/lib/tablero/fechas";
 import type { Vista } from "@/lib/tablero/tipos";
 import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 
 // ?vacio muestra el tablero sin fichas, como lo verá alguien la primera vez.
 // ?vista=compact abre en la vista compacta (en memoria la vista no se guarda al recargar).
+// ?dia=nuevo|empezado|cerrado elige cómo empieza el día (ver diaDePrueba).
 export default function TableroDePrueba() {
   const [inicio] = useState(() => {
     const hoy = relojDe(ZONA_DEL_EQUIPO).hoy;
     const parametros = new URLSearchParams(window.location.search);
     const vacio = parametros.has("vacio");
     const vista: Vista = parametros.get("vista") === "compact" ? "compact" : "full";
+    const modoDia = parametros.get("dia");
+    const dia = (["nuevo", "empezado", "cerrado"].includes(modoDia ?? "") ? modoDia : "abierto") as ModoDiaDePrueba;
     return {
       hoy,
       vista,
@@ -32,6 +38,7 @@ export default function TableroDePrueba() {
       envios: vacio ? [] : enviosDePrueba(hoy),
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
       avisos: vacio ? [] : avisosDePrueba(hoy),
+      dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
     };
   });
   return (
@@ -46,6 +53,7 @@ export default function TableroDePrueba() {
       enviosIniciales={inicio.envios}
       recibidasIniciales={inicio.recibidas}
       avisosIniciales={inicio.avisos}
+      diaInicial={inicio.dia}
       zona={ZONA_DEL_EQUIPO}
       hoyInicial={inicio.hoy}
     />

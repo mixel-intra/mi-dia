@@ -1,8 +1,10 @@
 import { Tablero } from "@/components/tablero/Tablero";
 import { cieloA, scriptDelCielo } from "@/lib/cielo/cielo";
 import { crearClienteServidor } from "@/lib/supabase/server";
-import { cargarAvisos } from "@/lib/tablero/acciones-delegar";
+import { cargarAvisos, cargarEnviados } from "@/lib/tablero/acciones-delegar";
 import { conversacionesRecibidas } from "@/lib/tablero/conversaciones-servidor";
+import { SIN_DIA } from "@/lib/tablero/dia";
+import { estadoDelDia } from "@/lib/tablero/dia-servidor";
 import { relojDe } from "@/lib/tablero/fechas";
 import { CAMPOS_FICHA, filaAFicha, type FilaTarea } from "@/lib/tablero/filas";
 import { esVista, type Etiqueta, type Persona } from "@/lib/tablero/tipos";
@@ -40,6 +42,11 @@ export default async function Inicio() {
     : {};
   // La campana (Fase 5): los avisos sin ver, desde el primer pintado.
   const avisos = yo ? await cargarAvisos().catch(() => []) : [];
+  // El día (Fase 6): plan de hoy, último día cerrado y racha; y lo que mandé, para el anillo.
+  const hoy = relojDe(zonaDelUsuario).hoy;
+  const [dia, enviados] = yo
+    ? await Promise.all([estadoDelDia(supabase, yo, hoy).catch(() => SIN_DIA), cargarEnviados().catch(() => [])])
+    : [SIN_DIA, []];
   const cielo = cieloA(minutosDelDia(zonaDelUsuario, new Date()));
   return (
     <>
@@ -50,12 +57,14 @@ export default async function Inicio() {
         fichasIniciales={fichas}
         conversacionesIniciales={conversaciones}
         avisosIniciales={avisos}
+        diaInicial={dia}
+        enviadosIniciales={enviados}
         etiquetas={etiquetas.data ?? []}
         personas={equipo.map(({ id, name }) => ({ id, name }))}
         yo={yo}
         vistaInicial={esVista(mia) ? mia : "full"}
         zona={zonaDelUsuario}
-        hoyInicial={relojDe(zonaDelUsuario).hoy}
+        hoyInicial={hoy}
       />
     </>
   );

@@ -15,6 +15,42 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-01 · Fase 6 · el día
+
+**Hecho:** el ritual del día del prototipo, con la base real (decisiones 100 a 106).
+- **Base** (`supabase/migrations/20261202020608_el_dia.sql`): `empezar_dia` (lo elegido de Recibidos o Por hacer brinca al final de Hoy; lo que estaba en Hoy y no se eligió regresa arriba de Por hacer; guarda el plan), `posponer_dia` («ya se abrió solo hoy») y `cerrar_dia` (desde las 17:00 locales; cada ficha queda hecha, avanzada, «Mañana» o «Después»; guarda planeadas, cerradas y fuera del plan). Un trigger registra en `activity_days` el día en que se termina algo.
+- **Reglas** (`src/lib/tablero/dia.ts`): número objetivo, puntaje y motivo de cada candidato, propuesta y premarcadas, resumen, botón, cómo cuenta el día, anillo, pie (los cinco estados), consejos, racha por días hábiles (puntitos de lunes a viernes, roja con 5), celebraciones y la campana en concentración.
+- **Anillos** a la derecha (en el teléfono, una tira arriba): Hoy (abre la concentración), Racha y Enviados (abre el seguimiento, con punto de novedades). Brincan al cambiar su número.
+- **Empezar mi día**: se abre solo la primera vez del día si hay pendientes; amanecer arriba; «Ya traes en Hoy» (por puntaje), «Te sugiero agregar», «Ver los otros N», aviso con más de 5, «Elige al menos uno»; aviso «Plan listo: 4 para hoy · 1 regresó a Por hacer».
+- **Cerrar mi día** (desde las 17:00 y con el día empezado): anochecer, «Así te fue hoy, Eyder», marcador «2 de 4 de tu plan · y 1 más fuera del plan», Mañana o Después, hasta 3 consejos; confeti grande si se cumplió todo; «Día cerrado. Descansa.».
+- **Pie**: el botón del día va junto al reloj, dentro de `.daypill`; antes de las 17:00 con el día empezado se recoge y el reloj queda solo.
+- **Plan en el tablero**: la marca «Hoy» en las del plan que no están en la columna Hoy y el filtro «Mi plan de hoy».
+- **Celebraciones**: plan cumplido (terminando o subiendo un avance), tablero limpio y racha de 5, con confeti grande; terminar algo o avanzar cuenta para la racha al instante.
+- **Concentración**: solo la columna Hoy, centrada; la campana deja pasar solo los toques y dice cuántos avisos esperan; se sale con el anillo, Esc o «Salir de concentración».
+- En el teléfono, Enviados ya no está en el encabezado: lo abre su anillo (decisión 103).
+
+**Comprobado:**
+- `pnpm test`: 153 pruebas; `src/lib/tablero/dia.test.ts` (24) cubre los casos de las secciones 8 a 13 de `02`.
+- `pnpm db:probar`: 119 pruebas; `supabase/pruebas/el-dia.test.ts` cubre empezar, «Ahora no», cerrar a las 16:59 y 17:00 en la zona del usuario, los resultados de cada ficha, la racha y los permisos.
+- `pnpm e2e`: 73 pruebas. Las 14 nuevas (`e2e/el-dia.*.spec.ts`) cubren que se abra solo una vez, empezar (desmarcar, marcar de Recibidos, aviso), más de 5 y cero, la marca «Hoy» y «Mi plan de hoy», plan cumplido con confeti, 16:59 y 17:00 con reloj simulado, día sin empezar a las 20:00, cerrar y «Seguir trabajando», concentración con la campana y Esc, racha y Enviados; en el teléfono, la tira, la ventana desde abajo y la concentración.
+- `pnpm revisar` pasa.
+
+**Capturas** (`pnpm capturas`, en `docs/capturas/fase-6/`, JPEG): tablero con anillos (claro y oscuro), empezar a las 9:00, cerrar a las 18:00 y concentración, a 1280 y 390 px, junto al prototipo. Coinciden.
+
+Diferencias esperadas:
+- En «Cerrar mi día» la lista va en el orden del tablero (decisión 102).
+- El prototipo tiene el menú «···» de simulaciones en el encabezado; no se porta (decisión 91).
+
+**Falta de esta fase:** con la base real, ver un día completo (empezar en la mañana y cerrar después de las 17:00) con una cuenta real.
+
+**Decisiones tomadas:** 100 a 106.
+
+**Dudas para Mixel o Eyder:** ninguna nueva.
+
+**Siguiente paso:** publicar esta fase y empezar la Fase 8 · Calidad.
+
+---
+
 ## 2026-12-01 · Fase 7 · cielo, reloj y pulido
 
 **Hecho:** el tablero ya cambia con la hora del usuario, como el prototipo (decisiones 87 a 91). Todo lo nuevo está en `src/components/cielo/` y `src/lib/cielo/`; en el tablero solo se montan el cielo y el reloj y se dispara el confeti.

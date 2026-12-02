@@ -10,6 +10,9 @@
 //
 // Fase 3: último estatus y avance (en la hoja), búsqueda y filtros con pastillas (no se guardan
 // entre sesiones) y vista expandida o compacta (se guarda por usuario).
+//
+// Fase 6: el día. Anillos (Hoy, Racha, Enviados), empezar y cerrar el día, la marca «Hoy» y el
+// filtro «Mi plan de hoy», celebraciones del plan y la racha, y el modo concentración.
 
 import {
   useCallback,
@@ -61,6 +64,30 @@ import {
 import { Cielo } from "../cielo/Cielo";
 import { celebrar, type Punto } from "../cielo/confeti";
 import { RelojDelDia } from "../cielo/RelojDelDia";
+import { useMinutos } from "../cielo/useMinutos";
+import {
+  anilloHoy,
+  aplicarPlan,
+  avisoPlanListo,
+  avisosEnConcentracion,
+  calcularRacha,
+  celebracion,
+  consejos,
+  contarDia,
+  debeAbrirseSolo,
+  estadoDelPie,
+  proponerDia,
+  resumenParaEmpezar,
+  SIN_DIA,
+  type Conteo,
+  type DiaCerrado,
+  type EstadoDia,
+  type PlanDelDia,
+  type Propuesta,
+} from "@/lib/tablero/dia";
+import { repositorioDiaEnMemoria, repositorioDiaServidor, type RepositorioDia } from "@/lib/tablero/repositorio-dia";
+import { Anillos } from "./Anillos";
+import { BotonDelDia, CerrarDia, EmpezarDia } from "./Rituales";
 import { Aviso, type DatosAviso } from "./Aviso";
 import { BarraFiltros } from "./BarraFiltros";
 import { Columna } from "./Columna";
@@ -76,11 +103,12 @@ import "./tablero.css";
 import "./fase3.css";
 import "./fase4.css";
 import "./fase5.css";
+import "./fase6.css";
 import { Campana } from "./Campana";
 import { destinoAviso, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
-import { diaLocal, haceCuanto } from "@/lib/tiempo/tiempo";
+import { diaLocal, haceCuanto, saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { regresarRetirada, type Conversacion } from "@/lib/tablero/delegar";
+import { regresarRetirada, type Conversacion, type Enviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
@@ -136,9 +164,17 @@ export interface PropsTablero {
   recibidasIniciales?: Record<string, RecibidaDePrueba>;
   /** Mis avisos sin ver, leídos en el servidor (Fase 5). En memoria van al repositorio. */
   avisosIniciales?: AvisoCampana[];
+  /** El plan de hoy, el último día cerrado y los días con actividad (Fase 6). */
+  diaInicial?: EstadoDia;
+  /** Lo que mandé, para el anillo de Enviados (Fase 6). En memoria sale del repositorio. */
+  enviadosIniciales?: Enviado[];
 }
 
 type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId };
+
+type Ritual =
+  | { tipo: "empezar"; propuesta: Propuesta; saludo: string; resumen: string }
+  | { tipo: "cerrar"; titulo: string; conteo: Conteo; delPlan: Ficha[]; consejos: string[] };
 
 interface BorradoPendiente {
   id: string;
@@ -159,6 +195,8 @@ export function Tablero({
   enviosIniciales,
   recibidasIniciales,
   avisosIniciales,
+  diaInicial,
+  enviadosIniciales,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   const fichasRef = useRef(fichas);
@@ -193,6 +231,23 @@ export function Tablero({
   const fiesta = useRef<{ id: string; grande: boolean; origen?: Punto } | null>(null);
   const prepararFlip = useFlip(tablero);
 
+  // ── El día (Fase 6) ──
+  const [plan, setPlan] = useState<PlanDelDia | null>((diaInicial ?? SIN_DIA).plan);
+  const planRef = useRef(plan);
+  const [anterior, setAnterior] = useState<DiaCerrado | null>((diaInicial ?? SIN_DIA).anterior);
+  const [actividad, setActividad] = useState<ReadonlySet<string>>(() => new Set((diaInicial ?? SIN_DIA).actividad));
+  const actividadRef = useRef(actividad);
+  const [ritual, setRitual] = useState<Ritual | null>(null);
+  const [concentrado, setConcentrado] = useState(false);
+  const [repoDia] = useState<RepositorioDia>(() =>
+    modo === "base" ? repositorioDiaServidor : repositorioDiaEnMemoria(() => repo.current!),
+  );
+  const ponerPlan = useCallback((p: PlanDelDia | null) => {
+    planRef.current = p;
+    setPlan(p);
+  }, []);
+  const minutos = useMinutos(zona);
+
   // ── Delegar (Fase 4) ──
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
     modo === "base"
@@ -208,6 +263,14 @@ export function Tablero({
   }>({ abierto: false, persona: null });
   // ── La campana (Fase 5) ──
   const [avisos, setAvisos] = useState<AvisoCampana[]>(avisosIniciales ?? []);
+  const [enviados, setEnviados] = useState<Enviado[]>(enviadosIniciales ?? []);
+  const recargarEnviados = useCallback(async () => {
+    try {
+      setEnviados(await repoDelegar.enviados());
+    } catch {
+      // sin conexión: se queda lo que había
+    }
+  }, [repoDelegar]);
   const recargarAvisos = useCallback(async () => {
     try {
       setAvisos(await repoDelegar.avisos());
@@ -235,9 +298,13 @@ export function Tablero({
   const reloj = useCallback(() => relojDe(zona), [zona]);
 
   // ── Filtros ──
+  const enPlan = useMemo(() => new Set(plan && plan.dia === hoy && plan.empezado ? plan.fichas : []), [plan, hoy]);
+  // Los números del día van sobre todo el tablero, nunca sobre lo filtrado (02 §9).
+  const conteo = useMemo(() => contarDia(fichas, plan, hoy), [fichas, plan, hoy]);
+  const racha = useMemo(() => calcularRacha(actividad, hoy), [actividad, hoy]);
   const contexto = useMemo<ContextoFiltros>(
-    () => ({ hoy, etiqueta: (id) => porId.get(id)?.name ?? "", persona: nombre }),
-    [hoy, porId, nombre],
+    () => ({ hoy, etiqueta: (id) => porId.get(id)?.name ?? "", persona: nombre, enPlan: (id) => enPlan.has(id) }),
+    [hoy, porId, nombre, enPlan],
   );
   const contextoRef = useRef(contexto);
   contextoRef.current = contexto;
@@ -267,13 +334,31 @@ export function Tablero({
     setFichas(nuevas);
   }, []);
 
-  // Al llegar una ficha a Hecho (02 §12): confeti chico desde la palomita, o grande si ya no
-  // queda ningún pendiente. Se dispara después de pintar; devuelve el aviso del tablero limpio.
-  const alTerminar = useCallback((despues: Ficha[], id: string, origen?: Punto): string | null => {
-    const limpio = !despues.some((f) => f.col !== "done");
-    fiesta.current = { id, grande: limpio, origen };
-    return limpio ? "Todo hecho. Tablero limpio." : null;
-  }, []);
+  // Al terminar algo o subir un avance (02 §12): confeti chico desde la palomita; grande si se
+  // cumple el plan, se limpia el tablero o la racha llega a 5. Terminar o avanzar hoy cuenta para
+  // la racha. Se dispara después de pintar; devuelve el aviso de las grandes.
+  const festejar = useCallback(
+    (previas: readonly Ficha[], despues: readonly Ficha[], id: string, origen: Punto | undefined, termino: boolean): string | null => {
+      const dia = relojDe(zona).hoy;
+      const p = planRef.current;
+      const act = actividadRef.current;
+      const avanzo = despues.find((f) => f.id === id)?.progressOn === dia;
+      const actDespues = (termino || avanzo) && !act.has(dia) ? new Set([...act, dia]) : act;
+      if (actDespues !== act) {
+        actividadRef.current = actDespues;
+        setActividad(actDespues);
+      }
+      const c = celebracion(
+        { conteo: contarDia(previas, p, dia), racha: calcularRacha(act, dia).dias },
+        { conteo: contarDia(despues, p, dia), racha: calcularRacha(actDespues, dia).dias },
+        termino,
+      );
+      if (!c) return null;
+      fiesta.current = { id, grande: c.grande, origen };
+      return c.grande ? c.texto : null;
+    },
+    [zona],
+  );
 
   const anunciar = useCallback((texto: string) => {
     setAnuncio("");
@@ -381,8 +466,9 @@ export function Tablero({
       antesDe: string | null,
       op: { flip?: boolean; mensaje?: string; enfocar?: boolean; origen?: Punto } = {},
     ) => {
-      const antes = fichasRef.current.find((f) => f.id === id);
-      const r = mover(fichasRef.current, id, col, antesDe, reloj());
+      const previas = fichasRef.current;
+      const antes = previas.find((f) => f.id === id);
+      const r = mover(previas, id, col, antesDe, reloj());
       if (!antes || !r) {
         if (op.enfocar) enfocar.current = id;
         return null;
@@ -403,14 +489,14 @@ export function Tablero({
       const titulo = r.despues.find((f) => f.id === id)!.title;
       anunciar(`${titulo}: ${columna(col).nombre}, posición ${lista.findIndex((f) => f.id === id) + 1} de ${lista.length}`);
       if (cambioCol) {
-        const limpio = col === "done" ? alTerminar(r.fichas, id, op.origen) : null;
-        const texto = limpio ?? op.mensaje ?? (col === "done" ? "Marcado como hecho" : `Movido a ${columna(col).nombre}`);
+        const grande = col === "done" ? festejar(previas, r.fichas, id, op.origen, true) : null;
+        const texto = grande ?? op.mensaje ?? (col === "done" ? "Marcado como hecho" : `Movido a ${columna(col).nombre}`);
         mostrarAviso(texto, { etiqueta: "Deshacer", alHacer: () => deshacerUltima(r) });
       }
       return r;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reloj, prepararFlip, ponerFichas, anunciar, mostrarAviso, deshacerUltima, alTerminar],
+    [reloj, prepararFlip, ponerFichas, anunciar, mostrarAviso, deshacerUltima, festejar],
   );
 
   const palomear = useCallback(
@@ -567,6 +653,7 @@ export function Tablero({
   }
 
   function avisarEnviado(para: string, titulo: string) {
+    void cola.current.then(recargarEnviados);
     anunciar(`Enviado a ${nombre(para)}: ${titulo}`);
     mostrarAviso(`Enviado a ${nombre(para)}`, { etiqueta: "Ver", alHacer: () => setPanelEnviados({ abierto: true, persona: para }) });
   }
@@ -579,6 +666,9 @@ export function Tablero({
     const estatus = v.estatus.replace(/\s+/g, " ").trim();
     prepararFlip(280, true);
     ponerFichas(fichasRef.current.filter((f) => f.id !== id));
+    // Si estaba en mi plan del día, sale del plan (02 §3; en la base lo hace enviar_ficha).
+    const p = planRef.current;
+    if (p?.fichas.includes(id)) ponerPlan({ ...p, fichas: p.fichas.filter((x) => x !== id) });
     guardar([id], async () => {
       if (e) {
         await repo.current!.editar(id, { title: nueva.title, notes: nueva.notes, tagId: nueva.tagId, priority: nueva.priority, dueOn: nueva.dueOn });
@@ -613,6 +703,7 @@ export function Tablero({
         prepararFlip(280, true);
         pulso.current = f.id;
         ponerFichas(regresarRetirada(fichasRef.current, f, reloj()));
+        void recargarEnviados();
         anunciar(`Regresó a tu Por hacer: ${f.title}`);
         mostrarAviso("Regresó a tu Por hacer");
         return true;
@@ -621,7 +712,7 @@ export function Tablero({
         return false;
       }
     },
-    [repoDelegar, prepararFlip, ponerFichas, reloj, anunciar, mostrarAviso],
+    [repoDelegar, prepararFlip, ponerFichas, reloj, anunciar, mostrarAviso, recargarEnviados],
   );
 
   const errorDelegar = useCallback((texto: string) => mostrarAviso(texto), [mostrarAviso]);
@@ -645,9 +736,10 @@ export function Tablero({
       }
       void cola.current.then(recargarConversaciones);
       void cola.current.then(recargarAvisos);
+      void cola.current.then(recargarEnviados);
       setVersionVivo((v) => v + 1);
     },
-    [arrastrando, prepararFlip, ponerFichas, recargarConversaciones, recargarAvisos],
+    [arrastrando, prepararFlip, ponerFichas, recargarConversaciones, recargarAvisos, recargarEnviados],
   );
   useTiempoReal(modo === "base", yo, alCambioEnVivo);
 
@@ -676,7 +768,8 @@ export function Tablero({
       return;
     }
     const id = h.id;
-    const ficha = fichasRef.current.find((f) => f.id === id);
+    const previas = fichasRef.current;
+    const ficha = previas.find((f) => f.id === id);
     if (!ficha) return;
     if (cierre.tipo === "eliminar") {
       const r = eliminar(fichasRef.current, id);
@@ -738,7 +831,9 @@ export function Tablero({
       if (ce || ca) {
         ponerFichas(conEstatusOAvance);
         if (ca) pulso.current = id;
-        if (avanceGuardado !== null) mostrarAviso(`Avance: ${avanceGuardado}%`);
+        const grande = ca ? festejar(previas, conEstatusOAvance, id, undefined, false) : null;
+        if (grande) mostrarAviso(grande);
+        else if (avanceGuardado !== null) mostrarAviso(`Avance: ${avanceGuardado}%`);
       }
       return;
     }
@@ -762,13 +857,173 @@ export function Tablero({
     if (m) {
       guardarMovimiento(m, id);
       irAColumna(destino);
-      const limpio = destino === "done" ? alTerminar(r.fichas, id) : null;
-      const texto = limpio ?? (destino === "done" ? "Marcado como hecho" : `Movido a ${columna(destino).nombre}`);
+      const grande =
+        destino === "done" ? festejar(previas, r.fichas, id, undefined, true) : ca ? festejar(previas, r.fichas, id, undefined, false) : null;
+      const texto = grande ?? (destino === "done" ? "Marcado como hecho" : `Movido a ${columna(destino).nombre}`);
       mostrarAviso(texto, { etiqueta: "Deshacer", alHacer: () => deshacerUltima(r) });
-    } else if (avanceGuardado !== null) {
-      mostrarAviso(`Avance: ${avanceGuardado}%`);
+    } else {
+      const grande = ca ? festejar(previas, r.fichas, id, undefined, false) : null;
+      if (grande) mostrarAviso(grande);
+      else if (avanceGuardado !== null) mostrarAviso(`Avance: ${avanceGuardado}%`);
     }
   }
+
+  // ── El día: empezar, cerrar y concentración (Fase 6) ──
+  const primerNombre = nombre(yo).split(" ")[0] ?? "";
+
+  function abrirEmpezar() {
+    const ahora = reloj();
+    const propuesta = proponerDia(
+      fichasRef.current,
+      { hoy: ahora.hoy, zona, dejadas: new Set(anterior?.dejadas ?? []), nombre },
+      anterior,
+    );
+    setCompositor(null);
+    setRitual({
+      tipo: "empezar",
+      propuesta,
+      saludo: `${saludo(zona, new Date())}${primerNombre ? `, ${primerNombre}` : ""}`,
+      resumen: resumenParaEmpezar(propuesta, anterior, ahora.hoy),
+    });
+  }
+
+  function abrirCerrar() {
+    const p = planRef.current;
+    if (!p) return;
+    const ahora = reloj();
+    const c = contarDia(fichasRef.current, p, ahora.hoy);
+    const porId = new Map(fichasRef.current.map((f) => [f.id, f]));
+    setCompositor(null);
+    setRitual({
+      tipo: "cerrar",
+      titulo: `Así te fue hoy${primerNombre ? `, ${primerNombre}` : ""}`,
+      conteo: c,
+      // En el orden del tablero: la base no guarda el orden en que se eligieron (decisión 102).
+      delPlan: p.fichas
+        .map((id) => porId.get(id))
+        .filter((f): f is Ficha => Boolean(f))
+        .sort((x, y) => COLUMNAS.findIndex((c) => c.id === x.col) - COLUMNAS.findIndex((c) => c.id === y.col) || x.position - y.position),
+      consejos: consejos(fichasRef.current, c, { hoy: ahora.hoy, zona, racha: racha.dias, enviados, nombre }),
+    });
+  }
+
+  /** «Empezar mi día con N»: el tablero se acomoda al instante y la base hace lo mismo. */
+  function empezarElDia(elegidas: string[]) {
+    const ahora = reloj();
+    const antes = new Map(fichasRef.current.map((f) => [f.id, f]));
+    const r = aplicarPlan(fichasRef.current, elegidas, ahora.hoy);
+    const cambiadas = r.fichas.filter((f) => {
+      const a = antes.get(f.id)!;
+      return a.col !== f.col || a.position !== f.position || a.sinceOn !== f.sinceOn || a.isNew !== f.isNew;
+    });
+    const planAntes = planRef.current;
+    prepararFlip(280, true);
+    ponerFichas(r.fichas);
+    ponerPlan({ dia: ahora.hoy, abierto: true, empezado: true, cerrado: false, fichas: elegidas, planeadas: null, cerradas: null });
+    setAnterior((a) => (a ? { ...a, dejadas: [] } : a));
+    // Lo recibido que brincó a Hoy cambió de columna: «Urge» se apaga y «te envió» queda visto.
+    for (const f of cambiadas) {
+      if (!f.sentBy || antes.get(f.id)!.col === f.col) continue;
+      setConversaciones((c) => (c[f.id]?.urgePor ? { ...c, [f.id]: { ...c[f.id], urgePor: null, urgeSinVer: false } } : c));
+      void cola.current.then(() => repoDelegar.alMover(f.id)).then(recargarAvisos);
+    }
+    guardar(
+      cambiadas.map((f) => f.id),
+      async () => {
+        try {
+          await repoDia.empezar(elegidas, cambiadas);
+        } catch (error) {
+          ponerPlan(planAntes);
+          throw error;
+        }
+      },
+    );
+    anunciar(`Plan listo: ${elegidas.length} para hoy`);
+    mostrarAviso(avisoPlanListo(elegidas.length, r.regresaron));
+  }
+
+  /** «Cerrar el día»: lo de «Mañana» sale primero mañana; se guarda el resumen. */
+  function cerrarElDia(manana: string[]) {
+    const p = planRef.current;
+    if (!p) return;
+    const ahora = reloj();
+    const c = contarDia(fichasRef.current, p, ahora.hoy);
+    const anteriorAntes = anterior;
+    ponerPlan({ ...p, cerrado: true, planeadas: c.planeadas, cerradas: c.cerradas });
+    setAnterior({ dia: ahora.hoy, planeadas: c.planeadas, cerradas: c.cerradas, dejadas: manana });
+    cola.current = cola.current.then(async () => {
+      try {
+        await repoDia.cerrar(manana);
+      } catch (error) {
+        console.error(error);
+        ponerPlan(p);
+        setAnterior(anteriorAntes);
+        mostrarAviso("No se pudo cerrar el día. Revisa tu conexión.");
+      }
+    });
+    if (c.planeadas && c.cerradas >= c.planeadas) fiesta.current = { id: "", grande: true };
+    anunciar("Día cerrado");
+    mostrarAviso("Día cerrado. Descansa.");
+  }
+
+  const concentrar = useCallback(
+    (si: boolean) => {
+      setConcentrado(si);
+      setCompositor(null);
+      if (si && tablero.current) tablero.current.scrollLeft = 0;
+      anunciar(si ? "Modo concentración: solo tu día. Solo los toques pasan por la campana." : "Saliste de concentración.");
+    },
+    [anunciar],
+  );
+
+  // La primera vez que entras en el día, sin plan y con pendientes, «Empezar mi día» se abre
+  // solo, una vez (queda guardado aunque digas «Ahora no»).
+  useEffect(() => {
+    const dia = relojDe(zona).hoy;
+    const pendientes = fichasRef.current.filter((f) => f.col !== "done").length;
+    if (!debeAbrirseSolo(planRef.current, dia, pendientes)) return;
+    const t = window.setTimeout(() => {
+      const p = planRef.current;
+      ponerPlan(
+        p && p.dia === dia
+          ? { ...p, abierto: true }
+          : { dia, abierto: true, empezado: false, cerrado: false, fichas: [], planeadas: null, cerradas: null },
+      );
+      void repoDia.posponer().catch(() => undefined);
+      if (!document.querySelector("dialog[open]")) abrirEmpezar();
+    }, 650);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Concentración: solo la columna Hoy (CSS en html.focus). Esc sale si no hay nada abierto.
+  useEffect(() => {
+    const raiz = document.documentElement;
+    raiz.classList.toggle("focus", concentrado);
+    if (!concentrado) return;
+    const alTeclear = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || arrastrando()) return;
+      // Con la campana, el menú o una hoja abierta, Esc cierra eso primero.
+      if (document.querySelector("dialog[open], .menu-wrap .menu, .campana-wrap .menu")) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
+      concentrar(false);
+    };
+    document.addEventListener("keydown", alTeclear);
+    return () => {
+      document.removeEventListener("keydown", alTeclear);
+      raiz.classList.remove("focus");
+    };
+  }, [concentrado, concentrar, arrastrando]);
+
+  // Lo que mandé, para el anillo: al cargar (en memoria) y con cada cambio en vivo.
+  const enviadosDelServidor = useRef(enviadosIniciales !== undefined);
+  useEffect(() => {
+    if (enviadosDelServidor.current) {
+      enviadosDelServidor.current = false;
+      return;
+    }
+    void recargarEnviados();
+  }, [recargarEnviados]);
 
   // ── Vista expandida o compacta: se guarda por usuario ──
   function alternarVista() {
@@ -946,6 +1201,14 @@ export function Tablero({
   }));
   const totalFichas = fichas.length;
   const totalVisibles = columnasVistas.reduce((n, x) => n + x.lista.length, 0);
+  const campana = avisosEnConcentracion(avisos, concentrado);
+  const anillo = anilloHoy(conteo);
+  const pie = estadoDelPie(plan, hoy, conteo, minutos ?? 0);
+  const anilloEnviados = {
+    resueltos: enviados.filter((e) => e.col === "done").length,
+    total: enviados.length,
+    novedades: avisos.filter((a) => destinoAviso(a).tipo === "enviados").length,
+  };
 
   return (
     <>
@@ -981,7 +1244,14 @@ export function Tablero({
               <span className="lbl">Enviados</span>
             </button>
             <BotonVista vista={vista} alAlternar={alternarVista} />
-            <Campana avisos={avisos} nombre={nombre} alElegir={elegirAviso} alMarcarTodo={marcarTodoVisto} />
+            <Campana
+              avisos={campana.visibles}
+              esperan={campana.esperan}
+              concentrado={concentrado}
+              nombre={nombre}
+              alElegir={elegirAviso}
+              alMarcarTodo={marcarTodoVisto}
+            />
             <MenuMas vista={vista} alAlternar={alternarVista} />
             <button
               className="btn-primary"
@@ -997,6 +1267,15 @@ export function Tablero({
             </button>
           </div>
         </header>
+
+        <Anillos
+          hoy={anillo}
+          racha={racha}
+          enviados={anilloEnviados}
+          concentrado={concentrado}
+          alConcentrar={() => concentrar(!concentrado)}
+          alAbrirEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
+        />
 
         <BarraFiltros
           filtros={filtros}
@@ -1041,6 +1320,7 @@ export function Tablero({
               etiquetas={porId}
               nombre={nombre}
               conversaciones={conversaciones}
+              enPlan={enPlan}
               hoy={hoy}
               arrastre={arrastre}
               compositor={
@@ -1075,7 +1355,21 @@ export function Tablero({
             <span className="mouse">Arrastra una ficha para cambiarla de estado. Teclado: Mayús + flechas mueve, N crea uno nuevo.</span>
             <span className="touch">Mantén presionada una ficha y arrástrala para cambiarla de estado.</span>
           </p>
-          <RelojDelDia zona={zona} />
+          {concentrado ? (
+            <button
+              className="focus-exit"
+              type="button"
+              onClick={() => {
+                concentrar(false);
+                document.getElementById("stDay")?.focus();
+              }}
+            >
+              Salir de concentración
+            </button>
+          ) : null}
+          <RelojDelDia zona={zona}>
+            <BotonDelDia estado={pie} alEmpezar={abrirEmpezar} alCerrar={abrirCerrar} />
+          </RelojDelDia>
         </footer>
       </div>
 
@@ -1143,7 +1437,32 @@ export function Tablero({
           alRetirar={retirarEnviada}
           alError={errorDelegar}
           alCambiar={() => void recargarAvisos()}
-          alCerrar={() => setPanelEnviados({ abierto: false, persona: null })}
+          alCerrar={() => {
+            setPanelEnviados({ abierto: false, persona: null });
+            void recargarEnviados();
+          }}
+        />
+      ) : null}
+
+      {ritual?.tipo === "empezar" ? (
+        <EmpezarDia
+          saludo={ritual.saludo}
+          resumen={ritual.resumen}
+          propuesta={ritual.propuesta}
+          hoy={hoy}
+          alEmpezar={empezarElDia}
+          alCerrar={() => setRitual(null)}
+        />
+      ) : null}
+      {ritual?.tipo === "cerrar" ? (
+        <CerrarDia
+          titulo={ritual.titulo}
+          conteo={ritual.conteo}
+          delPlan={ritual.delPlan}
+          consejos={ritual.consejos}
+          hoy={hoy}
+          alCerrarDia={cerrarElDia}
+          alCerrar={() => setRitual(null)}
         />
       ) : null}
 
