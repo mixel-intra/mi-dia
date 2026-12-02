@@ -16,7 +16,10 @@ vercel build --prod
 vercel deploy --prebuilt --prod
 ```
 
-Si Vercel llegara a bloquear también estos despliegues cuando el último cambio es de Eyder, o si importa que el plan gratis es para uso no comercial, se pasa la cuenta de Mixel a Pro (~20 USD/mes, solo él). La Action se queda igual.
+**El repo es público (decisión 113, 2 dic 2026).** Con el repo privado, Vercel bloqueó también estos despliegues cuando el autor del commit era Eyder: «Blocked: the commit author did not have contributing access to the project». En el plan gratis, con repo privado, solo publica el dueño. En Pro, el autor del commit tiene que ser miembro del equipo, con un asiento pagado por persona. Con repo público, colaborar es gratis, igual que en `mixel-intra/dashboard-partners`.
+
+- **Nunca subas secretos al repo:** cualquiera puede leerlo. `.env` solo lleva valores públicos y los secretos van en `.env.local` (ignorado) o en los secretos de GitHub.
+- **Si vuelve a bloquear** (por ejemplo, si el repo vuelve a ser privado): el paso «Publicar en producción» falla a los 10 minutos (`timeout-minutes`). En Vercel → Deployments, el despliegue sale como *Blocked* y dice por qué. Para volver a intentarlo: `gh run rerun <id> --failed`.
 
 No hace falta ninguna variable de entorno en Vercel: la URL y la llave pública de Supabase vienen en `.env` dentro del repo y se hornean en el build.
 
