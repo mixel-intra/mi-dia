@@ -246,3 +246,51 @@ describe("Tiempo real", () => {
     expect(rows.map((r) => r.tablename)).toEqual(expect.arrayContaining(["comments", "nudges", "tasks"]));
   });
 });
+
+// La app guarda «lo leído» y «lo visto» con upsert de supabase-js. PostgREST lo convierte en
+// `on conflict ... do update set` de TODAS las columnas que manda, llaves incluidas: sin permiso
+// de update en user_id y task_id, la base responde «permission denied» (se vio en Enviados).
+describe("Upsert como lo manda la app (PostgREST)", () => {
+  it("abrir la conversación dos veces guarda lo leído sin «permission denied»", async () => {
+    const ficha = await nuevaFicha(eyder, "Cotización del evento");
+    await enviar(eyder, ficha, david);
+    const upsert = () =>
+      escribirComo(
+        db,
+        eyder,
+        `insert into public.comment_reads (task_id, user_id, last_read_at) values ($1, $2, now())
+         on conflict (task_id, user_id) do update
+           set task_id = excluded.task_id, user_id = excluded.user_id, last_read_at = excluded.last_read_at`,
+        [ficha, eyder],
+      );
+    await upsert();
+    await expect(upsert()).resolves.toBe(1);
+  });
+
+  it("abrir Enviados dos veces guarda lo visto sin «permission denied»", async () => {
+    const ficha = await nuevaFicha(eyder, "Fotos del salón");
+    await enviar(eyder, ficha, david); // enviar_ficha ya deja una fila en sent_views
+    await expect(
+      escribirComo(
+        db,
+        eyder,
+        `insert into public.sent_views (user_id, task_id, seen_col, seen_at) values ($1, $2, 'inbox', now())
+         on conflict (user_id, task_id) do update
+           set user_id = excluded.user_id, task_id = excluded.task_id, seen_col = excluded.seen_col, seen_at = excluded.seen_at`,
+        [eyder, ficha],
+      ),
+    ).resolves.toBe(1);
+  });
+
+  it("con el upsert nadie se pasa lo leído o lo visto a una ficha ajena", async () => {
+    const mia = await nuevaFicha(eyder, "Menú de la cena");
+    await enviar(eyder, mia, david);
+    const ajena = await nuevaFicha(lou, "Algo de Lou");
+    await expect(
+      escribirComo(db, eyder, "update public.comment_reads set task_id = $1 where user_id = $2", [ajena, eyder]),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      escribirComo(db, eyder, "update public.sent_views set task_id = $1 where task_id = $2", [ajena, mia]),
+    ).rejects.toThrow(/row-level security/);
+  });
+});
