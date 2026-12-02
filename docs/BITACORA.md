@@ -15,6 +15,54 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-01 · Fase 5 · campana
+
+**Hecho:**
+- **Los seis avisos de `04`** (`nudge`, `done`, `new`, `comment`, `reply`, `status`). Los crea la base con triggers, por la operación que los origina (decisión 97):
+  - Enviar → «Ana te envió un pendiente».
+  - Moverla a otra columna → «Ana pasó un pendiente tuyo a Hoy».
+  - Pasarla a Hecho → «Diego terminó un pendiente tuyo».
+  - Mensajes → «comentó en» / «respondió en», con el mensaje.
+  - Toque → «Diego te dio un toque: esto urge».
+  - Retirar borra los avisos de ese pendiente.
+  - Ni el avance ni el estatus de texto suenan.
+- **Sin duplicados:** un solo `status`/`done` y un solo `comment`/`reply` vivo por pendiente.
+- **La campana** en el encabezado: globo con el número, rojo si hay un toque. Orden: rojos, verdes y lo demás (lo más nuevo arriba, decisión 98). Con avatar o icono, título y segunda línea.
+- **Cada aviso lleva a su lugar:**
+  - Toque, nuevo y comentario abren la ficha.
+  - Terminado abre Enviados en «Hechos» con esa persona.
+  - «Pasó a…» abre Enviados en «Abiertos».
+  - Respuesta abre Enviados con la conversación a la vista.
+- **Visto** (`04`, «Cuándo se da por visto»): el toque y «nuevo», al abrir la ficha (y «nuevo» también al moverla); los mensajes, al abrir la conversación; `status` y `done`, al abrir Enviados.
+- **«Marcar todo como visto»**: si no queda nada, dice «Estás al día. Nada nuevo.».
+- **Tiempo real:** `notifications` está en la publicación de Realtime. Al remitente esto también le refresca Enviados cuando el otro mueve lo que le mandó.
+- **Corregido de paso:** cuando alguien dado de alta entra por primera vez, el cambio de su id no hace sonar «te envió un pendiente» otra vez (decisión 99).
+
+**Comprobado:**
+- `pnpm test`: 109 pruebas, 5 nuevas de orden, textos y destinos (`avisos.test.ts`).
+- `pnpm db:probar`: 110 pruebas. La nueva, `supabase/pruebas/campana.test.ts`, cubre:
+  - Los casos de `04`: toque, terminado, «pasó a Hoy», nada en Recibidos y «marcar todo».
+  - Reemplazos sin duplicados.
+  - Mover da por visto, y retirar borra.
+  - Avance y estatus sin aviso.
+  - Que nadie ve, marca ni crea avisos ajenos.
+  - La publicación de tiempo real.
+  - La carga de ejemplo de la Fase 1 ahora borra los avisos que generan los triggers y deja los del prototipo.
+- `pnpm e2e`: 48 pruebas, 6 nuevas de la campana.
+- `pnpm revisar` pasa.
+
+**Capturas** (`pnpm capturas`, en `docs/capturas/fase-5/`): la campana abierta a 1280 y 390 px, en claro y oscuro. Coinciden con el prototipo salvo el orden dentro de «lo demás» (decisión 98).
+
+**Falta de esta fase:** el modo concentración (solo cuentan los toques), que es de la Fase 6. Con la base real, falta comprobar que los avisos llegan en vivo entre dos cuentas reales, igual que en la Fase 4.
+
+**Decisiones tomadas:** 97 a 99.
+
+**Dudas para Mixel o Eyder:** ninguna nueva.
+
+**Siguiente paso:** la Fase 6 · El día. El filtro «Mi plan de hoy» y la marca «Hoy» ya tienen su lugar, y la campana tiene que filtrar en concentración.
+
+---
+
 ## 2026-12-01 · Fase 4 · delegar
 
 **Hecho** (sobre la rama de la Fase 3; decisión 96):

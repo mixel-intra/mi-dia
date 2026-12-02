@@ -1,0 +1,59 @@
+// Casos de docs/04-notificaciones.md en las reglas de la campana.
+import { describe, expect, it } from "vitest";
+import { destinoAviso, hayToque, ordenarAvisos, segundaLinea, tituloAviso, type Aviso } from "./avisos";
+
+const nombres: Record<string, string> = { diego: "Diego Lara", ana: "Ana Ríos" };
+const nombre = (id: string) => nombres[id] ?? "";
+const aviso = (tipo: Aviso["tipo"], at: string, o: Partial<Aviso> = {}): Aviso => ({
+  id: `${tipo}-${at}`,
+  tipo,
+  fichaId: "f",
+  actor: "diego",
+  texto: null,
+  aCol: null,
+  at,
+  titulo: "Aprobar el presupuesto",
+  ...o,
+});
+
+describe("04 · Orden y globo", () => {
+  it("toques primero (rojos), luego terminados (verdes), luego lo demás; lo más nuevo arriba", () => {
+    const lista = [
+      aviso("new", "2026-12-01T10:00:00Z"),
+      aviso("done", "2026-12-01T09:00:00Z"),
+      aviso("reply", "2026-12-01T11:00:00Z"),
+      aviso("nudge", "2026-12-01T08:00:00Z"),
+    ];
+    expect(ordenarAvisos(lista).map((a) => a.tipo)).toEqual(["nudge", "done", "reply", "new"]);
+  });
+  it("el globo se pone rojo si hay al menos un toque", () => {
+    expect(hayToque([aviso("new", "2026-12-01T10:00:00Z")])).toBe(false);
+    expect(hayToque([aviso("nudge", "2026-12-01T10:00:00Z")])).toBe(true);
+  });
+});
+
+describe("04 · Textos", () => {
+  it("los seis tipos", () => {
+    expect(tituloAviso(aviso("nudge", "x"), nombre)).toBe("Diego te dio un toque: esto urge");
+    expect(tituloAviso(aviso("done", "x"), nombre)).toBe("Diego terminó un pendiente tuyo");
+    expect(tituloAviso(aviso("new", "x", { actor: "ana" }), nombre)).toBe("Ana te envió un pendiente");
+    expect(tituloAviso(aviso("comment", "x"), nombre)).toBe('Diego comentó en "Aprobar el presupuesto"');
+    expect(tituloAviso(aviso("reply", "x", { actor: "ana" }), nombre)).toBe('Ana respondió en "Aprobar el presupuesto"');
+    expect(tituloAviso(aviso("status", "x", { actor: "ana", aCol: "doing" }), nombre)).toBe("Ana pasó un pendiente tuyo a Hoy");
+  });
+  it("segunda línea: el mensaje en comment y reply; si no, el título", () => {
+    expect(segundaLinea(aviso("reply", "x", { texto: "Hoy queda." }))).toBe("Hoy queda.");
+    expect(segundaLinea(aviso("done", "x"))).toBe("Aprobar el presupuesto");
+  });
+});
+
+describe("04 · A dónde lleva", () => {
+  it("toque, nuevo y comentario abren la ficha; done abre Enviados en «Hechos»; status en «Abiertos»; reply con la conversación", () => {
+    expect(destinoAviso(aviso("nudge", "x"))).toEqual({ tipo: "ficha" });
+    expect(destinoAviso(aviso("new", "x"))).toEqual({ tipo: "ficha" });
+    expect(destinoAviso(aviso("comment", "x"))).toEqual({ tipo: "ficha" });
+    expect(destinoAviso(aviso("done", "x"))).toEqual({ tipo: "enviados", persona: "diego", estado: "done", conversacion: false });
+    expect(destinoAviso(aviso("status", "x", { actor: "ana" }))).toEqual({ tipo: "enviados", persona: "ana", estado: "open", conversacion: false });
+    expect(destinoAviso(aviso("reply", "x", { actor: "ana" }))).toEqual({ tipo: "enviados", persona: "ana", estado: "open", conversacion: true });
+  });
+});

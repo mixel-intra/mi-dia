@@ -8,7 +8,7 @@
 import { useEffect, useRef } from "react";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 
-export type CambioEnVivo = "fichas" | "conversacion";
+export type CambioEnVivo = "fichas" | "conversacion" | "avisos";
 
 /** Avisa (agrupado, una vez por ráfaga) cuando algo cambió en la base. Solo con la base real. */
 export function useTiempoReal(activo: boolean, yo: string, alCambio: (que: Set<CambioEnVivo>) => void) {
@@ -36,6 +36,10 @@ export function useTiempoReal(activo: boolean, yo: string, alCambio: (que: Set<C
       .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `owner_id=eq.${yo}` }, () => avisar("fichas"))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "comments" }, () => avisar("conversacion"))
       .on("postgres_changes", { event: "*", schema: "public", table: "nudges" }, () => avisar("conversacion"))
+      // Fase 5: mis avisos. También le dicen al remitente que algo que envió cambió de columna.
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${yo}` }, () =>
+        avisar("avisos"),
+      )
       .subscribe();
     return () => {
       clearTimeout(timer);

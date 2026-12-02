@@ -3,6 +3,7 @@
 // con las fechas contadas desde «hoy», para comparar capturas contra el prototipo.
 
 import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
+import type { Aviso } from "./avisos";
 import type { Enviado, Mensaje } from "./delegar";
 import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona, Prioridad } from "./tipos";
 
@@ -276,5 +277,17 @@ export function enviosDePrueba(hoy: string): EnvioDePrueba[] {
     envio(4, "diego", "Reporte de leads de la semana", { sent: -5, col: "done", since: -1, done: -1, visto: "review", tag: "etq-marketing" }),
     envio(5, "sofia", "Probar el flujo de recuperación en WhatsApp", { sent: -1, col: "todo", since: 0, visto: "todo", tag: "etq-producto", due: 2 }),
     envio(6, "luis", "Fotos del equipo: confirmar fecha y lugar", { sent: 0, col: "inbox", visto: "inbox", tag: "etq-operacion" }),
+  ];
+}
+
+// ── Fase 5: los avisos de la campana, como los calcula el prototipo para Eyder ──
+export function avisosDePrueba(hoy: string): Aviso[] {
+  const ayer = sumarDias(hoy, -1);
+  return [
+    { id: "aviso-1", tipo: "nudge", fichaId: idDe(1), actor: "diego", texto: null, aCol: null, at: aLas(hoy, "08:50"), titulo: "Aprobar el presupuesto de pauta de diciembre" },
+    { id: "aviso-2", tipo: "new", fichaId: idDe(0), actor: "ana", texto: null, aCol: null, at: aLas(ayer, "10:00"), titulo: "Revisar la propuesta del hotel boutique antes de mandarla" },
+    { id: "aviso-3", tipo: "comment", fichaId: idDe(1), actor: "diego", texto: "Es para arrancar el lunes. ¿Me confirmas hoy?", aCol: null, at: aLas(ayer, "18:05"), titulo: "Aprobar el presupuesto de pauta de diciembre" },
+    { id: "aviso-4", tipo: "reply", fichaId: "enviado-2", actor: "ana", texto: "Hoy queda. Me faltaba el acceso al Business Manager.", aCol: null, at: aLas(hoy, "07:40"), titulo: "Enviar accesos del pixel al cliente nuevo" },
+    { id: "aviso-5", tipo: "done", fichaId: "enviado-4", actor: "diego", texto: null, aCol: null, at: aLas(ayer, "18:00"), titulo: "Reporte de leads de la semana" },
   ];
 }

@@ -6,6 +6,7 @@ import {
   ETIQUETAS_DE_PRUEBA,
   PERSONAS_DE_PRUEBA,
   YO_DE_PRUEBA,
+  avisosDePrueba,
   enviosDePrueba,
   fichasDePrueba,
   historialDePrueba,
@@ -30,6 +31,7 @@ export default function TableroDePrueba() {
       historial: vacio ? {} : historialDePrueba(hoy),
       envios: vacio ? [] : enviosDePrueba(hoy),
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
+      avisos: vacio ? [] : avisosDePrueba(hoy),
     };
   });
   return (
@@ -43,6 +45,7 @@ export default function TableroDePrueba() {
       historialInicial={inicio.historial}
       enviosIniciales={inicio.envios}
       recibidasIniciales={inicio.recibidas}
+      avisosIniciales={inicio.avisos}
       zona={ZONA_DEL_EQUIPO}
       hoyInicial={inicio.hoy}
     />

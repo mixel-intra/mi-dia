@@ -27,8 +27,12 @@ import { movimientoReducido } from "./useFlip";
 const CADA_CUANTO = 15_000;
 
 interface Props {
-  /** Persona con la que abre filtrado («Ver» después de enviar), o nula. */
+  /** Persona con la que abre filtrado («Ver» después de enviar, o un aviso), o nula. */
   persona: string | null;
+  /** Con qué filtro abre: «Abiertos» por defecto; un aviso de terminado abre en «Hechos». */
+  estadoInicial?: FiltroEstadoEnviados;
+  /** Fila que abre con la conversación a la vista (aviso de respuesta). */
+  filaInicial?: string | null;
   personas: Persona[];
   yo: string;
   zona: string;
@@ -54,15 +58,15 @@ export function iniciales(nombre: string): string {
     .toUpperCase();
 }
 
-export function PanelEnviados({ persona, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, alError, alCambiar, alCerrar }: Props) {
+export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, alError, alCambiar, alCerrar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [lista, setLista] = useState<Enviado[] | null>(null);
   const [cambiaron, setCambiaron] = useState<Set<string>>(new Set());
   const [filtro, setFiltro] = useState<{ personas: string[]; estado: FiltroEstadoEnviados }>({
     personas: persona ? [persona] : [],
-    estado: "open",
+    estado: estadoInicial,
   });
-  const [abierta, setAbierta] = useState<string | null>(null);
+  const [abierta, setAbierta] = useState<string | null>(filaInicial);
   const [tocando, setTocando] = useState<string | null>(null);
   const [versionHilo, setVersionHilo] = useState(0);
   const alCambiarRef = useRef(alCambiar);
@@ -95,6 +99,7 @@ export function PanelEnviados({ persona, personas, yo, zona, hoy, repo, version,
         setLista(ya);
         alCambiarRef.current(ya);
         await repo.marcarVistos(vistos);
+        if (vigente) alCambiarRef.current(ya);
       })
       .catch(() => vigente && alError("No se pudo cargar lo que enviaste. Revisa tu conexión."));
     return () => {

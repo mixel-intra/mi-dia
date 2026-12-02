@@ -2,6 +2,8 @@
 
 import {
   abrirRecibida,
+  cargarAvisos,
+  marcarTodoVisto,
   cargarConversacion,
   cargarConversaciones,
   cargarEnviados,
@@ -25,4 +27,8 @@ export const repositorioDelegarServidor: RepositorioDelegar = {
   leer: (id) => marcarLeida(id),
   toque: (id) => darToque(id),
   abrir: (id) => abrirRecibida(id),
+  avisos: () => cargarAvisos(),
+  marcarTodoVisto: () => marcarTodoVisto(),
+  // En la base, mover la ficha ya lo da por visto (trigger avisar_por_ficha).
+  alMover: async () => undefined,
 };

@@ -7,6 +7,7 @@
 
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { conversacionDe, conversacionesRecibidas, enviadosDe, filaAMensaje } from "./conversaciones-servidor";
+import { esTipoAviso, type Aviso } from "./avisos";
 import type { Conversacion, Enviado, Mensaje } from "./delegar";
 import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } from "./filas";
 import type { ColumnaId, Ficha } from "./tipos";
@@ -60,6 +61,14 @@ export async function marcarEnviadosVistos(vistos: { id: string; col: ColumnaId 
   }));
   const { error } = await supabase.from("sent_views").upsert(filas, { onConflict: "user_id,task_id" });
   falla("guardar lo visto", error);
+  // Abrir Enviados da por vistos los avisos «pasó a…» y «terminó» (docs/04).
+  const { error: e2 } = await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", uid)
+    .in("kind", ["status", "done"])
+    .is("read_at", null);
+  falla("dar por vistos los avisos", e2);
 }
 
 /** Las conversaciones de las fichas que me enviaron (para «Urge» y el globo de mensajes). */
@@ -94,10 +103,20 @@ export async function comentar(idFicha: string, textoPedido: string): Promise<Me
 /** Abrir la conversación la marca como leída. */
 export async function marcarLeida(idFicha: string): Promise<void> {
   const { supabase, uid } = await sesion();
+  const id = validarId(idFicha);
   const { error } = await supabase
     .from("comment_reads")
-    .upsert({ task_id: validarId(idFicha), user_id: uid, last_read_at: new Date().toISOString() }, { onConflict: "task_id,user_id" });
+    .upsert({ task_id: id, user_id: uid, last_read_at: new Date().toISOString() }, { onConflict: "task_id,user_id" });
   falla("marcar como leída", error);
+  // Abrir la conversación da por vistos sus avisos (docs/04).
+  const { error: e2 } = await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", uid)
+    .eq("task_id", id)
+    .in("kind", ["comment", "reply"])
+    .is("read_at", null);
+  falla("dar por vistos los avisos", e2);
 }
 
 /** «Dar un toque: esto urge». La base rechaza un segundo el mismo día. */
@@ -111,9 +130,49 @@ export async function darToque(idFicha: string): Promise<void> {
 export async function abrirRecibida(idFicha: string): Promise<void> {
   const { supabase, uid } = await sesion();
   const id = validarId(idFicha);
-  const [a, b] = await Promise.all([
+  const ahora = new Date().toISOString();
+  const [a, b, c] = await Promise.all([
     supabase.from("tasks").update({ is_new: false }).eq("id", id).eq("is_new", true),
-    supabase.from("nudges").update({ seen_at: new Date().toISOString() }).eq("task_id", id).eq("to_user", uid).is("seen_at", null),
+    supabase.from("nudges").update({ seen_at: ahora }).eq("task_id", id).eq("to_user", uid).is("seen_at", null),
+    // Abrir la ficha da por vistos el toque y «te envió un pendiente» (docs/04).
+    supabase.from("notifications").update({ read_at: ahora }).eq("task_id", id).eq("user_id", uid).in("kind", ["nudge", "new"]).is("read_at", null),
   ]);
-  falla("abrir la ficha", a.error ?? b.error);
+  falla("abrir la ficha", a.error ?? b.error ?? c.error);
+}
+
+interface FilaAviso {
+  id: string;
+  kind: string;
+  task_id: string;
+  actor_id: string;
+  body: string | null;
+  to_col: string | null;
+  created_at: string;
+  titulo: string;
+}
+
+/** Mis avisos sin ver (public.mis_avisos()). */
+export async function cargarAvisos(): Promise<Aviso[]> {
+  const { supabase } = await sesion();
+  const { data, error } = await supabase.rpc("mis_avisos");
+  falla("leer los avisos", error);
+  return ((Array.isArray(data) ? data : []) as FilaAviso[])
+    .filter((f) => esTipoAviso(f.kind))
+    .map((f) => ({
+      id: f.id,
+      tipo: f.kind as Aviso["tipo"],
+      fichaId: f.task_id,
+      actor: f.actor_id,
+      texto: f.body,
+      aCol: f.to_col ? validarColumna(f.to_col) : null,
+      at: f.created_at,
+      titulo: f.titulo,
+    }));
+}
+
+/** «Marcar todo como visto». */
+export async function marcarTodoVisto(): Promise<void> {
+  const { supabase, uid } = await sesion();
+  const { error } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", uid).is("read_at", null);
+  falla("marcar todo como visto", error);
 }
