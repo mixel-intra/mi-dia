@@ -137,6 +137,35 @@ test("retirar solo mientras sigue en Recibidos: regresa arriba de mi Por hacer",
   await expect(ficha(page, "Agendar llamada de seguimiento").locator(".avatar")).toHaveCount(0); // sin remitente
 });
 
+test("eliminar lo enviado mientras sigue en Recibidos: pregunta, y no regresa a mi tablero (decisión 117)", async ({ page }) => {
+  await abrirEnviados(page);
+  const llamada = fila(page, "Agendar llamada de seguimiento");
+  await llamada.locator(".s-top").click();
+  await llamada.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await expect(llamada.locator(".s-confirm")).toContainText("No se puede deshacer");
+  await llamada.getByRole("button", { name: "Cancelar" }).click();
+  await expect(llamada).toHaveCount(1);
+  await llamada.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await llamada.locator(".s-confirm").getByRole("button", { name: "Eliminar" }).click();
+  await expect(aviso(page)).toContainText("Se eliminó");
+  await expect(fila(page, "Agendar llamada de seguimiento")).toHaveCount(0);
+  await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
+  expect(await titulos(page, "todo")).not.toContain("Agendar llamada de seguimiento con el hotel");
+});
+
+test("buscar en Enviados: por título o por persona, sin acentos (decisión 117)", async ({ page }) => {
+  await abrirEnviados(page);
+  const buscar = panel(page).getByLabel("Buscar en enviados");
+  await buscar.fill("sofia");
+  await expect(panel(page).locator(".sent-row")).toHaveCount(1);
+  await expect(fila(page, "Probar el flujo")).toHaveCount(1);
+  await buscar.fill("no existe");
+  await expect(panel(page).locator(".sent-empty")).toHaveText("Nada con esa búsqueda.");
+  await buscar.press("Escape");
+  await expect(buscar).toHaveValue("");
+  await expect(panel(page)).toBeVisible();
+});
+
 test("la conversación completa se abre aparte", async ({ page }) => {
   await ficha(page, "Aprobar el presupuesto").click();
   await hoja(page).getByRole("button", { name: "Abrir la conversación completa" }).click();

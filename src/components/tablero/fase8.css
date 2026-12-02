@@ -124,3 +124,106 @@
 .danger-btn.center {
   align-self: center;
 }
+
+/* ── Pulido (decisión 117) ── */
+
+/* La hoja: el último estatus y el campo para actualizarlo son un solo control de dos renglones */
+.field.estatus.con {
+  gap: 0;
+}
+.field.estatus.con > label {
+  margin-bottom: 6px;
+}
+.field.estatus .cur {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 12px 9px;
+  border-radius: 14px 14px 0 0;
+}
+.field.estatus .cur p {
+  flex: 1;
+  min-width: 0;
+}
+.field.estatus .cur small {
+  flex: none;
+}
+.field.estatus.con input {
+  height: 38px;
+  margin-top: -1px;
+  border-radius: 0 0 14px 14px;
+  font-size: 14px;
+}
+
+/* Enviados: buscador, y cada pendiente es su propia tarjeta bajo el nombre de la persona */
+.f-search.sent-search {
+  flex: none;
+  height: 38px;
+  border-radius: 14px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.f-search.sent-search input {
+  font-size: 14px;
+}
+.sent-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+  box-shadow: none;
+}
+.sent-head {
+  padding: 4px 4px 0;
+}
+.sent-row {
+  border-top: 0;
+  border-radius: 18px;
+  background: var(--field);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-card);
+}
+.sent-row:has(.s-top[aria-expanded="true"]) {
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent), var(--shadow-card);
+}
+.s-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.s-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.s-confirm p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.s-confirm .more-btn {
+  font-size: 13px;
+  padding: 2px 0;
+}
+.s-confirm .more-btn:not(.danger) {
+  color: var(--ink-2);
+}
+
+/* La campana: una línea fina entre un aviso y el siguiente */
+.menu.notif .notif-item + .notif-item {
+  position: relative;
+  margin-top: 7px;
+}
+.menu.notif .notif-item + .notif-item::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -4px;
+  height: 1px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}

@@ -2,6 +2,7 @@
 // Funciones puras: las usan el panel de Enviados, la ficha y la hoja, con «hoy» del usuario.
 
 import { diaLocal, diasEntre, haceCuanto } from "@/lib/tiempo/tiempo";
+import { plegar } from "./reglas";
 import { columna, COLUMNAS, type ColumnaId, type Ficha, type Reloj } from "./tipos";
 
 /** Una línea de la conversación: un mensaje, o el toque («nudge»), que no cuenta como mensaje. */
@@ -126,6 +127,19 @@ export function agruparEnviados(
     grupos.push({ persona, total: suyos.length, hechos: suyos.filter((e) => e.col === "done").length, filas });
   }
   return grupos;
+}
+
+/**
+ * Buscar en Enviados: por título, último estatus o nombre de la persona, sin acentos ni
+ * mayúsculas. Cada palabra tiene que aparecer en alguno. Vacío: todo (decisión 117).
+ */
+export function buscarEnviados(lista: readonly Enviado[], texto: string, nombre: (id: string) => string): Enviado[] {
+  const palabras = plegar(texto).split(/\s+/).filter(Boolean);
+  if (!palabras.length) return [...lista];
+  return lista.filter((e) => {
+    const donde = plegar(`${e.title} ${e.statusText ?? ""} ${nombre(e.para)}`);
+    return palabras.every((p) => donde.includes(p));
+  });
 }
 
 /** Hay novedades en Enviados: algo cambió de columna desde la última vez, o hay mensajes sin leer. */

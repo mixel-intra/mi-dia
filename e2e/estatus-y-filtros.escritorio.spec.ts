@@ -30,7 +30,6 @@ test("estatus «A» → «B»: la ficha muestra «B»; historial B, A; vacío no
   await expect(ficha(page, titulo).locator(".last")).toHaveText("A");
 
   await abrir(page, titulo);
-  await expect(hoja(page).locator(".cur")).toContainText("Último estatus");
   await expect(hoja(page).locator(".cur p")).toHaveText("A");
   await expect(hoja(page).locator(".cur small")).toHaveText("hoy 10:00 a.m.");
   await hoja(page).getByLabel("Actualizar estatus").fill("B");

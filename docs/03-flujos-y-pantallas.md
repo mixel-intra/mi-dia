@@ -60,10 +60,10 @@ Se abre una hoja. De arriba a abajo:
 2. Si te la mandaron: "De Ana Ríos · ayer", chiquito.
 3. Título, editable.
 4. Si hay toque activo: franja roja "Diego te dio un toque: esto urge."
-5. **Último estatus** (texto con su hora) y debajo el campo **"Actualizar estatus"**. Si no hay estatus, un solo campo "Estatus" con el ejemplo "Ej. Ya se facturó; en espera del pago".
+5. **"Estatus"**: un solo control. Arriba el último estatus con su hora a la derecha; pegado abajo, el campo "Actualizar estatus". Si no hay estatus, solo el campo, con el ejemplo "Ej. Ya se facturó; en espera del pago" (decisión 117).
 6. Barra de **Avance**, solo si la ficha ya tiene avance.
 7. **Conversación**, solo si te la mandaron.
-8. **"Más detalles"** (cerrado por defecto): Agregar avance (%), Notas, Historial, Para, Estado, Prioridad, Fecha, Etiqueta, "Eliminar pendiente".
+8. **"Más detalles"** (cerrado por defecto): Agregar avance (%), Notas, Historial, Para, Estado, Prioridad, Fecha de entrega, Etiqueta, "Eliminar pendiente".
 
 Se guarda al tocar "Listo", al dar Enter en el estatus o al cerrar. No hay botón Guardar.
 
@@ -102,11 +102,12 @@ Panel que entra desde la derecha (en teléfono, desde abajo).
 
 - "Enviados" · "Listo"
 - "6 enviados · 1 hecho · 2 sin acomodar"
+- Campo "Buscar en enviados". Sin resultados: "Nada con esa búsqueda."
 - Pastillas de personas (selección múltiple).
 - "Abiertos · Hechos · Todos"
-- Un bloque por persona: iniciales, nombre, "0 de 2 hechos".
+- Un bloque por persona: iniciales, nombre, "0 de 2 hechos". Debajo, cada pendiente es su propia tarjeta; la que está abierta lleva un borde azul fino.
 - Cada fila: título, "Enviado hace 3 días · sigue sin acomodar", último estatus, barra de avance, estatus a la derecha, globo de mensajes.
-- Al abrir una fila: "Conversación con Ana", campo "Escríbele a Ana…", "Dar un toque: esto urge", y si aplica "Retirar y regresarlo a mi tablero".
+- Al abrir una fila: "Conversación con Ana", campo "Escríbele a Ana…", "Dar un toque: esto urge", y si aplica "Retirar y regresarlo a mi tablero" y "Eliminar" (pregunta: "Se elimina para ti y para Ana, con su conversación. No se puede deshacer." · "Eliminar" · "Cancelar").
 - Vacío: "Aún no envías nada. Crea un pendiente con el botón Nuevo y elige a quién va en "Para"."
 - Con filtro Abiertos y nada abierto: "Nada abierto: todo lo que enviaste ya está hecho."
 
@@ -133,12 +134,13 @@ Ver `docs/04-notificaciones.md`.
 | Plan listo | "Plan listo: 4 para hoy · 1 regresó a Por hacer" |
 | Avance guardado | "Avance: 55%" |
 | Retirar un enviado | "Regresó a tu Por hacer" |
+| Eliminar un enviado | "Se eliminó" |
 | Campana vacía | "Estás al día. Nada nuevo." |
 | Campana en concentración | "En concentración solo pasan los toques. 3 avisos te esperan al salir." |
 
 ## Accesibilidad
 
-- Todo se puede hacer con teclado: Tab para llegar, Enter o Espacio para abrir, Mayús + flechas para mover, Esc para cerrar.
+- Todo se puede hacer con teclado: Tab para llegar, Enter o Espacio para abrir, Mayús + flechas para mover, Esc para cerrar. Atajos: N crea uno nuevo, F o / lleva al buscador, E cambia entre vista expandida y compacta, C entra o sale de concentración.
 - Cada movimiento se anuncia a lectores de pantalla ("Título: Hoy, posición 2 de 4").
 - Los anillos y el reloj tienen descripción en texto ("Plan de hoy: 2 de 4 hechos o con avance", "Son las 10:00 a.m. Va el 31% del día.").
 - El color nunca es la única señal: "Urge" lleva texto e icono; lo vencido dice "Venció".

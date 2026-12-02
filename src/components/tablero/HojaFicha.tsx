@@ -2,8 +2,8 @@
 
 // La hoja de la ficha (docs/03, «Abrir una ficha existente» y «Crear con detalle»).
 //
-// Abrir, de arriba a abajo: columna con su punto y «Listo»; título editable; último estatus con
-// su hora y el campo «Actualizar estatus» (sin estatus: un solo campo «Estatus»); la barra de
+// Abrir, de arriba a abajo: columna con su punto y «Listo»; título editable; «Estatus»: el último con
+// su hora y, pegado abajo, el campo para actualizarlo (sin estatus: solo el campo); la barra de
 // avance si ya tiene; «Más detalles» cerrado con «Agregar avance (%)», notas, historial, estado,
 // prioridad, fecha, etiqueta y «Eliminar pendiente». Se guarda al tocar «Listo», al dar Enter en
 // el título o en el estatus, o al cerrar: no hay botón Guardar.
@@ -294,19 +294,19 @@ export function HojaFicha({
           </p>
         ) : null}
 
-        {conEstatus && ficha ? (
-          <div className="cur">
-            <span className="f-label">Último estatus</span>
-            <p>{ficha.statusText}</p>
-            {ficha.statusAt ? <small>{momento(ficha.statusAt, zona, hoy)}</small> : null}
-          </div>
-        ) : null}
-        <div className="field">
-          <label htmlFor="fNote">{conEstatus ? "Actualizar estatus" : "Estatus"}</label>
+        <div className={`field estatus${conEstatus ? " con" : ""}`}>
+          <label htmlFor="fNote">Estatus</label>
+          {conEstatus && ficha ? (
+            <div className="cur">
+              <p>{ficha.statusText}</p>
+              {ficha.statusAt ? <small>{momento(ficha.statusAt, zona, hoy)}</small> : null}
+            </div>
+          ) : null}
           <input
             type="text"
             id="fNote"
-            placeholder={conEstatus ? "Escribe qué cambió" : "Ej. Ya se facturó; en espera del pago"}
+            aria-label={conEstatus ? "Actualizar estatus" : undefined}
+            placeholder={conEstatus ? "Actualizar estatus" : "Ej. Ya se facturó; en espera del pago"}
             autoComplete="off"
             enterKeyHint="done"
             maxLength={1000}
@@ -449,7 +449,7 @@ export function HojaFicha({
 
             <div className="grid2">
               <div className="field">
-                <label htmlFor="fDue">Fecha</label>
+                <label htmlFor="fDue">Fecha de entrega</label>
                 <input
                   type="date"
                   id="fDue"
