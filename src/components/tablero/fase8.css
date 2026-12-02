@@ -36,3 +36,62 @@
     animation: none;
   }
 }
+
+/* ── Teléfono acostado o pantallas bajitas: diseño de teléfono (las reglas de 759 px también
+   aplican con menos de 501 px de alto) y la página se puede desplazar, para que el pie y los
+   anillos siempre se alcancen (decisión 110). ── */
+@media (max-height: 500px) {
+  html:has(body > .app),
+  body:has(> .app) {
+    height: auto;
+    min-height: 100%;
+  }
+  body:has(> .app) {
+    overflow: auto;
+  }
+  .app {
+    height: auto;
+    min-height: 100vh;
+  }
+  .board {
+    min-height: 340px;
+  }
+}
+
+/* ── Foco visible donde quedaba recortado (revisión de la Fase 8) ── */
+.s-top:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.day-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* ── Contraste (WCAG AA): globos con número y el número del avance ── */
+.icon-btn .n,
+.cmt.unread {
+  color: var(--cta-ink);
+}
+.prog-top output {
+  color: var(--ink);
+}
+
+/* ── «Nuevo» se hunde como los demás botones (07: 0.93 en 140 ms) ── */
+.btn-primary {
+  transition: transform 0.14s var(--ease), filter 0.18s;
+}
+.btn-primary:active {
+  transform: scale(0.93);
+}
+
+/* ── A 320 px la tira de anillos cabe sin salirse ── */
+@media (max-width: 340px) {
+  .dock {
+    padding: 10px 12px;
+    gap: 4px;
+  }
+  .stat {
+    gap: 7px;
+  }
+}

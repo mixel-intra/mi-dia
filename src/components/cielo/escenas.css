@@ -126,12 +126,12 @@ dialog[open] .scene .s6 {
 }
 
 /* Más bajita en teléfono y en pantallas bajas; fuera si no cabe. */
-@media (max-width: 759px) {
+@media (max-width: 759px), (max-height: 500px) {
   .scene {
     height: 132px;
   }
 }
-@media (max-height: 700px) and (min-width: 760px) {
+@media (max-height: 700px) and (min-width: 760px) and (min-height: 501px) {
   .scene {
     height: 132px;
   }

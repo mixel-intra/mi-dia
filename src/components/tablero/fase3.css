@@ -636,7 +636,7 @@ html.dragging .pbar i b::after {
 }
 
 /* ── Teléfono ── */
-@media (max-width: 759px) {
+@media (max-width: 759px), (max-height: 500px) {
   .btn-filtros,
   .menu-wrap {
     display: grid;

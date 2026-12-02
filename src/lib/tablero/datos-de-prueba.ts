@@ -315,7 +315,7 @@ export function diaDePrueba(hoy: string, modo: ModoDiaDePrueba = "abierto"): Est
         ? base
         : modo === "empezado"
           ? { ...base, empezado: true, fichas: delPlan }
-          : { ...base, empezado: true, cerrado: true, fichas: delPlan, planeadas: delPlan.length, cerradas: 1 };
+          : { ...base, empezado: true, cerrado: true, fichas: delPlan, planeadas: delPlan.length, cerradas: 0 };
   return {
     plan,
     anterior: { dia: sumarDias(hoy, -1), planeadas: 3, cerradas: 2, dejadas: [onboarding.id] },

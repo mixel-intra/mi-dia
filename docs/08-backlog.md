@@ -132,7 +132,7 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 - [x] Recorrido completo con teclado y con lector de pantalla (automático: axe y teclado; con VoiceOver o TalkBack real, pendiente).
 - [x] Rendimiento en teléfono de gama media: el vidrio con desenfoque es caro. Medir y, si hace falta, bajar el desenfoque en teléfono (medido en emulación; en un teléfono real, pendiente; decisión 109).
 - [x] Estados vacíos, errores de red, y qué pasa sin conexión (decisión 107).
-- [ ] Revisión de la interfaz contra `06` por alguien que no la construyó (o un subagente con contexto limpio).
+- [x] Revisión de la interfaz contra `06` por alguien que no la construyó (o un subagente con contexto limpio).
 
 **Terminado cuando:** el equipo de intra lo usa una semana sin perder datos.
 

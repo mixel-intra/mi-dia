@@ -24,7 +24,7 @@
   transform: scale(0.93);
 }
 /* En el teléfono queda solo el icono hasta que la Fase 6 traiga el anillo de Enviados (decisión 95). */
-@media (max-width: 759px) {
+@media (max-width: 759px), (max-height: 500px) {
   .btn-ghost {
     width: 40px;
     padding: 0;
@@ -526,7 +526,7 @@ dialog.drawer::backdrop {
   gap: 8px;
 }
 
-@media (max-width: 759px) {
+@media (max-width: 759px), (max-height: 500px) {
   dialog.drawer {
     margin: auto 0 0;
     width: 100%;

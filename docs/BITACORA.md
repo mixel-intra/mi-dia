@@ -15,6 +15,42 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-02 · Fase 8 · calidad
+
+**Hecho:**
+- **Accesibilidad revisada sola en cada PR** (decisión 108): axe-core (WCAG 2.1 A y AA) en el tablero, la hoja, crear, filtros, Enviados, la campana, empezar y cerrar el día; en claro, oscuro, de noche, compacto y en concentración; en escritorio y teléfono (`e2e/accesibilidad.*.spec.ts`). Encontró un error: los anillos Hoy y Enviados tenían un nombre que no incluía lo visible. Ahora se llaman «0/4 Hoy» y «1/6 Enviados», y el detalle va como descripción.
+- **Recorrido solo con teclado** (`e2e/teclado.escritorio.spec.ts`): orden del Tab, abrir y cerrar fichas con el foco de regreso, mover con Mayús + flechas, palomita y «Deshacer», N y «+», concentración, empezar el día con Espacio y Enter, y la campana.
+- **Sin conexión no se pierde nada** (decisión 107; `src/lib/tablero/sin-conexion.ts`): el cambio sin red espera en orden y se guarda solo al volver; arriba sale «Sin conexión…»; cerrar la página con algo pendiente pide confirmación; al volver la red se relee el tablero. Antes, el cambio se quedaba en pantalla sin guardarse y se perdía al recargar.
+- **Estados vacíos**: textos de cada columna, «Nada con este filtro.», pie «Sin pendientes», Enviados y campana vacíos, sin abrir «Empezar mi día» (`e2e/sin-conexion.escritorio.spec.ts`).
+- **Vidrio en el teléfono** medido en emulación (decisión 109): con y sin desenfoque da lo mismo (56 y 57 cuadros por segundo con CPU 4× más lenta). Se queda igual.
+- **Revisión de diseño contra `06` por un subagente con contexto limpio.** Encontró el tablero casi idéntico al prototipo (0 a 0.6 % de diferencia en las capturas de la Fase 6). Se corrigió:
+  - foco visible en Enviados y en el botón del día;
+  - entre 760 y 1200 px, el tablero ya no pasa por debajo de los anillos;
+  - el teléfono acostado usa el diseño de teléfono y deja desplazar (decisión 110);
+  - contraste de los globos con número en oscuro y del número del avance;
+  - «Nuevo» se hunde como los demás botones;
+  - la tira de anillos cabe a 320 px;
+  - el dato de ejemplo del día cerrado.
+  Lo que solo difiere de `06` pero así es el prototipo se dejó igual y se pregunta a Eyder (decisión 111, `10` B14).
+- No queda nada de «Solo para probar», «Simulaciones» ni «Restablecer ejemplo» en `src/`.
+
+**Comprobado:** `pnpm revisar` (153 pruebas de reglas y 119 de la base) y `pnpm e2e` (106 pruebas). Capturas de la Fase 6 retomadas: siguen iguales al prototipo.
+
+**Falta de esta fase (necesita personas o equipos reales):**
+- Un recorrido con VoiceOver o TalkBack.
+- El vidrio y el arrastre con el dedo en un Android de gama media.
+- Cortar la red de verdad en un teléfono.
+- Dos cuentas reales a la vez (Fases 4 y 5).
+- El criterio de terminado: que el equipo de intra lo use una semana sin perder datos.
+
+**Decisiones tomadas:** 107 a 111.
+
+**Dudas para Mixel o Eyder:** B14 (diferencias entre `06` y el prototipo).
+
+**Siguiente paso:** que el equipo lo use. Lo de «Falta de esta fase» lo prueban Mixel o Eyder.
+
+---
+
 ## 2026-12-01 · Fase 6 · el día
 
 **Hecho:** el ritual del día del prototipo, con la base real (decisiones 100 a 106).

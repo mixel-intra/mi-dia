@@ -52,7 +52,7 @@ pnpm dev           # http://localhost:3000 (usa la base real de Supabase, ver .e
 pnpm test          # pruebas unitarias (Vitest, src/**/*.test.ts)
 pnpm db:probar     # migraciones en un Postgres vacío en memoria (PGlite) + pruebas de permisos, cuentas y «hoy» (supabase/pruebas/)
 pnpm revisar       # lint + tipos + pruebas + migraciones + build: correr antes de cada PR
-pnpm e2e           # el tablero en Chrome (Playwright, e2e/) contra /prueba; también corre en cada PR
+pnpm e2e           # el tablero en Chrome (Playwright, e2e/) contra /prueba, con accesibilidad (axe) y teclado; también corre en cada PR
 pnpm capturas      # capturas del tablero y del prototipo a 1280 y 390 px en docs/capturas/fase-2/
 pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
 ```
