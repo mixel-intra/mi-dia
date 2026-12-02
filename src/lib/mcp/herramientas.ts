@@ -1,0 +1,481 @@
+// El conector de Mi día para Claude (MCP): las herramientas que Claude puede usar sobre el
+// tablero de quien conectó. Cada herramienta hace lo mismo que la página, con las mismas reglas
+// (reglas.ts) y el mismo núcleo (puertos): nadie puede hacer desde Claude algo que no pueda hacer
+// en la página. Los textos van en español porque los lee Claude y se los cuenta a la persona.
+
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import { segundaLinea, tituloAviso } from "@/lib/tablero/avisos";
+import type { Enviado } from "@/lib/tablero/delegar";
+import { acomodarAvance, crear, deColumna, mover, plegar, primeraDe } from "@/lib/tablero/reglas";
+import { columna, type ColumnaId, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
+import type { Integrante, Puertos } from "./puertos";
+
+/** Cómo se llaman las columnas para Claude (y a qué columna del tablero corresponden). */
+const COLUMNAS_MCP = {
+  recibidos: "inbox",
+  por_hacer: "todo",
+  hoy: "doing",
+  en_revision: "review",
+  hecho: "done",
+} as const satisfies Record<string, ColumnaId>;
+
+type NombreColumna = keyof typeof COLUMNAS_MCP;
+
+const NOMBRE_DE: Record<ColumnaId, NombreColumna> = {
+  inbox: "recibidos",
+  todo: "por_hacer",
+  doing: "hoy",
+  review: "en_revision",
+  done: "hecho",
+};
+
+/** Cuántas fichas de Hecho se muestran al ver todo el tablero (las más recientes). */
+const HECHAS_A_LA_VISTA = 15;
+
+const INSTRUCCIONES = `Mi día es el tablero personal de pendientes del equipo de intra. Cada persona ve y cambia solo su tablero; puede enviar pendientes a otros y darles seguimiento.
+
+Columnas: recibidos (lo que te enviaron; solo se llena cuando alguien te envía algo), por_hacer, hoy («trabájalo hoy», no «termínalo hoy»), en_revision y hecho.
+
+- Usa ver_tablero para saber qué hay y obtener los ids. Cada herramienta que cambia una ficha pide su id.
+- Para terminar un pendiente, muévelo a hecho con mover_ficha.
+- Antes de eliminar_ficha, confirma con la persona: no se puede deshacer.
+- Las fechas son AAAA-MM-DD, en la zona horaria de la persona.
+- Al contarle a la persona lo que hay, usa los nombres de las columnas como en la página: Recibidos, Por hacer, Hoy, En revisión, Hecho.`;
+
+const idFicha = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "Usa el id que sale en ver_tablero")
+  .describe("El id de la ficha (sale en ver_tablero).");
+const nombreColumna = z.enum(Object.keys(COLUMNAS_MCP) as [NombreColumna, ...NombreColumna[]]);
+const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Usa AAAA-MM-DD");
+
+class ErrorParaClaude extends Error {}
+
+async function responder(hacer: () => Promise<string>): Promise<CallToolResult> {
+  try {
+    return { content: [{ type: "text", text: await hacer() }] };
+  } catch (e) {
+    const texto = e instanceof Error ? e.message : "Algo falló";
+    return { isError: true, content: [{ type: "text", text: texto }] };
+  }
+}
+
+function nombreDe(equipo: readonly Integrante[], id: string | null): string {
+  if (!id) return "";
+  return equipo.find((p) => p.id === id)?.nombre ?? "alguien del equipo";
+}
+
+function lineaDeFicha(f: Ficha, equipo: readonly Integrante[], etiquetas: readonly Etiqueta[]): string {
+  const partes = [`«${f.title}» (id: ${f.id})`];
+  if (f.priority !== "media") partes.push(`prioridad ${f.priority}`);
+  if (f.dueOn) partes.push(`vence ${f.dueOn}`);
+  const etiqueta = f.tagId ? etiquetas.find((t) => t.id === f.tagId)?.name : null;
+  if (etiqueta) partes.push(`etiqueta ${etiqueta}`);
+  if (f.sentBy) partes.push(`te la envió ${nombreDe(equipo, f.sentBy)}`);
+  if (f.isNew) partes.push("nueva, sin abrir");
+  if (f.statusText) partes.push(`estatus: «${f.statusText}»`);
+  if (f.progress !== null) partes.push(`avance ${f.progress}%`);
+  if (f.col === "done" && f.doneOn) partes.push(`terminada el ${f.doneOn}`);
+  else partes.push(`en esta columna desde ${f.sinceOn}`);
+  if (f.notes) partes.push(`notas: «${f.notes.length > 300 ? `${f.notes.slice(0, 300)}…` : f.notes}»`);
+  return `- ${partes.join(" · ")}`;
+}
+
+function lineaDeEnviado(e: Enviado, equipo: readonly Integrante[]): string {
+  const partes = [`«${e.title}» (id: ${e.id})`, `para ${nombreDe(equipo, e.para)}`];
+  partes.push(e.col === "done" && e.doneOn ? `terminada el ${e.doneOn}` : `en ${columna(e.col).nombre} desde ${e.sinceOn}`);
+  if (e.statusText) partes.push(`estatus: «${e.statusText}»`);
+  if (e.progress !== null) partes.push(`avance ${e.progress}%`);
+  if (e.mensajes) partes.push(`${e.mensajes} mensaje${e.mensajes === 1 ? "" : "s"}${e.noLeidos ? ` (${e.noLeidos} sin leer)` : ""}`);
+  if (e.toqueActivo) partes.push("ya le diste un toque");
+  return `- ${partes.join(" · ")}`;
+}
+
+function buscarFicha(fichas: readonly Ficha[], id: string): Ficha {
+  const ficha = fichas.find((f) => f.id === id);
+  if (!ficha) throw new ErrorParaClaude("No encontré esa ficha en tu tablero. Usa ver_tablero para ver los ids.");
+  return ficha;
+}
+
+/** Alguien del equipo por nombre completo, un nombre o apellido, o su correo (sin importar acentos ni mayúsculas). */
+export function buscarIntegrante(equipo: readonly Integrante[], texto: string): Integrante {
+  const buscado = plegar(texto.trim());
+  if (!buscado) throw new ErrorParaClaude("Dime a quién.");
+  const exactos = equipo.filter(
+    (p) =>
+      plegar(p.nombre) === buscado ||
+      (p.correo && (plegar(p.correo) === buscado || plegar(p.correo.split("@")[0]) === buscado)),
+  );
+  // Si no es el nombre completo ni el correo, un nombre o apellido completo (nunca las primeras letras:
+  // «Lu» no debe llegarle a Luis por error).
+  const candidatos = exactos.length ? exactos : equipo.filter((p) => plegar(p.nombre).split(/\s+/).includes(buscado));
+  if (candidatos.length === 1) return candidatos[0];
+  const nombres = equipo.map((p) => p.nombre).join(", ");
+  if (!candidatos.length) throw new ErrorParaClaude(`No hay nadie en el equipo que se llame «${texto}». El equipo: ${nombres}.`);
+  throw new ErrorParaClaude(`Hay varias personas que coinciden con «${texto}»: ${candidatos.map((p) => p.nombre).join(", ")}. ¿Cuál?`);
+}
+
+/** Una etiqueta por nombre (sin importar acentos ni mayúsculas). */
+export function buscarEtiqueta(etiquetas: readonly Etiqueta[], texto: string): Etiqueta {
+  const buscado = plegar(texto.trim());
+  const encontrada = etiquetas.find((t) => plegar(t.name) === buscado);
+  if (!encontrada) {
+    const nombres = etiquetas.map((t) => t.name).join(", ") || "ninguna";
+    throw new ErrorParaClaude(`No existe la etiqueta «${texto}». Las que hay: ${nombres}.`);
+  }
+  return encontrada;
+}
+
+/** El servidor MCP de una persona: sus herramientas sobre su tablero. */
+export function crearServidorMcp(p: Puertos): McpServer {
+  const servidor = new McpServer({ name: "mi-dia", title: "Mi día", version: "1.0.0" }, { instructions: INSTRUCCIONES });
+  const soloLectura = { readOnlyHint: true, openWorldHint: false } as const;
+  const cambia = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+
+  servidor.registerTool(
+    "ver_tablero",
+    {
+      title: "Ver mi tablero",
+      description:
+        "Lo que hay en el tablero de la persona, por columna, con el id de cada ficha. Sin columna, todo (de Hecho solo las más recientes).",
+      inputSchema: { columna: nombreColumna.optional().describe("Solo esta columna.") },
+      annotations: soloLectura,
+    },
+    async ({ columna: soloEsta }) =>
+      responder(async () => {
+        const [fichas, equipo, etiquetas, reloj] = await Promise.all([p.tablero(), p.equipo(), p.etiquetas(), p.reloj()]);
+        const yo = nombreDe(equipo, p.yo.id) || p.yo.correo;
+        const columnas = soloEsta ? [COLUMNAS_MCP[soloEsta]] : (Object.values(COLUMNAS_MCP) as ColumnaId[]);
+        const bloques = columnas.map((col) => {
+          let lista = deColumna(fichas, col);
+          let nota = "";
+          if (col === "done") {
+            lista = [...lista].sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
+            if (!soloEsta && lista.length > HECHAS_A_LA_VISTA) {
+              nota = ` (las ${HECHAS_A_LA_VISTA} más recientes de ${lista.length}; pide la columna hecho para ver todas)`;
+              lista = lista.slice(0, HECHAS_A_LA_VISTA);
+            }
+          }
+          const titulo = `${columna(col).nombre} [${NOMBRE_DE[col]}] (${deColumna(fichas, col).length})${nota}`;
+          const lineas = lista.map((f) => lineaDeFicha(f, equipo, etiquetas));
+          return [titulo, ...(lineas.length ? lineas : ["- (vacía)"])].join("\n");
+        });
+        return [`Tablero de ${yo}. Hoy es ${reloj.hoy}.`, ...bloques].join("\n\n");
+      }),
+  );
+
+  servidor.registerTool(
+    "ver_ficha",
+    {
+      title: "Ver una ficha",
+      description: "Todo de una ficha: notas, estatus, avance, su historial y, si se envió, la conversación.",
+      inputSchema: { id: idFicha },
+      annotations: soloLectura,
+    },
+    async ({ id }) =>
+      responder(async () => {
+        const [fichas, equipo, etiquetas] = await Promise.all([p.tablero(), p.equipo(), p.etiquetas()]);
+        const propia = fichas.find((f) => f.id === id);
+        const lineas: string[] = [];
+        if (propia) {
+          lineas.push(`En tu tablero, columna ${columna(propia.col).nombre} [${NOMBRE_DE[propia.col]}]:`);
+          lineas.push(lineaDeFicha(propia, equipo, etiquetas));
+          const historial = await p.historial(id);
+          if (historial.length) {
+            lineas.push("", "Historial de estatus y avance:");
+            historial.forEach((h) => lineas.push(`- ${h.at}: ${h.text}`));
+          }
+        } else {
+          const enviada = (await p.enviados()).find((e) => e.id === id);
+          if (!enviada) throw new ErrorParaClaude("No encontré esa ficha ni en tu tablero ni en lo que enviaste.");
+          lineas.push("La enviaste tú:", lineaDeEnviado(enviada, equipo));
+        }
+        if (!propia || propia.sentBy) {
+          const mensajes = await p.conversacion(id);
+          if (mensajes.length) {
+            lineas.push("", "Conversación:");
+            mensajes.forEach((m) =>
+              lineas.push(`- ${m.at} · ${nombreDe(equipo, m.autor)}: ${m.tipo === "nudge" ? "dio un toque (esto urge)" : m.texto}`),
+            );
+          }
+        }
+        return lineas.join("\n");
+      }),
+  );
+
+  servidor.registerTool(
+    "crear_ficha",
+    {
+      title: "Crear una ficha",
+      description: "Crea un pendiente arriba de su columna (por_hacer si no se dice otra). No se puede crear en recibidos.",
+      inputSchema: {
+        titulo: z.string().min(1).max(200),
+        columna: z.enum(["por_hacer", "hoy", "en_revision", "hecho"]).optional().describe("Por defecto, por_hacer."),
+        notas: z.string().max(5000).optional(),
+        prioridad: z.enum(["baja", "media", "alta"]).optional().describe("Por defecto, media."),
+        vence: fecha.optional().describe("Fecha de vencimiento, AAAA-MM-DD."),
+        etiqueta: z.string().optional().describe("Nombre de una etiqueta del equipo (ver_equipo)."),
+      },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        const [fichas, reloj, etiquetas] = await Promise.all([p.tablero(), p.reloj(), a.etiqueta ? p.etiquetas() : []]);
+        const col = COLUMNAS_MCP[a.columna ?? "por_hacer"];
+        const r = crear(
+          fichas,
+          {
+            id: crypto.randomUUID(),
+            col,
+            title: a.titulo,
+            notes: a.notas,
+            priority: a.prioridad,
+            dueOn: a.vence ?? null,
+            tagId: a.etiqueta ? buscarEtiqueta(etiquetas, a.etiqueta).id : null,
+          },
+          reloj,
+        );
+        if (!r) throw new ErrorParaClaude("No se pudo crear: falta el título.");
+        const [creada] = await p.crear(r.despues[0]);
+        return `Listo, creé «${creada.title}» en ${columna(creada.col).nombre} (id: ${creada.id}).`;
+      }),
+  );
+
+  servidor.registerTool(
+    "editar_ficha",
+    {
+      title: "Editar una ficha",
+      description: "Cambia título, notas, prioridad, vencimiento o etiqueta. Manda solo lo que cambia; null quita el vencimiento o la etiqueta.",
+      inputSchema: {
+        id: idFicha,
+        titulo: z.string().min(1).max(200).optional(),
+        notas: z.string().max(5000).optional(),
+        prioridad: z.enum(["baja", "media", "alta"]).optional(),
+        vence: fecha.nullable().optional(),
+        etiqueta: z.string().nullable().optional(),
+      },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        buscarFicha(await p.tablero(), a.id);
+        const tagId =
+          a.etiqueta === undefined ? undefined : a.etiqueta === null ? null : buscarEtiqueta(await p.etiquetas(), a.etiqueta).id;
+        const cambios = { title: a.titulo, notes: a.notas, priority: a.prioridad, dueOn: a.vence, tagId };
+        const limpios = Object.fromEntries(Object.entries(cambios).filter(([, v]) => v !== undefined));
+        if (!Object.keys(limpios).length) throw new ErrorParaClaude("No dijiste qué cambiar.");
+        const [guardada] = await p.editar(a.id, limpios);
+        return `Listo, guardé «${guardada.title}».`;
+      }),
+  );
+
+  servidor.registerTool(
+    "mover_ficha",
+    {
+      title: "Mover una ficha",
+      description:
+        "Pasa una ficha a otra columna (queda arriba). Para terminarla, muévela a hecho; para trabajarla hoy, a hoy. No se puede mover a recibidos.",
+      inputSchema: { id: idFicha, columna: z.enum(["por_hacer", "hoy", "en_revision", "hecho"]) },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        const [fichas, reloj] = await Promise.all([p.tablero(), p.reloj()]);
+        const ficha = buscarFicha(fichas, a.id);
+        const col = COLUMNAS_MCP[a.columna];
+        const r = mover(fichas, a.id, col, primeraDe(fichas, col, a.id), reloj);
+        if (!r) return `«${ficha.title}» ya estaba arriba de ${columna(col).nombre}.`;
+        const [movida, ...otras] = r.despues;
+        await p.mover(
+          movida.id,
+          movida.col,
+          movida.position,
+          otras.map((o) => ({ id: o.id, position: o.position })),
+        );
+        return `Listo, «${ficha.title}» pasó de ${columna(ficha.col).nombre} a ${columna(col).nombre}.`;
+      }),
+  );
+
+  servidor.registerTool(
+    "cambiar_estatus",
+    {
+      title: "Cambiar el estatus",
+      description: "Pone el último estatus de una ficha (texto corto, p. ej. «Esperando respuesta del cliente»). Queda en su historial.",
+      inputSchema: { id: idFicha, texto: z.string().min(1).max(280) },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        const ficha = buscarFicha(await p.tablero(), a.id);
+        await p.estatus(a.id, a.texto.trim());
+        return `Listo, el estatus de «${ficha.title}» es «${a.texto.trim()}».`;
+      }),
+  );
+
+  servidor.registerTool(
+    "cambiar_avance",
+    {
+      title: "Cambiar el avance",
+      description: "Pone el avance de una ficha de 0 a 100 (se redondea de 5 en 5); null lo quita. Llegar a 100 no la mueve a hecho: usa mover_ficha.",
+      inputSchema: { id: idFicha, avance: z.number().min(0).max(100).nullable() },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        const ficha = buscarFicha(await p.tablero(), a.id);
+        const valor = a.avance === null ? null : acomodarAvance(a.avance);
+        await p.avance(a.id, valor);
+        return valor === null ? `Listo, «${ficha.title}» ya no tiene avance.` : `Listo, «${ficha.title}» va en ${valor}%.`;
+      }),
+  );
+
+  servidor.registerTool(
+    "enviar_ficha",
+    {
+      title: "Enviar una ficha a alguien",
+      description:
+        "Delega: manda una ficha de tu tablero a los Recibidos de alguien del equipo. Le llega aviso y tú le das seguimiento en ver_enviados.",
+      inputSchema: { id: idFicha, para: z.string().min(1).describe("Nombre, primer nombre o correo de la persona.") },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        const [fichas, equipo] = await Promise.all([p.tablero(), p.equipo()]);
+        const ficha = buscarFicha(fichas, a.id);
+        const persona = buscarIntegrante(equipo, a.para);
+        if (persona.id === p.yo.id) throw new ErrorParaClaude("No puedes enviarte una ficha a ti.");
+        await p.enviar(a.id, persona.id);
+        return `Listo, le envié «${ficha.title}» a ${persona.nombre}.`;
+      }),
+  );
+
+  servidor.registerTool(
+    "retirar_ficha",
+    {
+      title: "Retirar una ficha enviada",
+      description: "Regresa a tu Por hacer una ficha que enviaste, mientras siga en Recibidos de la otra persona (no la ha movido).",
+      inputSchema: { id: idFicha },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        const [regresada] = await p.retirar(a.id);
+        return `Listo, «${regresada?.title ?? "la ficha"}» regresó a tu Por hacer.`;
+      }),
+  );
+
+  servidor.registerTool(
+    "ver_enviados",
+    {
+      title: "Ver lo que envié",
+      description: "Las fichas que enviaste a otros, con dónde van, su estatus, avance y mensajes.",
+      inputSchema: {},
+      annotations: soloLectura,
+    },
+    async () =>
+      responder(async () => {
+        const [enviados, equipo] = await Promise.all([p.enviados(), p.equipo()]);
+        if (!enviados.length) return "No has enviado nada.";
+        const abiertos = enviados.filter((e) => e.col !== "done");
+        const hechos = enviados.filter((e) => e.col === "done");
+        return [
+          `Abiertos (${abiertos.length}):`,
+          ...(abiertos.length ? abiertos.map((e) => lineaDeEnviado(e, equipo)) : ["- (ninguno)"]),
+          "",
+          `Terminados (${hechos.length}):`,
+          ...(hechos.length ? hechos.map((e) => lineaDeEnviado(e, equipo)) : ["- (ninguno)"]),
+        ].join("\n");
+      }),
+  );
+
+  servidor.registerTool(
+    "comentar",
+    {
+      title: "Escribir en la conversación",
+      description: "Escribe en la conversación de una ficha enviada (si la enviaste tú o te la enviaron). La otra persona recibe aviso.",
+      inputSchema: { id: idFicha, texto: z.string().min(1).max(2000) },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        await p.comentar(a.id, a.texto);
+        return "Listo, mandé el mensaje.";
+      }),
+  );
+
+  servidor.registerTool(
+    "dar_toque",
+    {
+      title: "Dar un toque",
+      description: "«Esto urge»: avisa a la persona a la que le enviaste la ficha. Solo uno por ficha al día.",
+      inputSchema: { id: idFicha },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        await p.toque(a.id);
+        return "Listo, le di un toque.";
+      }),
+  );
+
+  servidor.registerTool(
+    "ver_avisos",
+    {
+      title: "Ver mis avisos",
+      description: "Los avisos sin ver de la campana: te enviaron algo, te dieron un toque, comentaron, terminaron algo que enviaste.",
+      inputSchema: {},
+      annotations: soloLectura,
+    },
+    async () =>
+      responder(async () => {
+        const [avisos, equipo] = await Promise.all([p.avisos(), p.equipo()]);
+        if (!avisos.length) return "No tienes avisos sin ver.";
+        const nombre = (id: string) => nombreDe(equipo, id);
+        return avisos
+          .map((a) => `- ${a.at} · ${tituloAviso(a, nombre)} — ${segundaLinea(a)} (ficha: ${a.fichaId})`)
+          .join("\n");
+      }),
+  );
+
+  servidor.registerTool(
+    "ver_equipo",
+    {
+      title: "Ver el equipo y las etiquetas",
+      description: "Las personas a las que puedes enviar fichas y las etiquetas que existen.",
+      inputSchema: {},
+      annotations: soloLectura,
+    },
+    async () =>
+      responder(async () => {
+        const [equipo, etiquetas] = await Promise.all([p.equipo(), p.etiquetas()]);
+        return [
+          "Equipo:",
+          ...equipo.map((e) => `- ${e.nombre}${e.correo ? ` (${e.correo})` : ""}${e.id === p.yo.id ? " — tú" : ""}`),
+          "",
+          "Etiquetas:",
+          ...(etiquetas.length ? etiquetas.map((t) => `- ${t.name}`) : ["- (ninguna)"]),
+        ].join("\n");
+      }),
+  );
+
+  servidor.registerTool(
+    "eliminar_ficha",
+    {
+      title: "Eliminar una ficha",
+      description:
+        "Borra una ficha de tu tablero para siempre, con su historial y conversación. No se puede deshacer: confirma con la persona antes de usarla. Solo puedes borrar fichas de tu tablero.",
+      inputSchema: { id: idFicha },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    async (a) =>
+      responder(async () => {
+        const ficha = buscarFicha(await p.tablero(), a.id);
+        await p.eliminar(a.id);
+        return `Listo, eliminé «${ficha.title}».`;
+      }),
+  );
+
+  return servidor;
+}

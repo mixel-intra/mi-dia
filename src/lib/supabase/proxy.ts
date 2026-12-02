@@ -1,10 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { esCorreoPermitido } from "@/lib/auth/dominio";
+import { rutaSiguiente } from "@/lib/auth/siguiente";
 import { leerConfigSupabase } from "./config";
 
-// Rutas que se ven sin sesión.
-const RUTAS_PUBLICAS = ["/login", "/no-autorizado", "/api/salud"];
+// Rutas que se ven sin sesión. El conector de Claude (/api/mcp) no usa la cookie: revisa su
+// propio token y responde 401 si falta; sus datos públicos están en /.well-known/.
+const RUTAS_PUBLICAS = ["/login", "/no-autorizado", "/api/salud", "/api/mcp"];
 
 // El tablero con datos de ejemplo (src/app/prueba) y las ilustraciones de los rituales
 // (src/app/prueba/escenas): solo en desarrollo, para las pruebas con Playwright. En producción
@@ -13,7 +15,7 @@ const RUTAS_SOLO_DESARROLLO = ["/prueba", "/prueba/escenas"];
 
 export function esRutaPublica(ruta: string, entorno: string | undefined = process.env.NODE_ENV): boolean {
   if (entorno === "development" && RUTAS_SOLO_DESARROLLO.includes(ruta)) return true;
-  return RUTAS_PUBLICAS.includes(ruta) || ruta.startsWith("/auth/");
+  return RUTAS_PUBLICAS.includes(ruta) || ruta.startsWith("/auth/") || ruta.startsWith("/.well-known/");
 }
 
 // Corre en cada visita (salvo estáticos de Next): refresca la sesión y deja pasar solo
@@ -23,10 +25,10 @@ export async function actualizarSesion(request: NextRequest) {
 
   // Un redirect debe llevarse las cookies que Supabase acaba de refrescar; si no, el
   // navegador se queda con un token ya rotado y entra en bucle (lección de mesa).
-  const redirigirA = (ruta: string) => {
+  const redirigirA = (ruta: string, siguiente: string | null = null) => {
     const url = request.nextUrl.clone();
     url.pathname = ruta;
-    url.search = "";
+    url.search = siguiente ? `?siguiente=${encodeURIComponent(siguiente)}` : "";
     const redirect = NextResponse.redirect(url);
     respuesta.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;
@@ -52,7 +54,9 @@ export async function actualizarSesion(request: NextRequest) {
   const ruta = request.nextUrl.pathname;
 
   if (!reclamos) {
-    return esRutaPublica(ruta) ? respuesta : redirigirA("/login");
+    if (esRutaPublica(ruta)) return respuesta;
+    // La pantalla de permiso del conector vuelve a abrirse después de entrar.
+    return redirigirA("/login", rutaSiguiente(`${ruta}${request.nextUrl.search}`));
   }
 
   if (!esCorreoPermitido(correo)) {

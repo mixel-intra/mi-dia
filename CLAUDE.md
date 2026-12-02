@@ -64,6 +64,7 @@ pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
 - La campana (Fase 5): los avisos los crean triggers de la base (`*_campana.sql`); `mis_avisos()` los lee y `Campana.tsx` los pinta. Cada aviso se da por visto donde dice `docs/04`.
 - El día (Fase 6): empezar y cerrar el día son funciones de la base (`*_el_dia.sql`: `empezar_dia`, `cerrar_dia`, `posponer_dia`); las reglas (puntaje, conteo, racha, consejos, pie) están en `src/lib/tablero/dia.ts` y la interfaz en `Anillos.tsx` y `Rituales.tsx`. `page.tsx` lee el plan con `dia-servidor.ts`.
 - `/prueba` (solo en desarrollo; 404 en producción) es el tablero con los datos de ejemplo del prototipo en memoria: para probar sin tocar la base y para `pnpm e2e`. Con `?vacio`, sin fichas. Con `?dia=nuevo` se abre solo «Empezar mi día»; `?dia=empezado` y `?dia=cerrado` traen el plan de hoy (sin `?dia`, ya se abrió hoy y no estorba a las demás pruebas).
+- Conector de Claude (MCP, decisión 115): `src/app/api/mcp` y `src/lib/mcp/` (herramientas sobre el mismo núcleo que la página: `src/lib/tablero/nucleo.ts` y `nucleo-delegar.ts`), permiso en `src/app/oauth/`. Cómo se conecta y cómo agregar herramientas: `docs/conector-claude.md`. Cualquier operación nueva del tablero va en el núcleo, para que la página y Claude la compartan.
 - `.env` está en el repo y solo lleva valores públicos (URL y llave pública de Supabase). Un secreto nunca va ahí: va en `.env.local` (ignorado) o en los secretos del repo en GitHub.
 
 ## Cómo trabajamos (Mixel y Eyder, cada quien con su Claude)

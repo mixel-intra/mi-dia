@@ -9,6 +9,13 @@ describe("Rutas sin sesión", () => {
     expect(esRutaPublica("/prueba/escenas", "development")).toBe(true);
     expect(esRutaPublica("/prueba/escenas", "production")).toBe(false);
   });
+  it("el conector de Claude revisa su propio token; su pantalla de permiso sí pide sesión", () => {
+    expect(esRutaPublica("/api/mcp", "production")).toBe(true);
+    expect(esRutaPublica("/.well-known/oauth-protected-resource/api/mcp", "production")).toBe(true);
+    expect(esRutaPublica("/.well-known/oauth-protected-resource", "production")).toBe(true);
+    expect(esRutaPublica("/oauth/consent", "production")).toBe(false);
+    expect(esRutaPublica("/oauth/decision", "production")).toBe(false);
+  });
   it("el tablero y el estado siempre piden sesión", () => {
     expect(esRutaPublica("/", "development")).toBe(false);
     expect(esRutaPublica("/estado", "production")).toBe(false);
