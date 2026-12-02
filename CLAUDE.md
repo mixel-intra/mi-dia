@@ -61,6 +61,7 @@ pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
 - Se entra solo con Google de intralabs.ai (`/login`); `src/proxy.ts` protege todo lo demás. `/estado` dice con qué cuenta entraste y si hay base. Configuración de Google y Supabase en `docs/despliegue.md`.
 - `/` es el tablero: `src/app/page.tsx` lo carga y `src/components/tablero/` lo pinta, con CSS portado del prototipo (`tablero.css`). Las reglas de `02` son funciones puras en `src/lib/tablero/reglas.ts`, con sus pruebas. Se guarda con acciones de servidor (`src/lib/tablero/acciones.ts`): la sesión del usuario y la RLS, y las fechas las pone el servidor con las mismas reglas (decisión 77).
 - Delegar (Fase 4): enviar, retirar y el toque son funciones de la base (`supabase/migrations/*_delegar.sql`); las acciones están en `src/lib/tablero/acciones-delegar.ts` y la interfaz en `PanelEnviados.tsx` y `HiloConversacion.tsx`. El tiempo real (`useTiempoReal.ts`) escucha `tasks`, `comments` y `nudges` con la RLS de cada quien.
+- La campana (Fase 5): los avisos los crean triggers de la base (`*_campana.sql`); `mis_avisos()` los lee y `Campana.tsx` los pinta. Cada aviso se da por visto donde dice `docs/04`.
 - `/prueba` (solo en desarrollo; 404 en producción) es el tablero con los datos de ejemplo del prototipo en memoria: para probar sin tocar la base y para `pnpm e2e`. Con `?vacio`, sin fichas.
 - `.env` está en el repo y solo lleva valores públicos (URL y llave pública de Supabase). Un secreto nunca va ahí: va en `.env.local` (ignorado) o en los secretos del repo en GitHub.
 

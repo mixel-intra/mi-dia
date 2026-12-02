@@ -81,11 +81,11 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 ## Fase 5 · Campana
 
 **Hacer**
-- [ ] Los seis tipos de aviso de `04`, creados por la operación que los origina.
-- [ ] Orden: rojos, verdes, resto. Globo rojo si hay toque.
-- [ ] Cada aviso lleva a su lugar.
-- [ ] "Marcar todo como visto".
-- [ ] Entrega en tiempo real.
+- [x] Los seis tipos de aviso de `04`, creados por la operación que los origina.
+- [x] Orden: rojos, verdes, resto. Globo rojo si hay toque.
+- [x] Cada aviso lleva a su lugar.
+- [x] "Marcar todo como visto".
+- [x] Entrega en tiempo real.
 
 **Terminado cuando:** pasan los casos de `04`.
 

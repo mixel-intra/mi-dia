@@ -265,7 +265,9 @@ export async function cargarDatosDeEjemplo(db: PGlite, hoy = "2026-12-01"): Prom
     [fichas.accesosPixel, ana, dia(-1), a(-1, "09:10")],
   );
 
-  // Campana
+  // Campana. Desde la Fase 5 los triggers crean avisos al cargar mensajes y toques; aquí se
+  // borran y se dejan exactamente los del prototipo.
+  await q("delete from public.notifications", []);
   const aviso = (para: string, tipo: string, ficha: string, actor: string, cuerpo: string | null = null) =>
     q("insert into public.notifications (user_id, kind, task_id, actor_id, body) values ($1, $2, $3, $4, $5)", [
       para,

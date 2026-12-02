@@ -1,6 +1,7 @@
 // Dónde se guarda lo de delegar. Igual que RepositorioTablero: la interfaz no sabe de Supabase.
 // En memoria simula a las demás personas para /prueba y las pruebas; nada sale de la página.
 
+import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
 import { contarNoLeidos, type Conversacion, type Enviado, type Mensaje } from "./delegar";
 import { relojDe } from "./fechas";
@@ -20,6 +21,12 @@ export interface RepositorioDelegar {
   toque(id: string): Promise<void>;
   /** El dueño abre una ficha recibida: deja de ser nueva y el toque queda visto. */
   abrir(id: string): Promise<void>;
+  /** Mis avisos sin ver (Fase 5). */
+  avisos(): Promise<Aviso[]>;
+  /** «Marcar todo como visto». */
+  marcarTodoVisto(): Promise<void>;
+  /** Moví una ficha recibida: «te envió un pendiente» queda visto (en la base lo hace un trigger). */
+  alMover(id: string): Promise<void>;
 }
 
 interface Envio {
@@ -35,7 +42,12 @@ export function repositorioDelegarEnMemoria(
   zona: string,
   enviosIniciales: readonly EnvioDePrueba[] = [],
   recibidasIniciales: Record<string, RecibidaDePrueba> = {},
+  avisosIniciales: readonly Aviso[] = [],
 ): RepositorioDelegar {
+  let avisos = [...avisosIniciales];
+  const verAvisos = (cumple: (a: Aviso) => boolean) => {
+    avisos = avisos.filter((a) => !cumple(a));
+  };
   const envios = new Map<string, Envio>(
     enviosIniciales.map((e) => [e.enviado.id, { ...e, mensajes: [...e.mensajes], toques: [] }]),
   );
@@ -95,6 +107,7 @@ export function repositorioDelegarEnMemoria(
       return [...envios.values()].map(resumen);
     },
     async marcarVistos(vistos) {
+      verAvisos((a) => a.tipo === "status" || a.tipo === "done");
       for (const v of vistos) {
         const e = envios.get(v.id);
         if (e) e.enviado = { ...e.enviado, vistoCol: v.col };
@@ -127,6 +140,7 @@ export function repositorioDelegarEnMemoria(
       return mensaje;
     },
     async leer(id) {
+      verAvisos((a) => a.fichaId === id && (a.tipo === "comment" || a.tipo === "reply"));
       const e = envios.get(id);
       if (e) e.leidoHasta = ahora();
       const r = recibidas.get(id);
@@ -144,6 +158,18 @@ export function repositorioDelegarEnMemoria(
     async abrir(id) {
       const r = recibidas.get(id);
       if (r?.toque) r.toque = { ...r.toque, visto: true };
+      verAvisos((a) => a.fichaId === id && (a.tipo === "nudge" || a.tipo === "new"));
+    },
+    async avisos() {
+      return avisos.map((a) => ({ ...a }));
+    },
+    async marcarTodoVisto() {
+      avisos = [];
+    },
+    async alMover(id) {
+      verAvisos((a) => a.fichaId === id && a.tipo === "new");
+      const r = recibidas.get(id);
+      if (r) r.toque = null;
     },
   };
 }

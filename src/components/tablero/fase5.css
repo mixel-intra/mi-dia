@@ -1,0 +1,152 @@
+/* Mi día · Fase 5: la campana. Portado de prototype/src/extra7.css (v14, v16 y v23). */
+
+.campana-wrap {
+  position: relative;
+}
+.btn-campana {
+  position: relative;
+}
+.btn-campana svg {
+  width: 16px;
+  height: 16px;
+}
+.icon-btn .n {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* Rojo si hay un toque */
+.icon-btn .n.hot {
+  background: var(--danger);
+}
+
+.menu.notif {
+  width: 348px;
+  min-width: 0;
+  max-height: min(70vh, 540px);
+  overflow-y: auto;
+  padding: 8px;
+}
+.notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.menu.notif .notif-head button {
+  width: auto;
+  min-height: 0;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.menu.notif .notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  transition: background-color 0.18s;
+}
+.menu.notif .notif-item:hover {
+  background: var(--hover);
+}
+.menu.notif .notif-item + .notif-item {
+  margin-top: 3px;
+}
+.notif-item .avatar {
+  margin: 1px 0 0;
+}
+.notif-item .nt {
+  flex: 1;
+  min-width: 0;
+}
+.notif-item b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.notif-item .nx {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.notif-empty {
+  margin: 0;
+  padding: 14px 8px 18px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+/* El toque, en rojo; lo terminado, en verde */
+.menu.notif .notif-item.urgent {
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+}
+.notif-item.urgent b {
+  color: var(--danger);
+}
+.notif-item .nb {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--danger);
+  color: #fff;
+}
+.notif-item .nb svg {
+  width: 14px;
+  height: 14px;
+}
+.menu.notif .notif-item.good {
+  background: color-mix(in srgb, var(--ok) 11%, transparent);
+}
+.notif-item.good b {
+  color: color-mix(in srgb, var(--ok) 62%, var(--ink));
+}
+.notif-item .nb.ok {
+  background: var(--ok);
+}
+.notif-item .nb.ok svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (max-width: 759px) {
+  .menu.notif {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    top: 72px;
+    width: auto;
+  }
+}

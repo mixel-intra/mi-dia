@@ -72,6 +72,9 @@ import { BotonVista, MenuMas } from "./Vista";
 import "./tablero.css";
 import "./fase3.css";
 import "./fase4.css";
+import "./fase5.css";
+import { Campana } from "./Campana";
+import { destinoAviso, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { diaLocal, haceCuanto } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
 import { regresarRetirada, type Conversacion } from "@/lib/tablero/delegar";
@@ -128,6 +131,8 @@ export interface PropsTablero {
   /** Solo en memoria: lo enviado y las conversaciones de las recibidas (Fase 4). */
   enviosIniciales?: EnvioDePrueba[];
   recibidasIniciales?: Record<string, RecibidaDePrueba>;
+  /** Mis avisos sin ver, leídos en el servidor (Fase 5). En memoria van al repositorio. */
+  avisosIniciales?: AvisoCampana[];
 }
 
 type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId };
@@ -150,6 +155,7 @@ export function Tablero({
   conversacionesIniciales,
   enviosIniciales,
   recibidasIniciales,
+  avisosIniciales,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   const fichasRef = useRef(fichas);
@@ -185,10 +191,26 @@ export function Tablero({
 
   // ── Delegar (Fase 4) ──
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
-    modo === "base" ? repositorioDelegarServidor : repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales),
+    modo === "base"
+      ? repositorioDelegarServidor
+      : repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : []),
   );
   const [conversaciones, setConversaciones] = useState<Record<string, Conversacion>>(conversacionesIniciales ?? {});
-  const [panelEnviados, setPanelEnviados] = useState<{ abierto: boolean; persona: string | null }>({ abierto: false, persona: null });
+  const [panelEnviados, setPanelEnviados] = useState<{
+    abierto: boolean;
+    persona: string | null;
+    estado?: "open" | "done";
+    fila?: string | null;
+  }>({ abierto: false, persona: null });
+  // ── La campana (Fase 5) ──
+  const [avisos, setAvisos] = useState<AvisoCampana[]>(avisosIniciales ?? []);
+  const recargarAvisos = useCallback(async () => {
+    try {
+      setAvisos(await repoDelegar.avisos());
+    } catch {
+      // sin conexión: se quedan los que había
+    }
+  }, [repoDelegar]);
   /** Sube cuando llega algo en tiempo real: la conversación abierta y Enviados se vuelven a leer. */
   const [versionVivo, setVersionVivo] = useState(0);
   const recargarConversaciones = useCallback(async () => {
@@ -357,6 +379,8 @@ export function Tablero({
       // Cambiar de columna apaga «Urge» (la base lo hace con un trigger; aquí, para verlo al instante).
       if (cambioCol && antes.sentBy) {
         setConversaciones((c) => (c[id]?.urgePor ? { ...c, [id]: { ...c[id], urgePor: null, urgeSinVer: false } } : c));
+        // «Te envió un pendiente» queda visto al moverla (en la base, un trigger; aquí, después de guardar).
+        void cola.current.then(() => repoDelegar.alMover(id)).then(recargarAvisos);
       }
       const lista = deColumna(r.fichas, col);
       const titulo = r.despues.find((f) => f.id === id)!.title;
@@ -498,7 +522,34 @@ export function Tablero({
     if (!f?.sentBy) return;
     if (f.isNew) ponerFichas(fichasRef.current.map((x) => (x.id === id ? { ...x, isNew: false } : x)));
     setConversaciones((c) => (c[id]?.urgeSinVer ? { ...c, [id]: { ...c[id], urgeSinVer: false } } : c));
-    repoDelegar.abrir(id).catch(() => undefined);
+    repoDelegar
+      .abrir(id)
+      .then(recargarAvisos)
+      .catch(() => undefined);
+  }
+
+  /** Cada aviso es un atajo a su lugar (docs/04). */
+  function elegirAviso(a: AvisoCampana) {
+    const destino = destinoAviso(a);
+    if (destino.tipo === "enviados") {
+      setPanelEnviados({ abierto: true, persona: destino.persona, estado: destino.estado, fila: destino.conversacion ? a.fichaId : null });
+      return;
+    }
+    const f = fichasRef.current.find((x) => x.id === a.fichaId);
+    if (!f) {
+      void recargarAvisos();
+      return;
+    }
+    irAColumna(f.col);
+    abrirFicha(a.fichaId);
+  }
+
+  function marcarTodoVisto() {
+    setAvisos([]);
+    repoDelegar
+      .marcarTodoVisto()
+      .catch(() => mostrarAviso("No se pudo guardar. Revisa tu conexión."))
+      .finally(recargarAvisos);
   }
 
   function avisarEnviado(para: string, titulo: string) {
@@ -579,9 +630,10 @@ export function Tablero({
         });
       }
       void cola.current.then(recargarConversaciones);
+      void cola.current.then(recargarAvisos);
       setVersionVivo((v) => v + 1);
     },
-    [arrastrando, prepararFlip, ponerFichas, recargarConversaciones],
+    [arrastrando, prepararFlip, ponerFichas, recargarConversaciones, recargarAvisos],
   );
   useTiempoReal(modo === "base", yo, alCambioEnVivo);
 
@@ -902,6 +954,7 @@ export function Tablero({
               <span className="lbl">Enviados</span>
             </button>
             <BotonVista vista={vista} alAlternar={alternarVista} />
+            <Campana avisos={avisos} nombre={nombre} alElegir={elegirAviso} alMarcarTodo={marcarTodoVisto} />
             <MenuMas vista={vista} alAlternar={alternarVista} />
             <button
               className="btn-primary"
@@ -1035,7 +1088,10 @@ export function Tablero({
                 hoy={hoy}
                 repo={repoDelegar}
                 version={versionVivo}
-                alCambiar={recargarConversaciones}
+                alCambiar={() => {
+                  void recargarConversaciones();
+                  void recargarAvisos();
+                }}
                 alError={errorDelegar}
               />
             ) : undefined
@@ -1047,6 +1103,8 @@ export function Tablero({
       {panelEnviados.abierto ? (
         <PanelEnviados
           persona={panelEnviados.persona}
+          estadoInicial={panelEnviados.estado}
+          filaInicial={panelEnviados.fila ?? null}
           personas={destinatarios}
           yo={yo}
           zona={zona}
@@ -1056,7 +1114,7 @@ export function Tablero({
           refrescar={modo === "base"}
           alRetirar={retirarEnviada}
           alError={errorDelegar}
-          alCambiar={() => undefined}
+          alCambiar={() => void recargarAvisos()}
           alCerrar={() => setPanelEnviados({ abierto: false, persona: null })}
         />
       ) : null}

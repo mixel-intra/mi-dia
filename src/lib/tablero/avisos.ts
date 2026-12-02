@@ -1,0 +1,74 @@
+// La campana (docs/04-notificaciones.md): qué dice cada aviso, en qué orden van y a dónde lleva.
+// Funciones puras; los avisos los crea la base con triggers (migración *_campana.sql).
+
+import { columna, type ColumnaId } from "./tipos";
+
+export type TipoAviso = "nudge" | "done" | "new" | "comment" | "reply" | "status";
+
+export interface Aviso {
+  id: string;
+  tipo: TipoAviso;
+  fichaId: string;
+  /** Quién lo provocó. */
+  actor: string;
+  /** El mensaje (comment, reply). */
+  texto: string | null;
+  /** A qué columna la pasó (status). */
+  aCol: ColumnaId | null;
+  /** Instante (ISO, UTC). */
+  at: string;
+  /** Título del pendiente. */
+  titulo: string;
+}
+
+export function esTipoAviso(v: unknown): v is TipoAviso {
+  return v === "nudge" || v === "done" || v === "new" || v === "comment" || v === "reply" || v === "status";
+}
+
+/** Orden: los toques (rojos), los terminados (verdes) y todo lo demás; dentro, lo más nuevo arriba. */
+export function ordenarAvisos(lista: readonly Aviso[]): Aviso[] {
+  const peso = (a: Aviso) => (a.tipo === "nudge" ? 0 : a.tipo === "done" ? 1 : 2);
+  return [...lista].sort((a, b) => peso(a) - peso(b) || Date.parse(b.at) - Date.parse(a.at));
+}
+
+/** El globo se pone rojo si hay al menos un toque. */
+export function hayToque(lista: readonly Aviso[]): boolean {
+  return lista.some((a) => a.tipo === "nudge");
+}
+
+const primerNombre = (n: string) => n.split(" ")[0] ?? n;
+
+/** Primera línea del aviso, con el nombre de quien lo provocó. */
+export function tituloAviso(a: Aviso, nombre: (id: string) => string): string {
+  const quien = primerNombre(nombre(a.actor));
+  switch (a.tipo) {
+    case "nudge":
+      return `${quien} te dio un toque: esto urge`;
+    case "done":
+      return `${quien} terminó un pendiente tuyo`;
+    case "new":
+      return `${quien} te envió un pendiente`;
+    case "comment":
+      return `${quien} comentó en "${a.titulo}"`;
+    case "reply":
+      return `${quien} respondió en "${a.titulo}"`;
+    case "status":
+      return `${quien} pasó un pendiente tuyo a ${a.aCol ? columna(a.aCol).nombre : "otra columna"}`;
+  }
+}
+
+/** Segunda línea: el mensaje (comment, reply) o el título del pendiente. */
+export function segundaLinea(a: Aviso): string {
+  return (a.tipo === "comment" || a.tipo === "reply") && a.texto ? a.texto : a.titulo;
+}
+
+export type DestinoAviso =
+  | { tipo: "ficha" }
+  | { tipo: "enviados"; persona: string; estado: "open" | "done"; conversacion: boolean };
+
+/** Cada aviso es un atajo a su lugar. */
+export function destinoAviso(a: Aviso): DestinoAviso {
+  if (a.tipo === "nudge" || a.tipo === "new" || a.tipo === "comment") return { tipo: "ficha" };
+  if (a.tipo === "done") return { tipo: "enviados", persona: a.actor, estado: "done", conversacion: false };
+  return { tipo: "enviados", persona: a.actor, estado: "open", conversacion: a.tipo === "reply" };
+}

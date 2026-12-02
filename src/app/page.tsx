@@ -1,5 +1,6 @@
 import { Tablero } from "@/components/tablero/Tablero";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { cargarAvisos } from "@/lib/tablero/acciones-delegar";
 import { conversacionesRecibidas } from "@/lib/tablero/conversaciones-servidor";
 import { relojDe } from "@/lib/tablero/fechas";
 import { CAMPOS_FICHA, filaAFicha, type FilaTarea } from "@/lib/tablero/filas";
@@ -36,11 +37,14 @@ export default async function Inicio() {
         fichas.filter((f) => f.sentBy).map((f) => f.id),
       ).catch(() => ({}))
     : {};
+  // La campana (Fase 5): los avisos sin ver, desde el primer pintado.
+  const avisos = yo ? await cargarAvisos().catch(() => []) : [];
   return (
     <Tablero
       modo="base"
       fichasIniciales={fichas}
       conversacionesIniciales={conversaciones}
+      avisosIniciales={avisos}
       etiquetas={etiquetas.data ?? []}
       personas={equipo.map(({ id, name }) => ({ id, name }))}
       yo={yo}
