@@ -33,9 +33,13 @@ test("una columna a la vez, con el selector arriba", async ({ page }) => {
 
   await selector.getByRole("button", { name: /Hoy/ }).click();
   await expect(selector.getByRole("button", { name: /Hoy/ })).toHaveAttribute("aria-current", "true");
-  const hoy = (await columna(page, "doing").boundingBox())!;
-  expect(hoy.x).toBeGreaterThan(0);
-  expect(hoy.x + hoy.width).toBeLessThan(390);
+  // El tablero se desplaza con animación: se espera a que la columna Hoy quede dentro de la pantalla.
+  await expect
+    .poll(async () => {
+      const hoy = (await columna(page, "doing").boundingBox())!;
+      return hoy.x > 0 && hoy.x + hoy.width < 390;
+    })
+    .toBe(true);
   await expect(page.locator(".hint .touch")).toBeVisible();
 });
 
