@@ -147,19 +147,23 @@ begin
     raise exception 'El día se cierra a partir de las 17:00' using errcode = '55000';
   end if;
 
+  -- Lo no terminado puede ir a «Mañana» aunque haya avanzado hoy (cuenta como cerrado en el
+  -- marcador, pero vuelve a salir primero mañana).
   update public.day_plan_items i
      set outcome = case
        when t.col = 'done' then 'done'::public.plan_outcome
-       when t.progress_on = v_hoy then 'progressed'::public.plan_outcome
        when t.id = any (coalesce(p_manana, '{}')) then 'carry'::public.plan_outcome
+       when t.progress_on = v_hoy then 'progressed'::public.plan_outcome
        else 'later'::public.plan_outcome
      end
     from public.tasks t
    where t.id = i.task_id and i.plan_id = v_plan.id;
 
-  select count(*), count(*) filter (where outcome in ('done', 'progressed'))
+  -- Una ficha del plan cuenta si está en Hecho o si su avance subió hoy (docs/02, sección 9).
+  select count(*), count(*) filter (where t.col = 'done' or t.progress_on = v_hoy)
     into v_planeadas, v_cerradas
-    from public.day_plan_items where plan_id = v_plan.id;
+    from public.day_plan_items i join public.tasks t on t.id = i.task_id
+   where i.plan_id = v_plan.id;
   select count(*) into v_fuera
     from public.tasks t
    where t.owner_id = v_yo and t.col = 'done' and t.done_on = v_hoy
