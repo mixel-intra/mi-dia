@@ -34,9 +34,11 @@ test("«Empezar mi día» sale desde abajo con los botones a la vista y arma el 
   const boton = ventana.getByRole("button", { name: "Empezar mi día con 4" });
   await expect(boton).toBeInViewport();
   await expect(ventana.getByRole("button", { name: "Ahora no" })).toBeInViewport();
-  const caja = (await ventana.boundingBox())!;
-  expect(Math.round(caja.width)).toBe(390);
-  expect(Math.round(caja.y + caja.height)).toBe(844);
+  // Espera a que termine de subir (entra desde abajo) antes de medir.
+  await expect.poll(async () => {
+    const caja = (await ventana.boundingBox())!;
+    return [Math.round(caja.width), Math.round(caja.y + caja.height)];
+  }).toEqual([390, 844]);
   await boton.click();
   await expect(aviso(page)).toContainText("Plan listo: 4 para hoy");
   await expect(page.locator("#stDay b")).toHaveText("0/4");
