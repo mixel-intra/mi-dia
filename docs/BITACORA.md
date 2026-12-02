@@ -15,6 +15,22 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-01 · Fase 0 · prototipo publicado sin tareas de ejemplo
+
+**Hecho:** la copia del prototipo que se publica en `/` empieza vacía para todos (decisión 68). La hace `scripts/copiar-prototipo.mjs`; `prototype/index.html` no se tocó.
+
+**Comprobado en local:** la copia generada no trae ninguna tarea de ejemplo; el tablero abre con todas las columnas en 0, sin errores de consola, y se puede crear una tarea.
+
+**Falta de esta fase:** nada.
+
+**Decisiones tomadas:** 68.
+
+**Dudas para Mixel o Eyder:** ninguna nueva.
+
+**Siguiente paso:** Fase 1, que ya arrancó en otra sesión.
+
+---
+
 ## 2026-12-01 · Fase 0 · entrada con Google y prototipo en línea
 
 **Hecho:** se entra solo con la cuenta de Google de intralabs.ai (decisión 66): pantalla de permiso Interno en Google Cloud, Google activo y correo apagado en Supabase, y revisión del dominio en el servidor (`src/lib/auth/dominio.ts`, 3 pruebas). `src/proxy.ts` protege todo menos `/login`, `/no-autorizado`, `/auth/*` y `/api/salud`. Mientras se construye, `/` muestra el prototipo de Eyder detrás del login (decisión 67) y la página de estado pasó a `/estado`, con el correo de quien entró y «Salir». Detalle de la configuración en `docs/despliegue.md`, «Entrada con Google».
