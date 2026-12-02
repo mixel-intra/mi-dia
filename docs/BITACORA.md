@@ -21,7 +21,7 @@ Formato de cada entrada:
 - Vercel: `midia.intralabs.ai` agregado al proyecto `mi-dia` (Production), con el certificado ya emitido.
 - Cloudflare: un solo registro nuevo, CNAME `midia` → `bc5e9cf4dfbaf311.vercel-dns-017.com`, *DNS only*. No se tocó ningún otro registro de `intralabs.ai`.
 - Supabase: Site URL `https://midia.intralabs.ai`, y la dirección nueva sumada a Redirect URLs. Se dejaron la vieja y localhost.
-- `https://midia.intralabs.ai/api/salud` → 200 con la base conectada. El botón de Google regresa a `midia.intralabs.ai/auth/callback`. La dirección vieja sigue respondiendo 200.
+- `https://midia.intralabs.ai/api/salud` → 200 con la base conectada. Mixel entró con Google en `midia.intralabs.ai` y llegó a su tablero. La dirección vieja sigue respondiendo 200.
 
 **Falta:** nada.
 **Decisiones tomadas:** 114.
