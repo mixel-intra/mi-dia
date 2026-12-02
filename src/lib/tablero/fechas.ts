@@ -1,7 +1,7 @@
 // Lo que el tablero necesita del tiempo, además de src/lib/tiempo (Fase 1, docs/02 sección 0):
 // el reloj del usuario para las operaciones y la fecha del encabezado.
 
-import { diaLocal } from "@/lib/tiempo/tiempo";
+import { diaLocal, diaYMes, diasEntre } from "@/lib/tiempo/tiempo";
 import type { Reloj } from "./tipos";
 
 function comoUTC(fecha: string): Date {
@@ -21,4 +21,18 @@ export function fechaCorta(fecha: string): string {
 /** El reloj del usuario en este momento: su «hoy» en su zona y el instante en UTC. */
 export function relojDe(zona: string, ahora: Date = new Date()): Reloj {
   return { hoy: diaLocal(zona, ahora), ahora: ahora.toISOString() };
+}
+
+/**
+ * Cuándo pasó algo, para el último estatus y el historial: «hoy 9:30 a.m.», «ayer 12:45 p.m.»
+ * o «29 nov». En la zona del usuario.
+ */
+export function momento(instante: string, zona: string, hoyLocal: string): string {
+  const d = new Date(instante);
+  const dia = diaLocal(zona, d);
+  const dias = diasEntre(dia, hoyLocal);
+  const hora = d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: zona });
+  if (dias === 0) return `hoy ${hora}`;
+  if (dias === 1) return `ayer ${hora}`;
+  return diaYMes(dia);
 }

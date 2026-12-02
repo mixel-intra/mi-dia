@@ -1,11 +1,25 @@
 // Traducción entre una fila de public.tasks (snake_case) y una Ficha (camelCase),
 // y la validación de lo que llega del navegador antes de escribirlo en la base.
 
-import { esColumna, esPrioridad, type CambiosFicha, type ColumnaId, type Ficha, type Prioridad } from "./tipos";
+import {
+  esColumna,
+  esPrioridad,
+  esVista,
+  type CambiosFicha,
+  type ColumnaId,
+  type EntradaHistorial,
+  type Ficha,
+  type Prioridad,
+  type Vista,
+} from "./tipos";
 
 /** Las columnas de public.tasks que usa el tablero. */
 export const CAMPOS_FICHA =
-  "id,col,position,title,notes,tag_id,priority,due_on,prev_col,done_at,done_on,since_on,sent_by,sent_at,is_new";
+  "id,col,position,title,notes,tag_id,priority,due_on,prev_col,done_at,done_on,since_on,sent_by,sent_at,is_new," +
+  "status_text,status_at,progress,progress_on";
+
+/** Las columnas de public.task_log que muestra el historial. */
+export const CAMPOS_HISTORIAL = "id,kind,text,progress,col,created_at";
 
 export interface FilaTarea {
   id: string;
@@ -23,6 +37,19 @@ export interface FilaTarea {
   sent_by: string | null;
   sent_at: string | null;
   is_new: boolean;
+  status_text: string;
+  status_at: string | null;
+  progress: number | null;
+  progress_on: string | null;
+}
+
+export interface FilaHistorial {
+  id: string;
+  kind: "status" | "progress";
+  text: string;
+  progress: number | null;
+  col: ColumnaId | null;
+  created_at: string;
 }
 
 export function filaAFicha(f: FilaTarea): Ficha {
@@ -42,10 +69,29 @@ export function filaAFicha(f: FilaTarea): Ficha {
     sentBy: f.sent_by,
     sentAt: f.sent_at,
     isNew: f.is_new,
+    statusText: f.status_text ?? "",
+    statusAt: f.status_at,
+    progress: f.progress === null || f.progress === undefined ? null : Number(f.progress),
+    progressOn: f.progress_on,
   };
 }
 
-/** Lo que cambia al mover o al restaurar una ficha (nunca dueño, equipo ni remitente). */
+export function filaAHistorial(f: FilaHistorial): EntradaHistorial {
+  return {
+    id: f.id,
+    kind: f.kind,
+    text: f.text,
+    progress: f.progress === null ? null : Number(f.progress),
+    col: f.col,
+    at: f.created_at,
+  };
+}
+
+/**
+ * Lo que cambia al mover o al restaurar una ficha (nunca dueño, equipo ni remitente).
+ * Tampoco estatus ni avance: esos solo cambian con su propia operación (cambiar_estatus,
+ * cambiar_avance), que también deja la línea en el historial; deshacer no los toca.
+ */
 export function filaEditable(f: Ficha) {
   return {
     col: f.col,
@@ -69,6 +115,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_TITULO = 500;
 const MAX_NOTAS = 10_000;
+const MAX_ESTATUS = 1_000;
 
 export class DatoInvalido extends Error {}
 
@@ -123,6 +170,22 @@ export function validarCambios(valor: unknown): CambiosFicha {
   return cambios;
 }
 
+export function validarEstatus(valor: unknown): string {
+  return validarTexto(valor, MAX_ESTATUS, "estatus");
+}
+
+/** Nulo (sin avance) o de 0 a 100 en múltiplos de 5: el tablero ya lo acomodó al soltar. */
+export function validarAvance(valor: unknown): number | null {
+  if (valor === null) return null;
+  if (typeof valor !== "number" || !Number.isInteger(valor) || valor < 0 || valor > 100 || valor % 5 !== 0) falla("avance");
+  return valor;
+}
+
+export function validarVista(valor: unknown): Vista {
+  if (!esVista(valor)) falla("vista");
+  return valor;
+}
+
 /** Una ficha completa que regresa a como estaba (deshacer). */
 export function validarFicha(valor: unknown): Ficha {
   if (!valor || typeof valor !== "object") falla("ficha");
@@ -144,6 +207,10 @@ export function validarFicha(valor: unknown): Ficha {
     sentBy: f.sentBy === null ? null : validarId(f.sentBy),
     sentAt: validarInstanteOpcional(f.sentAt, "enviado"),
     isNew: typeof f.isNew === "boolean" ? f.isNew : falla("nuevo"),
+    statusText: validarEstatus(f.statusText ?? ""),
+    statusAt: validarInstanteOpcional(f.statusAt ?? null, "hora del estatus"),
+    progress: validarAvance(f.progress ?? null),
+    progressOn: validarFechaOpcional(f.progressOn ?? null, "día del avance"),
   };
   if (!ficha.title.trim()) falla("título");
   if ((ficha.col === "done") !== (ficha.doneAt !== null)) falla("terminado");

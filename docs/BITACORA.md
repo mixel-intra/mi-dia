@@ -15,6 +15,47 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-01 · Fase 3 · estatus, avance, filtros y vistas
+
+**Hecho:**
+- **Último estatus con historial** (sección 6 de `02`). La hoja muestra «Último estatus» con su hora y el campo «Actualizar estatus»; sin estatus, un solo campo «Estatus». Enter guarda y cierra. El historial va en «Más detalles», con columna y hora por línea, y se pide al abrir la ficha. En el tablero, la ficha muestra el estatus con la flecha, solo en la vista expandida.
+- **Avance** (sección 7). «Agregar avance (%)» va en «Más detalles»; la barra queda arriba, con «Quitar». Con el dedo o el ratón sube de uno en uno y al soltar se acomoda al múltiplo de 5; con teclado va de 5 en 5. La ficha lleva la barra verde delgada con su luz (fuera de Hecho). Llegar a 100% la manda arriba de Hecho con «Deshacer»; si solo cambió el avance, sale «Avance: 55%».
+- **Búsqueda y filtros** (sección 14). «Buscar» ignora acentos y mayúsculas y busca en título, notas, etiqueta y remitente. La hoja «Filtros» tiene Enviado por (las personas reales del equipo y «Propios»), Fecha, Etiqueta y Prioridad. Cada valor se vuelve pastilla; se muestran «N de M», el conteo «n/m» por columna, «Nada con este filtro.» y «Limpiar». Lo nuevo hereda los filtros; si aun así se oculta, sale «Agregado, pero el filtro lo oculta» con «Ver todo». En el teléfono, el botón va en el encabezado con un punto, y la barra solo aparece mientras hay algo filtrado.
+- **Vista expandida y compacta** (sección 15): el icono va junto a «Nuevo» en escritorio y en el menú «···» del teléfono. Se guarda en `users.view`; al alternar, cada ficha anima su alto.
+- **Base:** migración `20261202011359_estatus_y_avance.sql`, con `cambiar_estatus` y `cambiar_avance` (decisión 83) y la política de `activity_days`.
+- **CSS:** todo lo nuevo va en `src/components/tablero/fase3.css`. De `tablero.css` solo cambiaron las dos líneas de la cuadrícula, para agregar la fila `filters`.
+- **Pruebas y capturas en archivos aparte**, para no chocar con la Fase 7: `e2e/estatus-y-filtros.*.spec.ts` y `e2e/fase-3.capturas.spec.ts`. Esta última solo corre con `pnpm capturas`.
+
+**Comprobado:**
+- `pnpm test`: 94 pruebas. Incluye todos los casos de las secciones 6, 7 y 14 (`src/lib/tablero/reglas.test.ts`), el formato de hora del historial y el repositorio en memoria.
+- `pnpm db:probar`: 82 pruebas. La nueva, `supabase/pruebas/estatus-y-avance.test.ts`, comprueba en PGlite:
+  - A → B deja historial A, B; vacío o igual no cambia nada.
+  - 40 → 55 pone `progress_on` = hoy y registra el día; 55 → 40, no.
+  - 37 y 105 fallan; 0% no cuenta y 5% sí.
+  - Otra persona no cambia estatus ni avance, ni lee el historial; sin sesión no se pueden llamar las funciones.
+  - Cada quien cambia solo su vista.
+- `pnpm e2e`: 32 pruebas, 12 de ellas nuevas, en Chrome a 1280 px y a 390 px. Cubren estatus A → B con historial, el historial que ya traía la ficha, 37 → 35 y 38 → 40, teclado, «Quitar», 100% → Hecho y Deshacer, Ventas + Marketing, Ventas + Alta, pastillas, «N de M», Limpiar, buscar «facturacion», notas y remitente, heredar el filtro y «Ver todo», Mayús + flechas con filtro, vista compacta, y en teléfono la hoja de filtros, las pastillas y el menú «···».
+- `pnpm revisar` pasa.
+
+**Capturas** (`pnpm capturas`, en `docs/capturas/fase-3/`): tablero y prototipo a las 10:00 del martes 1 dic, a 1280 y 390 px. Las de vista expandida van en claro y oscuro; las de compacta, filtro Ventas, hoja de filtros, hoja con estatus e historial y hoja con avance, en claro. Coinciden la barra de filtros, las pastillas y el conteo, el estatus en la ficha, la barra de avance, la vista compacta, la hoja con «Último estatus» y el historial, y la hoja de filtros.
+
+Diferencias:
+- Por decisión: en el filtro Fecha falta «Mi plan de hoy» (Fase 6) y en escritorio no hay menú «···» (decisión 85).
+- De otras fases: Enviados, campana, anillos, «Para» en la hoja, «Urge», mensajes y el pie con reloj.
+
+**Falta de esta fase:** nada. En producción falta comprobarlo con la sesión de Mixel: estatus, avance, filtros y que la vista se conserve al recargar. En `/prueba` la vista vive en memoria; que se guarde se probó en PGlite.
+
+**Decisiones tomadas:** 82 a 86. La 82 (el 0% no cuenta como avanzar) la eligió Mixel. Con Esc, el navegador borra el campo «Buscar» de la hoja de filtros, igual que en el prototipo.
+
+**Dudas para Mixel o Eyder:** ninguna nueva.
+
+**Siguiente paso:** la Fase 4 · Delegar.
+- «Enviado por» y la búsqueda por remitente ya funcionan con `sentBy` y las personas del equipo (`page.tsx` las carga).
+- La ficha ya muestra «De Ana» en Recibidos; faltan las iniciales del remitente fuera de Recibidos, «Urge» y los mensajes.
+- La vista compacta ya oculta lo que no pide actuar: `.urge` y `.cmt.unread` ya están en la regla de `fase3.css`.
+
+---
+
 ## 2026-12-01 · Fase 2 · el tablero
 
 **Hecho:** `/` ya es el tablero real detrás del login y reemplaza al prototipo (decisiones 76 a 81). Se quitaron el rewrite, `scripts/copiar-prototipo.mjs` y `public/prototipo/`; `prototype/index.html` sigue intacto.

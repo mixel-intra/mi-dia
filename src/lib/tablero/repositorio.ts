@@ -2,9 +2,9 @@
 // la base real (acciones de servidor) que en memoria (pruebas y la página /prueba).
 // Cada operación regresa las fichas como quedaron guardadas.
 
-import { colocar, crear } from "./reglas";
+import { cambiarAvance, cambiarEstatus, colocar, crear, estatusYAvance, type LineaHistorial } from "./reglas";
 import { relojDe } from "./fechas";
-import type { CambiosFicha, ColumnaId, Ficha } from "./tipos";
+import type { CambiosFicha, ColumnaId, EntradaHistorial, Ficha, Vista } from "./tipos";
 
 export interface Reacomodo {
   id: string;
@@ -17,21 +17,41 @@ export interface RepositorioTablero {
   mover(id: string, col: ColumnaId, position: number, reacomodo: Reacomodo[]): Promise<Ficha[]>;
   editar(id: string, cambios: CambiosFicha): Promise<Ficha[]>;
   eliminar(id: string): Promise<void>;
-  /** Deshacer: deja estas fichas tal como vienen y borra las de `borrar`. */
+  /** Deshacer: deja estas fichas tal como vienen (menos estatus y avance) y borra las de `borrar`. */
   restaurar(fichas: Ficha[], borrar: string[]): Promise<Ficha[]>;
+  /** Reemplaza el último estatus y lo agrega al historial. */
+  estatus(id: string, texto: string): Promise<Ficha[]>;
+  /** Pone, cambia o quita (nulo) el avance; múltiplo de 5. */
+  avance(id: string, valor: number | null): Promise<Ficha[]>;
+  /** El historial de estatus y avance de una ficha, del más viejo al más nuevo. */
+  historial(id: string): Promise<EntradaHistorial[]>;
+  /** Guarda la vista preferida (expandida o compacta). */
+  vista(vista: Vista): Promise<void>;
 }
 
 /**
  * En memoria, para pruebas y para /prueba. Aplica las mismas reglas que el servidor, con el
  * reloj del navegador. Nada sale de la página.
  */
-export function repositorioEnMemoria(iniciales: readonly Ficha[], zona: string): RepositorioTablero {
+export function repositorioEnMemoria(
+  iniciales: readonly Ficha[],
+  zona: string,
+  historialInicial: Record<string, EntradaHistorial[]> = {},
+): RepositorioTablero {
   const guardadas = new Map(iniciales.map((f) => [f.id, f]));
+  const historiales = new Map(Object.entries(historialInicial).map(([id, h]) => [id, [...h]]));
+  let siguiente = 0;
   const copia = (f: Ficha) => ({ ...f });
   const buscar = (id: string) => {
     const f = guardadas.get(id);
     if (!f) throw new Error("No existe esa ficha");
     return f;
+  };
+  const anotar = (id: string, linea: LineaHistorial | null) => {
+    if (!linea) return;
+    const lista = historiales.get(id) ?? [];
+    lista.push({ id: `historial-${++siguiente}`, ...linea });
+    historiales.set(id, lista);
   };
   return {
     async cargar() {
@@ -63,11 +83,42 @@ export function repositorioEnMemoria(iniciales: readonly Ficha[], zona: string):
     },
     async eliminar(id) {
       guardadas.delete(id);
+      historiales.delete(id);
     },
     async restaurar(fichas, borrar) {
-      for (const id of borrar) guardadas.delete(id);
-      for (const f of fichas) guardadas.set(f.id, copia(f));
-      return fichas.map(copia);
+      for (const id of borrar) {
+        guardadas.delete(id);
+        historiales.delete(id);
+      }
+      const restauradas = fichas.map((f) => {
+        const actual = guardadas.get(f.id);
+        const r = actual ? { ...f, ...estatusYAvance(actual) } : { ...f };
+        guardadas.set(f.id, r);
+        return r;
+      });
+      return restauradas.map(copia);
+    },
+    async estatus(id, texto) {
+      const ficha = buscar(id);
+      const c = cambiarEstatus(ficha, texto, relojDe(zona));
+      if (!c) return [copia(ficha)];
+      guardadas.set(id, c.ficha);
+      anotar(id, c.linea);
+      return [copia(c.ficha)];
+    },
+    async avance(id, valor) {
+      const ficha = buscar(id);
+      const c = cambiarAvance(ficha, valor, relojDe(zona));
+      if (!c) return [copia(ficha)];
+      guardadas.set(id, c.ficha);
+      anotar(id, c.linea);
+      return [copia(c.ficha)];
+    },
+    async historial(id) {
+      return (historiales.get(id) ?? []).map((h) => ({ ...h }));
+    },
+    async vista() {
+      // En memoria la vista vive en la pantalla.
     },
   };
 }

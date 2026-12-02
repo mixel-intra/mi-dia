@@ -2,14 +2,27 @@
 
 // La hoja de la ficha (docs/03, «Abrir una ficha existente» y «Crear con detalle»).
 //
-// Abrir: columna con su punto y «Listo»; título editable; «Más detalles» cerrado con notas,
-// estado, prioridad, fecha, etiqueta y «Eliminar pendiente». Se guarda al tocar «Listo», al dar
-// Enter en el título o al cerrar: no hay botón Guardar.
-// Crear: misma hoja con todo a la vista, «Cancelar» y «Agregar».
-// (Estatus, avance e historial llegan en la Fase 3; «Para» y la conversación, en la Fase 4.)
+// Abrir, de arriba a abajo: columna con su punto y «Listo»; título editable; último estatus con
+// su hora y el campo «Actualizar estatus» (sin estatus: un solo campo «Estatus»); la barra de
+// avance si ya tiene; «Más detalles» cerrado con «Agregar avance (%)», notas, historial, estado,
+// prioridad, fecha, etiqueta y «Eliminar pendiente». Se guarda al tocar «Listo», al dar Enter en
+// el título o en el estatus, o al cerrar: no hay botón Guardar.
+// Crear: misma hoja con todo a la vista, «Cancelar» y «Agregar»; sin avance.
+// («Para» y la conversación llegan en la Fase 4.)
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { columna, ETAPAS, PRIORIDADES, type ColumnaId, type Etiqueta, type Ficha, type Prioridad } from "@/lib/tablero/tipos";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { momento } from "@/lib/tablero/fechas";
+import { acomodarAvance } from "@/lib/tablero/reglas";
+import {
+  columna,
+  ETAPAS,
+  PRIORIDADES,
+  type ColumnaId,
+  type EntradaHistorial,
+  type Etiqueta,
+  type Ficha,
+  type Prioridad,
+} from "@/lib/tablero/tipos";
 
 export interface ValoresHoja {
   title: string;
@@ -18,6 +31,10 @@ export interface ValoresHoja {
   priority: Prioridad;
   dueOn: string | null;
   tagId: string | null;
+  /** Lo escrito en «Estatus» o «Actualizar estatus» (vacío: no cambia). */
+  estatus: string;
+  /** Avance acomodado a múltiplos de 5; nulo = sin avance. */
+  avance: number | null;
 }
 
 export type CierreHoja = { tipo: "cancelar" } | { tipo: "eliminar" } | { tipo: "guardar"; valores: ValoresHoja };
@@ -28,17 +45,32 @@ interface Props {
   /** Al crear: columna donde nacerá y valores iniciales. */
   inicial: ValoresHoja;
   etiquetas: Etiqueta[];
+  /** Zona y «hoy» del usuario, para la hora del estatus y del historial. */
+  zona: string;
+  hoy: string;
+  /** El historial de la ficha (se pide al abrirla). */
+  cargarHistorial?: () => Promise<EntradaHistorial[]>;
   alCerrar: (cierre: CierreHoja) => void;
 }
 
-export function HojaFicha({ ficha, inicial, etiquetas, alCerrar }: Props) {
+const PASO_TECLADO = 5;
+
+export function HojaFicha({ ficha, inicial, etiquetas, zona, hoy, cargarHistorial, alCerrar }: Props) {
   const crear = ficha === null;
   const dialogo = useRef<HTMLDialogElement>(null);
   const titulo = useRef<HTMLTextAreaElement>(null);
   const listo = useRef<HTMLButtonElement>(null);
+  const detalles = useRef<HTMLDetailsElement>(null);
+  const barra = useRef<HTMLInputElement>(null);
+  const agregarAvance = useRef<HTMLButtonElement>(null);
   const motivo = useRef<"guardar" | "cancelar" | "eliminar">("guardar");
   const [v, setV] = useState<ValoresHoja>(inicial);
+  // Mientras arrastras, la barra sube de uno en uno; al soltar se acomoda al múltiplo de 5.
+  const [crudo, setCrudo] = useState(inicial.avance ?? 0);
+  const [acomodando, setAcomodando] = useState(false);
+  const [historial, setHistorial] = useState<EntradaHistorial[] | null>(null);
   const cerrado = useRef(false);
+  const conAvance = v.avance !== null;
 
   const cambiar = <K extends keyof ValoresHoja>(campo: K, valor: ValoresHoja[K]) => setV((x) => ({ ...x, [campo]: valor }));
 
@@ -61,6 +93,39 @@ export function HojaFicha({ ficha, inicial, etiquetas, alCerrar }: Props) {
 
   useLayoutEffect(ajustarAlto, [v.title]);
 
+  useEffect(() => {
+    if (crear || !cargarHistorial) return;
+    let vigente = true;
+    cargarHistorial()
+      .then((h) => {
+        if (vigente) setHistorial(h);
+      })
+      .catch(() => {
+        // Sin conexión: la hoja se abre igual, sin historial.
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [crear, cargarHistorial]);
+
+  // El evento nativo «change» llega al soltar la barra (o con cada tecla): ahí se acomoda.
+  useEffect(() => {
+    const el = barra.current;
+    if (!el) return;
+    const alSoltar = () => {
+      const valor = Number(el.value);
+      const acomodado = acomodarAvance(valor);
+      if (acomodado !== valor) {
+        setAcomodando(true);
+        setTimeout(() => setAcomodando(false), 220);
+      }
+      setCrudo(acomodado);
+      setV((x) => ({ ...x, avance: acomodado }));
+    };
+    el.addEventListener("change", alSoltar);
+    return () => el.removeEventListener("change", alSoltar);
+  }, [conAvance]);
+
   const cerrar = (como: "guardar" | "cancelar" | "eliminar") => {
     motivo.current = como;
     dialogo.current?.close();
@@ -70,11 +135,25 @@ export function HojaFicha({ ficha, inicial, etiquetas, alCerrar }: Props) {
     if (cerrado.current) return;
     cerrado.current = true;
     const m = motivo.current;
-    if (m === "guardar") alCerrar({ tipo: "guardar", valores: v });
+    if (m === "guardar") alCerrar({ tipo: "guardar", valores: { ...v, avance: v.avance === null ? null : acomodarAvance(crudo) } });
     else alCerrar({ tipo: m });
   };
 
+  const ponerAvance = () => {
+    setCrudo(0);
+    cambiar("avance", 0);
+    requestAnimationFrame(() => barra.current?.focus());
+  };
+
+  const quitarAvance = () => {
+    cambiar("avance", null);
+    if (detalles.current) detalles.current.open = true;
+    requestAnimationFrame(() => agregarAvance.current?.focus());
+  };
+
   const col = columna(crear ? inicial.col : ficha.col);
+  const conEstatus = Boolean(ficha?.statusText);
+  const lineas = historial ? [...historial].reverse() : [];
 
   return (
     <dialog
@@ -130,9 +209,78 @@ export function HojaFicha({ ficha, inicial, etiquetas, alCerrar }: Props) {
           }}
         />
 
-        <details className={`more${crear ? " flat" : ""}`} open={crear || undefined}>
+        {conEstatus && ficha ? (
+          <div className="cur">
+            <span className="f-label">Último estatus</span>
+            <p>{ficha.statusText}</p>
+            {ficha.statusAt ? <small>{momento(ficha.statusAt, zona, hoy)}</small> : null}
+          </div>
+        ) : null}
+        <div className="field">
+          <label htmlFor="fNote">{conEstatus ? "Actualizar estatus" : "Estatus"}</label>
+          <input
+            type="text"
+            id="fNote"
+            placeholder={conEstatus ? "Escribe qué cambió" : "Ej. Ya se facturó; en espera del pago"}
+            autoComplete="off"
+            enterKeyHint="done"
+            maxLength={1000}
+            value={v.estatus}
+            onChange={(e) => cambiar("estatus", e.target.value)}
+          />
+        </div>
+
+        {conAvance ? (
+          <div className="prog">
+            <div className="prog-top">
+              <label className="f-label" htmlFor="fProg">
+                Avance
+              </label>
+              <output htmlFor="fProg">{crudo}%</output>
+              <button className="link-sm" type="button" onClick={quitarAvance}>
+                Quitar
+              </button>
+            </div>
+            <div
+              className={`slider${acomodando ? " snap" : ""}${crudo === 0 ? " zero" : ""}`}
+              style={{ "--pn": (crudo / 100).toFixed(3) } as CSSProperties}
+            >
+              <div className="sl-track">
+                <div className="sl-fill" />
+              </div>
+              <input
+                ref={barra}
+                type="range"
+                id="fProg"
+                min={0}
+                max={100}
+                step={1}
+                value={crudo}
+                onChange={(e) => setCrudo(Number(e.target.value))}
+                onKeyDown={(e) => {
+                  // Con teclado, de 5 en 5: cada tecla ya cae en un múltiplo de 5.
+                  const paso =
+                    e.key === "ArrowRight" || e.key === "ArrowUp" ? PASO_TECLADO : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -PASO_TECLADO : 0;
+                  if (!paso) return;
+                  e.preventDefault();
+                  const nuevo = acomodarAvance(acomodarAvance(crudo) + paso);
+                  setCrudo(nuevo);
+                  cambiar("avance", nuevo);
+                }}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        <details ref={detalles} className={`more${crear ? " flat" : ""}`} open={crear || undefined}>
           <summary>Más detalles</summary>
           <div className="more-body">
+            {!crear && !conAvance ? (
+              <button className="more-btn" type="button" ref={agregarAvance} onClick={ponerAvance}>
+                Agregar avance (%)
+              </button>
+            ) : null}
+
             <label className="sr-only" htmlFor="fNotes">
               Notas
             </label>
@@ -144,6 +292,23 @@ export function HojaFicha({ ficha, inicial, etiquetas, alCerrar }: Props) {
               value={v.notes}
               onChange={(e) => cambiar("notes", e.target.value)}
             />
+
+            {lineas.length ? (
+              <details className="hist">
+                <summary>Historial ({lineas.length})</summary>
+                <div>
+                  {lineas.map((h) => (
+                    <div className="hist-row" key={h.id}>
+                      <span>{h.text}</span>
+                      <span>
+                        {h.col ? `${columna(h.col).corto} · ` : ""}
+                        {momento(h.at, zona, hoy)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            ) : null}
 
             <fieldset className="field">
               <legend>Estado</legend>

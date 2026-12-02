@@ -3,7 +3,7 @@
 // con las fechas contadas desde «hoy», para comparar capturas contra el prototipo.
 
 import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
-import type { ColumnaId, Etiqueta, Ficha, Prioridad } from "./tipos";
+import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona, Prioridad } from "./tipos";
 
 export const ETIQUETAS_DE_PRUEBA: Etiqueta[] = [
   { id: "etq-ventas", name: "Ventas", color: "#0a84ff" },
@@ -12,6 +12,22 @@ export const ETIQUETAS_DE_PRUEBA: Etiqueta[] = [
   { id: "etq-finanzas", name: "Finanzas", color: "#34c759" },
   { id: "etq-operacion", name: "Operación", color: "#ff9f0a" },
 ];
+
+/** Las personas del prototipo (PEOPLE). Eyder es quien entra en /prueba. */
+export const PERSONAS_DE_PRUEBA: Persona[] = [
+  { id: "eyder", name: "Eyder" },
+  { id: "ana", name: "Ana Ríos" },
+  { id: "diego", name: "Diego Lara" },
+  { id: "sofia", name: "Sofía Méndez" },
+  { id: "luis", name: "Luis Peña" },
+];
+
+export const YO_DE_PRUEBA = "eyder";
+
+/** El instante de una hora local de Mérida (UTC−6, sin horario de verano). */
+function aLas(fecha: string, hhmm: string): string {
+  return new Date(`${fecha}T${hhmm}:00-06:00`).toISOString();
+}
 
 /** El n-ésimo día hábil hacia atrás (0 = hoy si es hábil; si no, el último hábil). */
 function habilAtras(hoy: string, n: number): string {
@@ -37,10 +53,14 @@ interface Semilla {
   notes?: string;
   from?: string;
   isNew?: boolean;
+  status?: string;
+  /** Historial: [texto, días desde hoy, hora local, columna]. Sin él, el estatus queda a las 9:30 del día en que entró. */
+  log?: [string, number, string, ColumnaId | null][];
+  prog?: number;
 }
 
-export function fichasDePrueba(hoy: string): Ficha[] {
-  const semillas: Semilla[] = [
+function semillas(hoy: string): Semilla[] {
+  return [
     { col: "inbox", title: "Revisar la propuesta del hotel boutique antes de mandarla", from: "ana", since: -1, tag: "etq-ventas", prio: "alta", due: 1, isNew: true },
     { col: "inbox", title: "Aprobar el presupuesto de pauta de diciembre", from: "diego", since: -2, tag: "etq-marketing", due: 0 },
     { col: "todo", title: "Armar caso de éxito para la propuesta", tag: "etq-ventas", prio: "alta", due: 1, since: -1, notes: "Incluir resultados y garantía." },
@@ -48,22 +68,79 @@ export function fichasDePrueba(hoy: string): Ficha[] {
     { col: "todo", title: "Cotizar licencias de CRM para 2027", tag: "etq-finanzas", prio: "baja", due: 9, since: -8 },
     { col: "todo", title: "Agendar sesión de fotos del equipo", tag: "etq-operacion", prio: "baja", since: -2 },
     { col: "doing", title: "Flujo de WhatsApp para recuperar leads fríos", tag: "etq-producto", prio: "alta", due: 0, since: -2, notes: "Tres mensajes: recordatorio, prueba social y última llamada." },
-    { col: "doing", title: "Recibir el pago de la factura de noviembre", tag: "etq-finanzas", due: 3, since: -2 },
-    { col: "doing", title: "Creativos de la campaña de diciembre", tag: "etq-marketing", due: 2, since: -1 },
-    { col: "doing", title: "Onboarding de cliente nuevo: accesos y pixel", tag: "etq-operacion", due: -1, since: -6 },
+    {
+      col: "doing",
+      title: "Recibir el pago de la factura de noviembre",
+      tag: "etq-finanzas",
+      due: 3,
+      since: -2,
+      status: "Ya se timbró; en espera del pago",
+      log: [
+        ["Por timbrar", -2, "10:10", "doing"],
+        ["Ya se timbró; en espera del pago", -1, "12:45", "doing"],
+      ],
+    },
+    { col: "doing", title: "Creativos de la campaña de diciembre", tag: "etq-marketing", due: 2, since: -1, prog: 40 },
+    {
+      col: "doing",
+      title: "Onboarding de cliente nuevo: accesos y pixel",
+      tag: "etq-operacion",
+      due: -1,
+      since: -6,
+      status: "Falta el acceso al Business Manager del cliente",
+    },
     { col: "review", title: "Reporte mensual de pauta de noviembre", tag: "etq-marketing", prio: "alta", due: 1, since: -1 },
-    { col: "review", title: "Contrato de iguala: revisión legal", tag: "etq-ventas", due: 3, since: -4 },
+    {
+      col: "review",
+      title: "Contrato de iguala: revisión legal",
+      tag: "etq-ventas",
+      due: 3,
+      since: -4,
+      status: "En espera del abogado del cliente",
+      log: [
+        ["Enviado a revisión legal", -4, "10:15", "review"],
+        ["En espera del abogado del cliente", -2, "16:40", "review"],
+      ],
+    },
     { col: "done", title: "Conciliar pagos de noviembre", tag: "etq-finanzas", done: habilAtras(hoy, 0) },
     { col: "done", title: "Actualizar deck de ventas", tag: "etq-ventas", done: habilAtras(hoy, 1) },
     { col: "done", title: "Conectar API de conversiones", tag: "etq-producto", prio: "alta", done: habilAtras(hoy, 2) },
   ];
+}
+
+const idDe = (i: number) => `prueba-${String(i + 1).padStart(2, "0")}`;
+
+/** El historial de cada ficha con estatus, como en el prototipo. */
+function historialDe(s: Semilla, hoy: string, id: string): EntradaHistorial[] {
+  if (!s.status) return [];
+  const log = s.log ?? [[s.status, s.since ?? 0, "09:30", null]];
+  return log.map(([text, dias, hora, col], n) => ({
+    id: `${id}-h${n + 1}`,
+    kind: "status",
+    text,
+    progress: null,
+    col,
+    at: aLas(sumarDias(hoy, dias), hora),
+  }));
+}
+
+export function historialDePrueba(hoy: string): Record<string, EntradaHistorial[]> {
+  const todo: Record<string, EntradaHistorial[]> = {};
+  semillas(hoy).forEach((s, i) => {
+    const h = historialDe(s, hoy, idDe(i));
+    if (h.length) todo[idDe(i)] = h;
+  });
+  return todo;
+}
+
+export function fichasDePrueba(hoy: string): Ficha[] {
   const posiciones = new Map<ColumnaId, number>();
-  return semillas.map((s, i) => {
+  return semillas(hoy).map((s, i) => {
     const position = posiciones.get(s.col) ?? 0;
     posiciones.set(s.col, position + 1);
     const since = s.done ?? sumarDias(hoy, s.since ?? 0);
     return {
-      id: `prueba-${String(i + 1).padStart(2, "0")}`,
+      id: idDe(i),
       col: s.col,
       position,
       title: s.title,
@@ -78,6 +155,10 @@ export function fichasDePrueba(hoy: string): Ficha[] {
       sentBy: s.from ?? null,
       sentAt: s.from ? `${sumarDias(hoy, s.since ?? 0)}T15:00:00.000Z` : null,
       isNew: Boolean(s.isNew),
+      statusText: s.status ?? "",
+      statusAt: s.status ? historialDe(s, hoy, idDe(i)).at(-1)!.at : null,
+      progress: s.prog ?? null,
+      progressOn: s.prog === undefined ? null : sumarDias(hoy, -1),
     };
   });
 }

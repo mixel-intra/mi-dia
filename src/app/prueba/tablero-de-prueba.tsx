@@ -2,22 +2,36 @@
 
 import { useState } from "react";
 import { Tablero } from "@/components/tablero/Tablero";
-import { ETIQUETAS_DE_PRUEBA, fichasDePrueba } from "@/lib/tablero/datos-de-prueba";
+import {
+  ETIQUETAS_DE_PRUEBA,
+  PERSONAS_DE_PRUEBA,
+  YO_DE_PRUEBA,
+  fichasDePrueba,
+  historialDePrueba,
+} from "@/lib/tablero/datos-de-prueba";
 import { relojDe } from "@/lib/tablero/fechas";
+import type { Vista } from "@/lib/tablero/tipos";
 import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 
 // ?vacio muestra el tablero sin fichas, como lo verá alguien la primera vez.
+// ?vista=compact abre en la vista compacta (en memoria la vista no se guarda al recargar).
 export default function TableroDePrueba() {
   const [inicio] = useState(() => {
     const hoy = relojDe(ZONA_DEL_EQUIPO).hoy;
-    const vacio = new URLSearchParams(window.location.search).has("vacio");
-    return { hoy, fichas: vacio ? [] : fichasDePrueba(hoy) };
+    const parametros = new URLSearchParams(window.location.search);
+    const vacio = parametros.has("vacio");
+    const vista: Vista = parametros.get("vista") === "compact" ? "compact" : "full";
+    return { hoy, vista, fichas: vacio ? [] : fichasDePrueba(hoy), historial: vacio ? {} : historialDePrueba(hoy) };
   });
   return (
     <Tablero
       modo="memoria"
       fichasIniciales={inicio.fichas}
       etiquetas={ETIQUETAS_DE_PRUEBA}
+      personas={PERSONAS_DE_PRUEBA}
+      yo={YO_DE_PRUEBA}
+      vistaInicial={inicio.vista}
+      historialInicial={inicio.historial}
       zona={ZONA_DEL_EQUIPO}
       hoyInicial={inicio.hoy}
     />

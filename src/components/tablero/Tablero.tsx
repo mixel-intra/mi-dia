@@ -5,7 +5,11 @@
 // servidor) o la memoria (/prueba y pruebas). Lo que regresa el guardado manda.
 //
 // Deshacer (5 s): regresa las fichas tocadas a como estaban. Eliminar se aplaza hasta que el
-// aviso se va, así «Deshacer» no tiene que volver a crear nada.
+// aviso se va, así «Deshacer» no tiene que volver a crear nada. El estatus y el avance no se
+// deshacen (como en el prototipo): quedan en el historial.
+//
+// Fase 3: último estatus y avance (en la hoja), búsqueda y filtros con pastillas (no se guardan
+// entre sesiones) y vista expandida o compacta (se guarda por usuario).
 
 import {
   useCallback,
@@ -20,6 +24,9 @@ import {
 import { fechaCorta, fechaLarga, relojDe } from "@/lib/tablero/fechas";
 import {
   alternarHecho,
+  cambiarAvance,
+  cambiarEstatus,
+  coincide,
   combinar,
   crear,
   creadasPor,
@@ -28,26 +35,46 @@ import {
   destinoConTeclado,
   editar,
   eliminar,
+  hayFiltros,
   limpiarTitulo,
   mover,
   primeraDe,
   valoresPorFiltro,
+  type ContextoFiltros,
   type Flecha,
 } from "@/lib/tablero/reglas";
 import { repositorioEnMemoria, type RepositorioTablero } from "@/lib/tablero/repositorio";
 import { repositorioServidor } from "@/lib/tablero/repositorio-servidor";
-import { COLUMNAS, columna, type ColumnaId, type Etiqueta, type Ficha, type Resultado } from "@/lib/tablero/tipos";
+import {
+  COLUMNAS,
+  columna,
+  SIN_FILTROS,
+  type ColumnaId,
+  type EntradaHistorial,
+  type Etiqueta,
+  type Ficha,
+  type Filtros,
+  type Persona,
+  type Resultado,
+  type Vista,
+} from "@/lib/tablero/tipos";
 import { Aviso, type DatosAviso } from "./Aviso";
+import { BarraFiltros } from "./BarraFiltros";
 import { Columna } from "./Columna";
 import { Compositor } from "./Compositor";
+import { gruposDeFiltro } from "./gruposDeFiltro";
 import { HojaFicha, type CierreHoja, type ValoresHoja } from "./HojaFicha";
-import { IconoMas } from "./iconos";
+import { HojaFiltros } from "./HojaFiltros";
+import { IconoFiltros, IconoMas } from "./iconos";
 import { useArrastre } from "./useArrastre";
 import { movimientoReducido, useFlip } from "./useFlip";
+import { BotonVista, MenuMas } from "./Vista";
 import "./tablero.css";
+import "./fase3.css";
 
 const PISTA = "mi-dia-pista-arrastre";
 const DURACION_AVISO = 5000;
+const CURVA = "cubic-bezier(.2,.8,.2,1)";
 
 /** Id de una ficha nueva. `randomUUID` solo existe en https o localhost; en http (un teléfono
     abriendo `pnpm dev` por la red local) se arma igual, versión 4, con getRandomValues. */
@@ -75,6 +102,14 @@ export interface PropsTablero {
   modo: "base" | "memoria";
   fichasIniciales: Ficha[];
   etiquetas: Etiqueta[];
+  /** La gente del equipo: «Enviado por» y buscar por remitente. */
+  personas: Persona[];
+  /** El id de quien entra (no sale en «Enviado por»). */
+  yo: string;
+  /** Vista guardada (users.view). */
+  vistaInicial: Vista;
+  /** Solo en memoria: el historial de cada ficha. */
+  historialInicial?: Record<string, EntradaHistorial[]>;
   /** Zona horaria IANA del usuario. */
   zona: string;
   /** «Hoy» calculado en el servidor, para pintar igual antes de hidratar. */
@@ -88,7 +123,17 @@ interface BorradoPendiente {
   timer: number;
 }
 
-export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: PropsTablero) {
+export function Tablero({
+  modo,
+  fichasIniciales,
+  etiquetas,
+  personas,
+  yo,
+  vistaInicial,
+  historialInicial,
+  zona,
+  hoyInicial,
+}: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   const fichasRef = useRef(fichas);
   const [hoy, setHoy] = useState(hoyInicial);
@@ -101,11 +146,17 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
   const [pistaOculta, setPistaOculta] = useState(false);
   const pista = !pistaVista && !pistaOculta;
   const [colActual, setColActual] = useState<ColumnaId | null>(null);
+  const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS);
+  const filtrosRef = useRef(filtros);
+  filtrosRef.current = filtros;
+  const [hojaFiltros, setHojaFiltros] = useState(false);
+  const [vista, setVista] = useState<Vista>(vistaInicial);
+  const alturasAntes = useRef<Map<HTMLElement, number> | null>(null);
 
   const tablero = useRef<HTMLElement>(null);
   const repo = useRef<RepositorioTablero | null>(null);
   if (repo.current === null) {
-    repo.current = modo === "base" ? repositorioServidor : repositorioEnMemoria(fichasIniciales, zona);
+    repo.current = modo === "base" ? repositorioServidor : repositorioEnMemoria(fichasIniciales, zona, historialInicial);
   }
   const cola = useRef<Promise<unknown>>(Promise.resolve());
   const pendientes = useRef(new Map<string, number>());
@@ -116,7 +167,37 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
   const prepararFlip = useFlip(tablero);
 
   const porId = useMemo(() => new Map(etiquetas.map((t) => [t.id, t])), [etiquetas]);
+  const nombres = useMemo(() => new Map(personas.map((p) => [p.id, p.name])), [personas]);
+  const nombre = useCallback((id: string) => nombres.get(id) ?? "", [nombres]);
+  const grupos = useMemo(() => gruposDeFiltro(personas, yo, etiquetas), [personas, yo, etiquetas]);
   const reloj = useCallback(() => relojDe(zona), [zona]);
+
+  // ── Filtros ──
+  const contexto = useMemo<ContextoFiltros>(
+    () => ({ hoy, etiqueta: (id) => porId.get(id)?.name ?? "", persona: nombre }),
+    [hoy, porId, nombre],
+  );
+  const contextoRef = useRef(contexto);
+  contextoRef.current = contexto;
+  const filtrando = hayFiltros(filtros);
+  /** Lo que se ve de una columna: con filtros, solo lo que pasa. */
+  const visiblesDe = useCallback(
+    (lista: readonly Ficha[], col: ColumnaId) => {
+      const todas = deColumna(lista, col);
+      const f = filtrosRef.current;
+      return hayFiltros(f) ? todas.filter((x) => coincide(x, f, contextoRef.current)) : todas;
+    },
+    [],
+  );
+  const cambiarFiltros = useCallback(
+    (f: Filtros) => {
+      prepararFlip(280, true);
+      setFiltros(f);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const limpiarFiltros = useCallback(() => cambiarFiltros(SIN_FILTROS), [cambiarFiltros]);
 
   // ── Estado de las fichas ──
   const ponerFichas = useCallback((nuevas: Ficha[]) => {
@@ -308,12 +389,12 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
       e.preventDefault();
       const ficha = fichasRef.current.find((f) => f.id === id);
       if (!ficha) return;
-      const destino = destinoConTeclado((c) => deColumna(fichasRef.current, c), ficha, e.key as Flecha);
+      const destino = destinoConTeclado((c) => visiblesDe(fichasRef.current, c), ficha, e.key as Flecha);
       if (!destino) return;
       moverFicha(id, destino.col, destino.antesDeId, { enfocar: true });
       if (destino.col !== ficha.col) irAColumna(destino.col);
     },
-    [moverFicha],
+    [moverFicha, visiblesDe],
   );
 
   const alAbrir = useCallback(
@@ -333,21 +414,33 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
   );
 
   // ── Crear ──
+  // Lo nuevo hereda los filtros activos cuando son únicos (docs/02, sección 2); si aun así el
+  // filtro lo oculta, el aviso lo dice y ofrece «Ver todo».
   function crearFicha(valores: Partial<ValoresHoja> & { title: string; col: ColumnaId }, rapido: boolean) {
+    const { estatus, avance: _avance, ...datos } = valores;
+    void _avance;
+    const ahora = reloj();
     const r = crear(
       fichasRef.current,
-      { id: nuevoId(), ...valores },
-      reloj(),
+      { id: nuevoId(), ...valoresPorFiltro(filtrosRef.current, ahora.hoy), ...datos },
+      ahora,
     );
     if (!r) return;
     const nueva = r.despues[0];
+    const conEstatus = estatus ? cambiarEstatus(nueva, estatus, ahora) : null;
+    const pintada = conEstatus ? conEstatus.ficha : nueva;
     prepararFlip(280, true);
     pulso.current = nueva.id;
     if (!rapido) enfocar.current = nueva.id;
-    ponerFichas(r.fichas);
+    ponerFichas(conEstatus ? r.fichas.map((f) => (f.id === nueva.id ? pintada : f)) : r.fichas);
     guardar([nueva.id], () => repo.current!.crear(nueva));
+    if (conEstatus) guardar([nueva.id], () => repo.current!.estatus(nueva.id, pintada.statusText));
     tablero.current?.querySelector<HTMLElement>(`#col-${nueva.col} .list`)?.scrollTo({ top: 0 });
     anunciar(`Agregado a ${columna(nueva.col).nombre}: ${nueva.title}`);
+    if (hayFiltros(filtrosRef.current) && !coincide(pintada, filtrosRef.current, contextoRef.current)) {
+      mostrarAviso("Agregado, pero el filtro lo oculta", { etiqueta: "Ver todo", alHacer: limpiarFiltros });
+      return;
+    }
     if (!rapido) {
       irAColumna(nueva.col);
       mostrarAviso(`Agregado a ${columna(nueva.col).nombre}`, { etiqueta: "Deshacer", alHacer: () => deshacerUltima(r) });
@@ -390,24 +483,44 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
     }
     if (cierre.tipo !== "guardar") return;
     const v = cierre.valores;
-    const e = editar(fichasRef.current, id, {
+    const ahora = reloj();
+
+    // Estatus y avance primero: no se deshacen y quedan en el historial (docs/02, secciones 6 y 7).
+    let actual = ficha;
+    const ce = cambiarEstatus(actual, v.estatus, ahora);
+    if (ce) actual = ce.ficha;
+    const ca = cambiarAvance(actual, v.avance, ahora);
+    if (ca) actual = ca.ficha;
+    const conEstatusOAvance = fichasRef.current.map((f) => (f.id === id ? actual : f));
+    if (ce) guardar([id], () => repo.current!.estatus(id, actual.statusText));
+    if (ca) guardar([id], () => repo.current!.avance(id, actual.progress));
+    const avanceGuardado = ca && actual.progress !== null ? actual.progress : null;
+
+    const e = editar(conEstatusOAvance, id, {
       title: v.title,
       notes: v.notes,
       tagId: v.tagId,
       priority: v.priority,
       dueOn: v.dueOn,
     });
-    const base = e ? e.fichas : fichasRef.current;
-    const cambiaCol = v.col !== ficha.col && v.col !== "inbox";
-    const m = cambiaCol ? mover(base, id, v.col, primeraDe(base, v.col, id), reloj()) : null;
+    const base = e ? e.fichas : conEstatusOAvance;
+    // Llegar a 100% manda la ficha a Hecho, arriba, con «Deshacer».
+    const destino: ColumnaId = ca?.aHecho ? "done" : v.col;
+    const cambiaCol = destino !== ficha.col && destino !== "inbox";
+    const m = cambiaCol ? mover(base, id, destino, primeraDe(base, destino, id), ahora) : null;
     if (!e && !m) {
       enfocar.current = id;
+      if (ce || ca) {
+        ponerFichas(conEstatusOAvance);
+        if (ca) pulso.current = id;
+        if (avanceGuardado !== null) mostrarAviso(`Avance: ${avanceGuardado}%`);
+      }
       return;
     }
     const r = e && m ? combinar(e, m) : (e ?? m)!;
     prepararFlip(280, true);
     enfocar.current = id;
-    if (m) pulso.current = id;
+    if (m || ca) pulso.current = id;
     ponerFichas(r.fichas);
     if (e) {
       const nueva = e.despues[0];
@@ -423,11 +536,56 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
     }
     if (m) {
       guardarMovimiento(m, id);
-      irAColumna(v.col);
-      const texto = v.col === "done" ? "Marcado como hecho" : `Movido a ${columna(v.col).nombre}`;
+      irAColumna(destino);
+      const texto = destino === "done" ? "Marcado como hecho" : `Movido a ${columna(destino).nombre}`;
       mostrarAviso(texto, { etiqueta: "Deshacer", alHacer: () => deshacerUltima(r) });
+    } else if (avanceGuardado !== null) {
+      mostrarAviso(`Avance: ${avanceGuardado}%`);
     }
   }
+
+  // ── Vista expandida o compacta: se guarda por usuario ──
+  function alternarVista() {
+    const nueva: Vista = vista === "full" ? "compact" : "full";
+    if (!movimientoReducido()) {
+      // Cada ficha a la vista anima su alto del anterior al nuevo (07, Tablero).
+      const alturas = new Map<HTMLElement, number>();
+      const alto = window.innerHeight;
+      tablero.current?.querySelectorAll<HTMLElement>(".card").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > -200 && r.top < alto + 600) alturas.set(el, r.height);
+      });
+      alturasAntes.current = alturas;
+    }
+    setVista(nueva);
+    anunciar(nueva === "full" ? "Vista expandida" : "Vista compacta");
+    cola.current = cola.current.then(async () => {
+      try {
+        await repo.current!.vista(nueva);
+      } catch (error) {
+        console.error(error);
+        mostrarAviso("No se pudo guardar. Revisa tu conexión.");
+      }
+    });
+  }
+
+  useLayoutEffect(() => {
+    const alturas = alturasAntes.current;
+    const t = tablero.current;
+    if (!alturas || !t) return;
+    alturasAntes.current = null;
+    t.classList.add("view-anim");
+    const quitar = window.setTimeout(() => t.classList.remove("view-anim"), 380);
+    alturas.forEach((antes, el) => {
+      const despues = el.getBoundingClientRect().height;
+      if (Math.abs(despues - antes) < 1) return;
+      el.style.overflow = "hidden";
+      el.animate([{ height: `${antes}px` }, { height: `${despues}px` }], { duration: 320, easing: CURVA }).onfinish = () => {
+        el.style.overflow = "";
+      };
+    });
+    return () => clearTimeout(quitar);
+  }, [vista]);
 
   // ── Teléfono: una columna a la vez y el selector arriba ──
   function irAColumna(col: ColumnaId) {
@@ -524,7 +682,7 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
   const fichaAbierta = hoja?.tipo === "editar" ? fichas.find((f) => f.id === hoja.id) ?? null : null;
   const valoresHoja: ValoresHoja | null =
     hoja?.tipo === "crear"
-      ? { title: "", notes: "", col: hoja.col, ...valoresPorFiltro({ etiquetas: [], prioridades: [], fechas: [] }, hoy) }
+      ? { title: "", notes: "", col: hoja.col, estatus: "", avance: null, ...valoresPorFiltro(filtros, hoy) }
       : fichaAbierta
         ? {
             title: fichaAbierta.title,
@@ -533,8 +691,22 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
             priority: fichaAbierta.priority,
             dueOn: fichaAbierta.dueOn,
             tagId: fichaAbierta.tagId,
+            estatus: "",
+            avance: fichaAbierta.progress,
           }
         : null;
+  const idAbierta = hoja?.tipo === "editar" ? hoja.id : null;
+  const cargarHistorial = useCallback(
+    () => (idAbierta ? repo.current!.historial(idAbierta) : Promise.resolve([])),
+    [idAbierta],
+  );
+  const columnasVistas = COLUMNAS.map((c) => ({ c, todas: deColumna(fichas, c.id) })).map(({ c, todas }) => ({
+    c,
+    total: todas.length,
+    lista: filtrando ? todas.filter((x) => coincide(x, filtros, contexto)) : todas,
+  }));
+  const totalFichas = fichas.length;
+  const totalVisibles = columnasVistas.reduce((n, x) => n + x.lista.length, 0);
 
   return (
     <>
@@ -548,6 +720,18 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
             <h1>Mi día</h1>
           </div>
           <div className="top-actions">
+            <button
+              className="icon-btn glass btn-filtros"
+              type="button"
+              aria-label="Filtros"
+              aria-haspopup="dialog"
+              onClick={() => setHojaFiltros(true)}
+            >
+              <IconoFiltros tam={16} />
+              {filtrando ? <span className="badge" /> : null}
+            </button>
+            <BotonVista vista={vista} alAlternar={alternarVista} />
+            <MenuMas vista={vista} alAlternar={alternarVista} />
             <button
               className="btn-primary"
               type="button"
@@ -563,6 +747,16 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
           </div>
         </header>
 
+        <BarraFiltros
+          filtros={filtros}
+          grupos={grupos}
+          visibles={totalVisibles}
+          total={totalFichas}
+          alCambiar={cambiarFiltros}
+          alLimpiar={limpiarFiltros}
+          alAbrir={() => setHojaFiltros(true)}
+        />
+
         <nav className="segments glass" aria-label="Ir a un estado">
           {visibles.map((c) => (
             <button
@@ -574,18 +768,27 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
             >
               <i />
               <span>{c.corto}</span>
-              <span className="n">{fichas.filter((f) => f.col === c.id).length}</span>
+              <span className="n">{columnasVistas.find((x) => x.c.id === c.id)!.lista.length}</span>
             </button>
           ))}
         </nav>
 
-        <main className="board" id="board" ref={tablero} aria-label="Tablero" onPointerDown={alPresionar}>
-          {COLUMNAS.map((c) => (
+        <main
+          className={`board${vista === "compact" ? " compact" : ""}`}
+          id="board"
+          ref={tablero}
+          aria-label="Tablero"
+          onPointerDown={alPresionar}
+        >
+          {columnasVistas.map(({ c, lista, total }) => (
             <Columna
               key={c.id}
               col={c}
-              fichas={deColumna(fichas, c.id)}
+              fichas={lista}
+              total={total}
+              filtrando={filtrando}
               etiquetas={porId}
+              nombre={nombre}
               hoy={hoy}
               arrastre={arrastre}
               compositor={
@@ -634,7 +837,22 @@ export function Tablero({ modo, fichasIniciales, etiquetas, zona, hoyInicial }: 
           ficha={hoja.tipo === "editar" ? fichaAbierta : null}
           inicial={valoresHoja}
           etiquetas={etiquetas}
+          zona={zona}
+          hoy={hoy}
+          cargarHistorial={hoja.tipo === "editar" ? cargarHistorial : undefined}
           alCerrar={(cierre) => cerrarHoja(hoja, cierre)}
+        />
+      ) : null}
+
+      {hojaFiltros ? (
+        <HojaFiltros
+          filtros={filtros}
+          grupos={grupos}
+          visibles={totalVisibles}
+          total={totalFichas}
+          alCambiar={cambiarFiltros}
+          alLimpiar={limpiarFiltros}
+          alCerrar={() => setHojaFiltros(false)}
         />
       ) : null}
     </>
