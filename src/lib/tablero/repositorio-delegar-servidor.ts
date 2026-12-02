@@ -15,8 +15,9 @@ import {
   retirarFicha,
 } from "./acciones-delegar";
 import type { RepositorioDelegar } from "./repositorio-delegar";
+import { conVersion } from "./version";
 
-export const repositorioDelegarServidor: RepositorioDelegar = {
+export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
   enviar: (ficha, para) => enviarFicha(ficha.id, para),
   retirar: (id) => retirarFicha(id),
   enviados: () => cargarEnviados(),
@@ -31,4 +32,4 @@ export const repositorioDelegarServidor: RepositorioDelegar = {
   marcarTodoVisto: () => marcarTodoVisto(),
   // En la base, mover la ficha ya lo da por visto (trigger avisar_por_ficha).
   alMover: async () => undefined,
-};
+});

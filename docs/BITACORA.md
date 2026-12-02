@@ -15,6 +15,19 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-02 · «No se pudo guardar» después de publicar (versión nueva)
+
+**Hecho:**
+- Causa: cada publicación cambia los ids de las acciones de servidor. La pestaña de Eyder, abierta antes de publicar el conector, llamaba a acciones que ya no existían: 14 «Failed to find Server Action… older or newer deployment» en los registros de Vercel, entre las 10:05 y las 10:11.
+- El tablero tomaba ese error como falla de red. Recargar también fallaba, así que se quedaba lo de la pantalla: parecía guardado y no lo estaba. El plan gratis de Vercel no trae Skew Protection (es de Pro).
+- `src/lib/tablero/version.ts` + `conVersion` en los tres repositorios del servidor: si la página quedó vieja, el tablero avisa que tu último cambio no se guardó y recarga. Mientras tanto no salen otros avisos.
+- `/api/version` (el commit, desde `next.config.ts`): al volver a la pestaña y cada 5 minutos, si ya hay otra versión y no estás a la mitad de algo, la página se recarga sola.
+- Pruebas: `version.test.ts`. `pnpm revisar` en verde.
+
+**Falta:** comprobarlo con una publicación real: con una pestaña abierta desde antes, cambiar algo después de publicar.
+**Decisiones tomadas:** 116.
+**Siguiente paso:** si alguien vuelve a ver «No se pudo guardar», buscar en los registros de Vercel (Logs) si es «Failed to find Server Action» o un error de la base.
+
 ## 2026-12-02 · Conector de Mi día para Claude (MCP)
 
 **Hecho:**
@@ -25,9 +38,9 @@ Formato de cada entrada:
 - Pruebas: `herramientas.test.ts` (el cliente MCP real contra un tablero en memoria), `recurso.test.ts`, `siguiente.test.ts` y rutas públicas del proxy. `pnpm revisar` en verde.
 - Guía para el equipo: `docs/conector-claude.md`.
 
-**Falta:** prender el OAuth Server en Supabase (`docs/despliegue.md`, «Conector de Claude») y conectarlo en el Claude de Mixel para probarlo de punta a punta.
+**Después de publicar (2 dic):** OAuth Server y registro automático prendidos en Supabase. Mixel lo conectó en su Claude, y `ver_tablero`, `ver_equipo` y `ver_avisos` leyeron su tablero real. La guía se le mandó a Eyder.
 **Decisiones tomadas:** 115.
-**Siguiente paso:** cuando funcione en el Claude de Mixel, pasarle la guía al equipo. Empezar y cerrar el día desde Claude, si se pide, va en el núcleo primero.
+**Siguiente paso:** si se pide empezar y cerrar el día desde Claude, va primero en el núcleo.
 
 ## 2026-12-02 · Despliegue · dirección nueva: midia.intralabs.ai
 

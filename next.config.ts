@@ -5,6 +5,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // `next dev` escribe un AGENTS.md genérico en la raíz; las instrucciones del repo viven en CLAUDE.md.
   agentRules: false,
+  env: {
+    // La versión de esta construcción (el commit que publica GitHub Actions). El tablero la compara con
+    // /api/version para recargarse cuando se publica otra (decisión 116). En desarrollo, «local».
+    NEXT_PUBLIC_VERSION_MI_DIA: (process.env.GITHUB_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 12),
+  },
 };
 
 export default nextConfig;
