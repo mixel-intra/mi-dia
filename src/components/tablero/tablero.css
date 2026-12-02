@@ -883,7 +883,7 @@ dialog.hoja:focus {
 }
 
 /* ── Teléfono ─────────────────────────────── */
-@media (max-width: 759px) {
+@media (max-width: 759px), (max-height: 500px) {
   .app {
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     grid-template-areas: "top" "filters" "segments" "board" "foot";

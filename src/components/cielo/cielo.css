@@ -262,7 +262,7 @@ html.dragging .skylife * {
     opacity: 0.2;
   }
 }
-@media (max-width: 759px) {
+@media (max-width: 759px), (max-height: 500px) {
   .foot .daypill {
     width: 100%;
     height: 60px;

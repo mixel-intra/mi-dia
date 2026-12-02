@@ -17,7 +17,7 @@
   background: var(--sheet);
 }
 /* En teléfono los diálogos son hojas que salen desde abajo, de lado a lado. */
-@media (max-width: 759px) {
+@media (max-width: 759px), (max-height: 500px) {
   .escenas-prueba dialog {
     width: 100%;
   }

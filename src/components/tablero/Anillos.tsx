@@ -1,5 +1,8 @@
 "use client";
 
+// Los botones se llaman como se ven («0/4 Hoy», «1/6 Enviados»; WCAG 2.5.3) y el detalle va
+// como descripción para el lector de pantalla.
+//
 // La columna de la derecha (docs/03, «Columna derecha: tres anillos»; docs/06, «Anillos»):
 // Hoy (entra o sale del modo concentración), Racha (5 puntitos de lunes a viernes; roja con 5
 // o más) y, tras una raya, Enviados (abre el panel; punto azul si hay novedades).
@@ -68,7 +71,7 @@ export function Anillos({ hoy, racha, enviados, concentrado, alConcentrar, alAbr
         id="stDay"
         type="button"
         aria-pressed={concentrado}
-        aria-label={hoy.etiqueta}
+        aria-describedby="stDayDesc"
         title={concentrado ? "Salir de concentración" : "Modo concentración: ver solo tu día"}
         onClick={alConcentrar}
       >
@@ -82,6 +85,9 @@ export function Anillos({ hoy, racha, enviados, concentrado, alConcentrar, alAbr
           <span className="lbl">Hoy</span>
         </span>
       </button>
+      <span className="sr-only" id="stDayDesc">
+        {hoy.etiqueta}. {concentrado ? "Sal de concentración" : "Modo concentración: ver solo tu día"}
+      </span>
       <div
         ref={rachaRef}
         className={`stat${racha.roja ? " hot" : ""}`}
@@ -111,9 +117,7 @@ export function Anillos({ hoy, racha, enviados, concentrado, alConcentrar, alAbr
         id="stSent"
         type="button"
         aria-haspopup="dialog"
-        aria-label={`Enviados: ${enviados.resueltos} de ${enviados.total} resueltos${
-          enviados.novedades ? `. ${enviados.novedades} ${enviados.novedades === 1 ? "novedad" : "novedades"}` : ""
-        }. Abrir seguimiento`}
+        aria-describedby="stSentDesc"
         onClick={alAbrirEnviados}
       >
         <svg className="ring" viewBox="0 0 50 50" aria-hidden="true">
@@ -129,6 +133,10 @@ export function Anillos({ hoy, racha, enviados, concentrado, alConcentrar, alAbr
         </span>
         {enviados.novedades ? <span className="news" /> : null}
       </button>
+      <span className="sr-only" id="stSentDesc">
+        {enviados.resueltos} de {enviados.total} resueltos
+        {enviados.novedades ? `. ${enviados.novedades} ${enviados.novedades === 1 ? "novedad" : "novedades"}` : ""}. Abrir seguimiento
+      </span>
     </aside>
   );
 }

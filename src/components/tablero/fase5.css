@@ -141,7 +141,7 @@
   height: 13px;
 }
 
-@media (max-width: 759px) {
+@media (max-width: 759px), (max-height: 500px) {
   .menu.notif {
     position: fixed;
     left: 16px;
