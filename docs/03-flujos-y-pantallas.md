@@ -105,7 +105,7 @@ Panel que entra desde la derecha (en teléfono, desde abajo).
 - Campo "Buscar en enviados". Sin resultados: "Nada con esa búsqueda."
 - Pastillas de personas (selección múltiple).
 - "Abiertos · Hechos · Todos"
-- Un bloque por persona: iniciales, nombre, "0 de 2 hechos". Debajo, cada pendiente es su propia tarjeta; la que está abierta lleva un borde azul fino.
+- Un bloque por persona: iniciales, nombre, "0 de 2 hechos". Debajo, sus pendientes en una sola región, separados por una línea fina. Al abrir uno que sigue en Recibidos, a la derecha de «Retirar» hay un basurero (Eliminar).
 - Cada fila: título, "Enviado hace 3 días · sigue sin acomodar", último estatus, barra de avance, estatus a la derecha, globo de mensajes.
 - Al abrir una fila: "Conversación con Ana", campo "Escríbele a Ana…", "Dar un toque: esto urge", y si aplica "Retirar y regresarlo a mi tablero" y "Eliminar" (pregunta: "Se elimina para ti y para Ana, con su conversación. No se puede deshacer." · "Eliminar" · "Cancelar").
 - Vacío: "Aún no envías nada. Crea un pendiente con el botón Nuevo y elige a quién va en "Para"."
@@ -140,7 +140,8 @@ Ver `docs/04-notificaciones.md`.
 
 ## Accesibilidad
 
-- Todo se puede hacer con teclado: Tab para llegar, Enter o Espacio para abrir, Mayús + flechas para mover, Esc para cerrar. Atajos: N crea uno nuevo, F o / lleva al buscador, E cambia entre vista expandida y compacta, C entra o sale de concentración.
+- Todo se puede hacer con teclado: Tab para llegar, Enter o Espacio para abrir, Mayús + flechas para mover, Esc para cerrar. Atajos: N crea uno nuevo, F o / abre el buscador grande, E cambia entre vista expandida y compacta, C entra o sale de concentración.
+- **Buscador grande** (decisión 118): al centro, campo "Buscar". Vacío: "Busca en tu tablero y en lo que enviaste." Sin resultados: "Nada con esa búsqueda." Cada resultado: título y, debajo, su columna (y etiqueta o "De Ana"), o "Enviado a Ana Ríos · Hoy". Pie: "Flechas para moverte · Enter abre · Esc cierra".
 - Cada movimiento se anuncia a lectores de pantalla ("Título: Hoy, posición 2 de 4").
 - Los anillos y el reloj tienen descripción en texto ("Plan de hoy: 2 de 4 hechos o con avance", "Son las 10:00 a.m. Va el 31% del día.").
 - El color nunca es la única señal: "Urge" lleva texto e icono; lo vencido dice "Venció".

@@ -28,6 +28,10 @@ A1–A6 (stack, cuentas, tiempo real, aparte o módulo, web o móvil, orden de l
 | B11 | ¿Qué pasa con las fichas y los envíos de alguien que sale del equipo? | Sin definir. |
 | B12 | ¿Hay un administrador que vea todo? | No. Principio actual: nadie ve el tablero de otro. |
 | B13 | ¿Queda una sola entrada a Enviados? | Hay dos: el botón del encabezado y el anillo. |
+| B15 | **Etiquetas propias** (Fase 9, prototipo en `/prueba/ideas`): ¿icono de línea sin color, o también color? ¿Una etiqueta por ficha o varias? ¿Las cinco actuales desaparecen? | Cinco fijas con color, iguales para todos (decisión 75). |
+| B16 | **Prioridad en cuadrante** (Fase 10, prototipo en `/prueba/ideas`): los ejes ya quedaron (decisión 120: alguien espera y cuánto tarda). Reemplaza a alta, media y baja (decisión 121). ¿Quien recibe un pendiente ve la prioridad del remitente o pone la suya? | Alta, media y baja. |
+| B17 | **Lo que depende de un tercero** («ya facturé, falta que paguen»): ¿cuenta como cumplido en el plan del día? Propuesta: sí, si hoy escribiste estatus o lo pasaste a En revisión. | Solo cuenta hecho o avance que sube. |
+| B18 | **El toque por Slack** y Google Calendar (juntas, siguiente junta): necesitan cuentas y permisos; lo decide Mixel. | Sin integraciones. |
 | B14 | `06` y el prototipo no coinciden en: color del anillo Hoy (06: azul; prototipo: verde), brillo continuo de la racha de 5 (07: nada parpadea), puntitos de la racha en el teléfono (06: sí; prototipo: no), punto de etiqueta (9 vs 7 px), radio de campo (16 vs 14 px), anillo (50 vs 52 px) y reloj (96×54 vs 100×56). ¿Se corrige `06` o la app? | Hoy la app es igual al prototipo (decisión 111). |
 
 ## C. Supuestos que hizo Claude y nadie ha confirmado

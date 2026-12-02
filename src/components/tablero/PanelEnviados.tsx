@@ -21,7 +21,7 @@ import type { RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { columna, type Persona } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
-import { IconoBurbuja, IconoBuscar, IconoCampana, IconoEstatus } from "./iconos";
+import { IconoBasurero, IconoBurbuja, IconoBuscar, IconoCampana, IconoEstatus } from "./iconos";
 import { movimientoReducido } from "./useFlip";
 
 /** Mientras el panel está abierto, se vuelve a leer cada tanto: lo que mueve el otro no llega por tiempo real. */
@@ -384,8 +384,8 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                             <button className="more-btn danger" type="button" onClick={() => void retirar(e)}>
                               Retirar y regresarlo a mi tablero
                             </button>
-                            <button className="more-btn danger" type="button" onClick={() => setPorEliminar(e.id)}>
-                              Eliminar
+                            <button className="s-trash" type="button" aria-label="Eliminar" title="Eliminar" onClick={() => setPorEliminar(e.id)}>
+                              <IconoBasurero />
                             </button>
                           </div>
                         ) : null}

@@ -1,0 +1,191 @@
+/* ── El buscador grande (decisión 118) ── */
+dialog.spot {
+  border: 0;
+  padding: 0;
+  margin: 14vh auto auto;
+  width: min(600px, calc(100% - 28px));
+  max-height: 72vh;
+  overflow: hidden;
+  border-radius: 26px;
+  /* Vidrio esmerilado, como los botones de arriba: deja ver el tablero y el cielo detrás.
+     Va en el propio diálogo: en un hijo, Chrome no desenfoca lo que hay bajo la capa superior. */
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), 0 30px 80px rgba(10, 12, 24, 0.3);
+  color: var(--ink);
+}
+dialog.spot:focus {
+  outline: none;
+}
+dialog.spot::backdrop {
+  background: rgba(12, 14, 22, 0.1);
+}
+dialog.spot[open] {
+  animation: spot-in 0.22s var(--ease);
+}
+@keyframes spot-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+.spot-box {
+  display: flex;
+  flex-direction: column;
+  max-height: 72vh;
+}
+.spot-campo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  height: 62px;
+  flex: none;
+  color: var(--ink-2);
+}
+.spot-campo svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.spot-campo input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.spot-campo input::placeholder {
+  color: var(--ink-2);
+}
+.spot-campo input::-webkit-search-cancel-button {
+  display: none;
+}
+.spot-lista {
+  list-style: none;
+  margin: 0;
+  padding: 6px 8px;
+  overflow: auto;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.spot-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  cursor: default;
+}
+.spot-item.on {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.spot-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--ink-2);
+}
+.spot-ico i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.6px color-mix(in srgb, var(--ink) 34%, transparent);
+}
+.spot-ico svg {
+  width: 15px;
+  height: 15px;
+}
+.spot-item.is-done .spot-ico {
+  color: var(--ok, var(--ink-2));
+}
+.spot-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.spot-txt b {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spot-item.is-done .spot-txt b {
+  color: var(--ink-2);
+}
+.spot-txt small {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spot-vacio {
+  margin: 0;
+  padding: 18px 20px 6px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.spot-pie {
+  margin: 0;
+  padding: 10px 20px 13px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+@media (max-width: 759px) {
+  dialog.spot {
+    margin-top: 10px;
+  }
+  .spot-pie {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.spot[open] {
+    animation: none;
+  }
+}
+
+/* ── Entrar y salir de concentración (C): la columna Hoy viaja a su lugar y lo demás se desvanece ── */
+html.vt-foco #col-doing {
+  view-transition-name: col-hoy;
+}
+html.vt-foco::view-transition-group(col-hoy) {
+  animation-duration: 0.46s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+html.vt-foco::view-transition-old(col-hoy),
+html.vt-foco::view-transition-new(col-hoy) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+html.vt-foco::view-transition-old(root) {
+  animation: foco-sale 0.26s ease both;
+}
+html.vt-foco::view-transition-new(root) {
+  animation: foco-entra 0.36s ease 0.1s both;
+}
+@keyframes foco-sale {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@keyframes foco-entra {
+  from {
+    opacity: 0;
+    transform: scale(1.012);
+  }
+}

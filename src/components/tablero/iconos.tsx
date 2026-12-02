@@ -68,6 +68,14 @@ export function IconoQuitar() {
   );
 }
 
+export function IconoBasurero() {
+  return (
+    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 5h12M7 5V3.6c0-.5.4-.9.9-.9h2.2c.5 0 .9.4.9.9V5M4.6 5l.6 9c.05.8.7 1.4 1.5 1.4h4.6c.8 0 1.45-.6 1.5-1.4l.6-9M7.5 8.2v4.2M10.5 8.2v4.2" />
+    </svg>
+  );
+}
+
 export function IconoMenu() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">

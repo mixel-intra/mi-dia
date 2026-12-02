@@ -129,3 +129,37 @@ test("campana con teclado: abre, el aviso lleva a su ficha, Esc cierra y el foco
   await expect(page.locator(".menu.notif")).toHaveCount(0);
   await expect(page.locator(".btn-campana")).toBeFocused();
 });
+
+test("atajos: F abre el buscador grande y Enter abre el resultado; E cambia la vista; C concentra (decisiones 117 y 118)", async ({ page }) => {
+  await abrir(page, "10:00");
+  await page.keyboard.press("f");
+  const buscador = page.locator("dialog.spot");
+  await expect(buscador).toBeVisible();
+  await expect(buscador.locator(".spot-vacio")).toHaveText("Busca en tu tablero y en lo que enviaste.");
+  await page.keyboard.type("pixel");
+  await expect(buscador.locator(".spot-item")).toHaveCount(2);
+  await expect(buscador.locator(".spot-item").nth(1)).toContainText("Enviado a Ana Ríos");
+  await page.keyboard.press("Enter");
+  await expect(buscador).toHaveCount(0);
+  await expect(page.locator("dialog[open] #fTitle, dialog[open] [id='fTitle']").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+
+  await page.keyboard.press("/");
+  await page.keyboard.type("accesos del pixel al");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("dialog.drawer .sent-row .s-top[aria-expanded='true']")).toContainText("Enviar accesos del pixel");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+
+  await page.keyboard.press("f");
+  await page.keyboard.type("zzzz");
+  await expect(buscador.locator(".spot-vacio")).toHaveText("Nada con esa búsqueda.");
+  await page.keyboard.press("Escape");
+  await expect(buscador).toHaveCount(0);
+
+  await page.keyboard.press("c");
+  await expect(page.getByRole("button", { name: "Salir de concentración" })).toBeVisible();
+  await page.keyboard.press("c");
+  await expect(page.getByRole("button", { name: "Salir de concentración" })).toHaveCount(0);
+});

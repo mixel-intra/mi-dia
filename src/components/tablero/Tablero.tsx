@@ -98,6 +98,7 @@ import { HojaFiltros } from "./HojaFiltros";
 import { IconoEnviados, IconoFiltros, IconoMas } from "./iconos";
 import { useArrastre } from "./useArrastre";
 import { movimientoReducido, useFlip } from "./useFlip";
+import { flushSync } from "react-dom";
 import { BotonVista, MenuMas } from "./Vista";
 import "./tablero.css";
 import "./fase3.css";
@@ -105,6 +106,8 @@ import "./fase4.css";
 import "./fase5.css";
 import "./fase6.css";
 import "./fase8.css";
+import "./fase9.css";
+import { Buscador } from "./Buscador";
 import { Campana } from "./Campana";
 import { destinoAviso, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { diaLocal, haceCuanto, saludo } from "@/lib/tiempo/tiempo";
@@ -252,6 +255,7 @@ export function Tablero({
   const actividadRef = useRef(actividad);
   const [ritual, setRitual] = useState<Ritual | null>(null);
   const [concentrado, setConcentrado] = useState(false);
+  const [buscador, setBuscador] = useState(false);
   const [repoDia] = useState<RepositorioDia>(() =>
     modo === "base" ? repositorioDiaServidor : comoServidor(repositorioDiaEnMemoria(() => repo.current!)),
   );
@@ -1037,9 +1041,22 @@ export function Tablero({
 
   const concentrar = useCallback(
     (si: boolean) => {
-      setConcentrado(si);
-      setCompositor(null);
-      if (si && tablero.current) tablero.current.scrollLeft = 0;
+      const aplicar = () => {
+        setConcentrado(si);
+        setCompositor(null);
+        // La clase también la pone el efecto; aquí va de una vez para que la transición la capture.
+        document.documentElement.classList.toggle("focus", si);
+        if (si && tablero.current) tablero.current.scrollLeft = 0;
+      };
+      // Con transiciones de vista, la columna Hoy viaja a su lugar y lo demás se desvanece.
+      const raiz = document.documentElement;
+      if (typeof document.startViewTransition === "function" && !movimientoReducido()) {
+        raiz.classList.add("vt-foco");
+        const t = document.startViewTransition(() => flushSync(aplicar));
+        void t.finished.catch(() => undefined).then(() => raiz.classList.remove("vt-foco"));
+      } else {
+        aplicar();
+      }
       anunciar(si ? "Modo concentración: solo tu día. Solo los toques pasan por la campana." : "Saliste de concentración.");
     },
     [anunciar],
@@ -1129,8 +1146,8 @@ export function Tablero({
   // ya hay otra y no estás a la mitad de algo, la página se recarga antes de que cambies algo.
   const ocupado = useRef(false);
   useEffect(() => {
-    ocupado.current = Boolean(hoja || compositor || ritual || hojaFiltros || panelEnviados.abierto || concentrado);
-  }, [hoja, compositor, ritual, hojaFiltros, panelEnviados.abierto, concentrado]);
+    ocupado.current = Boolean(hoja || compositor || ritual || hojaFiltros || panelEnviados.abierto || concentrado || buscador);
+  }, [hoja, compositor, ritual, hojaFiltros, panelEnviados.abierto, concentrado, buscador]);
   useEffect(() => {
     if (modo !== "base" || VERSION_LOCAL === "local") return;
     let revisando = false;
@@ -1259,10 +1276,8 @@ export function Tablero({
         setHoja({ tipo: "crear", col: "todo" });
       },
       f: () => {
-        const campo = document.querySelector<HTMLInputElement>(".filters .f-search input");
-        if (!campo || !campo.offsetParent) return;
-        campo.focus();
-        campo.select();
+        setCompositor(null);
+        setBuscador(true);
       },
       e: () => alternarVista(),
       c: () => concentrar(!concentrado),
@@ -1574,6 +1589,20 @@ export function Tablero({
             ) : undefined
           }
           alCerrar={(cierre) => cerrarHoja(hoja, cierre)}
+        />
+      ) : null}
+
+      {buscador ? (
+        <Buscador
+          fichas={fichas}
+          enviados={enviados}
+          contexto={contexto}
+          alCerrar={() => setBuscador(false)}
+          alElegir={(h) => {
+            setBuscador(false);
+            if (h.tipo === "ficha") abrirFicha(h.id);
+            else setPanelEnviados({ abierto: true, persona: h.persona, estado: h.hecho ? "done" : "open", fila: h.id });
+          }}
         />
       ) : null}
 

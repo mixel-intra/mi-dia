@@ -1,0 +1,580 @@
+/* Solo para /prueba/ideas: prototipos de la prioridad en cuadrante y de las etiquetas propias. */
+.ideas {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  color: var(--ink);
+}
+.ideas > header,
+.idea.ancha {
+  grid-column: 1 / -1;
+}
+.ideas-kicker {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.ideas h1 {
+  margin: 0;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+}
+.idea {
+  grid-column: 1 / -1;
+  padding: 22px;
+  border-radius: 28px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-glass);
+}
+.idea h2 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+.idea-sub {
+  margin: 4px 0 18px;
+  max-width: 68ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.f-demo-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.link-sm {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* 1. El campo de la hoja */
+.hoja-demo {
+  width: min(480px, 100%);
+  padding: 20px;
+  border-radius: 26px;
+  background: var(--sheet);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-card);
+}
+.hoja-titulo {
+  margin-bottom: 14px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.f-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.punto {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent), 0 6px 14px rgba(16, 20, 36, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: left 0.12s var(--ease), top 0.12s var(--ease);
+  pointer-events: none;
+}
+.lectura {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-height: 22px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.lectura strong {
+  color: var(--ink);
+}
+.lectura .link-sm {
+  margin-left: auto;
+}
+
+/* 2. La vista */
+.vista-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.chip-ficha {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  max-width: 170px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card, var(--glass-strong));
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-card);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: box-shadow 0.18s;
+}
+.chip-ficha:focus-visible,
+.cq-pad:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.chip-ficha b,
+.chip-ficha small {
+  display: block;
+}
+.chip-ficha small {
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.chip-ficha:active {
+  cursor: grabbing;
+}
+.chip-ficha.on {
+  z-index: 2;
+  box-shadow: inset 0 0 0 1.5px var(--accent), var(--shadow-lift);
+}
+.orden {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  counter-reset: n;
+}
+.orden-h {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.orden li:not(.orden-h) {
+  counter-increment: n;
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--field);
+  font-size: 13px;
+  transition: box-shadow 0.18s;
+}
+.orden li:not(.orden-h)::before {
+  content: counter(n);
+  grid-row: span 2;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.orden li.on {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.orden li span {
+  font-weight: 600;
+}
+.orden li small {
+  grid-column: 2;
+  color: var(--ink-2);
+}
+
+/* 3. Etiquetas */
+.etq-demo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.etq-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.etq-col .f-demo-label:not(:first-child) {
+  margin-top: 10px;
+}
+.etq-lista,
+.etq-iconos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.etq {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.etq.on {
+  background: var(--ink);
+  color: var(--bg, #fff);
+}
+.etq-nueva {
+  display: flex;
+  gap: 8px;
+}
+.etq-nueva input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  border-radius: 14px;
+  padding: 0 12px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 15px;
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.etq-crear {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cta-bg, var(--ink));
+  color: var(--cta-ink, #fff);
+  font-size: 14px;
+  font-weight: 600;
+}
+.etq-crear:disabled {
+  opacity: 0.4;
+}
+.etq-iconos button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.etq-iconos button.on {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.card-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+  border-radius: 18px;
+  background: var(--card, var(--glass-strong));
+  font-size: 15px;
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-card);
+}
+.meta-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.etq-en-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.etq-en-ficha svg {
+  width: 14px;
+  height: 14px;
+}
+.etq-en-ficha.hueca {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.claude-ico {
+  display: inline-grid;
+  animation: claude-baila 2.4s var(--ease) infinite;
+  transform-origin: 50% 80%;
+}
+@keyframes claude-baila {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  20% {
+    transform: rotate(-16deg) translateY(-1px);
+  }
+  40% {
+    transform: rotate(14deg) scale(1.12);
+  }
+  60% {
+    transform: rotate(-8deg) translateY(-1px);
+  }
+  80% {
+    transform: rotate(6deg);
+  }
+}
+@media (max-width: 759px) {
+  .vista-demo,
+  .etq-demo {
+    grid-template-columns: 1fr;
+  }
+  .ejes {
+    padding: 22px 46px;
+  }
+  .chip-ficha {
+    max-width: 120px;
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .claude-ico {
+    animation: none;
+  }
+  .punto {
+    transition: none;
+  }
+}
+
+.prio-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+.leyenda {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.leyenda > div {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--field);
+  transition: box-shadow 0.18s;
+}
+.leyenda > div.on {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.leyenda dt {
+  font-size: 14px;
+  font-weight: 600;
+}
+.leyenda dd {
+  margin: 1px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.leyenda p {
+  margin: 6px 2px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.chip-ficha {
+  width: max-content;
+}
+@media (max-width: 759px) {
+  .prio-demo {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* El cuadrante con los ejes de Eyder: columnas arriba, filas a la izquierda, cuatro casillas */
+.cq {
+  display: grid;
+  grid-template-columns: 74px 1fr 1fr;
+  grid-template-rows: auto 1fr 1fr;
+  gap: 6px 10px;
+}
+.cq-col {
+  padding-bottom: 2px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.cq-col.c1 {
+  grid-area: 1 / 2;
+}
+.cq-col.c2 {
+  grid-area: 1 / 3;
+}
+.cq-fila {
+  align-self: center;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+.cq-fila.f1 {
+  grid-area: 2 / 1;
+}
+.cq-fila.f2 {
+  grid-area: 3 / 1;
+}
+.cq-pad {
+  grid-area: 2 / 2 / 4 / 4;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+  height: 172px;
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  cursor: pointer;
+  touch-action: none;
+}
+.cq-celda {
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  transition: background-color 0.2s;
+  pointer-events: none;
+}
+.cq-celda.on {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.f-demo-label small {
+  margin-left: 6px;
+  font-weight: 500;
+  color: var(--ink-3, var(--ink-2));
+}
+/* La vista: el mismo cuadro, grande, con las fichas encima */
+.cq.grande {
+  grid-template-columns: 62px 1fr 1fr;
+}
+.cq-pad.mapa {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 26px;
+  cursor: default;
+}
+.cq-celda.zona {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.cq-celda.zona:nth-child(n + 3) {
+  align-items: flex-end;
+}
+/* Las fichas se mueven en una capa con margen: nunca tapan el nombre de la casilla ni se salen */
+.mapa-capa {
+  position: absolute;
+  inset: 58px 92px;
+}
+.cq-celda.zona.on {
+  color: var(--accent);
+}
+.cq-celda.zona small {
+  font-variant-numeric: tabular-nums;
+}
+/* Por dónde se entra: el botón de vista del tablero con una tercera opción */
+.barra-demo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.barra-titulo {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.seg-vista {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft);
+}
+.seg-vista button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.18s, color 0.18s;
+}
+.seg-vista button.on {
+  background: var(--ink);
+  color: var(--bg, #fff);
+}
+.seg-vista button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.vista-otra {
+  margin: 0;
+  padding: 40px 16px;
+  border-radius: 22px;
+  background: var(--field);
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+@media (max-width: 759px) {
+  .seg-vista button span {
+    display: none;
+  }
+  .cq.grande {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cq.grande .cq-fila {
+    display: none;
+  }
+  .cq.grande .cq-col.c1 {
+    grid-area: 1 / 1;
+  }
+  .cq.grande .cq-col.c2 {
+    grid-area: 1 / 2;
+  }
+  .cq.grande .cq-pad {
+    grid-area: 2 / 1 / 4 / 3;
+    aspect-ratio: 3 / 4;
+  }
+  .chip-ficha {
+    max-width: 130px;
+  }
+  .mapa-capa {
+    inset: 58px 70px;
+  }
+}
