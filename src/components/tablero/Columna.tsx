@@ -5,6 +5,7 @@
 // Con filtros, la lista trae solo lo que pasa y el conteo dice «2/5».
 
 import { Fragment, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import type { Conversacion } from "@/lib/tablero/delegar";
 import type { Columna as DatosColumna, Etiqueta, Ficha } from "@/lib/tablero/tipos";
 import { FichaTarjeta } from "./FichaTarjeta";
 import { IconoMas } from "./iconos";
@@ -20,6 +21,8 @@ interface Props {
   filtrando: boolean;
   etiquetas: Map<string, Etiqueta>;
   nombre: (id: string) => string;
+  /** Mensajes y toques de las fichas recibidas (Fase 4). */
+  conversaciones: Record<string, Conversacion>;
   hoy: string;
   arrastre: EstadoArrastre | null;
   compositor: ReactNode;
@@ -36,6 +39,7 @@ export function Columna({
   filtrando,
   etiquetas,
   nombre,
+  conversaciones,
   hoy,
   arrastre,
   compositor,
@@ -106,6 +110,8 @@ export function Columna({
               ficha={f}
               etiqueta={f.tagId ? etiquetas.get(f.tagId) : undefined}
               remitente={f.sentBy ? nombre(f.sentBy) : ""}
+              conversacion={f.sentBy ? conversaciones[f.id] : undefined}
+              urgeNombre={f.sentBy && conversaciones[f.id]?.urgePor ? nombre(conversaciones[f.id].urgePor!) : undefined}
               hoy={hoy}
               esOrigen={arrastre?.id === f.id}
               alAbrir={alAbrir}

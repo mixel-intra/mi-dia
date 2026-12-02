@@ -102,3 +102,55 @@ export function IconoMas({ tam = 13, grosor = 1.8 }: { tam?: number; grosor?: nu
     </svg>
   );
 }
+
+// ── Fase 4: delegar ──
+
+export function IconoCampana() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1.8a4.2 4.2 0 0 0-4.2 4.2v2.5L2.6 11h10.8l-1.2-2.5V6A4.2 4.2 0 0 0 8 1.8zM6.4 13.2a1.7 1.7 0 0 0 3.2 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function IconoBurbuja() {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M2 2.3h8a1 1 0 0 1 1 1v4.2a1 1 0 0 1-1 1H6.3L3.7 10.7V8.5H2a1 1 0 0 1-1-1V3.3a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** La flecha del botón para mandar un mensaje. */
+export function IconoMandar() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 13V3.5M4 7.3l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function IconoExpandir() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M8.2 1.8h4v4M12.2 1.8L7.8 6.2M5.8 12.2h-4v-4M1.8 12.2l4.4-4.4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** El avión de papel del botón «Enviados». */
+export function IconoEnviados() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M14 2L1.8 6.6l4.7 2.1 2.1 4.7z M6.5 8.7L10 5.4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function IconoCerrar() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
