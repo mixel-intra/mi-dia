@@ -69,7 +69,8 @@ test("empezar: lo desmarcado de Hoy regresa arriba de Por hacer; lo de Recibidos
   ]);
   await expect(ficha(page, "Revisar la propuesta del hotel")).not.toHaveClass(/is-new/);
   await expect(anilloHoy(page).locator("b")).toHaveText("0/4");
-  await expect(anilloHoy(page)).toHaveAttribute("aria-label", "Plan de hoy: 0 de 4 hechos o con avance");
+  await expect(anilloHoy(page)).toHaveAccessibleName("0/4 Hoy");
+  await expect(anilloHoy(page)).toHaveAccessibleDescription(/^Plan de hoy: 0 de 4 hechos o con avance\./);
   // Empezado antes de las 17:00: el reloj queda solo.
   await expect(page.locator(".dp-extra")).not.toHaveClass(/on/);
 });
