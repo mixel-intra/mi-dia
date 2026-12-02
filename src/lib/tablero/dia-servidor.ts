@@ -3,11 +3,11 @@ import "server-only";
 // El estado del día de quien entra, con su sesión (pasa por RLS): el plan de hoy, el último día
 // cerrado (para el número objetivo y lo que dejó para hoy) y los días con actividad (racha).
 
-import type { crearClienteServidor } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { sumarDias } from "@/lib/tiempo/tiempo";
 import type { EstadoDia } from "./dia";
 
-type Supabase = Awaited<ReturnType<typeof crearClienteServidor>>;
+type Supabase = SupabaseClient;
 
 interface FilaPlan {
   id: string;

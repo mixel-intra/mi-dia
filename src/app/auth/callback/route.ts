@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { esCorreoPermitido } from "@/lib/auth/dominio";
+import { rutaSiguiente } from "@/lib/auth/siguiente";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 // Google regresa aquí con un código; se cambia por la sesión y se revisa el dominio.
+// Si se entró desde la pantalla de permiso del conector de Claude, se vuelve a ella.
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const codigo = searchParams.get("code");
@@ -17,5 +19,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/no-autorizado`);
   }
 
-  return NextResponse.redirect(`${origin}/`);
+  const siguiente = rutaSiguiente(searchParams.get("siguiente"));
+  return NextResponse.redirect(`${origin}${siguiente ?? "/"}`);
 }

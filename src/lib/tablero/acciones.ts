@@ -1,39 +1,16 @@
 "use server";
 
-// Acciones de servidor del tablero: lo único que escribe fichas en la base.
-//
-// - Usan la sesión de quien entra (crearClienteServidor): las políticas RLS de la Fase 1
-//   deciden qué puede leer y cambiar cada quien (solo su tablero).
-// - Las fechas que se guardan (since_on, done_on, done_at) salen de las mismas reglas que usa
-//   el navegador, pero con el reloj del servidor y la zona del usuario (docs/05: «no confíes
-//   en la fecha que mande el navegador»).
-// - Todo lo que llega se valida antes de escribir (filas.ts).
+// Acciones de servidor del tablero: la entrada de la página. Toman la sesión de la cookie de
+// quien entra (crearClienteServidor) y llaman al núcleo (nucleo.ts), que es lo único que escribe
+// fichas en la base; las políticas RLS deciden qué puede leer y cambiar cada quien. El conector
+// de Claude (src/lib/mcp) llama al mismo núcleo con el token de quien conectó.
 
 import { crearClienteServidor } from "@/lib/supabase/server";
-import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
-import { relojDe } from "./fechas";
-import {
-  CAMPOS_FICHA,
-  CAMPOS_HISTORIAL,
-  filaAFicha,
-  filaAHistorial,
-  filaEditable,
-  validarAvance,
-  validarCambios,
-  validarColumna,
-  validarEstatus,
-  validarFicha,
-  validarId,
-  validarPosicion,
-  validarVista,
-  type FilaHistorial,
-  type FilaTarea,
-} from "./filas";
-import { colocar, crear, limpiarTitulo } from "./reglas";
+import * as nucleo from "./nucleo";
 import type { Reacomodo } from "./repositorio";
 import type { CambiosFicha, ColumnaId, EntradaHistorial, Ficha, Vista } from "./tipos";
 
-async function sesion() {
+async function sesion(): Promise<nucleo.Sesion> {
   const supabase = await crearClienteServidor();
   const { data } = await supabase.auth.getClaims();
   const uid = data?.claims?.sub;
@@ -41,233 +18,56 @@ async function sesion() {
   return { supabase, uid };
 }
 
-type Supabase = Awaited<ReturnType<typeof sesion>>["supabase"];
-
-/** El reloj del usuario: su zona (la suya o la del equipo, public.zona_horaria()) y la hora del servidor. */
-async function relojDelUsuario(supabase: Supabase) {
-  const { data } = await supabase.rpc("zona_horaria");
-  return relojDe(typeof data === "string" && data ? data : ZONA_DEL_EQUIPO);
-}
-
-function revisar<T>(respuesta: { data: T | null; error: { message: string } | null }, que: string): T {
-  if (respuesta.error || respuesta.data === null) {
-    throw new Error(`No se pudo ${que}${respuesta.error ? `: ${respuesta.error.message}` : ""}`);
-  }
-  return respuesta.data;
-}
-
-async function leerFicha(supabase: Supabase, id: string): Promise<Ficha> {
-  const fila = revisar(
-    await supabase.from("tasks").select(CAMPOS_FICHA).eq("id", id).maybeSingle<FilaTarea>(),
-    "encontrar la ficha",
-  );
-  return filaAFicha(fila);
-}
-
 /** Todas las fichas del tablero de quien entra. */
 export async function cargarTablero(): Promise<Ficha[]> {
-  const { supabase } = await sesion();
-  const filas = revisar(
-    await supabase.from("tasks").select(CAMPOS_FICHA).order("position").returns<FilaTarea[]>(),
-    "cargar el tablero",
-  );
-  return filas.map(filaAFicha);
+  return nucleo.cargarTablero(await sesion());
 }
 
 /** Crea una ficha en el tablero de quien entra (arriba de su columna; nunca en Recibidos). */
 export async function crearFicha(entrada: Ficha): Promise<Ficha[]> {
-  const { supabase, uid } = await sesion();
-  const id = validarId(entrada?.id);
-  const col = validarColumna(entrada?.col);
-  const position = validarPosicion(entrada?.position);
-  const cambios = validarCambios({
-    title: entrada?.title,
-    notes: entrada?.notes ?? "",
-    tagId: entrada?.tagId ?? null,
-    priority: entrada?.priority ?? "media",
-    dueOn: entrada?.dueOn ?? null,
-  });
-  const reloj = await relojDelUsuario(supabase);
-  const r = crear([], { id, col, title: cambios.title ?? "", ...cambios }, reloj);
-  if (!r) throw new Error("No se pudo crear: falta el título o la columna no acepta fichas");
-  const ficha = { ...r.despues[0], position };
-
-  const yo = revisar(
-    await supabase.from("users").select("workspace_id").eq("id", uid).maybeSingle<{ workspace_id: string }>(),
-    "encontrar tu equipo",
-  );
-  const fila = revisar(
-    await supabase
-      .from("tasks")
-      .insert({ id, workspace_id: yo.workspace_id, owner_id: uid, created_by: uid, ...filaEditable(ficha) })
-      .select(CAMPOS_FICHA)
-      .single<FilaTarea>(),
-    "crear la ficha",
-  );
-  return [filaAFicha(fila)];
+  return nucleo.crearFicha(await sesion(), entrada);
 }
 
-/**
- * Mueve una ficha a una columna y posición. Las fechas las pone el servidor con las reglas de
- * la sección 1. `reacomodo`: otras fichas de la columna que cambiaron de posición.
- */
+/** Mueve una ficha a una columna y posición (las fechas las pone el servidor). */
 export async function moverFicha(
   idFicha: string,
   colDestino: ColumnaId,
   posicion: number,
   reacomodo: Reacomodo[],
 ): Promise<Ficha[]> {
-  const { supabase } = await sesion();
-  const id = validarId(idFicha);
-  const col = validarColumna(colDestino);
-  const position = validarPosicion(posicion);
-  if (!Array.isArray(reacomodo) || reacomodo.length > 1000) throw new Error("Dato inválido: reacomodo");
-  const otras = reacomodo.map((r) => ({ id: validarId(r?.id), position: validarPosicion(r?.position) }));
-
-  const actual = await leerFicha(supabase, id);
-  if (col === "inbox" && actual.col !== "inbox") throw new Error("Recibidos solo recibe por envío");
-  const movida = colocar(actual, col, position, await relojDelUsuario(supabase));
-
-  const guardadas: Ficha[] = [];
-  const fila = revisar(
-    await supabase
-      .from("tasks")
-      .update({ ...filaEditable(movida), updated_at: new Date().toISOString() })
-      .eq("id", id)
-      .select(CAMPOS_FICHA)
-      .single<FilaTarea>(),
-    "mover la ficha",
-  );
-  guardadas.push(filaAFicha(fila));
-  for (const o of otras) {
-    const f = revisar(
-      await supabase
-        .from("tasks")
-        .update({ position: o.position, updated_at: new Date().toISOString() })
-        .eq("id", o.id)
-        .select(CAMPOS_FICHA)
-        .single<FilaTarea>(),
-      "reacomodar la columna",
-    );
-    guardadas.push(filaAFicha(f));
-  }
-  return guardadas;
+  return nucleo.moverFicha(await sesion(), idFicha, colDestino, posicion, reacomodo);
 }
 
 /** Título, notas, etiqueta, prioridad o fecha. */
 export async function editarFicha(idFicha: string, cambiosPedidos: CambiosFicha): Promise<Ficha[]> {
-  const { supabase } = await sesion();
-  const id = validarId(idFicha);
-  const cambios = validarCambios(cambiosPedidos);
-  const fila: Record<string, unknown> = { updated_at: new Date().toISOString() };
-  if (cambios.title !== undefined) {
-    const titulo = limpiarTitulo(cambios.title);
-    if (titulo) fila.title = titulo;
-  }
-  if (cambios.notes !== undefined) fila.notes = cambios.notes.trim();
-  if (cambios.tagId !== undefined) fila.tag_id = cambios.tagId;
-  if (cambios.priority !== undefined) fila.priority = cambios.priority;
-  if (cambios.dueOn !== undefined) fila.due_on = cambios.dueOn;
-  const guardada = revisar(
-    await supabase.from("tasks").update(fila).eq("id", id).select(CAMPOS_FICHA).single<FilaTarea>(),
-    "guardar la ficha",
-  );
-  return [filaAFicha(guardada)];
+  return nucleo.editarFicha(await sesion(), idFicha, cambiosPedidos);
 }
 
 export async function eliminarFicha(idFicha: string): Promise<void> {
-  const { supabase } = await sesion();
-  const id = validarId(idFicha);
-  const { error } = await supabase.from("tasks").delete().eq("id", id);
-  if (error) throw new Error(`No se pudo eliminar la ficha: ${error.message}`);
+  return nucleo.eliminarFicha(await sesion(), idFicha);
 }
 
-/**
- * Último estatus (docs/02, sección 6): public.cambiar_estatus lo reemplaza y lo agrega al
- * historial en una sola transacción, con la hora de la base. Vacío o igual no cambia nada.
- */
+/** Último estatus (docs/02, sección 6). */
 export async function cambiarEstatusFicha(idFicha: string, texto: string): Promise<Ficha[]> {
-  const { supabase } = await sesion();
-  const id = validarId(idFicha);
-  const estatus = validarEstatus(texto);
-  const fila = revisar(
-    await supabase
-      .rpc("cambiar_estatus", { p_tarea: id, p_texto: estatus })
-      .select(CAMPOS_FICHA)
-      .single<FilaTarea>(),
-    "guardar el estatus",
-  );
-  return [filaAFicha(fila)];
+  return nucleo.cambiarEstatusFicha(await sesion(), idFicha, texto);
 }
 
-/**
- * Avance (docs/02, sección 7): public.cambiar_avance compara contra lo guardado; si sube,
- * cuenta como trabajado hoy (progress_on y activity_days, con el «hoy» del usuario).
- * Pasar a Hecho al llegar a 100% lo hace el tablero con moverFicha, para poder deshacerlo.
- */
+/** Avance (docs/02, sección 7). */
 export async function cambiarAvanceFicha(idFicha: string, valor: number | null): Promise<Ficha[]> {
-  const { supabase } = await sesion();
-  const id = validarId(idFicha);
-  const avance = validarAvance(valor);
-  const fila = revisar(
-    await supabase
-      .rpc("cambiar_avance", { p_tarea: id, p_avance: avance })
-      .select(CAMPOS_FICHA)
-      .single<FilaTarea>(),
-    "guardar el avance",
-  );
-  return [filaAFicha(fila)];
+  return nucleo.cambiarAvanceFicha(await sesion(), idFicha, valor);
 }
 
 /** El historial de estatus y avance de una ficha propia, del más viejo al más nuevo. */
 export async function historialDe(idFicha: string): Promise<EntradaHistorial[]> {
-  const { supabase } = await sesion();
-  const id = validarId(idFicha);
-  const filas = revisar(
-    await supabase
-      .from("task_log")
-      .select(CAMPOS_HISTORIAL)
-      .eq("task_id", id)
-      .order("created_at")
-      .order("id")
-      .returns<FilaHistorial[]>(),
-    "leer el historial",
-  );
-  return filas.map(filaAHistorial);
+  return nucleo.historialDe(await sesion(), idFicha);
 }
 
-/** Vista expandida o compacta (docs/02, sección 15): la única columna de users que cada quien cambia. */
+/** Vista expandida o compacta (docs/02, sección 15). */
 export async function cambiarVista(valor: Vista): Promise<void> {
-  const { supabase, uid } = await sesion();
-  const vista = validarVista(valor);
-  const { error } = await supabase.from("users").update({ view: vista }).eq("id", uid);
-  if (error) throw new Error(`No se pudo guardar la vista: ${error.message}`);
+  return nucleo.cambiarVista(await sesion(), valor);
 }
 
 /** Deshacer: deja cada ficha exactamente como estaba y borra las que la operación creó. */
 export async function restaurarFichas(fichasPedidas: Ficha[], borrarPedidas: string[]): Promise<Ficha[]> {
-  const { supabase } = await sesion();
-  if (!Array.isArray(fichasPedidas) || !Array.isArray(borrarPedidas)) throw new Error("Dato inválido");
-  if (fichasPedidas.length + borrarPedidas.length > 1000) throw new Error("Dato inválido: demasiadas fichas");
-  const fichas = fichasPedidas.map(validarFicha);
-  const borrar = borrarPedidas.map(validarId);
-
-  if (borrar.length) {
-    const { error } = await supabase.from("tasks").delete().in("id", borrar);
-    if (error) throw new Error(`No se pudo deshacer: ${error.message}`);
-  }
-  const guardadas: Ficha[] = [];
-  for (const f of fichas) {
-    const fila = revisar(
-      await supabase
-        .from("tasks")
-        .update({ ...filaEditable(f), updated_at: new Date().toISOString() })
-        .eq("id", f.id)
-        .select(CAMPOS_FICHA)
-        .single<FilaTarea>(),
-      "deshacer",
-    );
-    guardadas.push(filaAFicha(fila));
-  }
-  return guardadas;
+  return nucleo.restaurarFichas(await sesion(), fichasPedidas, borrarPedidas);
 }

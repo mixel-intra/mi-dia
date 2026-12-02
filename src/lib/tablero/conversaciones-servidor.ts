@@ -3,11 +3,11 @@ import "server-only";
 // Lecturas de la conversación y de lo enviado, con la sesión de quien entra (pasan por RLS).
 // Las usan la página (al cargar) y las acciones de delegar.
 
-import type { crearClienteServidor } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { contarNoLeidos, type Conversacion, type Enviado, type Mensaje } from "./delegar";
 import type { ColumnaId } from "./tipos";
 
-type Supabase = Awaited<ReturnType<typeof crearClienteServidor>>;
+type Supabase = SupabaseClient;
 
 interface FilaComentario {
   id: string;

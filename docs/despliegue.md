@@ -49,7 +49,7 @@ Solo entran cuentas de Google de intralabs.ai (decisión 66).
 2. **Cliente OAuth** «Mi día (Supabase)», tipo Aplicación web, con un solo URI de redireccionamiento: `https://yymokhlqjwbtrgvyespz.supabase.co/auth/v1/callback`. El ID de cliente es público (`777809083261-p7r7ub29mb838ri6rvomlho9pren1357.apps.googleusercontent.com`). El secreto solo se pudo ver al crearlo y está guardado únicamente en Supabase. Si hace falta otro, se crea uno nuevo en el mismo cliente (Clientes → Mi día (Supabase) → Agregar secreto) y lo pega Mixel en Supabase.
 3. **Supabase → Authentication → Sign In / Providers:** Google activo con ese ID y secreto; **Email apagado**. «Allow new users to sign up» sigue prendido para que alguien nuevo de intra pueda entrar la primera vez.
 4. **Supabase → Authentication → URL Configuration:** Site URL `https://midia.intralabs.ai`; Redirect URLs `https://midia.intralabs.ai/**`, `https://mi-dia-phi-silk.vercel.app/**` y `http://localhost:3000/**`. Si cambia el dominio, agrégalo aquí también.
-5. **En la app:** `/login` (botón de Google, con `hd=intralabs.ai`), `/auth/callback` (cambia el código por la sesión y revisa el dominio), `/auth/salir`, `/no-autorizado`. `src/proxy.ts` manda a `/login` a quien no tenga sesión; solo `/login`, `/no-autorizado`, `/auth/*` y `/api/salud` quedan abiertas.
+5. **En la app:** `/login` (botón de Google, con `hd=intralabs.ai`), `/auth/callback` (cambia el código por la sesión y revisa el dominio), `/auth/salir`, `/no-autorizado`. `src/proxy.ts` manda a `/login` a quien no tenga sesión; solo `/login`, `/no-autorizado`, `/auth/*`, `/api/salud`, el conector `/api/mcp` (revisa su propio token) y `/.well-known/*` quedan abiertas.
 
 ## Dominio propio: midia.intralabs.ai (decisión 114, 2 dic 2026)
 
@@ -58,3 +58,15 @@ Solo entran cuentas de Google de intralabs.ai (decisión 66).
 3. **Supabase:** Site URL y Redirect URLs del paso 4 de arriba.
 
 El código no tiene la URL escrita: el login arma la de regreso con el dominio desde el que se entra. Por eso `https://mi-dia-phi-silk.vercel.app` sigue funcionando igual.
+
+## Conector de Claude (decisión 115, 2 dic 2026)
+
+Cómo se usa: `docs/conector-claude.md`. Para que funcione, en **Supabase → Authentication → OAuth Server** (beta):
+
+1. **OAuth Server** prendido.
+2. **Authorization Path:** `/oauth/consent`. La pantalla de permiso queda en el Site URL más esa ruta: `https://midia.intralabs.ai/oauth/consent`. Por eso el Site URL tiene que ser el dominio de producción.
+3. **Dynamic client registration** (registro dinámico de clientes) prendido: Claude se registra solo al conectar. Los clientes registrados se ven en **Authentication → OAuth Apps**; revisa de vez en cuando que solo estén los de Claude.
+
+Comprobar: `https://yymokhlqjwbtrgvyespz.supabase.co/.well-known/oauth-authorization-server/auth/v1` responde JSON (si dice «OAuth server is disabled», falta el paso 1), y `https://midia.intralabs.ai/api/mcp` sin token responde 401 con `WWW-Authenticate: Bearer resource_metadata=…`.
+
+Los tokens que reciba Claude los firma Supabase con las llaves ES256 del proyecto (Settings → JWT Keys). Si alguna vez se cambian las llaves, Claude tendrá que volver a conectar.

@@ -1,0 +1,291 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Enviado, Mensaje } from "@/lib/tablero/delegar";
+import { colocar } from "@/lib/tablero/reglas";
+import type { EntradaHistorial, Etiqueta, Ficha, Reloj } from "@/lib/tablero/tipos";
+import { buscarIntegrante, crearServidorMcp } from "./herramientas";
+import type { Integrante, Puertos } from "./puertos";
+
+// El conector de punta a punta con el cliente MCP real, contra un tablero en memoria que se
+// comporta como el núcleo (mismas reglas de reglas.ts).
+
+const HOY = "2026-12-02";
+const RELOJ: Reloj = { hoy: HOY, ahora: "2026-12-02T16:00:00.000Z" };
+
+const YO = "11111111-1111-4111-8111-111111111111";
+const LARRY = "22222222-2222-4222-8222-222222222222";
+const DAVID = "33333333-3333-4333-8333-333333333333";
+const EQUIPO: Integrante[] = [
+  { id: YO, nombre: "Mixel Ortiz", correo: "mixel@intralabs.ai" },
+  { id: LARRY, nombre: "Larry", correo: "larry@intralabs.ai" },
+  { id: DAVID, nombre: "David", correo: "david@intralabs.ai" },
+];
+const ETIQUETAS: Etiqueta[] = [{ id: "44444444-4444-4444-8444-444444444444", name: "Clientes", color: "#0a84ff" }];
+
+function ficha(id: string, col: Ficha["col"], position: number, title: string, extra: Partial<Ficha> = {}): Ficha {
+  return {
+    id,
+    col,
+    position,
+    title,
+    notes: "",
+    tagId: null,
+    priority: "media",
+    dueOn: null,
+    prevCol: null,
+    doneAt: col === "done" ? RELOJ.ahora : null,
+    doneOn: col === "done" ? HOY : null,
+    sinceOn: "2026-12-01",
+    sentBy: null,
+    sentAt: null,
+    isNew: false,
+    statusText: "",
+    statusAt: null,
+    progress: null,
+    progressOn: null,
+    ...extra,
+  };
+}
+
+const F1 = "aaaaaaaa-0000-4000-8000-000000000001";
+const F2 = "aaaaaaaa-0000-4000-8000-000000000002";
+const F3 = "aaaaaaaa-0000-4000-8000-000000000003";
+
+class TableroEnMemoria implements Puertos {
+  yo = { id: YO, correo: "mixel@intralabs.ai" };
+  fichas: Ficha[] = [
+    ficha(F1, "todo", 0, "Revisar la landing de CEFEMEX", { priority: "alta", dueOn: "2026-12-05" }),
+    ficha(F2, "doing", 0, "Llamar a Kenia", { statusText: "Esperando respuesta", progress: 40 }),
+    ficha(F3, "inbox", 0, "Rooftop 107", { sentBy: LARRY, sentAt: RELOJ.ahora, isNew: true }),
+  ];
+  enviadas: { id: string; para: string }[] = [];
+  borradas: string[] = [];
+  mensajes: Mensaje[] = [];
+  toques: string[] = [];
+
+  async equipo() {
+    return EQUIPO;
+  }
+  async etiquetas() {
+    return ETIQUETAS;
+  }
+  async reloj() {
+    return RELOJ;
+  }
+  async tablero() {
+    return [...this.fichas].sort((a, b) => a.position - b.position);
+  }
+  async crear(f: Ficha) {
+    this.fichas.push(f);
+    return [f];
+  }
+  async mover(id: string, col: Ficha["col"], position: number, reacomodo: { id: string; position: number }[]) {
+    const actual = this.fichas.find((f) => f.id === id)!;
+    const movida = colocar(actual, col, position, RELOJ);
+    this.fichas = this.fichas.map((f) => (f.id === id ? movida : f));
+    for (const r of reacomodo) this.fichas = this.fichas.map((f) => (f.id === r.id ? { ...f, position: r.position } : f));
+    return [movida];
+  }
+  async editar(id: string, cambios: Partial<Ficha>) {
+    this.fichas = this.fichas.map((f) => (f.id === id ? { ...f, ...cambios } : f));
+    return [this.fichas.find((f) => f.id === id)!];
+  }
+  async eliminar(id: string) {
+    this.borradas.push(id);
+    this.fichas = this.fichas.filter((f) => f.id !== id);
+  }
+  async estatus(id: string, texto: string) {
+    return this.editar(id, { statusText: texto });
+  }
+  async avance(id: string, valor: number | null) {
+    return this.editar(id, { progress: valor });
+  }
+  async historial(): Promise<EntradaHistorial[]> {
+    return [];
+  }
+  async enviar(id: string, para: string) {
+    this.enviadas.push({ id, para });
+    this.fichas = this.fichas.filter((f) => f.id !== id);
+  }
+  async retirar(id: string) {
+    return [ficha(id, "todo", -1, "Regresada")];
+  }
+  async enviados(): Promise<Enviado[]> {
+    return [];
+  }
+  async conversacion() {
+    return this.mensajes;
+  }
+  async comentar(id: string, texto: string) {
+    const m: Mensaje = { id: "m1", autor: YO, tipo: "message", texto, at: RELOJ.ahora };
+    this.mensajes.push(m);
+    return m;
+  }
+  async toque(id: string) {
+    this.toques.push(id);
+  }
+  async avisos() {
+    return [];
+  }
+}
+
+let tablero: TableroEnMemoria;
+let cliente: Client;
+
+beforeEach(async () => {
+  tablero = new TableroEnMemoria();
+  const servidor = crearServidorMcp(tablero);
+  const [delCliente, delServidor] = InMemoryTransport.createLinkedPair();
+  await servidor.connect(delServidor);
+  cliente = new Client({ name: "prueba", version: "1.0.0" });
+  await cliente.connect(delCliente);
+});
+
+afterEach(async () => {
+  await cliente.close();
+});
+
+async function llamar(name: string, args: Record<string, unknown> = {}) {
+  const r = await cliente.callTool({ name, arguments: args });
+  const texto = (r.content as { type: string; text: string }[]).map((c) => c.text).join("\n");
+  return { texto, error: Boolean(r.isError) };
+}
+
+describe("Conector de Claude: herramientas", () => {
+  it("publica las herramientas del tablero, y solo borrar se marca como destructiva", async () => {
+    const { tools } = await cliente.listTools();
+    const nombres = tools.map((t) => t.name).sort();
+    expect(nombres).toEqual(
+      [
+        "cambiar_avance",
+        "cambiar_estatus",
+        "comentar",
+        "crear_ficha",
+        "dar_toque",
+        "editar_ficha",
+        "eliminar_ficha",
+        "enviar_ficha",
+        "mover_ficha",
+        "retirar_ficha",
+        "ver_avisos",
+        "ver_enviados",
+        "ver_equipo",
+        "ver_ficha",
+        "ver_tablero",
+      ].sort(),
+    );
+    const destructivas = tools.filter((t) => t.annotations?.destructiveHint).map((t) => t.name);
+    expect(destructivas).toEqual(["eliminar_ficha"]);
+    const soloLectura = tools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name).sort();
+    expect(soloLectura).toEqual(["ver_avisos", "ver_enviados", "ver_equipo", "ver_ficha", "ver_tablero"]);
+  });
+
+  it("ver_tablero muestra cada columna con sus fichas, ids y quién envió", async () => {
+    const { texto, error } = await llamar("ver_tablero");
+    expect(error).toBe(false);
+    expect(texto).toContain("Tablero de Mixel Ortiz. Hoy es 2026-12-02.");
+    expect(texto).toContain("Por hacer [por_hacer] (1)");
+    expect(texto).toContain(`«Revisar la landing de CEFEMEX» (id: ${F1}) · prioridad alta · vence 2026-12-05`);
+    expect(texto).toContain("estatus: «Esperando respuesta» · avance 40%");
+    expect(texto).toContain("te la envió Larry · nueva, sin abrir");
+    expect(texto).toContain("Hecho [hecho] (0)\n- (vacía)");
+  });
+
+  it("ver_tablero con una columna muestra solo esa", async () => {
+    const { texto } = await llamar("ver_tablero", { columna: "hoy" });
+    expect(texto).toContain("Hoy [hoy] (1)");
+    expect(texto).not.toContain("Por hacer");
+  });
+
+  it("crear_ficha la pone arriba de Por hacer, con su etiqueta", async () => {
+    const { texto, error } = await llamar("crear_ficha", { titulo: "  Cotizar a GOES  ", etiqueta: "clientes", prioridad: "alta" });
+    expect(error).toBe(false);
+    expect(texto).toMatch(/^Listo, creé «Cotizar a GOES» en Por hacer \(id: [0-9a-f-]{36}\)\.$/);
+    const nueva = tablero.fichas.find((f) => f.title === "Cotizar a GOES")!;
+    expect(nueva).toMatchObject({ col: "todo", priority: "alta", tagId: ETIQUETAS[0].id, sinceOn: HOY });
+    expect(nueva.position).toBeLessThan(tablero.fichas.find((f) => f.id === F1)!.position);
+  });
+
+  it("crear_ficha con una etiqueta que no existe dice cuáles hay", async () => {
+    const { texto, error } = await llamar("crear_ficha", { titulo: "Algo", etiqueta: "Urgente" });
+    expect(error).toBe(true);
+    expect(texto).toBe("No existe la etiqueta «Urgente». Las que hay: Clientes.");
+    expect(tablero.fichas).toHaveLength(3);
+  });
+
+  it("mover_ficha a hecho la termina hoy y recuerda de dónde venía", async () => {
+    const { texto } = await llamar("mover_ficha", { id: F2, columna: "hecho" });
+    expect(texto).toBe("Listo, «Llamar a Kenia» pasó de Hoy a Hecho.");
+    expect(tablero.fichas.find((f) => f.id === F2)).toMatchObject({ col: "done", doneOn: HOY, prevCol: "doing", sinceOn: HOY });
+  });
+
+  it("no deja mover a Recibidos ni tocar fichas que no son tuyas", async () => {
+    const aRecibidos = await llamar("mover_ficha", { id: F1, columna: "recibidos" });
+    expect(aRecibidos.error).toBe(true);
+    const ajena = await llamar("mover_ficha", { id: "bbbbbbbb-0000-4000-8000-000000000009", columna: "hoy" });
+    expect(ajena).toEqual({ error: true, texto: "No encontré esa ficha en tu tablero. Usa ver_tablero para ver los ids." });
+  });
+
+  it("editar_ficha cambia solo lo que se pide y null quita el vencimiento", async () => {
+    await llamar("editar_ficha", { id: F1, vence: null, notas: "Ver el formulario" });
+    expect(tablero.fichas.find((f) => f.id === F1)).toMatchObject({ dueOn: null, notes: "Ver el formulario", priority: "alta" });
+    const nada = await llamar("editar_ficha", { id: F1 });
+    expect(nada).toEqual({ error: true, texto: "No dijiste qué cambiar." });
+  });
+
+  it("cambiar_avance redondea de 5 en 5", async () => {
+    const { texto } = await llamar("cambiar_avance", { id: F2, avance: 62 });
+    expect(texto).toBe("Listo, «Llamar a Kenia» va en 60%.");
+  });
+
+  it("enviar_ficha encuentra a la persona por nombre o correo, sin acentos ni mayúsculas", async () => {
+    const { texto } = await llamar("enviar_ficha", { id: F1, para: "larry" });
+    expect(texto).toBe("Listo, le envié «Revisar la landing de CEFEMEX» a Larry.");
+    expect(tablero.enviadas).toEqual([{ id: F1, para: LARRY }]);
+  });
+
+  it("enviar_ficha no deja enviarte a ti ni a alguien que no existe", async () => {
+    expect(await llamar("enviar_ficha", { id: F2, para: "Mixel" })).toEqual({
+      error: true,
+      texto: "No puedes enviarte una ficha a ti.",
+    });
+    const nadie = await llamar("enviar_ficha", { id: F2, para: "Joss" });
+    expect(nadie.error).toBe(true);
+    expect(nadie.texto).toContain("El equipo: Mixel Ortiz, Larry, David.");
+    expect(tablero.enviadas).toEqual([]);
+  });
+
+  it("eliminar_ficha borra solo fichas de tu tablero", async () => {
+    expect((await llamar("eliminar_ficha", { id: F1 })).texto).toBe("Listo, eliminé «Revisar la landing de CEFEMEX».");
+    expect(tablero.borradas).toEqual([F1]);
+    const ajena = await llamar("eliminar_ficha", { id: "bbbbbbbb-0000-4000-8000-000000000009" });
+    expect(ajena.error).toBe(true);
+    expect(tablero.borradas).toEqual([F1]);
+  });
+
+  it("un id mal escrito se rechaza antes de tocar nada", async () => {
+    const r = await llamar("eliminar_ficha", { id: "la-de-kenia" });
+    expect(r.error).toBe(true);
+    expect(tablero.borradas).toEqual([]);
+  });
+
+  it("ver_ficha de una recibida trae la conversación", async () => {
+    tablero.mensajes.push({ id: "m0", autor: LARRY, tipo: "message", texto: "¿Cómo vas?", at: RELOJ.ahora });
+    const { texto } = await llamar("ver_ficha", { id: F3 });
+    expect(texto).toContain("En tu tablero, columna Recibidos [recibidos]:");
+    expect(texto).toContain("Conversación:\n- 2026-12-02T16:00:00.000Z · Larry: ¿Cómo vas?");
+  });
+});
+
+describe("Buscar a alguien del equipo", () => {
+  it("por nombre completo, primer nombre o usuario del correo", () => {
+    expect(buscarIntegrante(EQUIPO, "mixel ortiz").id).toBe(YO);
+    expect(buscarIntegrante(EQUIPO, "MIXEL").id).toBe(YO);
+    expect(buscarIntegrante(EQUIPO, "david@intralabs.ai").id).toBe(DAVID);
+  });
+  it("si varias personas coinciden, pregunta cuál", () => {
+    const conDosDavid = [...EQUIPO, { id: "55555555-5555-4555-8555-555555555555", nombre: "David Ruiz", correo: "druiz@intralabs.ai" }];
+    expect(() => buscarIntegrante(conDosDavid, "dav")).toThrow("Hay varias personas que coinciden con «dav»: David, David Ruiz. ¿Cuál?");
+  });
+});

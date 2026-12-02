@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-02 · Conector de Mi día para Claude (MCP)
+
+**Hecho:**
+- `/api/mcp`: el conector MCP (SDK oficial 1.32.2, HTTP sin estado, solo POST) con 15 herramientas: ver tablero, ficha, enviados, avisos y equipo; crear, editar, mover, estatus, avance, enviar, retirar, comentar, dar toque y eliminar. Eliminar va marcada como destructiva para que Claude confirme antes.
+- La lógica del tablero se pasó a `nucleo.ts` y `nucleo-delegar.ts`. Las acciones de la página ahora solo toman la sesión de la cookie y llaman al núcleo; el conector llama al mismo núcleo con el token de quien conectó.
+- Permisos con el servidor OAuth 2.1 de Supabase: `/.well-known/oauth-protected-resource/api/mcp` y la pantalla «Permitir» en `/oauth/consent` (+ `/oauth/decision`). Si no hay sesión, el login regresa a esa pantalla (`?siguiente=`, solo rutas `/oauth/`).
+- El token se revisa en `src/lib/mcp/token.ts`: firma ES256, emisor, vencimiento y correo de intralabs.ai. La RLS aplica con ese mismo token.
+- Pruebas: `herramientas.test.ts` (el cliente MCP real contra un tablero en memoria), `recurso.test.ts`, `siguiente.test.ts` y rutas públicas del proxy. `pnpm revisar` en verde.
+- Guía para el equipo: `docs/conector-claude.md`.
+
+**Falta:** prender el OAuth Server en Supabase (`docs/despliegue.md`, «Conector de Claude») y conectarlo en el Claude de Mixel para probarlo de punta a punta.
+**Decisiones tomadas:** 115.
+**Siguiente paso:** cuando funcione en el Claude de Mixel, pasarle la guía al equipo. Empezar y cerrar el día desde Claude, si se pide, va en el núcleo primero.
+
 ## 2026-12-02 · Despliegue · dirección nueva: midia.intralabs.ai
 
 **Hecho:**

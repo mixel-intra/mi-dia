@@ -105,6 +105,19 @@ body:has(> .provisional) {
   outline-offset: 2px;
 }
 
+/* Pantalla de permiso del conector de Claude: Permitir arriba, No permitir debajo. */
+.permiso {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.boton-secundario {
+  background: transparent;
+  color: var(--ink-2);
+  border: 1px solid var(--edge-soft);
+}
+
 .aviso {
   margin: 14px 0 0 !important;
   color: var(--danger) !important;
