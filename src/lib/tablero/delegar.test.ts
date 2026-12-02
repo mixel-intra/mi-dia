@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { enviosDePrueba, recibidasDePrueba } from "./datos-de-prueba";
 import {
   agruparEnviados,
+  buscarEnviados,
   contarNoLeidos,
   estadoEnviado,
   novedadesEnviados,
@@ -49,6 +50,18 @@ describe("02 · 3. Enviados (el remitente)", () => {
     expect(abiertos[0].filas.map((e) => e.col)).toEqual(["inbox", "doing"]);
     expect(agruparEnviados(enviados(), personas, { personas: [], estado: "done" }).map((g) => g.persona)).toEqual(["diego"]);
     expect(agruparEnviados(enviados(), personas, { personas: ["ana", "luis"], estado: "all" }).map((g) => g.persona)).toEqual(["ana", "luis"]);
+  });
+
+  it("buscar: por título, estatus o persona, sin acentos ni mayúsculas; vacío deja todo (decisión 117)", () => {
+    const nombre = (id: string) => ({ ana: "Ana Pérez", diego: "Diego Ruiz" })[id] ?? id;
+    expect(buscarEnviados(enviados(), "  ", nombre)).toHaveLength(6);
+    expect(buscarEnviados(enviados(), "ACCESOS", nombre).map((e) => e.title)).toEqual([por("Enviar accesos").title]);
+    expect(buscarEnviados(enviados(), "perez", nombre).every((e) => e.para === "ana")).toBe(true);
+    expect(buscarEnviados(enviados(), "perez", nombre).length).toBeGreaterThan(0);
+    expect(buscarEnviados(enviados(), "accesos diego", nombre)).toEqual(
+      enviados().filter((e) => e.title.startsWith("Enviar accesos") && e.para === "diego"),
+    );
+    expect(buscarEnviados(enviados(), "zzz", nombre)).toEqual([]);
   });
 
   it("novedades: lo que cambió de columna desde la última vez y los mensajes sin leer", () => {

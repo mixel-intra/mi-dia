@@ -764,6 +764,26 @@ export function Tablero({
     [repoDelegar, prepararFlip, ponerFichas, reloj, anunciar, mostrarAviso, recargarEnviados],
   );
 
+  /** Eliminar desde Enviados (decisión 117): se retira y se borra, sin pasar por mi tablero. */
+  const eliminarEnviada = useCallback(
+    async (id: string) => {
+      try {
+        const [f] = await repoDelegar.retirar(id);
+        if (!f) return false;
+        await repo.current!.eliminar(f.id);
+        void recargarEnviados();
+        anunciar(`Se eliminó: ${f.title}`);
+        mostrarAviso("Se eliminó");
+        return true;
+      } catch {
+        mostrarAviso("No se pudo eliminar: ya la acomodó o no hay conexión.");
+        void recargar();
+        return false;
+      }
+    },
+    [repoDelegar, anunciar, mostrarAviso, recargarEnviados, recargar],
+  );
+
   const errorDelegar = useCallback((texto: string) => mostrarAviso(texto), [mostrarAviso]);
 
   /** Lo que llega en tiempo real: la ficha nueva en Recibidos, los mensajes y los toques. */
@@ -1231,16 +1251,35 @@ export function Tablero({
     };
   }, [zona, sincronizarSelector, confirmarBorrado]);
 
-  // N crea uno nuevo (si no estás escribiendo ni hay una hoja abierta).
+  const atajos = useRef({ n: () => {}, f: () => {}, e: () => {}, c: () => {} });
+  useEffect(() => {
+    atajos.current = {
+      n: () => {
+        setCompositor(null);
+        setHoja({ tipo: "crear", col: "todo" });
+      },
+      f: () => {
+        const campo = document.querySelector<HTMLInputElement>(".filters .f-search input");
+        if (!campo || !campo.offsetParent) return;
+        campo.focus();
+        campo.select();
+      },
+      e: () => alternarVista(),
+      c: () => concentrar(!concentrado),
+    };
+  });
+  // Atajos (si no estás escribiendo ni hay una hoja abierta): N crea uno nuevo, F o / busca,
+  // E cambia entre vista expandida y compacta, C entra o sale de concentración (decisión 117).
   useEffect(() => {
     const alTeclear = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "n" && e.key !== "N") return;
+      const tecla = e.key.toLowerCase();
+      if (!["n", "f", "/", "e", "c"].includes(tecla)) return;
       if (e.metaKey || e.ctrlKey || e.altKey || arrastrando()) return;
       if (document.querySelector("dialog[open]")) return;
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
+      const donde = e.target as HTMLElement;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(donde.tagName) || donde.isContentEditable) return;
       e.preventDefault();
-      setCompositor(null);
-      setHoja({ tipo: "crear", col: "todo" });
+      atajos.current[tecla === "/" ? "f" : (tecla as "n" | "f" | "e" | "c")]();
     };
     document.addEventListener("keydown", alTeclear);
     return () => document.removeEventListener("keydown", alTeclear);
@@ -1460,7 +1499,7 @@ export function Tablero({
 
         <footer className="foot">
           <p className="hint" hidden={!pista}>
-            <span className="mouse">Arrastra una ficha para cambiarla de estado. Teclado: Mayús + flechas mueve, N crea uno nuevo.</span>
+            <span className="mouse">Arrastra una ficha para cambiarla de estado. Teclado: Mayús + flechas mueve, N crea uno nuevo, F busca, E cambia la vista, C concentra.</span>
             <span className="touch">Mantén presionada una ficha y arrástrala para cambiarla de estado.</span>
           </p>
           {concentrado ? (
@@ -1551,6 +1590,7 @@ export function Tablero({
           version={versionVivo}
           refrescar={modo === "base"}
           alRetirar={retirarEnviada}
+          alEliminar={eliminarEnviada}
           alError={errorDelegar}
           alCambiar={() => void recargarAvisos()}
           alCerrar={() => {

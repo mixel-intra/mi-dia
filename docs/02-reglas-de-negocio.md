@@ -95,7 +95,16 @@ Reglas:
 **Retirar**
 - Solo mientras siga en Recibidos del otro: "Retirar y regresarlo a mi tablero". Vuelve a tu Por hacer, sin remitente.
 
+**Eliminar lo enviado** (decisión 117)
+- Igual que retirar: solo mientras siga en Recibidos del otro. "Eliminar" pregunta antes ("Se elimina para ti y para Ana, con su conversación. No se puede deshacer."). Se retira y se borra; no pasa por tu tablero.
+- Si el otro ya la acomodó, la ficha ya es suya: no se puede eliminar desde Enviados.
+
+**Buscar en Enviados** (decisión 117)
+- Un campo "Buscar en enviados": por título, último estatus o nombre de la persona, sin acentos ni mayúsculas. Se combina con los filtros de persona y de estado.
+
 **Casos de prueba**
+- Eyder elimina lo que envió a Ana y sigue en Recibidos → pregunta; al confirmar desaparece de Enviados y del tablero de Ana, y no vuelve al de Eyder.
+- Buscar "sofia" → solo lo enviado a Sofía; "no existe" → "Nada con esa búsqueda."
 - Eyder envía a Ana → desaparece del tablero de Eyder, aparece primera en Recibidos de Ana con "De Eyder".
 - Ana la pasa a Hoy → Eyder ve estatus "Hoy" y "ahí desde hoy".
 - Ana ya la movió → Eyder no ve el botón de retirar.

@@ -5,6 +5,18 @@ Claude Code: al terminar cada sesión agrega una entrada **arriba**. La siguient
 Formato de cada entrada:
 
 ```
+## 2026-12-02 · Pulido de Enviados, campana, estatus y atajos (decisión 117)
+
+**Hecho:** buscador en Enviados, cada enviado como tarjeta, «Eliminar» con pregunta mientras siga en Recibidos, línea entre avisos de la campana, «Estatus» en un solo control, «Fecha de entrega», y atajos F, E y C. Sin migraciones.
+
+**Cómo se comprobó:** `pnpm revisar` y `pnpm e2e` (108 pasan, con dos pruebas nuevas: eliminar y buscar en Enviados); a mano en `/prueba` a 1280 px.
+
+**Falta:** el resto de lo que pidió Eyder el 2 dic está como propuesta en `08`, «Lo que sigue» (fases 9 a 14). No se compararon capturas contra el prototipo: estos cambios se apartan de él a propósito.
+
+**Siguiente paso:** que Eyder decida el orden y las dudas de cada fase; empezar por etiquetas propias.
+
+---
+
 ## AAAA-MM-DD · Fase N · título corto
 **Hecho:** qué quedó funcionando, con evidencia (pruebas que pasan, comando, captura).
 **Falta de esta fase:** lo que no se alcanzó.

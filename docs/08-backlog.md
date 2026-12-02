@@ -138,6 +138,46 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 
 ---
 
+## Lo que sigue (pedido por Eyder el 2 dic; propuesta, falta decidir)
+
+Lo chico ya se hizo (decisión 117). Lo demás se agrupa en fases; cada una necesita diseño (con referencias de Mobbin) y casi todas una migración. El orden es la recomendación de Claude.
+
+### Fase 9 · Etiquetas propias
+- [ ] Cada persona crea sus etiquetas (nombre e icono de línea o punto de color tenue). Reemplazan a las cinco fijas (decisión 75). Sin hashtags.
+- [ ] La etiqueta es de quien la pone, no de la ficha: lo que envío no lleva mi etiqueta; quien lo recibe le pone la suya. Cada quien filtra y busca con las suyas (tablero y Enviados).
+- [ ] Etiqueta especial «Lo tiene Claude» (cowork): icono animado y un recordatorio discreto para revisar si ya terminó. Con el conector (decisión 115) Claude puede escribir el estatus él mismo.
+- Por decidir: color contra «el color es señal» (propuesta: icono de línea y tono tenue, nunca rojo, verde ni azul); cuántas etiquetas por ficha (propuesta: una).
+
+### Fase 10 · Prioridad en cuadrante
+- [ ] En lugar de alta, media y baja: un punto que se coloca en un cuadrante de dos ejes. Propuesta: impacto (poco a mucho) y esfuerzo (rápido a largo). La urgencia ya la dan la fecha de entrega y el toque.
+- [ ] Vista opcional «Cuadrante»: todas las fichas abiertas como puntos o fichas chicas, para ver cómo está repartido el trabajo.
+- [ ] Las sugerencias de «Empezar mi día» usan el cuadrante (mucho impacto y rápido, primero).
+- Por investigar antes de construir: Eisenhower (urgente e importante) contra impacto y esfuerzo; cómo se coloca el punto con el dedo.
+
+### Fase 11 · El día, segunda vuelta
+- [ ] Meta de avance del día: al planear, «hoy llego a 60%»; una marca fina en la barra y al cerrar se ve si se cumplió.
+- [ ] «En espera de alguien más»: lo que ya hice y ahora depende de un tercero cuenta como cumplido en el plan de hoy.
+- [ ] Al cumplir el plan con tiempo de sobra: un mensaje que ofrece avanzar algo más (toca B3).
+- [ ] Mensajes de ritmo según la hora y lo avanzado (uno al día como máximo, tono humano).
+
+### Fase 12 · Perfil, archivo y buscador grande
+- [ ] Perfil: foto, puesto, un estado corto.
+- [ ] Archivar lo de Hecho (resuelve B10) y un lugar para consultarlo.
+- [ ] Buscador a pantalla completa con F (hoy F enfoca el buscador de la barra).
+
+### Fase 13 · Calendario y recurrentes
+- [ ] Vista de mes, semana y día. Dos fechas distintas: «fecha de entrega» (cuándo lo esperan) y «día en que lo trabajo» (cuándo lo programo yo); horas estimadas, opcional.
+- [ ] Pendientes que se repiten (cada mes el día 2, a Hoy), con su etiqueta y su lugar en el cuadrante.
+
+### Fase 14 · Integraciones (decide Mixel: cuentas y permisos)
+- [ ] El toque también llega por Slack (mensaje directo). Recomendación: Slack, no correo.
+- [ ] Google Calendar: botón para pedir una junta desde la ficha y mini vista de la siguiente junta.
+- [ ] Adjuntar archivos en las notas.
+
+Sin aclarar: el requerimiento «creación de las tareas» (21) y el 26.
+
+---
+
 ## Después (no construir ahora)
 
 Ideas que salieron y se dejaron fuera a propósito:

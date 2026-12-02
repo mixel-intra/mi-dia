@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   agruparEnviados,
+  buscarEnviados,
   estadoEnviado,
   puedoDarToque,
   resumenEnviados,
@@ -20,7 +21,7 @@ import type { RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { columna, type Persona } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
-import { IconoBurbuja, IconoCampana, IconoEstatus } from "./iconos";
+import { IconoBurbuja, IconoBuscar, IconoCampana, IconoEstatus } from "./iconos";
 import { movimientoReducido } from "./useFlip";
 
 /** Mientras el panel está abierto, se vuelve a leer cada tanto: lo que mueve el otro no llega por tiempo real. */
@@ -43,6 +44,8 @@ interface Props {
   /** Leer cada tanto mientras está abierto (solo con la base real). */
   refrescar: boolean;
   alRetirar: (id: string) => Promise<boolean>;
+  /** Eliminar lo enviado (solo mientras siga en Recibidos del otro): se retira y se borra. */
+  alEliminar: (id: string) => Promise<boolean>;
   alError: (texto: string) => void;
   /** Cambió lo leído o lo visto: el tablero actualiza el punto de novedades. */
   alCambiar: (lista: Enviado[]) => void;
@@ -58,7 +61,7 @@ export function iniciales(nombre: string): string {
     .toUpperCase();
 }
 
-export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, alError, alCambiar, alCerrar }: Props) {
+export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, alEliminar, alError, alCambiar, alCerrar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [lista, setLista] = useState<Enviado[] | null>(null);
   const [cambiaron, setCambiaron] = useState<Set<string>>(new Set());
@@ -67,6 +70,9 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     estado: estadoInicial,
   });
   const [abierta, setAbierta] = useState<string | null>(filaInicial);
+  const [texto, setTexto] = useState("");
+  const [porEliminar, setPorEliminar] = useState<string | null>(null);
+  const [eliminando, setEliminando] = useState(false);
   const [tocando, setTocando] = useState<string | null>(null);
   const [versionHilo, setVersionHilo] = useState(0);
   const alCambiarRef = useRef(alCambiar);
@@ -167,10 +173,21 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     }
   };
 
+  const eliminar = async (e: Enviado) => {
+    if (eliminando) return;
+    setEliminando(true);
+    const ok = await alEliminar(e.id);
+    setEliminando(false);
+    setPorEliminar(null);
+    if (ok) setAbierta(null);
+    await leer().catch(() => undefined);
+  };
+
   const todos = lista ?? [];
   const conEnvios = personas.filter((p) => todos.some((e) => e.para === p.id));
+  const buscando = texto.trim() !== "";
   const grupos = agruparEnviados(
-    todos,
+    buscarEnviados(todos, texto, nombre),
     personas.map((p) => p.id),
     filtro,
   );
@@ -204,6 +221,26 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
           </button>
         </div>
         {todos.length ? <p className="sent-sum">{resumenEnviados(todos)}</p> : null}
+        {todos.length ? (
+          <label className="f-search sent-search">
+            <IconoBuscar />
+            <input
+              type="search"
+              placeholder="Buscar en enviados"
+              aria-label="Buscar en enviados"
+              autoComplete="off"
+              value={texto}
+              onChange={(ev) => setTexto(ev.target.value)}
+              onKeyDown={(ev) => {
+                if (ev.key === "Escape" && texto) {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  setTexto("");
+                }
+              }}
+            />
+          </label>
+        ) : null}
         {conEnvios.length ? (
           <div className="chips" role="group" aria-label="Filtrar por persona">
             {conEnvios.map((p) => (
@@ -252,7 +289,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
           ) : null}
           {lista && todos.length && !grupos.length ? (
             <p className="sent-empty">
-              {filtro.estado === "open" && !filtro.personas.length ? "Nada abierto: todo lo que enviaste ya está hecho." : "Nada con este filtro."}
+              {buscando ? "Nada con esa búsqueda." : filtro.estado === "open" && !filtro.personas.length ? "Nada abierto: todo lo que enviaste ya está hecho." : "Nada con este filtro."}
             </p>
           ) : null}
           {grupos.map((g) => (
@@ -342,10 +379,30 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                             <span>{puedoDarToque(e, hoy) ? "Dar un toque: esto urge" : "Toque enviado hoy"}</span>
                           </button>
                         ) : null}
-                        {e.col === "inbox" ? (
-                          <button className="more-btn danger" type="button" onClick={() => void retirar(e)}>
-                            Retirar y regresarlo a mi tablero
-                          </button>
+                        {e.col === "inbox" && porEliminar !== e.id ? (
+                          <div className="s-actions">
+                            <button className="more-btn danger" type="button" onClick={() => void retirar(e)}>
+                              Retirar y regresarlo a mi tablero
+                            </button>
+                            <button className="more-btn danger" type="button" onClick={() => setPorEliminar(e.id)}>
+                              Eliminar
+                            </button>
+                          </div>
+                        ) : null}
+                        {e.col === "inbox" && porEliminar === e.id ? (
+                          <div className="s-confirm" role="alertdialog" aria-label="Eliminar lo enviado">
+                            <p>
+                              Se elimina para ti y para {nombre(e.para)}, con su conversación. No se puede deshacer.
+                            </p>
+                            <div className="s-actions">
+                              <button className="more-btn danger" type="button" autoFocus disabled={eliminando} onClick={() => void eliminar(e)}>
+                                Eliminar
+                              </button>
+                              <button className="more-btn" type="button" onClick={() => setPorEliminar(null)}>
+                                Cancelar
+                              </button>
+                            </div>
+                          </div>
                         ) : null}
                       </div>
                     ) : null}
