@@ -95,3 +95,32 @@
     gap: 7px;
   }
 }
+
+/* Clic fuera o Esc al crear con algo escrito: «¿Enviar a Mixel?» en la misma hoja, en lugar del
+   formulario (decisión 112). */
+.sheet[hidden] {
+  display: none;
+}
+.sheet.pregunta {
+  gap: 12px;
+  padding-top: 28px;
+  text-align: center;
+}
+.pregunta-titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.pregunta-texto {
+  margin: -4px 0 6px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.danger-btn.center {
+  align-self: center;
+}

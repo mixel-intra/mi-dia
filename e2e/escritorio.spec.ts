@@ -161,7 +161,7 @@ test("«Nuevo» crea con detalle; Deshacer lo quita", async ({ page }) => {
   await expect(ficha(page, "Preparar la junta del lunes")).toHaveCount(0);
 });
 
-test("«Nuevo»: sin título no se crea; Esc cancela; N abre la hoja", async ({ page }) => {
+test("«Nuevo»: sin título no se crea; Esc pregunta antes de perder lo escrito (decisión 112); N abre la hoja", async ({ page }) => {
   await page.keyboard.press("n");
   const hoja = page.locator("dialog.hoja");
   await expect(hoja).toBeVisible();
@@ -169,11 +169,38 @@ test("«Nuevo»: sin título no se crea; Esc cancela; N abre la hoja", async ({ 
   await expect(hoja).toHaveCount(0);
   await expect(columna(page, "todo").locator(".count")).toHaveText("4");
 
+  // Vacía: Esc solo la cierra.
+  await page.keyboard.press("n");
+  await expect(hoja).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(hoja).toHaveCount(0);
+
+  // Con algo escrito: Esc o clic fuera preguntan; «Seguir editando» regresa con lo escrito.
   await page.keyboard.press("n");
   await hoja.getByLabel("Título").fill("No va");
   await page.keyboard.press("Escape");
+  const pregunta = hoja.getByRole("alertdialog", { name: "¿Agregar este pendiente?" });
+  await expect(pregunta).toBeVisible();
+  await expect(pregunta.getByRole("button", { name: "Agregar" })).toBeFocused();
+  await pregunta.getByRole("button", { name: "Seguir editando" }).click();
+  await expect(hoja.getByLabel("Título")).toHaveValue("No va");
+  await page.mouse.click(10, 790); // fuera de la hoja
+  await expect(pregunta).toBeVisible();
+  await page.mouse.click(10, 790); // con la pregunta a la vista, clic fuera no hace nada
+  await expect(pregunta).toBeVisible();
+  await pregunta.getByRole("button", { name: "Descartar" }).click();
   await expect(hoja).toHaveCount(0);
   await expect(ficha(page, "No va")).toHaveCount(0);
+
+  // Con alguien en «Para», la pregunta dice a quién y «Enviar» la envía.
+  await page.keyboard.press("n");
+  await hoja.getByLabel("Título").fill("Cotizar el salón");
+  await hoja.getByLabel("Para").selectOption({ label: "Ana Ríos" });
+  await page.mouse.click(10, 790);
+  await hoja.getByRole("alertdialog", { name: "¿Enviar a Ana Ríos?" }).getByRole("button", { name: "Enviar" }).click();
+  await expect(hoja).toHaveCount(0);
+  await expect(aviso(page)).toContainText("Enviado a Ana Ríos");
+  await expect(ficha(page, "Cotizar el salón")).toHaveCount(0);
 });
 
 test("hoja de la ficha: vista limpia, Más detalles, cambiar título y estado", async ({ page }) => {
