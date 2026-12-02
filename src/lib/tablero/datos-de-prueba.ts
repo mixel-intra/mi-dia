@@ -3,6 +3,7 @@
 // con las fechas contadas desde «hoy», para comparar capturas contra el prototipo.
 
 import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
+import type { Enviado, Mensaje } from "./delegar";
 import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona, Prioridad } from "./tipos";
 
 export const ETIQUETAS_DE_PRUEBA: Etiqueta[] = [
@@ -163,3 +164,117 @@ export function fichasDePrueba(hoy: string): Ficha[] {
   });
 }
 
+
+// ── Fase 4: lo enviado y las conversaciones, como en el prototipo (seed(), s1 a s6) ──
+
+/** Una ficha que Eyder envió, con lo que el remitente ve y su conversación (solo pruebas). */
+export interface EnvioDePrueba {
+  enviado: Enviado;
+  ficha: Ficha;
+  mensajes: Mensaje[];
+  leidoHasta: string | null;
+}
+
+/** La conversación de una ficha recibida (solo pruebas). */
+export interface RecibidaDePrueba {
+  mensajes: Mensaje[];
+  leidoHasta: string | null;
+  toque: { por: string; visto: boolean } | null;
+}
+
+export function recibidasDePrueba(hoy: string): Record<string, RecibidaDePrueba> {
+  return {
+    // «Aprobar el presupuesto de pauta de diciembre», de Diego: un mensaje sin leer y un toque de hoy.
+    [idDe(1)]: {
+      mensajes: [
+        { id: "m-02-1", autor: "diego", tipo: "message", texto: "Es para arrancar el lunes. ¿Me confirmas hoy?", at: aLas(sumarDias(hoy, -1), "18:05") },
+        { id: "m-02-2", autor: "diego", tipo: "nudge", texto: "", at: aLas(hoy, "08:50") },
+      ],
+      leidoHasta: null,
+      toque: { por: "diego", visto: false },
+    },
+  };
+}
+
+export function enviosDePrueba(hoy: string): EnvioDePrueba[] {
+  const envio = (
+    n: number,
+    para: string,
+    title: string,
+    o: { sent: number; col: ColumnaId; since?: number; done?: number; status?: string; prog?: number; visto: ColumnaId; tag?: string; due?: number },
+    mensajes: Mensaje[] = [],
+    leidoHasta: string | null = null,
+  ): EnvioDePrueba => {
+    const id = `enviado-${n}`;
+    const sinceOn = sumarDias(hoy, o.since ?? o.sent);
+    const doneOn = o.done === undefined ? null : sumarDias(hoy, o.done);
+    const sentAt = aLas(sumarDias(hoy, o.sent), "10:00");
+    const statusAt = o.status ? aLas(sumarDias(hoy, -1), "12:30") : null;
+    const enviado: Enviado = {
+      id,
+      para,
+      title,
+      col: o.col,
+      sinceOn,
+      doneOn,
+      sentAt,
+      statusText: o.status ?? "",
+      statusAt,
+      progress: o.prog ?? null,
+      mensajes: mensajes.filter((m) => m.tipo === "message").length,
+      noLeidos: mensajes.filter((m) => m.tipo === "message" && m.autor !== YO_DE_PRUEBA && (!leidoHasta || m.at > leidoHasta)).length,
+      toqueDia: null,
+      toqueActivo: false,
+      vistoCol: o.visto,
+    };
+    const ficha: Ficha = {
+      id,
+      col: o.col,
+      position: 0,
+      title,
+      notes: "",
+      tagId: o.tag ?? null,
+      priority: "media",
+      dueOn: o.due === undefined ? null : sumarDias(hoy, o.due),
+      prevCol: null,
+      doneAt: doneOn ? `${doneOn}T18:00:00.000Z` : null,
+      doneOn,
+      sinceOn,
+      sentBy: YO_DE_PRUEBA,
+      sentAt,
+      isNew: o.col === "inbox",
+      statusText: o.status ?? "",
+      statusAt,
+      progress: o.prog ?? null,
+      progressOn: null,
+    };
+    return { enviado, ficha, mensajes, leidoHasta };
+  };
+  const ayer = sumarDias(hoy, -1);
+  return [
+    envio(1, "ana", "Agendar llamada de seguimiento con el hotel", { sent: -3, col: "inbox", visto: "inbox", tag: "etq-ventas" }),
+    envio(
+      2,
+      "ana",
+      "Enviar accesos del pixel al cliente nuevo",
+      { sent: -3, col: "doing", since: -1, prog: 60, visto: "doing", tag: "etq-operacion", due: 0 },
+      [
+        { id: "m-e2-1", autor: YO_DE_PRUEBA, tipo: "message", texto: "¿Cómo vas con esto? El cliente ya preguntó.", at: aLas(ayer, "17:20") },
+        { id: "m-e2-2", autor: "ana", tipo: "message", texto: "Hoy queda. Me faltaba el acceso al Business Manager.", at: aLas(hoy, "07:40") },
+      ],
+      aLas(ayer, "17:20"),
+    ),
+    envio(3, "diego", "Actualizar copy de los anuncios de diciembre", {
+      sent: -4,
+      col: "review",
+      since: -1,
+      status: "Listo el borrador; falta tu visto bueno",
+      visto: "review",
+      tag: "etq-marketing",
+      due: 1,
+    }),
+    envio(4, "diego", "Reporte de leads de la semana", { sent: -5, col: "done", since: -1, done: -1, visto: "review", tag: "etq-marketing" }),
+    envio(5, "sofia", "Probar el flujo de recuperación en WhatsApp", { sent: -1, col: "todo", since: 0, visto: "todo", tag: "etq-producto", due: 2 }),
+    envio(6, "luis", "Fotos del equipo: confirmar fecha y lugar", { sent: 0, col: "inbox", visto: "inbox", tag: "etq-operacion" }),
+  ];
+}
