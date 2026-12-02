@@ -15,6 +15,58 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-01 · Fase 4 · delegar
+
+**Hecho** (sobre la rama de la Fase 3; decisión 96):
+- **Enviar.** En una ficha propia, «Más detalles» tiene «Enviar a» («Para» al crear). Al elegir a alguien, el botón dice «Enviar» y se oculta «Estado». La ficha deja mi tablero y llega arriba del Recibidos del otro, nueva y «De Eyder». Sale «Enviado a Ana Ríos» con «Ver», que abre Enviados filtrado a esa persona. Si estaba en mi plan, sale del plan. Una ficha recibida no se puede reenviar.
+- **Recibidos.** La ficha muestra «De Diego»; fuera de Recibidos, las iniciales. Al abrirla dice «De Diego Lara · hace 2 días» bajo la columna; deja de ser nueva y el toque queda visto.
+- **Enviados** (panel desde la derecha; en teléfono, desde abajo):
+  - Encabezado «6 enviados · 1 hecho · 2 sin acomodar».
+  - Personas con selección múltiple, y «Abiertos» por defecto, «Hechos» y «Todos».
+  - Un bloque por persona con «0 de 2 hechos».
+  - Cada fila con «Enviado hace 3 días · sigue sin acomodar» (en rojo con 2 días o más), último estatus, barra de avance, estatus a la derecha y globo de mensajes.
+  - «Cambió» en lo que se movió desde la última vez.
+- **Conversación** dentro de la ficha recibida y en cada fila de Enviados:
+  - Muestra unos mensajes de alto y se abre completa con el botón de expandir.
+  - Se cuentan los no leídos por persona, y al abrirla se marca leída. Los propios nunca cuentan.
+  - Enter manda el mensaje sin cerrar la hoja.
+- **Retirar** mientras siga en Recibidos del otro: vuelve arriba de mi Por hacer, sin remitente. Sale el aviso «Regresó a tu Por hacer».
+- **El toque:**
+  - «Dar un toque: esto urge», uno por día; después dice «Toque enviado hoy». No se puede en Hecho.
+  - Deja la línea «Diste un toque: esto urge · hoy 9:46 a.m.», que no cuenta como mensaje.
+  - El otro ve «Urge» en rojo y la franja «Diego te dio un toque: esto urge.». «Urge» se apaga al cambiar de columna.
+  - En Enviados, la fila dice «· Toque hoy».
+- **Tiempo real** con Supabase Realtime (decisión 93): lo que llega a Recibidos, los mensajes y los toques entran sin recargar.
+- **Base:** migración `20261202013353_delegar.sql` (decisiones 92 y 94). CSS en `fase4.css`.
+
+**Comprobado:**
+- `pnpm test`: 104 pruebas. Las nuevas, en `delegar.test.ts`, cubren las notas de estado, el encabezado, los grupos y filtros, los no leídos, un toque por día y el repositorio en memoria.
+- `pnpm db:probar`: 98 pruebas. La nueva, `supabase/pruebas/delegar.test.ts`, usa tres cuentas simuladas y comprueba los casos de las secciones 3, 4 y 5 de `02`:
+  - Eyder envía a David y la ficha llega primera a Recibidos.
+  - David la pasa a Hoy: Eyder ve «Hoy» y ya no puede retirarla.
+  - Retirar en Recibidos funciona.
+  - Una ficha recibida no se reenvía, ni se manda fuera del equipo.
+  - Hay un sin leer, y al marcar leído baja a 0.
+  - Un tercero no lee ni escribe la conversación.
+  - Dos toques el mismo día dan uno solo; ayer y hoy, sí.
+  - Al abrirla, «Urge» sigue; al moverla, se apaga.
+  - No hay toque en Hecho ni toques escritos a mano.
+  - Las tablas están en la publicación de tiempo real.
+- `pnpm e2e`: 42 pruebas, 10 nuevas: recibida con «Urge» y no leído, moverla apaga «Urge», escribir con Enter, enviar con «Ver», crear con «Para», Enviados con sus filtros y «Cambió», conversación y toque desde Enviados, retirar, conversación completa y Enviados en el teléfono.
+- `pnpm revisar` pasa.
+
+**Capturas** (`pnpm capturas`, en `docs/capturas/fase-4/`), a las 10:00 del martes 1 dic, a 1280 y 390 px: el panel de Enviados, una fila abierta con su conversación y la hoja de la ficha recibida con «Urge». Coinciden con el prototipo.
+
+**Falta de esta fase:** la prueba con **dos cuentas reales en dos navegadores**, que pide el backlog. Necesita a alguien del equipo con su cuenta, por ejemplo Mixel y Eyder. Con la base real, falta comprobar que Realtime entrega los cambios (en PGlite no hay Realtime).
+
+**Decisiones tomadas:** 92 a 96. Su número depende del orden en que se publiquen las Fases 3 y 7, que usaron las dos los números 82 a 86. Al fusionar, la segunda tiene que renumerar.
+
+**Dudas para Mixel o Eyder:** ninguna nueva.
+
+**Siguiente paso:** publicar en orden: Fase 3 (#6), Fase 7 (#5), Fase 4 (este PR). Luego la Fase 5 (campana): los avisos `status`, `done`, `new`, `comment`, `reply` y `nudge` salen de estas mismas operaciones.
+
+---
+
 ## 2026-12-01 · Fase 3 · estatus, avance, filtros y vistas
 
 **Hecho:**

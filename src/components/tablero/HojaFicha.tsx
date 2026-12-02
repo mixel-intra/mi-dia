@@ -8,9 +8,11 @@
 // prioridad, fecha, etiqueta y «Eliminar pendiente». Se guarda al tocar «Listo», al dar Enter en
 // el título o en el estatus, o al cerrar: no hay botón Guardar.
 // Crear: misma hoja con todo a la vista, «Cancelar» y «Agregar»; sin avance.
-// («Para» y la conversación llegan en la Fase 4.)
+// Delegar (Fase 4): en una ficha propia, «Para» («Enviar a» al abrirla) elige a quién va; con alguien
+// elegido el botón dice «Enviar» y se oculta «Estado». Una ficha recibida muestra «De Ana Ríos · ayer»
+// bajo la columna, la franja roja si hay un toque activo y la conversación; no se puede reenviar.
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { momento } from "@/lib/tablero/fechas";
 import { acomodarAvance } from "@/lib/tablero/reglas";
 import {
@@ -21,8 +23,10 @@ import {
   type EntradaHistorial,
   type Etiqueta,
   type Ficha,
+  type Persona,
   type Prioridad,
 } from "@/lib/tablero/tipos";
+import { IconoCampana } from "./iconos";
 
 export interface ValoresHoja {
   title: string;
@@ -31,6 +35,8 @@ export interface ValoresHoja {
   priority: Prioridad;
   dueOn: string | null;
   tagId: string | null;
+  /** A quién se envía; vacío = se queda conmigo. */
+  para: string;
   /** Lo escrito en «Estatus» o «Actualizar estatus» (vacío: no cambia). */
   estatus: string;
   /** Avance acomodado a múltiplos de 5; nulo = sin avance. */
@@ -50,12 +56,32 @@ interface Props {
   hoy: string;
   /** El historial de la ficha (se pide al abrirla). */
   cargarHistorial?: () => Promise<EntradaHistorial[]>;
+  /** Las demás personas del equipo, para «Para» (sin quien está viendo). */
+  destinatarios: Persona[];
+  /** Ficha recibida: «De Ana Ríos · ayer». */
+  deQuien?: string;
+  /** Hay un toque activo: quién lo dio. */
+  urgePor?: string;
+  /** La conversación (solo en fichas recibidas). */
+  conversacion?: ReactNode;
   alCerrar: (cierre: CierreHoja) => void;
 }
 
 const PASO_TECLADO = 5;
 
-export function HojaFicha({ ficha, inicial, etiquetas, zona, hoy, cargarHistorial, alCerrar }: Props) {
+export function HojaFicha({
+  ficha,
+  inicial,
+  etiquetas,
+  zona,
+  hoy,
+  cargarHistorial,
+  destinatarios,
+  deQuien,
+  urgePor,
+  conversacion,
+  alCerrar,
+}: Props) {
   const crear = ficha === null;
   const dialogo = useRef<HTMLDialogElement>(null);
   const titulo = useRef<HTMLTextAreaElement>(null);
@@ -152,6 +178,8 @@ export function HojaFicha({ ficha, inicial, etiquetas, zona, hoy, cargarHistoria
   };
 
   const col = columna(crear ? inicial.col : ficha.col);
+  const recibida = Boolean(ficha?.sentBy);
+  const enviando = !recibida && v.para !== "";
   const conEstatus = Boolean(ficha?.statusText);
   const lineas = historial ? [...historial].reverse() : [];
 
@@ -160,10 +188,13 @@ export function HojaFicha({ ficha, inicial, etiquetas, zona, hoy, cargarHistoria
       ref={dialogo}
       className="hoja"
       aria-labelledby="fTitle"
-      onClose={alCerrarDialogo}
-      onCancel={() => {
+      onClose={(e) => {
+        // React pasa hacia arriba el «close» de un diálogo de adentro (la conversación completa).
+        if (e.target === dialogo.current) alCerrarDialogo();
+      }}
+      onCancel={(e) => {
         // Esc: al crear, cancela; al editar, cierra y guarda.
-        if (crear) motivo.current = "cancelar";
+        if (e.target === dialogo.current && crear) motivo.current = "cancelar";
       }}
       onClick={(e) => {
         if (e.target === dialogo.current) cerrar("guardar");
@@ -185,9 +216,10 @@ export function HojaFicha({ ficha, inicial, etiquetas, zona, hoy, cargarHistoria
           ) : null}
           <span className={`kicker tone-${col.tono}`}>{crear ? "Nuevo pendiente" : col.nombre}</span>
           <button className="text-btn" type="submit" ref={listo}>
-            {crear ? "Agregar" : "Listo"}
+            {enviando ? "Enviar" : crear ? "Agregar" : "Listo"}
           </button>
         </div>
+        {deQuien ? <p className="from-note">{deQuien}</p> : null}
 
         <label className="sr-only" htmlFor="fTitle">
           Título
@@ -208,6 +240,13 @@ export function HojaFicha({ ficha, inicial, etiquetas, zona, hoy, cargarHistoria
             }
           }}
         />
+
+        {urgePor ? (
+          <p className="urge-note">
+            <IconoCampana />
+            <span>{urgePor} te dio un toque: esto urge.</span>
+          </p>
+        ) : null}
 
         {conEstatus && ficha ? (
           <div className="cur">
@@ -272,6 +311,8 @@ export function HojaFicha({ ficha, inicial, etiquetas, zona, hoy, cargarHistoria
           </div>
         ) : null}
 
+        {conversacion ? <div className="field hilo-ficha">{conversacion}</div> : null}
+
         <details ref={detalles} className={`more${crear ? " flat" : ""}`} open={crear || undefined}>
           <summary>Más detalles</summary>
           <div className="more-body">
@@ -310,7 +351,21 @@ export function HojaFicha({ ficha, inicial, etiquetas, zona, hoy, cargarHistoria
               </details>
             ) : null}
 
-            <fieldset className="field">
+            {recibida ? null : (
+              <div className="field">
+                <label htmlFor="fTo">{crear ? "Para" : "Enviar a"}</label>
+                <select id="fTo" value={v.para} onChange={(e) => cambiar("para", e.target.value)}>
+                  <option value="">{crear ? "Mí" : "Nadie, se queda conmigo"}</option>
+                  {destinatarios.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <fieldset className="field" hidden={enviando}>
               <legend>Estado</legend>
               <div className="seg">
                 {ETAPAS.map((c) => (

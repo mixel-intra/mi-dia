@@ -6,8 +6,10 @@ import {
   ETIQUETAS_DE_PRUEBA,
   PERSONAS_DE_PRUEBA,
   YO_DE_PRUEBA,
+  enviosDePrueba,
   fichasDePrueba,
   historialDePrueba,
+  recibidasDePrueba,
 } from "@/lib/tablero/datos-de-prueba";
 import { relojDe } from "@/lib/tablero/fechas";
 import type { Vista } from "@/lib/tablero/tipos";
@@ -21,7 +23,14 @@ export default function TableroDePrueba() {
     const parametros = new URLSearchParams(window.location.search);
     const vacio = parametros.has("vacio");
     const vista: Vista = parametros.get("vista") === "compact" ? "compact" : "full";
-    return { hoy, vista, fichas: vacio ? [] : fichasDePrueba(hoy), historial: vacio ? {} : historialDePrueba(hoy) };
+    return {
+      hoy,
+      vista,
+      fichas: vacio ? [] : fichasDePrueba(hoy),
+      historial: vacio ? {} : historialDePrueba(hoy),
+      envios: vacio ? [] : enviosDePrueba(hoy),
+      recibidas: vacio ? {} : recibidasDePrueba(hoy),
+    };
   });
   return (
     <Tablero
@@ -32,6 +41,8 @@ export default function TableroDePrueba() {
       yo={YO_DE_PRUEBA}
       vistaInicial={inicio.vista}
       historialInicial={inicio.historial}
+      enviosIniciales={inicio.envios}
+      recibidasIniciales={inicio.recibidas}
       zona={ZONA_DEL_EQUIPO}
       hoyInicial={inicio.hoy}
     />

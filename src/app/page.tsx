@@ -1,5 +1,6 @@
 import { Tablero } from "@/components/tablero/Tablero";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { conversacionesRecibidas } from "@/lib/tablero/conversaciones-servidor";
 import { relojDe } from "@/lib/tablero/fechas";
 import { CAMPOS_FICHA, filaAFicha, type FilaTarea } from "@/lib/tablero/filas";
 import { esVista, type Etiqueta, type Persona } from "@/lib/tablero/tipos";
@@ -26,10 +27,20 @@ export default async function Inicio() {
   const yo = typeof sesion.data?.claims?.sub === "string" ? sesion.data.claims.sub : "";
   const equipo = personas.data ?? [];
   const mia = equipo.find((p) => p.id === yo)?.view;
+  const fichas = (tareas.data ?? []).map(filaAFicha);
+  // Mensajes y toques de lo que me enviaron (Fase 4): «Urge» y el globo salen desde el primer pintado.
+  const conversaciones = yo
+    ? await conversacionesRecibidas(
+        supabase,
+        yo,
+        fichas.filter((f) => f.sentBy).map((f) => f.id),
+      ).catch(() => ({}))
+    : {};
   return (
     <Tablero
       modo="base"
-      fichasIniciales={(tareas.data ?? []).map(filaAFicha)}
+      fichasIniciales={fichas}
+      conversacionesIniciales={conversaciones}
       etiquetas={etiquetas.data ?? []}
       personas={equipo.map(({ id, name }) => ({ id, name }))}
       yo={yo}

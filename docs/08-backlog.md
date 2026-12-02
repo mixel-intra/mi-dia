@@ -65,14 +65,16 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 ## Fase 4 · Delegar
 
 **Hacer**
-- [ ] Enviar una ficha a otra persona; llega a su Recibidos.
-- [ ] Panel de Enviados: por persona, filtros (Abiertos por defecto), estatus, avance.
-- [ ] Conversación dentro de la ficha enviada, con no leídos.
-- [ ] Retirar mientras siga en Recibidos.
-- [ ] El toque: uno por día, línea en la conversación, marca "Urge".
-- [ ] Que todo llegue en tiempo real al otro, sin recargar.
+- [x] Enviar una ficha a otra persona; llega a su Recibidos.
+- [x] Panel de Enviados: por persona, filtros (Abiertos por defecto), estatus, avance.
+- [x] Conversación dentro de la ficha enviada, con no leídos.
+- [x] Retirar mientras siga en Recibidos.
+- [x] El toque: uno por día, línea en la conversación, marca "Urge".
+- [x] Que todo llegue en tiempo real al otro, sin recargar.
 
 **Terminado cuando:** pasan los casos de las secciones 3, 4 y 5 de `02`, probados con **dos cuentas reales en dos navegadores**.
+
+**Pendiente:** la prueba con dos cuentas reales en dos navegadores. Necesita que alguien del equipo entre con su cuenta de intralabs.ai: Mixel y Eyder, por ejemplo. Lo demás pasó con cuentas simuladas en PGlite y en `/prueba`.
 
 ---
 

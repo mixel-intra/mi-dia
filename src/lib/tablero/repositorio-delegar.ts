@@ -1,0 +1,149 @@
+// Dónde se guarda lo de delegar. Igual que RepositorioTablero: la interfaz no sabe de Supabase.
+// En memoria simula a las demás personas para /prueba y las pruebas; nada sale de la página.
+
+import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
+import { contarNoLeidos, type Conversacion, type Enviado, type Mensaje } from "./delegar";
+import { relojDe } from "./fechas";
+import type { ColumnaId, Ficha } from "./tipos";
+
+export interface RepositorioDelegar {
+  /** Manda una ficha propia al Recibidos de `para`. */
+  enviar(ficha: Ficha, para: string): Promise<void>;
+  /** La regresa a mi Por hacer (solo mientras siga en Recibidos del otro). */
+  retirar(id: string): Promise<Ficha[]>;
+  enviados(): Promise<Enviado[]>;
+  marcarVistos(vistos: { id: string; col: ColumnaId }[]): Promise<void>;
+  conversaciones(ids: string[]): Promise<Record<string, Conversacion>>;
+  conversacion(id: string): Promise<Mensaje[]>;
+  comentar(id: string, texto: string): Promise<Mensaje>;
+  leer(id: string): Promise<void>;
+  toque(id: string): Promise<void>;
+  /** El dueño abre una ficha recibida: deja de ser nueva y el toque queda visto. */
+  abrir(id: string): Promise<void>;
+}
+
+interface Envio {
+  enviado: Enviado;
+  ficha: Ficha;
+  mensajes: Mensaje[];
+  leidoHasta: string | null;
+  toques: { dia: string; activo: boolean }[];
+}
+
+export function repositorioDelegarEnMemoria(
+  yo: string,
+  zona: string,
+  enviosIniciales: readonly EnvioDePrueba[] = [],
+  recibidasIniciales: Record<string, RecibidaDePrueba> = {},
+): RepositorioDelegar {
+  const envios = new Map<string, Envio>(
+    enviosIniciales.map((e) => [e.enviado.id, { ...e, mensajes: [...e.mensajes], toques: [] }]),
+  );
+  const recibidas = new Map(Object.entries(recibidasIniciales).map(([id, r]) => [id, { ...r, mensajes: [...r.mensajes] }]));
+  let siguiente = 0;
+  const ahora = () => new Date().toISOString();
+  const resumen = (e: Envio): Enviado => {
+    const ultimo = e.toques.map((t) => t.dia).sort().at(-1) ?? null;
+    return {
+      ...e.enviado,
+      mensajes: e.mensajes.filter((m) => m.tipo === "message").length,
+      noLeidos: contarNoLeidos(e.mensajes, yo, e.leidoHasta),
+      toqueDia: ultimo,
+      toqueActivo: e.toques.some((t) => t.activo),
+    };
+  };
+  const hilo = (id: string) => envios.get(id)?.mensajes ?? recibidas.get(id)?.mensajes;
+
+  return {
+    async enviar(ficha, para) {
+      if (ficha.sentBy) throw new Error("Una ficha recibida no se puede reenviar");
+      if (para === yo) throw new Error("Esa persona no es de tu equipo");
+      const { hoy } = relojDe(zona);
+      const enviada: Ficha = { ...ficha, col: "inbox", sentBy: yo, sentAt: ahora(), sinceOn: hoy, isNew: true, prevCol: null, doneAt: null, doneOn: null };
+      envios.set(ficha.id, {
+        ficha: enviada,
+        mensajes: [],
+        leidoHasta: null,
+        toques: [],
+        enviado: {
+          id: ficha.id,
+          para,
+          title: ficha.title,
+          col: "inbox",
+          sinceOn: hoy,
+          doneOn: null,
+          sentAt: enviada.sentAt!,
+          statusText: ficha.statusText,
+          statusAt: ficha.statusAt,
+          progress: ficha.progress,
+          mensajes: 0,
+          noLeidos: 0,
+          toqueDia: null,
+          toqueActivo: false,
+          vistoCol: "inbox",
+        },
+      });
+    },
+    async retirar(id) {
+      const e = envios.get(id);
+      if (!e) throw new Error("No existe esa ficha");
+      if (e.enviado.col !== "inbox") throw new Error("Ya la acomodó: no se puede retirar");
+      envios.delete(id);
+      return [{ ...e.ficha, col: "todo", sentBy: null, sentAt: null, isNew: false, sinceOn: relojDe(zona).hoy }];
+    },
+    async enviados() {
+      return [...envios.values()].map(resumen);
+    },
+    async marcarVistos(vistos) {
+      for (const v of vistos) {
+        const e = envios.get(v.id);
+        if (e) e.enviado = { ...e.enviado, vistoCol: v.col };
+      }
+    },
+    async conversaciones(ids) {
+      const salida: Record<string, Conversacion> = {};
+      for (const id of ids) {
+        const r = recibidas.get(id);
+        salida[id] = r
+          ? {
+              total: r.mensajes.filter((m) => m.tipo === "message").length,
+              noLeidos: contarNoLeidos(r.mensajes, yo, r.leidoHasta),
+              urgePor: r.toque?.por ?? null,
+              urgeSinVer: Boolean(r.toque && !r.toque.visto),
+            }
+          : { total: 0, noLeidos: 0, urgePor: null, urgeSinVer: false };
+      }
+      return salida;
+    },
+    async conversacion(id) {
+      return [...(hilo(id) ?? [])];
+    },
+    async comentar(id, texto) {
+      const lista = hilo(id);
+      if (!lista) throw new Error("Esa ficha no tiene conversación");
+      const mensaje: Mensaje = { id: `m-${++siguiente}`, autor: yo, tipo: "message", texto: texto.replace(/\s+/g, " ").trim(), at: ahora() };
+      lista.push(mensaje);
+      await this.leer(id);
+      return mensaje;
+    },
+    async leer(id) {
+      const e = envios.get(id);
+      if (e) e.leidoHasta = ahora();
+      const r = recibidas.get(id);
+      if (r) r.leidoHasta = ahora();
+    },
+    async toque(id) {
+      const e = envios.get(id);
+      if (!e) throw new Error("No existe esa ficha");
+      if (e.enviado.col === "done") throw new Error("No se puede dar un toque a un pendiente en Hecho");
+      const { hoy } = relojDe(zona);
+      if (e.toques.some((t) => t.dia === hoy)) throw new Error("Ya diste un toque hoy a este pendiente");
+      e.toques.push({ dia: hoy, activo: true });
+      e.mensajes.push({ id: `m-${++siguiente}`, autor: yo, tipo: "nudge", texto: "", at: ahora() });
+    },
+    async abrir(id) {
+      const r = recibidas.get(id);
+      if (r?.toque) r.toque = { ...r.toque, visto: true };
+    },
+  };
+}

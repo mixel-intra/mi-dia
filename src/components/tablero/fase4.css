@@ -1,0 +1,549 @@
+/* Mi día · Fase 4: delegar (Enviados, conversación, el toque).
+   Portado de prototype/src/extra2.css a extra7.css, con los valores finales. Lo de las fases 2 y 3
+   vive en tablero.css y fase3.css. */
+
+/* ── Botón «Enviados» del encabezado ── */
+.btn-ghost {
+  position: relative;
+  height: 40px;
+  padding: 0 16px 0 13px;
+  border: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 0.14s var(--ease), background-color 0.18s;
+}
+.btn-ghost:hover {
+  background: var(--glass-strong);
+}
+.btn-ghost:active {
+  transform: scale(0.93);
+}
+/* En el teléfono queda solo el icono hasta que la Fase 6 traiga el anillo de Enviados (decisión 95). */
+@media (max-width: 759px) {
+  .btn-ghost {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .btn-ghost .lbl {
+    display: none;
+  }
+}
+
+/* ── La ficha: remitente, «Urge», mensajes ── */
+.urge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--danger);
+  font-weight: 600;
+}
+.urge svg {
+  width: 12px;
+  height: 12px;
+}
+.avatar {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.cmt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.cmt svg {
+  width: 12px;
+  height: 12px;
+}
+.cmt.unread {
+  gap: 3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 7px 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.board.compact .meta .avatar,
+.board.compact .cmt:not(.unread) {
+  display: none;
+}
+
+/* ── La hoja de una ficha recibida ── */
+.from-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+/* Quién la envió va justo debajo del nombre de la columna, chiquito. */
+.sheet-head + .from-note {
+  margin: -14px 0 -6px;
+  padding-left: 16px;
+  font-size: 12px;
+}
+.urge-note {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+.urge-note svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+/* ── La conversación: su propia región, unos mensajes de alto, se desplaza por dentro ── */
+.chatbox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.field .chatbox {
+  margin-top: 0;
+}
+.chat-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.icon-sm {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 236px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-3) transparent;
+}
+.thread-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.msg {
+  align-self: flex-start;
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--card);
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.msg.mine {
+  align-self: flex-end;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  box-shadow: none;
+}
+.msg small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.66;
+}
+/* El toque deja una línea en la conversación */
+.msg-sys {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  text-align: center;
+}
+.msg-sys svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.reply {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reply input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 14px;
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.reply input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+.reply button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  display: grid;
+  place-items: center;
+}
+
+/* ── Paneles que entran desde la derecha: Enviados y la conversación completa ── */
+dialog.drawer {
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  margin: 0 0 0 auto;
+  width: min(450px, 100%);
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  overflow: auto;
+  border-radius: 30px 0 0 30px;
+  background: var(--sheet);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
+  backdrop-filter: blur(34px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), 0 34px 90px rgba(10, 12, 24, 0.38);
+}
+dialog.drawer:focus {
+  outline: none;
+}
+dialog.drawer[open] {
+  animation: drawer-in 0.36s var(--ease);
+}
+dialog.drawer.closing {
+  animation: drawer-out 0.2s ease-in forwards;
+}
+dialog.drawer::backdrop {
+  background: rgba(12, 14, 22, 0.16);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes drawer-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.sent-sum {
+  margin: -8px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.sent-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sent-empty {
+  margin: 0;
+  padding: 18px 6px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+/* Una región por persona; las filas, separadas por una línea fina */
+.sent-group {
+  border-radius: 22px;
+  background: var(--field);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-card);
+}
+.sent-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 13px 14px 11px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sent-head .avatar {
+  margin: 0;
+}
+.sent-head .of {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.sent-row {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.sent-row.is-new {
+  animation: newrow 1.6s var(--ease) 1;
+}
+@keyframes newrow {
+  from {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+}
+.s-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 9px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border-radius: 0;
+  transition: background-color 0.18s;
+}
+.s-top:hover {
+  background: var(--hover);
+}
+.s-main {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+.s-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.sent-row.is-done .s-title {
+  color: var(--ink-2);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-3);
+}
+.s-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.s-meta b {
+  color: var(--accent);
+  font-weight: 600;
+}
+.s-meta .nudged {
+  color: var(--danger);
+  font-weight: 600;
+}
+.s-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.s-note svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  color: var(--ink-3);
+}
+.s-main .pbar {
+  margin-top: 7px;
+  max-width: 260px;
+}
+.status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.status.stale {
+  color: var(--danger);
+}
+.s-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px 14px;
+  animation: rise 0.28s var(--ease);
+}
+/* «Dar un toque»: el rojo es lo único que cambia */
+.nudge-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform 0.14s var(--ease), background-color 0.18s;
+}
+.nudge-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.nudge-btn:hover {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+}
+.nudge-btn:active {
+  transform: scale(0.93);
+}
+.nudge-btn:disabled {
+  background: none;
+  padding-left: 0;
+  color: var(--ink-2);
+  cursor: default;
+}
+.more-btn.danger {
+  color: var(--danger);
+  font-size: 13px;
+  padding: 2px 0;
+}
+
+/* La conversación completa */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 20px;
+}
+.chat-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.chat-kicker {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.chat-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.chat .icon-btn {
+  flex: none;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.chat-thread {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  gap: 8px;
+}
+
+@media (max-width: 759px) {
+  dialog.drawer {
+    margin: auto 0 0;
+    width: 100%;
+    height: auto;
+    max-height: 92%;
+    border-radius: 30px 30px 0 0;
+  }
+  dialog.drawer[open] {
+    animation-name: sheet-in;
+  }
+  dialog.drawer.closing {
+    animation: none;
+  }
+  dialog.chat-dlg {
+    height: 92%;
+  }
+  .reply input {
+    font-size: 16px;
+  }
+}

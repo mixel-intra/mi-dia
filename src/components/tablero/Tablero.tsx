@@ -65,12 +65,21 @@ import { Compositor } from "./Compositor";
 import { gruposDeFiltro } from "./gruposDeFiltro";
 import { HojaFicha, type CierreHoja, type ValoresHoja } from "./HojaFicha";
 import { HojaFiltros } from "./HojaFiltros";
-import { IconoFiltros, IconoMas } from "./iconos";
+import { IconoEnviados, IconoFiltros, IconoMas } from "./iconos";
 import { useArrastre } from "./useArrastre";
 import { movimientoReducido, useFlip } from "./useFlip";
 import { BotonVista, MenuMas } from "./Vista";
 import "./tablero.css";
 import "./fase3.css";
+import "./fase4.css";
+import { diaLocal, haceCuanto } from "@/lib/tiempo/tiempo";
+import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
+import { regresarRetirada, type Conversacion } from "@/lib/tablero/delegar";
+import { repositorioDelegarEnMemoria, type RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
+import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
+import { HiloConversacion } from "./HiloConversacion";
+import { PanelEnviados } from "./PanelEnviados";
+import { useTiempoReal, type CambioEnVivo } from "./useTiempoReal";
 
 const PISTA = "mi-dia-pista-arrastre";
 const DURACION_AVISO = 5000;
@@ -114,6 +123,11 @@ export interface PropsTablero {
   zona: string;
   /** «Hoy» calculado en el servidor, para pintar igual antes de hidratar. */
   hoyInicial: string;
+  /** Mensajes y toques de las fichas recibidas, leídos en el servidor (Fase 4). */
+  conversacionesIniciales?: Record<string, Conversacion>;
+  /** Solo en memoria: lo enviado y las conversaciones de las recibidas (Fase 4). */
+  enviosIniciales?: EnvioDePrueba[];
+  recibidasIniciales?: Record<string, RecibidaDePrueba>;
 }
 
 type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId };
@@ -133,6 +147,9 @@ export function Tablero({
   historialInicial,
   zona,
   hoyInicial,
+  conversacionesIniciales,
+  enviosIniciales,
+  recibidasIniciales,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   const fichasRef = useRef(fichas);
@@ -165,6 +182,25 @@ export function Tablero({
   const enfocar = useRef<string | null>(null);
   const pulso = useRef<string | null>(null);
   const prepararFlip = useFlip(tablero);
+
+  // ── Delegar (Fase 4) ──
+  const [repoDelegar] = useState<RepositorioDelegar>(() =>
+    modo === "base" ? repositorioDelegarServidor : repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales),
+  );
+  const [conversaciones, setConversaciones] = useState<Record<string, Conversacion>>(conversacionesIniciales ?? {});
+  const [panelEnviados, setPanelEnviados] = useState<{ abierto: boolean; persona: string | null }>({ abierto: false, persona: null });
+  /** Sube cuando llega algo en tiempo real: la conversación abierta y Enviados se vuelven a leer. */
+  const [versionVivo, setVersionVivo] = useState(0);
+  const recargarConversaciones = useCallback(async () => {
+    const ids = fichasRef.current.filter((f) => f.sentBy).map((f) => f.id);
+    if (!ids.length) return;
+    try {
+      const nuevas = await repoDelegar.conversaciones(ids);
+      setConversaciones(nuevas);
+    } catch {
+      // sin conexión: se quedan los conteos que había
+    }
+  }, [repoDelegar]);
 
   const porId = useMemo(() => new Map(etiquetas.map((t) => [t.id, t])), [etiquetas]);
   const nombres = useMemo(() => new Map(personas.map((p) => [p.id, p.name])), [personas]);
@@ -318,6 +354,10 @@ export function Tablero({
       if (op.enfocar) enfocar.current = id;
       ponerFichas(r.fichas);
       guardarMovimiento(r, id);
+      // Cambiar de columna apaga «Urge» (la base lo hace con un trigger; aquí, para verlo al instante).
+      if (cambioCol && antes.sentBy) {
+        setConversaciones((c) => (c[id]?.urgePor ? { ...c, [id]: { ...c[id], urgePor: null, urgeSinVer: false } } : c));
+      }
       const lista = deColumna(r.fichas, col);
       const titulo = r.despues.find((f) => f.id === id)!.title;
       anunciar(`${titulo}: ${columna(col).nombre}, posición ${lista.findIndex((f) => f.id === id) + 1} de ${lista.length}`);
@@ -382,7 +422,7 @@ export function Tablero({
       if (e.target !== e.currentTarget) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        setHoja({ tipo: "editar", id });
+        abrirFicha(id);
         return;
       }
       if (!e.shiftKey || !e.key.startsWith("Arrow")) return;
@@ -394,14 +434,16 @@ export function Tablero({
       moverFicha(id, destino.col, destino.antesDeId, { enfocar: true });
       if (destino.col !== ficha.col) irAColumna(destino.col);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [moverFicha, visiblesDe],
   );
 
   const alAbrir = useCallback(
     (id: string) => {
       if (suprimirClic()) return;
-      setHoja({ tipo: "editar", id });
+      abrirFicha(id);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [suprimirClic],
   );
 
@@ -447,11 +489,124 @@ export function Tablero({
     }
   }
 
+  // ── Delegar: abrir una recibida, enviar, retirar y lo que llega en tiempo real (Fase 4) ──
+
+  /** Abre la hoja. Si me la enviaron: deja de ser nueva y el toque queda visto («Urge» sigue). */
+  function abrirFicha(id: string) {
+    setHoja({ tipo: "editar", id });
+    const f = fichasRef.current.find((x) => x.id === id);
+    if (!f?.sentBy) return;
+    if (f.isNew) ponerFichas(fichasRef.current.map((x) => (x.id === id ? { ...x, isNew: false } : x)));
+    setConversaciones((c) => (c[id]?.urgeSinVer ? { ...c, [id]: { ...c[id], urgeSinVer: false } } : c));
+    repoDelegar.abrir(id).catch(() => undefined);
+  }
+
+  function avisarEnviado(para: string, titulo: string) {
+    anunciar(`Enviado a ${nombre(para)}: ${titulo}`);
+    mostrarAviso(`Enviado a ${nombre(para)}`, { etiqueta: "Ver", alHacer: () => setPanelEnviados({ abierto: true, persona: para }) });
+  }
+
+  /** Enviar una ficha que ya está en mi tablero: deja mi tablero y llega al Recibidos del otro. */
+  function enviarExistente(ficha: Ficha, v: ValoresHoja) {
+    const id = ficha.id;
+    const e = editar(fichasRef.current, id, { title: v.title, notes: v.notes, tagId: v.tagId, priority: v.priority, dueOn: v.dueOn });
+    const nueva = e ? e.despues[0] : ficha;
+    const estatus = v.estatus.replace(/\s+/g, " ").trim();
+    prepararFlip(280, true);
+    ponerFichas(fichasRef.current.filter((f) => f.id !== id));
+    guardar([id], async () => {
+      if (e) {
+        await repo.current!.editar(id, { title: nueva.title, notes: nueva.notes, tagId: nueva.tagId, priority: nueva.priority, dueOn: nueva.dueOn });
+      }
+      if (estatus && estatus !== ficha.statusText) await repo.current!.estatus(id, estatus);
+      await repoDelegar.enviar(nueva, v.para);
+    });
+    avisarEnviado(v.para, nueva.title);
+  }
+
+  /** Crear con «Para»: se crea y se envía; nunca aparece en mi tablero. */
+  function enviarNueva(v: ValoresHoja) {
+    const ahora = reloj();
+    const r = crear([], { id: nuevoId(), col: "todo", title: v.title, notes: v.notes, tagId: v.tagId, priority: v.priority, dueOn: v.dueOn }, ahora);
+    if (!r) return;
+    const nueva = r.despues[0];
+    const estatus = v.estatus.replace(/\s+/g, " ").trim();
+    guardar([nueva.id], async () => {
+      await repo.current!.crear(nueva);
+      if (estatus) await repo.current!.estatus(nueva.id, estatus);
+      await repoDelegar.enviar(nueva, v.para);
+    });
+    avisarEnviado(v.para, nueva.title);
+  }
+
+  /** Retirar desde Enviados: regresa arriba de mi Por hacer, sin remitente. */
+  const retirarEnviada = useCallback(
+    async (id: string) => {
+      try {
+        const [f] = await repoDelegar.retirar(id);
+        if (!f) return false;
+        prepararFlip(280, true);
+        pulso.current = f.id;
+        ponerFichas(regresarRetirada(fichasRef.current, f, reloj()));
+        anunciar(`Regresó a tu Por hacer: ${f.title}`);
+        mostrarAviso("Regresó a tu Por hacer");
+        return true;
+      } catch {
+        mostrarAviso("No se pudo retirar: ya la acomodó o no hay conexión.");
+        return false;
+      }
+    },
+    [repoDelegar, prepararFlip, ponerFichas, reloj, anunciar, mostrarAviso],
+  );
+
+  const errorDelegar = useCallback((texto: string) => mostrarAviso(texto), [mostrarAviso]);
+
+  /** Lo que llega en tiempo real: la ficha nueva en Recibidos, los mensajes y los toques. */
+  const alCambioEnVivo = useCallback(
+    (que: Set<CambioEnVivo>) => {
+      if (que.has("fichas")) {
+        cola.current = cola.current.then(async () => {
+          if (arrastrando() || pendientes.current.size) return;
+          try {
+            const lista = await repo.current!.cargar();
+            if (arrastrando() || pendientes.current.size) return;
+            const borrada = borrado.current?.id;
+            prepararFlip(280, true);
+            ponerFichas(lista.filter((f) => f.id !== borrada));
+          } catch {
+            // sin conexión: se queda lo que hay
+          }
+        });
+      }
+      void cola.current.then(recargarConversaciones);
+      setVersionVivo((v) => v + 1);
+    },
+    [arrastrando, prepararFlip, ponerFichas, recargarConversaciones],
+  );
+  useTiempoReal(modo === "base", yo, alCambioEnVivo);
+
+  // Las conversaciones de las recibidas: al cargar en memoria, y cuando cambian las recibidas.
+  const recibidasIds = fichas
+    .filter((f) => f.sentBy)
+    .map((f) => f.id)
+    .join(",");
+  const primeraVez = useRef(conversacionesIniciales !== undefined);
+  useEffect(() => {
+    if (primeraVez.current) {
+      primeraVez.current = false;
+      return;
+    }
+    void recargarConversaciones();
+  }, [recibidasIds, recargarConversaciones]);
+
   // ── Hoja de la ficha ──
   function cerrarHoja(h: Hoja, cierre: CierreHoja) {
     setHoja(null);
     if (h.tipo === "crear") {
-      if (cierre.tipo === "guardar" && limpiarTitulo(cierre.valores.title)) crearFicha(cierre.valores, false);
+      if (cierre.tipo === "guardar" && limpiarTitulo(cierre.valores.title)) {
+        if (cierre.valores.para) enviarNueva(cierre.valores);
+        else crearFicha(cierre.valores, false);
+      }
       return;
     }
     const id = h.id;
@@ -483,6 +638,10 @@ export function Tablero({
     }
     if (cierre.tipo !== "guardar") return;
     const v = cierre.valores;
+    if (v.para && !ficha.sentBy) {
+      enviarExistente(ficha, v);
+      return;
+    }
     const ahora = reloj();
 
     // Estatus y avance primero: no se deshacen y quedan en el historial (docs/02, secciones 6 y 7).
@@ -682,7 +841,7 @@ export function Tablero({
   const fichaAbierta = hoja?.tipo === "editar" ? fichas.find((f) => f.id === hoja.id) ?? null : null;
   const valoresHoja: ValoresHoja | null =
     hoja?.tipo === "crear"
-      ? { title: "", notes: "", col: hoja.col, estatus: "", avance: null, ...valoresPorFiltro(filtros, hoy) }
+      ? { title: "", notes: "", col: hoja.col, estatus: "", avance: null, para: "", ...valoresPorFiltro(filtros, hoy) }
       : fichaAbierta
         ? {
             title: fichaAbierta.title,
@@ -693,9 +852,11 @@ export function Tablero({
             tagId: fichaAbierta.tagId,
             estatus: "",
             avance: fichaAbierta.progress,
+            para: "",
           }
         : null;
   const idAbierta = hoja?.tipo === "editar" ? hoja.id : null;
+  const destinatarios = personas.filter((p) => p.id !== yo);
   const cargarHistorial = useCallback(
     () => (idAbierta ? repo.current!.historial(idAbierta) : Promise.resolve([])),
     [idAbierta],
@@ -729,6 +890,16 @@ export function Tablero({
             >
               <IconoFiltros tam={16} />
               {filtrando ? <span className="badge" /> : null}
+            </button>
+            <button
+              className="btn-ghost glass btn-enviados"
+              type="button"
+              aria-haspopup="dialog"
+              aria-label="Enviados"
+              onClick={() => setPanelEnviados({ abierto: true, persona: null })}
+            >
+              <IconoEnviados />
+              <span className="lbl">Enviados</span>
             </button>
             <BotonVista vista={vista} alAlternar={alternarVista} />
             <MenuMas vista={vista} alAlternar={alternarVista} />
@@ -789,6 +960,7 @@ export function Tablero({
               filtrando={filtrando}
               etiquetas={porId}
               nombre={nombre}
+              conversaciones={conversaciones}
               hoy={hoy}
               arrastre={arrastre}
               compositor={
@@ -840,7 +1012,52 @@ export function Tablero({
           zona={zona}
           hoy={hoy}
           cargarHistorial={hoja.tipo === "editar" ? cargarHistorial : undefined}
+          destinatarios={destinatarios}
+          deQuien={
+            fichaAbierta?.sentBy
+              ? `De ${nombre(fichaAbierta.sentBy)}${fichaAbierta.sentAt ? ` · ${haceCuanto(diaLocal(zona, new Date(fichaAbierta.sentAt)), hoy)}` : ""}`
+              : undefined
+          }
+          urgePor={
+            fichaAbierta?.sentBy && conversaciones[fichaAbierta.id]?.urgePor
+              ? nombre(conversaciones[fichaAbierta.id].urgePor!).split(" ")[0]
+              : undefined
+          }
+          conversacion={
+            fichaAbierta?.sentBy ? (
+              <HiloConversacion
+                fichaId={fichaAbierta.id}
+                titulo={fichaAbierta.title}
+                otro={fichaAbierta.sentBy}
+                yo={yo}
+                nombre={nombre}
+                zona={zona}
+                hoy={hoy}
+                repo={repoDelegar}
+                version={versionVivo}
+                alCambiar={recargarConversaciones}
+                alError={errorDelegar}
+              />
+            ) : undefined
+          }
           alCerrar={(cierre) => cerrarHoja(hoja, cierre)}
+        />
+      ) : null}
+
+      {panelEnviados.abierto ? (
+        <PanelEnviados
+          persona={panelEnviados.persona}
+          personas={destinatarios}
+          yo={yo}
+          zona={zona}
+          hoy={hoy}
+          repo={repoDelegar}
+          version={versionVivo}
+          refrescar={modo === "base"}
+          alRetirar={retirarEnviada}
+          alError={errorDelegar}
+          alCambiar={() => undefined}
+          alCerrar={() => setPanelEnviados({ abierto: false, persona: null })}
         />
       ) : null}
 

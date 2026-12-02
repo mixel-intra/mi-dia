@@ -2,20 +2,35 @@
 
 // La ficha en el tablero (docs/03, «La ficha en el tablero»): palomita, título, último estatus
 // (solo en la vista expandida), la fila de datos y la barra de avance (fuera de Hecho).
-// Fila de datos: «De Ana» en Recibidos, etiqueta, fecha y prioridad alta. «Urge», mensajes y
-// las iniciales del remitente llegan en la Fase 4; la marca «Hoy» del plan, en la Fase 6.
+// Fila de datos: «De Ana» en Recibidos, etiqueta, «Urge» (toque activo), fecha, prioridad alta,
+// globo de mensajes (resaltado si hay sin leer) e iniciales del remitente fuera de Recibidos.
+// La marca «Hoy» del plan llega en la Fase 6.
 // La vista compacta la resuelve el CSS (.board.compact, fase3.css).
 
 import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { vencimiento } from "@/lib/tiempo/tiempo";
+import type { Conversacion } from "@/lib/tablero/delegar";
 import { columna, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
-import { IconoBandera, IconoCalendario, IconoEstatus, IconoPalomita } from "./iconos";
+import { IconoBandera, IconoBurbuja, IconoCalendario, IconoCampana, IconoEstatus, IconoPalomita } from "./iconos";
+
+function iniciales(nombre: string): string {
+  return nombre
+    .split(/\s+/)
+    .map((w) => w.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
 
 interface Props {
   ficha: Ficha;
   etiqueta: Etiqueta | undefined;
   /** Nombre de quien la envió, si la envió alguien. */
   remitente: string;
+  /** Mensajes y toque de una ficha recibida. */
+  conversacion?: Conversacion;
+  /** Nombre de quien dio el toque activo. */
+  urgeNombre?: string;
   hoy: string;
   esOrigen: boolean;
   alAbrir: (id: string) => void;
@@ -23,12 +38,16 @@ interface Props {
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
 }
 
-function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, hoy, esOrigen, alAbrir, alPalomear, alTecla }: Props) {
+function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, alAbrir, alPalomear, alTecla }: Props) {
   const hecha = ficha.col === "done";
   const vence = ficha.dueOn ? vencimiento(ficha.dueOn, hoy, hecha) : null;
   const alta = ficha.priority === "alta" && !hecha;
   const de = ficha.col === "inbox" && remitente ? remitente.split(" ")[0] : "";
-  const conDatos = Boolean(de || etiqueta || vence || alta);
+  const urge = Boolean(conversacion?.urgePor) && !hecha;
+  const mensajes = conversacion?.total ?? 0;
+  const noLeidos = conversacion?.noLeidos ?? 0;
+  const avatar = ficha.sentBy && ficha.col !== "inbox" && remitente ? iniciales(remitente) : "";
+  const conDatos = Boolean(de || etiqueta || vence || alta || urge || mensajes || avatar);
   const avance = ficha.progress !== null && !hecha ? ficha.progress : null;
 
   const palomear = (e: MouseEvent<HTMLButtonElement>) => {
@@ -77,6 +96,12 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, hoy, esOrigen, alAbri
                 {etiqueta.name}
               </span>
             ) : null}
+            {urge ? (
+              <span className="urge" title={urgeNombre ? `${urgeNombre.split(" ")[0]} te dio un toque` : undefined}>
+                <IconoCampana />
+                Urge
+              </span>
+            ) : null}
             {vence ? (
               <span className={`due${vence.vencida ? " is-late" : ""}${vence.esHoy ? " is-today" : ""}`}>
                 <IconoCalendario />
@@ -87,6 +112,20 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, hoy, esOrigen, alAbri
               <span className="prio">
                 <IconoBandera />
                 Alta
+              </span>
+            ) : null}
+            {mensajes ? (
+              <span
+                className={`cmt${noLeidos ? " unread" : ""}`}
+                aria-label={noLeidos ? `${noLeidos} comentarios sin leer` : `${mensajes} comentarios`}
+              >
+                <IconoBurbuja />
+                {noLeidos || mensajes}
+              </span>
+            ) : null}
+            {avatar ? (
+              <span className="avatar" title={remitente} aria-label={`Enviado por ${remitente}`}>
+                {avatar}
               </span>
             ) : null}
           </div>
