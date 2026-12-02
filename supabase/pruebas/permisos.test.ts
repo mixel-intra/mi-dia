@@ -182,11 +182,17 @@ describe("la conversación es entre remitente y dueño", () => {
     ).rejects.toThrow(RLS);
   });
 
-  it("todavía no se escribe directo en la conversación (comentar será una función de servidor)", async () => {
-    await expect(
-      escribirComo(db, eyder, "insert into public.comments (task_id, author_id, body) values ($1, $2, 'Hola')", [
+  it("desde la Fase 4, remitente y dueño escriben en la conversación; un tercero no", async () => {
+    expect(
+      await escribirComo(db, eyder, "insert into public.comments (task_id, author_id, body) values ($1, $2, 'Hola')", [
         d.fichas.accesosPixel,
         eyder,
+      ]),
+    ).toBe(1);
+    await expect(
+      escribirComo(db, diego, "insert into public.comments (task_id, author_id, body) values ($1, $2, 'Hola')", [
+        d.fichas.accesosPixel,
+        diego,
       ]),
     ).rejects.toThrow(RLS);
   });
