@@ -7,13 +7,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "node scripts/copiar-prototipo.mjs && next dev",
-    "build": "node scripts/copiar-prototipo.mjs && next build",
+    "dev": "next dev",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --project unidad",
     "test:watch": "vitest --project unidad",
+    "e2e": "playwright test",
+    "capturas": "CAPTURAS=1 playwright test capturas",
     "revisar": "pnpm lint && pnpm typecheck && pnpm test && pnpm db:probar && pnpm build",
     "db:probar": "vitest run --project base",
     "db:nueva": "supabase migration new",
@@ -36,6 +38,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

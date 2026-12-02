@@ -1,0 +1,105 @@
+// El tablero (docs/02-reglas-de-negocio.md, secciones 1 y 2).
+// Una ficha tiene los mismos datos que una fila de public.tasks, en camelCase.
+
+export type ColumnaId = "inbox" | "todo" | "doing" | "review" | "done";
+export type Prioridad = "baja" | "media" | "alta";
+export type Tono = "inbox" | "idle" | "accent" | "warn" | "ok";
+
+export interface Columna {
+  id: ColumnaId;
+  nombre: string;
+  /** Nombre corto: selector del teléfono y campo «Estado». */
+  corto: string;
+  tono: Tono;
+}
+
+export const COLUMNAS: readonly Columna[] = [
+  { id: "inbox", nombre: "Recibidos", corto: "Recibidos", tono: "inbox" },
+  { id: "todo", nombre: "Por hacer", corto: "Por hacer", tono: "idle" },
+  { id: "doing", nombre: "Hoy", corto: "Hoy", tono: "accent" },
+  { id: "review", nombre: "En revisión", corto: "Revisión", tono: "warn" },
+  { id: "done", nombre: "Hecho", corto: "Hecho", tono: "ok" },
+];
+
+/** Las columnas a las que se puede pasar una ficha a mano (Recibidos solo recibe por envío). */
+export const ETAPAS: readonly Columna[] = COLUMNAS.slice(1);
+
+export const PRIORIDADES: readonly { id: Prioridad; nombre: string }[] = [
+  { id: "baja", nombre: "Baja" },
+  { id: "media", nombre: "Media" },
+  { id: "alta", nombre: "Alta" },
+];
+
+export function columna(id: ColumnaId): Columna {
+  return COLUMNAS.find((c) => c.id === id) ?? COLUMNAS[1];
+}
+
+export function esColumna(valor: unknown): valor is ColumnaId {
+  return typeof valor === "string" && COLUMNAS.some((c) => c.id === valor);
+}
+
+export function esPrioridad(valor: unknown): valor is Prioridad {
+  return valor === "baja" || valor === "media" || valor === "alta";
+}
+
+export interface Ficha {
+  id: string;
+  col: ColumnaId;
+  /** Orden dentro de la columna: menor = más arriba (decisión 58). */
+  position: number;
+  title: string;
+  notes: string;
+  tagId: string | null;
+  priority: Prioridad;
+  /** Fecha de vencimiento, 'AAAA-MM-DD'. */
+  dueOn: string | null;
+  /** De qué columna venía al marcarse hecha. */
+  prevCol: ColumnaId | null;
+  /** Instante en que se terminó (ISO, UTC). */
+  doneAt: string | null;
+  /** Día local en que se terminó. */
+  doneOn: string | null;
+  /** Día local en que entró a la columna actual. */
+  sinceOn: string;
+  /** Quién la envió; nulo si es propia. */
+  sentBy: string | null;
+  sentAt: string | null;
+  /** Llegó a Recibidos y no se ha abierto ni movido. */
+  isNew: boolean;
+}
+
+export interface Etiqueta {
+  id: string;
+  name: string;
+  /** Hex, p. ej. #0a84ff. Solo pinta un punto junto al nombre. */
+  color: string;
+}
+
+/** Lo que se puede cambiar de una ficha desde su hoja. */
+export interface CambiosFicha {
+  title?: string;
+  notes?: string;
+  tagId?: string | null;
+  priority?: Prioridad;
+  dueOn?: string | null;
+}
+
+/** «Hoy» y «ahora» del usuario: se pasan siempre, para poder probar con un reloj simulado. */
+export interface Reloj {
+  /** Fecha local del usuario, 'AAAA-MM-DD'. */
+  hoy: string;
+  /** Instante actual, ISO en UTC. */
+  ahora: string;
+}
+
+/**
+ * El resultado de una operación: el tablero nuevo, cómo estaban antes las fichas que tocó
+ * (para deshacer) y cómo quedaron (para guardar). Una ficha creada no tiene «antes»;
+ * una borrada no tiene «después».
+ */
+export interface Resultado {
+  fichas: Ficha[];
+  antes: Ficha[];
+  despues: Ficha[];
+  borradas: string[];
+}

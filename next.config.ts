@@ -1,17 +1,10 @@
 import type { NextConfig } from "next";
 
 // Se publica en Vercel desde GitHub Actions (ver docs/despliegue.md).
+// Desde la Fase 2, `/` es el tablero real (src/app/page.tsx); el prototipo ya no se sirve.
 const nextConfig: NextConfig = {
-  // Mientras la app con cuentas se construye por fases, la raíz muestra el prototipo de Eyder
-  // (copiado a public/prototipo/ por scripts/copiar-prototipo.mjs). Cuando la Fase 2 tenga el
-  // tablero real, se quita esta reescritura. El estado de la app y la base está en /estado.
-  async rewrites() {
-    return {
-      beforeFiles: [{ source: "/", destination: "/prototipo/index.html" }],
-      afterFiles: [],
-      fallback: [],
-    };
-  },
+  // `next dev` escribe un AGENTS.md genérico en la raíz; las instrucciones del repo viven en CLAUDE.md.
+  agentRules: false,
 };
 
 export default nextConfig;
