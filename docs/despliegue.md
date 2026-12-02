@@ -70,3 +70,7 @@ Cómo se usa: `docs/conector-claude.md`. Para que funcione, en **Supabase → Au
 Comprobar: `https://yymokhlqjwbtrgvyespz.supabase.co/.well-known/oauth-authorization-server/auth/v1` responde JSON (si dice «OAuth server is disabled», falta el paso 1), y `https://midia.intralabs.ai/api/mcp` sin token responde 401 con `WWW-Authenticate: Bearer resource_metadata=…`.
 
 Los tokens que reciba Claude los firma Supabase con las llaves ES256 del proyecto (Settings → JWT Keys). Si alguna vez se cambian las llaves, Claude tendrá que volver a conectar.
+
+## Versiones mezcladas al publicar (decisión 116)
+
+Cada publicación cambia los ids de las acciones de servidor. Una pestaña abierta desde antes llama a acciones que ya no existen («Failed to find Server Action» en Vercel → Logs). El plan gratis no trae Skew Protection, así que lo resuelve el tablero: al volver a la pestaña (y cada 5 minutos) compara su versión con `/api/version` y se recarga, y si alguna llamada falla por eso, avisa que el último cambio no se guardó y recarga. La versión es el commit (`GITHUB_SHA`), que `next.config.ts` pone en `NEXT_PUBLIC_VERSION_MI_DIA` al construir en GitHub Actions.

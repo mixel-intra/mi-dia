@@ -4,6 +4,7 @@
 import { cerrarDia, empezarDia, posponerDia } from "./acciones-dia";
 import type { RepositorioTablero } from "./repositorio";
 import type { Ficha } from "./tipos";
+import { conVersion } from "./version";
 
 export interface RepositorioDia {
   /** `cambiadas`: las fichas como quedaron en pantalla (la memoria las guarda tal cual). */
@@ -13,11 +14,11 @@ export interface RepositorioDia {
   cerrar(manana: string[]): Promise<void>;
 }
 
-export const repositorioDiaServidor: RepositorioDia = {
+export const repositorioDiaServidor: RepositorioDia = conVersion({
   empezar: async (elegidas) => void (await empezarDia(elegidas)),
   posponer: () => posponerDia(),
   cerrar: async (manana) => void (await cerrarDia(manana)),
-};
+});
 
 /** En memoria (/prueba y pruebas): las fichas movidas se guardan en el tablero de memoria. */
 export function repositorioDiaEnMemoria(tablero: () => RepositorioTablero): RepositorioDia {

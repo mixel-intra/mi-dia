@@ -14,8 +14,10 @@ import {
   restaurarFichas,
 } from "./acciones";
 import type { RepositorioTablero } from "./repositorio";
+import { conVersion } from "./version";
 
-export const repositorioServidor: RepositorioTablero = {
+// conVersion: si la página quedó de una versión anterior, el tablero lo sabe (decisión 116).
+export const repositorioServidor: RepositorioTablero = conVersion({
   cargar: () => cargarTablero(),
   crear: (ficha) => crearFicha(ficha),
   mover: (id, col, position, reacomodo) => moverFicha(id, col, position, reacomodo),
@@ -26,4 +28,4 @@ export const repositorioServidor: RepositorioTablero = {
   avance: (id, valor) => cambiarAvanceFicha(id, valor),
   historial: (id) => historialDe(id),
   vista: (vista) => cambiarVista(vista),
-};
+});

@@ -116,6 +116,7 @@ import { HiloConversacion } from "./HiloConversacion";
 import { PanelEnviados } from "./PanelEnviados";
 import { useTiempoReal, type CambioEnVivo } from "./useTiempoReal";
 import { comoServidor, esFallaDeRed, esperarConexion } from "@/lib/tablero/sin-conexion";
+import { VERSION_LOCAL, alQuedarVieja, debeRecargarPorVersion, versionDelServidor } from "@/lib/tablero/version";
 
 const PISTA = "mi-dia-pista-arrastre";
 
@@ -393,8 +394,13 @@ export function Tablero({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Se publicó otra versión mientras la página estaba abierta (decisión 116): ya no se guarda nada. */
+  const paginaVieja = useRef(false);
+
   const mostrarAviso = useCallback(
     (texto: string, boton?: DatosAviso["boton"]) => {
+      // Con la página vieja, el único aviso es el de la recarga (no «Revisa tu conexión»).
+      if (paginaVieja.current) return;
       confirmarBorrado();
       clearTimeout(timerAviso.current);
       setAviso({ n: Date.now(), texto, boton });
@@ -1072,7 +1078,7 @@ export function Tablero({
   // leer otra vez el tablero (lo que llegó en vivo mientras tanto se perdió).
   useEffect(() => {
     const alSalir = (e: BeforeUnloadEvent) => {
-      if (porGuardar.current > 0) e.preventDefault();
+      if (porGuardar.current > 0 && !paginaVieja.current) e.preventDefault();
     };
     const alVolver = () => {
       if (modo === "base") window.setTimeout(() => alCambioEnVivo(new Set(["fichas"])), 1000);
@@ -1084,6 +1090,48 @@ export function Tablero({
       window.removeEventListener("online", alVolver);
     };
   }, [modo, alCambioEnVivo]);
+
+  // ── Versión nueva (decisión 116): cada publicación cambia las acciones de servidor ──
+  // Si una llamada falla porque esta página quedó vieja, no se guardó: se dice y se recarga.
+  useEffect(
+    () =>
+      alQuedarVieja(() => {
+        if (paginaVieja.current) return;
+        paginaVieja.current = true;
+        clearTimeout(timerAviso.current);
+        setAviso({ n: Date.now(), texto: "Se publicó una versión nueva de Mi día y tu último cambio no se guardó. Recargando…" });
+        setAvisoVisible(true);
+        window.setTimeout(() => window.location.reload(), 2500);
+      }),
+    [],
+  );
+  // Para que casi nunca pase: al volver a la pestaña y cada 5 minutos se pregunta la versión y, si
+  // ya hay otra y no estás a la mitad de algo, la página se recarga antes de que cambies algo.
+  const ocupado = useRef(false);
+  useEffect(() => {
+    ocupado.current = Boolean(hoja || compositor || ritual || hojaFiltros || panelEnviados.abierto || concentrado);
+  }, [hoja, compositor, ritual, hojaFiltros, panelEnviados.abierto, concentrado]);
+  useEffect(() => {
+    if (modo !== "base" || VERSION_LOCAL === "local") return;
+    let revisando = false;
+    const revisar = async () => {
+      if (revisando || paginaVieja.current || document.visibilityState !== "visible") return;
+      revisando = true;
+      const servidor = await versionDelServidor();
+      revisando = false;
+      const enCurso = ocupado.current || porGuardar.current > 0 || pendientes.current.size > 0 || arrastrando();
+      if (debeRecargarPorVersion({ local: VERSION_LOCAL, servidor, ocupado: enCurso })) window.location.reload();
+    };
+    const alVolverALaPestana = () => void revisar();
+    document.addEventListener("visibilitychange", alVolverALaPestana);
+    window.addEventListener("focus", alVolverALaPestana);
+    const cadaRato = window.setInterval(alVolverALaPestana, 5 * 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", alVolverALaPestana);
+      window.removeEventListener("focus", alVolverALaPestana);
+      clearInterval(cadaRato);
+    };
+  }, [modo, arrastrando]);
 
   // ── Vista expandida o compacta: se guarda por usuario ──
   function alternarVista() {
