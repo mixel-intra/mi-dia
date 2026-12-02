@@ -1,54 +1,57 @@
 "use client";
 
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { acotarPunto, CUADRANTES, cuadranteDe, puntaje, type Cuadrante, type Punto } from "@/lib/tablero/cuadrante";
+import { acotarPunto, consejo, CUADRANTES, cuadranteDe, ORDEN_CUADRANTES, puntaje, type Punto } from "@/lib/tablero/cuadrante";
+import { IconoVistaCompacta, IconoVistaExpandida } from "@/components/tablero/iconos";
 
 // ── Datos de ejemplo (solo para esta página) ──
 interface Muestra extends Punto {
   id: string;
   titulo: string;
+  meta: string;
 }
 const MUESTRAS: Muestra[] = [
-  { id: "1", titulo: "Cobrar Quintana Roo", impacto: 92, esfuerzo: 18 },
-  { id: "2", titulo: "Propuesta hotel boutique", impacto: 84, esfuerzo: 72 },
-  { id: "3", titulo: "Pago de la oficina", impacto: 58, esfuerzo: 10 },
-  { id: "4", titulo: "Cotizar licencias de CRM", impacto: 34, esfuerzo: 30 },
-  { id: "5", titulo: "Caso de éxito para la web", impacto: 66, esfuerzo: 86 },
-  { id: "6", titulo: "Ordenar carpeta de contratos", impacto: 16, esfuerzo: 64 },
-  { id: "7", titulo: "Fotos del equipo", impacto: 24, esfuerzo: 14 },
+  { id: "1", titulo: "Cobrar Quintana Roo", meta: "Vence hoy", espera: 94, rapidez: 76 },
+  { id: "2", titulo: "Propuesta hotel boutique", meta: "De Ana · 5 dic", espera: 78, rapidez: 18 },
+  { id: "3", titulo: "Pago de la oficina", meta: "Vence 4 dic", espera: 62, rapidez: 94 },
+  { id: "4", titulo: "Cotizar licencias de CRM", meta: "11 dic", espera: 36, rapidez: 72 },
+  { id: "5", titulo: "Caso de éxito para la web", meta: "Sin fecha", espera: 34, rapidez: 4 },
+  { id: "6", titulo: "Ordenar carpeta de contratos", meta: "Sin fecha", espera: 4, rapidez: 36 },
+  { id: "7", titulo: "Fotos del equipo", meta: "Sin fecha", espera: 8, rapidez: 96 },
 ];
 
-/** De la posición del puntero dentro de la caja a impacto y esfuerzo. */
+/** De la posición del puntero dentro de la caja al punto: arriba alguien espera, a la derecha lo rápido. */
 function puntoEn(caja: HTMLElement, x: number, y: number): Punto {
   const r = caja.getBoundingClientRect();
-  return acotarPunto({ esfuerzo: ((x - r.left) / r.width) * 100, impacto: (1 - (y - r.top) / r.height) * 100 });
+  return acotarPunto({ rapidez: ((x - r.left) / r.width) * 100, espera: (1 - (y - r.top) / r.height) * 100 });
 }
-const lugar = (p: Punto): CSSProperties => ({ left: `${p.esfuerzo}%`, top: `${100 - p.impacto}%` });
+const lugar = (p: Punto): CSSProperties => ({ left: `${p.rapidez}%`, top: `${100 - p.espera}%` });
 
 function conFlechas(e: KeyboardEvent, p: Punto): Punto | null {
   const paso = e.shiftKey ? 10 : 5;
-  if (e.key === "ArrowUp") return acotarPunto({ ...p, impacto: p.impacto + paso });
-  if (e.key === "ArrowDown") return acotarPunto({ ...p, impacto: p.impacto - paso });
-  if (e.key === "ArrowRight") return acotarPunto({ ...p, esfuerzo: p.esfuerzo + paso });
-  if (e.key === "ArrowLeft") return acotarPunto({ ...p, esfuerzo: p.esfuerzo - paso });
+  if (e.key === "ArrowUp") return acotarPunto({ ...p, espera: p.espera + paso });
+  if (e.key === "ArrowDown") return acotarPunto({ ...p, espera: p.espera - paso });
+  if (e.key === "ArrowRight") return acotarPunto({ ...p, rapidez: p.rapidez + paso });
+  if (e.key === "ArrowLeft") return acotarPunto({ ...p, rapidez: p.rapidez - paso });
   return null;
 }
 
-function Ejes({ children, chico = false }: { children: ReactNode; chico?: boolean }) {
+/** Los rótulos alrededor del cuadro: columnas arriba, filas a la izquierda. */
+function Rotulos({ children, grande = false }: { children: ReactNode; grande?: boolean }) {
   return (
-    <div className={`ejes${chico ? " chico" : ""}`}>
-      <span className="eje arriba">Mucho impacto</span>
-      <span className="eje abajo">Poco impacto</span>
-      <span className="eje izq">Rápido</span>
-      <span className="eje der">Largo</span>
+    <div className={`cq${grande ? " grande" : ""}`}>
+      <span className="cq-col c1">Lleva tiempo</span>
+      <span className="cq-col c2">Rápido</span>
+      <span className="cq-fila f1">Alguien espera</span>
+      <span className="cq-fila f2">Nadie espera</span>
       {children}
     </div>
   );
 }
 
-// ── 1. El campo «Prioridad» de la hoja: un punto que se coloca ──
-function CampoPrioridad() {
-  const [p, setP] = useState<Punto | null>(null);
+// ── 1. El campo «Cuadrante» de la hoja: cuatro casillas y un punto que arrastras ──
+function CampoCuadrante() {
+  const [p, setP] = useState<Punto | null>({ espera: 76, rapidez: 24 });
   const caja = useRef<HTMLDivElement>(null);
   const arrastrando = useRef(false);
   const mover = (e: PointerEvent) => caja.current && setP(puntoEn(caja.current, e.clientX, e.clientY));
@@ -56,141 +59,186 @@ function CampoPrioridad() {
 
   return (
     <section className="idea glass">
-      <h2>Prioridad: un punto en lugar de alta, media y baja</h2>
-      <p className="idea-sub">Toca o arrastra dentro del cuadro. Con teclado: flechas (Mayús para ir más rápido).</p>
+      <h2>En la ficha: el cuadrante con tu propuesta</h2>
+      <p className="idea-sub">
+        Toca una casilla o arrastra el punto: qué tan arriba o qué tan a la derecha lo dejas también cuenta. Con teclado: flechas (Mayús para ir más rápido).
+      </p>
       <div className="prio-demo">
-      <div className="hoja-demo">
-        <div className="hoja-titulo">Cobrar Quintana Roo</div>
-        <div className="f-demo">
-          <span className="f-demo-label">Prioridad</span>
-          <Ejes chico>
-            <div
-              ref={caja}
-              className={`pad${c ? ` en-${c}` : ""}`}
-              role="slider"
-              tabIndex={0}
-              aria-label="Prioridad: impacto y esfuerzo"
-              aria-valuetext={p ? `${CUADRANTES[c!].nombre}. Impacto ${p.impacto}, esfuerzo ${p.esfuerzo}` : "Sin prioridad"}
-              aria-valuenow={p ? puntaje(p) : 0}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              onPointerDown={(e) => {
-                arrastrando.current = true;
-                e.currentTarget.setPointerCapture(e.pointerId);
-                mover(e);
-              }}
-              onPointerMove={(e) => arrastrando.current && mover(e)}
-              onPointerUp={() => (arrastrando.current = false)}
-              onPointerCancel={() => (arrastrando.current = false)}
-              onKeyDown={(e) => {
-                const n = conFlechas(e, p ?? { impacto: 50, esfuerzo: 50 });
-                if (!n) return;
-                e.preventDefault();
-                setP(n);
-              }}
-            >
-              <i className="q q-primero" />
-              <i className="q q-planear" />
-              <i className="q q-rato" />
-              <i className="q q-soltar" />
-              {p ? <b className="punto" style={lugar(p)} /> : <span className="pad-vacio">Toca para colocar</span>}
+        <div className="hoja-demo">
+          <div className="hoja-titulo">Propuesta hotel boutique</div>
+          <div className="f-demo">
+            <span className="f-demo-label">
+              Cuadrante <small>opcional</small>
+            </span>
+            <Rotulos>
+              <div
+                ref={caja}
+                className="cq-pad"
+                role="slider"
+                tabIndex={0}
+                aria-label="Cuadrante: quién espera y cuánto tarda"
+                aria-valuetext={p ? consejo(p) : "Sin cuadrante"}
+                aria-valuenow={p ? puntaje(p) : 0}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                onPointerDown={(e) => {
+                  arrastrando.current = true;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  mover(e);
+                }}
+                onPointerMove={(e) => arrastrando.current && mover(e)}
+                onPointerUp={() => (arrastrando.current = false)}
+                onPointerCancel={() => (arrastrando.current = false)}
+                onKeyDown={(e) => {
+                  const n = conFlechas(e, p ?? { espera: 50, rapidez: 50 });
+                  if (!n) return;
+                  e.preventDefault();
+                  setP(n);
+                }}
+              >
+                {ORDEN_CUADRANTES.map((k) => (
+                  <i key={k} className={`cq-celda${c === k ? " on" : ""}`} />
+                ))}
+                {p ? <b className="punto" style={lugar(p)} /> : null}
+              </div>
+            </Rotulos>
+            <div className="lectura" aria-live="polite">
+              {p ? (
+                <>
+                  <span>{consejo(p)}</span>
+                  <button type="button" className="link-sm" onClick={() => setP(null)}>
+                    Quitar
+                  </button>
+                </>
+              ) : (
+                <span>Sin cuadrante. Toca una casilla para ponerlo.</span>
+              )}
             </div>
-          </Ejes>
-          <div className="lectura" aria-live="polite">
-            {p && c ? (
-              <>
-                <strong>{CUADRANTES[c].nombre}</strong>
-                <span>{CUADRANTES[c].nota}</span>
-                <button type="button" className="link-sm" onClick={() => setP(null)}>
-                  Quitar
-                </button>
-              </>
-            ) : (
-              <span>Sin prioridad</span>
-            )}
           </div>
         </div>
-      </div>
-      <dl className="leyenda">
-        {(["primero", "planear", "rato", "soltar"] as const).map((k) => (
-          <div key={k} className={c === k ? "on" : ""}>
-            <dt>{CUADRANTES[k].nombre}</dt>
-            <dd>{CUADRANTES[k].nota}</dd>
-          </div>
-        ))}
-        <p>La urgencia no va aquí: esa ya la dicen la fecha de entrega y el toque.</p>
-      </dl>
+        <dl className="leyenda">
+          {ORDEN_CUADRANTES.map((k) => (
+            <div key={k} className={c === k ? "on" : ""}>
+              <dt>{CUADRANTES[k].nombre}</dt>
+              <dd>{CUADRANTES[k].nota}</dd>
+            </div>
+          ))}
+          <p>«Rápido» es lo que sale en menos de media hora. Lo que te envían llegaría ya marcado como «Alguien espera».</p>
+        </dl>
       </div>
     </section>
   );
 }
 
-// ── 2. La vista «Cuadrante»: todo lo abierto de un vistazo ──
+// ── 2. La vista «Cuadrante»: por dónde se entra y cómo se arrastra ──
+const IconoVistaCuadrante = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+    <rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.4" />
+    <rect x="9" y="2.2" width="4.8" height="4.8" rx="1.4" />
+    <rect x="2.2" y="9" width="4.8" height="4.8" rx="1.4" />
+    <rect x="9" y="9" width="4.8" height="4.8" rx="1.4" />
+  </svg>
+);
+type Vista = "expandida" | "compacta" | "cuadrante";
+const VISTAS: { id: Vista; nombre: string; icono: ReactNode }[] = [
+  { id: "expandida", nombre: "Expandida", icono: <IconoVistaExpandida /> },
+  { id: "compacta", nombre: "Compacta", icono: <IconoVistaCompacta /> },
+  { id: "cuadrante", nombre: "Cuadrante", icono: <IconoVistaCuadrante /> },
+];
+
 function VistaCuadrante() {
+  const [vista, setVista] = useState<Vista>("cuadrante");
   const [fichas, setFichas] = useState(MUESTRAS);
   const [activa, setActiva] = useState<string | null>(null);
   const caja = useRef<HTMLDivElement>(null);
   const moviendo = useRef<string | null>(null);
   const poner = (id: string, p: Punto) => setFichas((l) => l.map((f) => (f.id === id ? { ...f, ...p } : f)));
-  const cuenta = (c: Cuadrante) => fichas.filter((f) => cuadranteDe(f) === c).length;
   const orden = [...fichas].sort((a, b) => puntaje(b) - puntaje(a));
 
   return (
     <section className="idea glass ancha">
-      <h2>Vista Cuadrante: cómo están repartidos tus pendientes</h2>
-      <p className="idea-sub">Arrastra una ficha para cambiar su prioridad. Lo de arriba a la izquierda va primero.</p>
-      <div className="vista-demo">
-        <Ejes>
-          <div
-            ref={caja}
-            className="mapa"
-            onPointerMove={(e) => {
-              if (moviendo.current && caja.current) poner(moviendo.current, puntoEn(caja.current, e.clientX, e.clientY));
-            }}
-            onPointerUp={() => (moviendo.current = null)}
-            onPointerCancel={() => (moviendo.current = null)}
-          >
-            {(["primero", "planear", "rato", "soltar"] as const).map((c) => (
-              <div key={c} className={`zona z-${c}`}>
-                <span>{CUADRANTES[c].nombre}</span>
-                <small>{cuenta(c)}</small>
-              </div>
-            ))}
-            {fichas.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                className={`chip-ficha${activa === f.id ? " on" : ""}`}
-                style={lugar(f)}
-                aria-label={`${f.titulo}. ${CUADRANTES[cuadranteDe(f)].nombre}. Flechas para mover.`}
-                onPointerDown={(e) => {
-                  moviendo.current = f.id;
-                  setActiva(f.id);
-                  caja.current?.setPointerCapture(e.pointerId);
-                }}
-                onFocus={() => setActiva(f.id)}
-                onKeyDown={(e) => {
-                  const n = conFlechas(e, f);
-                  if (!n) return;
-                  e.preventDefault();
-                  poner(f.id, n);
-                }}
-              >
-                {f.titulo}
-              </button>
-            ))}
-          </div>
-        </Ejes>
-        <ol className="orden">
-          <li className="orden-h">En este orden te los sugeriría «Empezar mi día»</li>
-          {orden.map((f) => (
-            <li key={f.id} className={activa === f.id ? "on" : ""}>
-              <span>{f.titulo}</span>
-              <small>{CUADRANTES[cuadranteDe(f)].nombre}</small>
-            </li>
+      <h2>La vista Cuadrante: por dónde se entra y cómo se usa</h2>
+      <p className="idea-sub">
+        Se entra por el mismo botón de vista de arriba del tablero (o con la tecla E), que tendría una tercera opción. Muestra solo lo abierto de Por hacer y Hoy. Arrastra una
+        ficha: la casilla donde la sueltas es su cuadrante.
+      </p>
+      <div className="barra-demo">
+        <span className="barra-titulo">Mi día</span>
+        <div className="seg-vista" role="radiogroup" aria-label="Vista del tablero">
+          {VISTAS.map((v) => (
+            <button key={v.id} type="button" role="radio" aria-checked={vista === v.id} className={vista === v.id ? "on" : ""} onClick={() => setVista(v.id)}>
+              {v.icono}
+              <span>{v.nombre}</span>
+            </button>
           ))}
-        </ol>
+        </div>
       </div>
+      {vista !== "cuadrante" ? (
+        <p className="vista-otra">Aquí va tu tablero de columnas, como hoy ({vista}). Elige «Cuadrante» para ver la vista nueva.</p>
+      ) : (
+        <div className="vista-demo">
+          <Rotulos grande>
+            <div
+              className="cq-pad mapa"
+              onPointerMove={(e) => {
+                if (moviendo.current && caja.current) poner(moviendo.current, puntoEn(caja.current, e.clientX, e.clientY));
+              }}
+              onPointerUp={() => {
+                moviendo.current = null;
+                setActiva(null);
+              }}
+              onPointerCancel={() => (moviendo.current = null)}
+            >
+              {ORDEN_CUADRANTES.map((k) => {
+                const dentro = fichas.filter((f) => cuadranteDe(f) === k);
+                const aqui = activa !== null && dentro.some((f) => f.id === activa);
+                return (
+                  <div key={k} className={`cq-celda zona${aqui ? " on" : ""}`}>
+                    <span>{CUADRANTES[k].nombre}</span>
+                    <small>{dentro.length}</small>
+                  </div>
+                );
+              })}
+              <div ref={caja} className="mapa-capa">
+              {fichas.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`chip-ficha${activa === f.id ? " on" : ""}`}
+                  style={lugar(f)}
+                  aria-label={`${f.titulo}. ${CUADRANTES[cuadranteDe(f)].nombre}. Flechas para mover.`}
+                  onPointerDown={(e) => {
+                    moviendo.current = f.id;
+                    setActiva(f.id);
+                    caja.current?.parentElement?.setPointerCapture(e.pointerId);
+                  }}
+                  onFocus={() => setActiva(f.id)}
+                  onBlur={() => setActiva(null)}
+                  onKeyDown={(e) => {
+                    const n = conFlechas(e, f);
+                    if (!n) return;
+                    e.preventDefault();
+                    poner(f.id, n);
+                  }}
+                >
+                  <b>{f.titulo}</b>
+                  <small>{f.meta}</small>
+                </button>
+              ))}
+              </div>
+            </div>
+          </Rotulos>
+          <ol className="orden">
+            <li className="orden-h">En este orden te los sugeriría «Empezar mi día»</li>
+            {orden.map((f) => (
+              <li key={f.id} className={activa === f.id ? "on" : ""}>
+                <span>{f.titulo}</span>
+                <small>{CUADRANTES[cuadranteDe(f)].nombre}</small>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
     </section>
   );
 }
@@ -346,7 +394,7 @@ export function Ideas() {
         <p className="ideas-kicker">Solo en desarrollo · nada se guarda</p>
         <h1>Ideas para decidir</h1>
       </header>
-      <CampoPrioridad />
+      <CampoCuadrante />
       <VistaCuadrante />
       <EtiquetasPropias />
     </main>

@@ -61,42 +61,6 @@
   color: var(--accent);
 }
 
-/* Los ejes alrededor del cuadro */
-.ejes {
-  position: relative;
-  padding: 22px 54px;
-}
-.ejes.chico {
-  width: min(360px, 100%);
-}
-.eje {
-  position: absolute;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-.eje.arriba {
-  top: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.eje.abajo {
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.eje.izq {
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.eje.der {
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
 /* 1. El campo de la hoja */
 .hoja-demo {
   width: min(480px, 100%);
@@ -116,75 +80,6 @@
   flex-direction: column;
   gap: 6px;
 }
-.pad {
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: 20px;
-  background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--edge-soft);
-  cursor: crosshair;
-  touch-action: none;
-  overflow: hidden;
-}
-.pad:focus-visible,
-.chip-ficha:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.pad::before,
-.pad::after,
-.mapa::before,
-.mapa::after {
-  content: "";
-  position: absolute;
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-  pointer-events: none;
-}
-.pad::before,
-.mapa::before {
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-}
-.pad::after,
-.mapa::after {
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 1px;
-}
-.q {
-  position: absolute;
-  width: 50%;
-  height: 50%;
-  opacity: 0;
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
-  transition: opacity 0.2s;
-  pointer-events: none;
-}
-.q-primero {
-  left: 0;
-  top: 0;
-}
-.q-planear {
-  right: 0;
-  top: 0;
-}
-.q-rato {
-  left: 0;
-  bottom: 0;
-}
-.q-soltar {
-  right: 0;
-  bottom: 0;
-}
-.pad.en-primero .q-primero,
-.pad.en-planear .q-planear,
-.pad.en-rato .q-rato,
-.pad.en-soltar .q-soltar {
-  opacity: 1;
-}
 .punto {
   position: absolute;
   width: 26px;
@@ -194,15 +89,6 @@
   background: var(--accent);
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent), 0 6px 14px rgba(16, 20, 36, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
   transition: left 0.12s var(--ease), top 0.12s var(--ease);
-  pointer-events: none;
-}
-.pad-vacio {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  color: var(--ink-2);
   pointer-events: none;
 }
 .lectura {
@@ -228,52 +114,6 @@
   gap: 20px;
   align-items: start;
 }
-.mapa {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  border-radius: 24px;
-  background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--edge-soft);
-  touch-action: none;
-}
-.zona {
-  position: absolute;
-  width: 50%;
-  height: 50%;
-  padding: 10px 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-2);
-  pointer-events: none;
-}
-.zona small {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.z-primero {
-  left: 0;
-  top: 0;
-  border-radius: 24px 0 0 0;
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
-  color: var(--accent);
-}
-.z-planear {
-  right: 0;
-  top: 0;
-}
-.z-rato {
-  left: 0;
-  bottom: 0;
-  align-items: flex-end;
-}
-.z-soltar {
-  right: 0;
-  bottom: 0;
-  align-items: flex-end;
-}
 .chip-ficha {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -293,6 +133,24 @@
   user-select: none;
   -webkit-user-select: none;
   transition: box-shadow 0.18s;
+}
+.chip-ficha:focus-visible,
+.cq-pad:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.chip-ficha b,
+.chip-ficha small {
+  display: block;
+}
+.chip-ficha small {
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.chip-ficha:active {
+  cursor: grabbing;
 }
 .chip-ficha.on {
   z-index: 2;
@@ -542,5 +400,181 @@
 @media (max-width: 759px) {
   .prio-demo {
     grid-template-columns: 1fr;
+  }
+}
+
+/* El cuadrante con los ejes de Eyder: columnas arriba, filas a la izquierda, cuatro casillas */
+.cq {
+  display: grid;
+  grid-template-columns: 74px 1fr 1fr;
+  grid-template-rows: auto 1fr 1fr;
+  gap: 6px 10px;
+}
+.cq-col {
+  padding-bottom: 2px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.cq-col.c1 {
+  grid-area: 1 / 2;
+}
+.cq-col.c2 {
+  grid-area: 1 / 3;
+}
+.cq-fila {
+  align-self: center;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+.cq-fila.f1 {
+  grid-area: 2 / 1;
+}
+.cq-fila.f2 {
+  grid-area: 3 / 1;
+}
+.cq-pad {
+  grid-area: 2 / 2 / 4 / 4;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+  height: 172px;
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  cursor: pointer;
+  touch-action: none;
+}
+.cq-celda {
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  transition: background-color 0.2s;
+  pointer-events: none;
+}
+.cq-celda.on {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.f-demo-label small {
+  margin-left: 6px;
+  font-weight: 500;
+  color: var(--ink-3, var(--ink-2));
+}
+/* La vista: el mismo cuadro, grande, con las fichas encima */
+.cq.grande {
+  grid-template-columns: 62px 1fr 1fr;
+}
+.cq-pad.mapa {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 26px;
+  cursor: default;
+}
+.cq-celda.zona {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.cq-celda.zona:nth-child(n + 3) {
+  align-items: flex-end;
+}
+/* Las fichas se mueven en una capa con margen: nunca tapan el nombre de la casilla ni se salen */
+.mapa-capa {
+  position: absolute;
+  inset: 58px 92px;
+}
+.cq-celda.zona.on {
+  color: var(--accent);
+}
+.cq-celda.zona small {
+  font-variant-numeric: tabular-nums;
+}
+/* Por dónde se entra: el botón de vista del tablero con una tercera opción */
+.barra-demo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.barra-titulo {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.seg-vista {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft);
+}
+.seg-vista button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.18s, color 0.18s;
+}
+.seg-vista button.on {
+  background: var(--ink);
+  color: var(--bg, #fff);
+}
+.seg-vista button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.vista-otra {
+  margin: 0;
+  padding: 40px 16px;
+  border-radius: 22px;
+  background: var(--field);
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+@media (max-width: 759px) {
+  .seg-vista button span {
+    display: none;
+  }
+  .cq.grande {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cq.grande .cq-fila {
+    display: none;
+  }
+  .cq.grande .cq-col.c1 {
+    grid-area: 1 / 1;
+  }
+  .cq.grande .cq-col.c2 {
+    grid-area: 1 / 2;
+  }
+  .cq.grande .cq-pad {
+    grid-area: 2 / 1 / 4 / 3;
+    aspect-ratio: 3 / 4;
+  }
+  .chip-ficha {
+    max-width: 130px;
+  }
+  .mapa-capa {
+    inset: 58px 70px;
   }
 }

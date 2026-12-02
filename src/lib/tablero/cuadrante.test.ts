@@ -1,30 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { acotarPunto, cuadranteDe, desdePrioridad, puntaje } from "./cuadrante";
+import { acotarPunto, consejo, cuadranteDe, desdePrioridad, puntaje } from "./cuadrante";
 
-describe("Prioridad en cuadrante (propuesta, Fase 10)", () => {
-  it("los cuatro cuadrantes; el centro cuenta como mucho impacto y largo", () => {
-    expect(cuadranteDe({ impacto: 90, esfuerzo: 10 })).toBe("primero");
-    expect(cuadranteDe({ impacto: 90, esfuerzo: 80 })).toBe("planear");
-    expect(cuadranteDe({ impacto: 10, esfuerzo: 10 })).toBe("rato");
-    expect(cuadranteDe({ impacto: 10, esfuerzo: 80 })).toBe("soltar");
-    expect(cuadranteDe({ impacto: 50, esfuerzo: 50 })).toBe("planear");
+describe("El cuadrante (propuesta, Fase 10; ejes de la decisión 120)", () => {
+  it("los cuatro cuadrantes; el centro cuenta como alguien espera y rápido", () => {
+    expect(cuadranteDe({ espera: 90, rapidez: 90 })).toBe("ya");
+    expect(cuadranteDe({ espera: 90, rapidez: 20 })).toBe("bloque");
+    expect(cuadranteDe({ espera: 10, rapidez: 90 })).toBe("hueco");
+    expect(cuadranteDe({ espera: 10, rapidez: 20 })).toBe("fecha");
+    expect(cuadranteDe({ espera: 50, rapidez: 50 })).toBe("ya");
   });
 
   it("el punto nunca se sale: de 0 a 100, enteros", () => {
-    expect(acotarPunto({ impacto: 140.4, esfuerzo: -3 })).toEqual({ impacto: 100, esfuerzo: 0 });
-    expect(acotarPunto({ impacto: 49.6, esfuerzo: 12.2 })).toEqual({ impacto: 50, esfuerzo: 12 });
+    expect(acotarPunto({ espera: 140.4, rapidez: -3 })).toEqual({ espera: 100, rapidez: 0 });
+    expect(acotarPunto({ espera: 49.6, rapidez: 12.2 })).toEqual({ espera: 50, rapidez: 12 });
   });
 
-  it("puntaje: sube con el impacto, baja con el esfuerzo, y el impacto pesa más", () => {
-    expect(puntaje({ impacto: 100, esfuerzo: 0 })).toBe(100);
-    expect(puntaje({ impacto: 0, esfuerzo: 100 })).toBe(0);
-    expect(puntaje({ impacto: 80, esfuerzo: 80 })).toBeGreaterThan(puntaje({ impacto: 20, esfuerzo: 20 }));
-    expect(puntaje({ impacto: 60, esfuerzo: 20 })).toBeGreaterThan(puntaje({ impacto: 60, esfuerzo: 70 }));
+  it("la frase dice qué es y qué hacer", () => {
+    expect(consejo({ espera: 80, rapidez: 20 })).toBe("Alguien espera y lleva tiempo: dale un bloque hoy.");
+    expect(consejo({ espera: 80, rapidez: 80 })).toBe("Alguien espera y es rápido: sácalo ya.");
+    expect(consejo({ espera: 10, rapidez: 80 })).toBe("Nadie espera y es rápido: para un hueco libre.");
+    expect(consejo({ espera: 10, rapidez: 10 })).toBe("Nadie espera y lleva tiempo: ponle fecha o suéltalo.");
+  });
+
+  it("puntaje: sube si alguien espera y si es rápido, y que alguien espere pesa más", () => {
+    expect(puntaje({ espera: 100, rapidez: 100 })).toBe(100);
+    expect(puntaje({ espera: 0, rapidez: 0 })).toBe(0);
+    expect(puntaje({ espera: 80, rapidez: 20 })).toBeGreaterThan(puntaje({ espera: 20, rapidez: 80 }));
+    expect(puntaje({ espera: 60, rapidez: 70 })).toBeGreaterThan(puntaje({ espera: 60, rapidez: 20 }));
   });
 
   it("alta, media y baja caen en la línea del centro, de arriba a abajo; sin prioridad, sin punto", () => {
-    expect(desdePrioridad("alta")!.impacto).toBeGreaterThan(desdePrioridad("media")!.impacto);
-    expect(desdePrioridad("media")!.impacto).toBeGreaterThan(desdePrioridad("baja")!.impacto);
+    expect(desdePrioridad("alta")!.espera).toBeGreaterThan(desdePrioridad("media")!.espera);
+    expect(desdePrioridad("media")!.espera).toBeGreaterThan(desdePrioridad("baja")!.espera);
     expect(desdePrioridad(null)).toBeNull();
   });
 });
