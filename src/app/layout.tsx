@@ -5,6 +5,10 @@ import "./base.css";
 export const metadata: Metadata = {
   title: "Mi día",
   description: "Tablero personal de pendientes de intra.",
+  // Al agregarla a la pantalla de inicio del iPhone: ícono cuadrado a todo el lienzo (iOS lo
+  // recorta) y el nombre «Mi día» aunque se agregue desde otra página. Android usa manifest.ts.
+  icons: { apple: "/apple-touch-icon.png" },
+  appleWebApp: { title: "Mi día" },
 };
 
 export const viewport: Viewport = {

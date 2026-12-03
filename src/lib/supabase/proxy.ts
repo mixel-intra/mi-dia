@@ -6,7 +6,8 @@ import { leerConfigSupabase } from "./config";
 
 // Rutas que se ven sin sesión. El conector de Claude (/api/mcp) no usa la cookie: revisa su
 // propio token y responde 401 si falta; sus datos públicos están en /.well-known/.
-const RUTAS_PUBLICAS = ["/login", "/no-autorizado", "/api/salud", "/api/mcp"];
+// El manifest de la app lo pide el navegador sin cookies (los íconos .png ya no pasan por aquí).
+const RUTAS_PUBLICAS = ["/login", "/no-autorizado", "/api/salud", "/api/mcp", "/manifest.webmanifest"];
 
 // El tablero con datos de ejemplo (src/app/prueba) y las ilustraciones de los rituales
 // (src/app/prueba/escenas): solo en desarrollo, para las pruebas con Playwright. En producción

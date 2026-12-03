@@ -15,6 +15,18 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-02 · Ícono para la pantalla de inicio (iPhone y Android)
+
+**Hecho:**
+- `public/apple-touch-icon.png` (180) y `<link rel="apple-touch-icon">` + nombre «Mi día» en `src/app/layout.tsx`.
+- `src/app/manifest.ts` → `/manifest.webmanifest` con `standalone` e íconos de 192 y 512 (`public/`). Es ruta pública en el proxy (el navegador lo pide sin cookies); prueba en `proxy.test.ts`.
+- Los íconos salen del JPEG de 1080 que mandó Eyder por WhatsApp, con las esquinas negras rellenadas del color de fondo. Original de 1024 en `design/icono-app-1024.png`.
+
+**Falta:** que Eyder lo agregue a su iPhone ya publicado. Si manda los PNG originales como documento, cambiar los de `public/`.
+**Decisiones tomadas:** 117.
+
+---
+
 ## 2026-12-02 · «No se pudo guardar» después de publicar (versión nueva)
 
 **Hecho:**

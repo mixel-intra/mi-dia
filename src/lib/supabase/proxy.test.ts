@@ -22,4 +22,8 @@ describe("Rutas sin sesión", () => {
     expect(esRutaPublica("/login", "production")).toBe(true);
     expect(esRutaPublica("/auth/callback", "production")).toBe(true);
   });
+  it("el manifest de la app se ve sin sesión: el navegador lo pide sin cookies", () => {
+    expect(esRutaPublica("/manifest.webmanifest", "production")).toBe(true);
+    expect(esRutaPublica("/manifest.json", "production")).toBe(false);
+  });
 });
