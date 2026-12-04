@@ -115,6 +115,8 @@ describe("Repositorio en memoria", () => {
     statusAt: null,
     progress: null,
     progressOn: null,
+    progressFrom: null,
+    progressFromOn: null,
   });
 
   it("guarda con las reglas: mover a Hecho pone las fechas, Recibidos no acepta", async () => {

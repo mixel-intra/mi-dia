@@ -56,6 +56,11 @@ Están implementados en el prototipo; revísalos.
 | C-P3 | (4 dic, Repetir) En «Personalizado» por día, el renglón «Solo de lunes a viernes» sale roto en el prototipo (el interruptor se estira a todo el ancho). Aquí quedó el interruptor a la izquierda y el texto a la derecha, en el orden del prototipo. | ¿Así, o texto a la izquierda e interruptor a la derecha como «Pedir mi visto bueno»? |
 | C-P4 | (4 dic, Repetir) Si se borra la ficha de una regla, la regla sigue y crea la siguiente cuando toque (como el prototipo). Hasta que exista la lista en Configuración, solo se quita desde esa siguiente ficha. | ¿Borrar la ficha debería preguntar si también deja de repetirse? |
 | C-P5 | (4 dic, Repetir) `crear_repetida` y las lecturas nuevas solo se probaron en el Postgres en memoria, no contra Supabase real. | Comprobar en `/` al publicar. |
+| C-P6 | (4 dic, visto bueno) El comentario de «Regresarlo»: el documento dice «Te lo regreso: todavía le falta.» y el prototipo agrega «Revisa mis comentarios.». | Quedó el del documento. Decide Eyder. |
+| C-P7 | (4 dic, Enviados) El panel del prototipo trae además un buscador («Buscar en enviados») y cada fila como tarjeta suelta. El buscador es del bloque 5 (punto 13); el cambio de aspecto de las filas no está en el documento. | No se tocó. Confirmar si el aspecto de las filas entra en el bloque 5. |
+| C-P8 | (4 dic, avance) Desde la hoja, el avance sigue sin «Deshacer» y deshacer el 100% regresa la ficha con 100%; desde la tarjeta ya regresa con el porcentaje anterior. | ¿Se iguala la hoja a la tarjeta? Decide Eyder. |
+| C-P9 | (4 dic, bloque 3) La migración `enviados_y_tarjetas` (funciones nuevas, `enviados()` y `mis_avisos()` con columnas nuevas, el aviso que se queda) solo se probó en el Postgres en memoria. Lo que ve la otra persona en vivo (la ficha que regresa o desaparece de su tablero) no se pudo probar con dos cuentas. | Comprobar con dos cuentas al publicar. |
+| C-P10 | (4 dic, visto bueno) El conector de Claude todavía no pide ni da visto bueno, ni elimina enviadas (las operaciones ya están en el núcleo). | Agregar herramientas si se quiere. |
 
 ## D. Lo que el prototipo no resuelve
 

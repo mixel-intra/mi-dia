@@ -33,6 +33,22 @@ export function IconoRepetir() {
   );
 }
 
+/** Basurero (design/icons/basurero.svg): eliminar una enviada. */
+export function IconoBasurero() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M2.8 4.3h10.4M6.3 4.3V2.9c0-.4.3-.7.7-.7h2c.4 0 .7.3.7.7v1.4M4.2 4.3l.6 8.3c0 .7.6 1.2 1.3 1.2h3.8c.7 0 1.3-.5 1.3-1.2l.6-8.3M6.7 7v4M9.3 7v4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function IconoBandera() {
   return (
     <svg viewBox="0 0 12 12" aria-hidden="true">

@@ -34,6 +34,8 @@ export interface ValoresHoja {
   tagId: string | null;
   /** A quién se envía; vacío = se queda conmigo. */
   para: string;
+  /** «Pedir mi visto bueno» (paquete 1, punto 7): solo cuenta con alguien en `para`. */
+  vistoBueno: boolean;
   /** Lo escrito en «Estatus» o «Actualizar estatus» (vacío: no cambia). */
   estatus: string;
   /** Avance acomodado a múltiplos de 5; nulo = sin avance. */
@@ -262,7 +264,12 @@ export function HojaFicha({
     <div className="to-wrap">
       <div className="field">
         <label htmlFor="fTo">{crear ? "Para" : "Enviar a"}</label>
-        <select id="fTo" value={v.para} onChange={(e) => cambiar("para", e.target.value)}>
+        <select
+          id="fTo"
+          value={v.para}
+          // Al regresar a «Mí» o «Nadie», el visto bueno desaparece y se apaga.
+          onChange={(e) => setV((x) => ({ ...x, para: e.target.value, vistoBueno: e.target.value ? x.vistoBueno : false }))}
+        >
           <option value="">{crear ? "Mí" : "Nadie, se queda conmigo"}</option>
           {destinatarios.map((p) => (
             <option key={p.id} value={p.id}>
@@ -271,6 +278,15 @@ export function HojaFicha({
           ))}
         </select>
       </div>
+      {v.para ? (
+        <label className="switch-row slim" id="fOkRow" htmlFor="fOk">
+          <span className="sw-txt">
+            <b>Pedir mi visto bueno</b>
+            <small>Cuando lo cierren, tú confirmas que quedó.</small>
+          </span>
+          <input type="checkbox" id="fOk" className="sw" checked={v.vistoBueno} onChange={(e) => cambiar("vistoBueno", e.target.checked)} />
+        </label>
+      ) : null}
     </div>
   );
   const conEstatus = Boolean(ficha?.statusText);

@@ -22,6 +22,7 @@ import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 // ?vacio muestra el tablero sin fichas, como lo verá alguien la primera vez.
 // ?vista=compact abre en la vista compacta (en memoria la vista no se guarda al recargar).
 // ?dia=nuevo|empezado|cerrado elige cómo empieza el día (ver diaDePrueba).
+// ?visto: lo que Diego ya cerró espera mi visto bueno (paquete 1, punto 7).
 export default function TableroDePrueba() {
   const [inicio] = useState(() => {
     const hoy = relojDe(ZONA_DEL_EQUIPO).hoy;
@@ -35,9 +36,9 @@ export default function TableroDePrueba() {
       vista,
       fichas: vacio ? [] : fichasDePrueba(hoy),
       historial: vacio ? {} : historialDePrueba(hoy),
-      envios: vacio ? [] : enviosDePrueba(hoy),
+      envios: vacio ? [] : enviosDePrueba(hoy, parametros.has("visto")),
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
-      avisos: vacio ? [] : avisosDePrueba(hoy),
+      avisos: vacio ? [] : avisosDePrueba(hoy, parametros.has("visto")),
       dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
     };
   });

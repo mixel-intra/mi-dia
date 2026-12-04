@@ -110,6 +110,8 @@ Panel que entra desde la derecha (en teléfono, desde abajo).
 - Vacío: "Aún no envías nada. Crea un pendiente con el botón Nuevo y elige a quién va en "Para"."
 - Con filtro Abiertos y nada abierto: "Nada abierto: todo lo que enviaste ya está hecho."
 
+**Paquete 1, bloque 3** (`02` §19). Dentro de la fila abierta, abajo: a la izquierda «Retirar y regresarlo a mi tablero» (solo en Recibidos) y a la derecha un basurero rojo sin texto, que al tocarlo cambia por «¿Eliminarlo del tablero de Ana?» con «Cancelar» y «Eliminar». Si pedí mi visto bueno y ya la cerraron, debajo va una franja verde: «Ana ya lo cerró. ¿Quedó bien?» con «Regresarlo» y «Sí, quedó». Con Enviados abierto, el aviso inferior se pinta dentro del panel. En la hoja, «Pedir mi visto bueno» va justo debajo de «Para» / «Enviar a» cuando hay otra persona elegida. En la tarjeta, la barra de avance se arrastra y el título se corta a tres líneas.
+
 ## Flujo: notificaciones
 
 Ver `docs/04-notificaciones.md`.

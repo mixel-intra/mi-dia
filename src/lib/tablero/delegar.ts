@@ -48,6 +48,34 @@ export interface Enviado {
   toqueActivo: boolean;
   /** Última columna que vi en Enviados; nulo si nunca lo abrí desde que la envié. */
   vistoCol: ColumnaId | null;
+  /** Pedí mi visto bueno al enviarla (paquete 1, punto 7). */
+  pideOk: boolean;
+  /** Cuándo di el visto bueno; nulo si no lo he dado. */
+  okAt: string | null;
+  /** Punto de partida del avance y su día (paquete 1, punto 9). */
+  progressFrom: number | null;
+  progressFromOn: string | null;
+}
+
+/** La cerraron y falta mi respuesta: «Ana ya lo cerró. ¿Quedó bien?». */
+export function esperaVistoBueno(e: Pick<Enviado, "pideOk" | "okAt" | "col">): boolean {
+  return e.pideOk && e.col === "done" && e.okAt === null;
+}
+
+/** El comentario que acompaña a «Regresarlo». */
+export const TEXTO_REGRESAR = "Te lo regreso: todavía le falta.";
+
+/** Lo que pasa con una enviada mientras su aviso todavía se puede deshacer. */
+export type PendienteEnviado = { id: string; tipo: "eliminar" | "ok" | "regresar" };
+
+/** La lista de Enviados como se ve con esa operación ya aplicada. */
+export function aplicarPendiente(lista: readonly Enviado[], p: PendienteEnviado | null, hoy: string, ahora: string): Enviado[] {
+  if (!p) return [...lista];
+  if (p.tipo === "eliminar") return lista.filter((e) => e.id !== p.id);
+  return lista.map((e) => {
+    if (e.id !== p.id || !esperaVistoBueno(e)) return e;
+    return p.tipo === "ok" ? { ...e, okAt: ahora } : { ...e, col: "doing" as const, sinceOn: hoy, doneOn: null };
+  });
 }
 
 /** Mensajes de otros después de lo que leí. Los propios y los toques nunca cuentan. */

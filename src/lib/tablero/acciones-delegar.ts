@@ -20,8 +20,23 @@ async function sesion(): Promise<Sesion> {
 }
 
 /** Manda una ficha propia al Recibidos de alguien del equipo. */
-export async function enviarFicha(idFicha: string, idPara: string): Promise<void> {
-  return nucleo.enviarFicha(await sesion(), idFicha, idPara);
+export async function enviarFicha(idFicha: string, idPara: string, vistoBueno = false): Promise<void> {
+  return nucleo.enviarFicha(await sesion(), idFicha, idPara, vistoBueno);
+}
+
+/** «Sí, quedó» (paquete 1, punto 7). */
+export async function darVistoBueno(idFicha: string): Promise<void> {
+  return nucleo.darVistoBueno(await sesion(), idFicha);
+}
+
+/** «Regresarlo»: vuelve al Hoy de la otra persona con el comentario. */
+export async function regresarFicha(idFicha: string): Promise<void> {
+  return nucleo.regresarFicha(await sesion(), idFicha);
+}
+
+/** Eliminar algo que envié del tablero de la otra persona (paquete 1, punto 8). */
+export async function eliminarEnviada(idFicha: string): Promise<void> {
+  return nucleo.eliminarEnviada(await sesion(), idFicha);
 }
 
 /** Retirar mientras siga en Recibidos del otro: regresa a mi Por hacer. */

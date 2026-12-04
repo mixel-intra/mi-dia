@@ -5,22 +5,28 @@
 // abajo). Por defecto abre en «Abiertos». Una fila que cambió de columna desde la última vez
 // que lo abrí dice «Cambió». Al abrir una fila: la conversación, «Dar un toque: esto urge» (uno
 // por día, no en Hecho) y, mientras siga en Recibidos, «Retirar y regresarlo a mi tablero».
+// Paquete 1: un basurero rojo que pregunta antes de eliminarla del tablero de la otra persona
+// (punto 8) y, si pedí mi visto bueno y ya la cerraron, «Ana ya lo cerró. ¿Quedó bien?» (punto 7).
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   agruparEnviados,
+  aplicarPendiente,
+  esperaVistoBueno,
   estadoEnviado,
   puedoDarToque,
   resumenEnviados,
   textoEnviado,
   type Enviado,
   type FiltroEstadoEnviados,
+  type PendienteEnviado,
 } from "@/lib/tablero/delegar";
 import type { RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
+import { partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Persona } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
-import { IconoBurbuja, IconoCampana, IconoEstatus } from "./iconos";
+import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus } from "./iconos";
 import { movimientoReducido } from "./useFlip";
 
 /** Mientras el panel está abierto, se vuelve a leer cada tanto: lo que mueve el otro no llega por tiempo real. */
@@ -43,6 +49,13 @@ interface Props {
   /** Leer cada tanto mientras está abierto (solo con la base real). */
   refrescar: boolean;
   alRetirar: (id: string) => Promise<boolean>;
+  /** Lo que se acaba de eliminar, aprobar o regresar y todavía se puede deshacer: ya se pinta así. */
+  pendiente: PendienteEnviado | null;
+  alEliminar: (e: Enviado) => void;
+  alVistoBueno: (e: Enviado) => void;
+  alRegresar: (e: Enviado) => void;
+  /** El aviso inferior: va dentro del panel porque el diálogo queda encima de la página. */
+  aviso?: ReactNode;
   alError: (texto: string) => void;
   /** Cambió lo leído o lo visto: el tablero actualiza el punto de novedades. */
   alCambiar: (lista: Enviado[]) => void;
@@ -58,7 +71,7 @@ export function iniciales(nombre: string): string {
     .toUpperCase();
 }
 
-export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, alError, alCambiar, alCerrar }: Props) {
+export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, alError, alCambiar, alCerrar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [lista, setLista] = useState<Enviado[] | null>(null);
   const [cambiaron, setCambiaron] = useState<Set<string>>(new Set());
@@ -68,6 +81,12 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
   });
   const [abierta, setAbierta] = useState<string | null>(filaInicial);
   const [tocando, setTocando] = useState<string | null>(null);
+  /** La fila que está preguntando «¿Eliminarlo del tablero de Ana?». */
+  const [preguntando, setPreguntando] = useState<string | null>(null);
+  const botonSi = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (preguntando) botonSi.current?.focus();
+  }, [preguntando]);
   const [versionHilo, setVersionHilo] = useState(0);
   const alCambiarRef = useRef(alCambiar);
   useEffect(() => {
@@ -167,7 +186,8 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     }
   };
 
-  const todos = lista ?? [];
+  const todos = useMemo(() => aplicarPendiente(lista ?? [], pendiente, hoy, new Date().toISOString()), [lista, pendiente, hoy]);
+  const primerNombre = (id: string) => nombre(id).split(" ")[0] ?? "";
   const conEnvios = personas.filter((p) => todos.some((e) => e.para === p.id));
   const grupos = agruparEnviados(
     todos,
@@ -276,7 +296,10 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                       className="s-top"
                       type="button"
                       aria-expanded={abiertaEsta}
-                      onClick={() => setAbierta(abiertaEsta ? null : e.id)}
+                      onClick={() => {
+                        setPreguntando(null);
+                        setAbierta(abiertaEsta ? null : e.id);
+                      }}
                     >
                       <span className="s-main">
                         <span className="s-title">{e.title}</span>
@@ -294,9 +317,16 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                           </span>
                         ) : null}
                         {e.progress !== null && e.col !== "done" ? (
-                          <span className="pbar" role="img" aria-label={`Avance ${e.progress}%`} style={{ "--p": `${e.progress}%` } as CSSProperties}>
+                          <span
+                            className="pbar"
+                            role="img"
+                            aria-label={textosDeAvance(e.progress, partidaDeHoy(e, hoy)).nombre}
+                            title={textosDeAvance(e.progress, partidaDeHoy(e, hoy)).pista}
+                            style={{ "--p": `${e.progress}%` } as CSSProperties}
+                          >
                             <i>
                               <b />
+                              {partidaDeHoy(e, hoy) !== null ? <u style={{ left: `${partidaDeHoy(e, hoy)}%` }} /> : null}
                             </i>
                             <span>{e.progress}%</span>
                           </span>
@@ -342,10 +372,53 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                             <span>{puedoDarToque(e, hoy) ? "Dar un toque: esto urge" : "Toque enviado hoy"}</span>
                           </button>
                         ) : null}
-                        {e.col === "inbox" ? (
-                          <button className="more-btn danger" type="button" onClick={() => void retirar(e)}>
-                            Retirar y regresarlo a mi tablero
-                          </button>
+                        <div className="s-acts">
+                          {e.col === "inbox" ? (
+                            <button className="more-btn" type="button" onClick={() => void retirar(e)}>
+                              Retirar y regresarlo a mi tablero
+                            </button>
+                          ) : null}
+                          {preguntando === e.id ? (
+                            <span className="s-ask" role="alertdialog" aria-label="Confirmar eliminación">
+                              <span>¿Eliminarlo del tablero de {primerNombre(e.para)}?</span>
+                              <button className="ask-no" type="button" onClick={() => setPreguntando(null)}>
+                                Cancelar
+                              </button>
+                              <button
+                                ref={botonSi}
+                                className="ask-yes"
+                                type="button"
+                                onClick={() => {
+                                  setPreguntando(null);
+                                  setAbierta(null);
+                                  alEliminar(e);
+                                }}
+                              >
+                                Eliminar
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              className="icon-sm s-trash"
+                              type="button"
+                              aria-label="Eliminar este pendiente"
+                              title="Eliminar"
+                              onClick={() => setPreguntando(e.id)}
+                            >
+                              <IconoBasurero />
+                            </button>
+                          )}
+                        </div>
+                        {esperaVistoBueno(e) ? (
+                          <div className="s-ok">
+                            <span>{primerNombre(e.para)} ya lo cerró. ¿Quedó bien?</span>
+                            <button className="ask-no" type="button" onClick={() => alRegresar(e)}>
+                              Regresarlo
+                            </button>
+                            <button className="ok-yes" type="button" onClick={() => alVistoBueno(e)}>
+                              Sí, quedó
+                            </button>
+                          </div>
                         ) : null}
                       </div>
                     ) : null}
@@ -356,6 +429,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
           ))}
         </div>
       </div>
+      {aviso}
     </dialog>
   );
 }

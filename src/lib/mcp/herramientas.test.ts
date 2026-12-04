@@ -44,6 +44,8 @@ function ficha(id: string, col: Ficha["col"], position: number, title: string, e
     statusAt: null,
     progress: null,
     progressOn: null,
+    progressFrom: null,
+    progressFromOn: null,
     ...extra,
   };
 }

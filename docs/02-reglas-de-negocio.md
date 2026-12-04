@@ -424,3 +424,40 @@ Casos de prueba (`repetir.test.ts`, `supabase/pruebas/repetir.test.ts`, `e2e/paq
 - Nadie ve, cambia ni corre la regla de otra persona.
 
 Fuera de este paquete: hora y duración en la repetición, y «repetir después de completarla».
+
+## 19. Paquete 1, bloque 3: Enviados y tarjetas
+
+Viene de los puntos 7 a 10 de `REQUERIMIENTOS-paquete-1.md`. Reglas puras en `src/lib/tablero/delegar.ts` (visto bueno) y `reglas.ts` (avance); en la base, `*_enviados_y_tarjetas.sql`.
+
+### Visto bueno, solo al enviar (punto 7)
+
+- El interruptor **«Pedir mi visto bueno»** («Cuando lo cierren, tú confirmas que quedó.») solo aparece cuando hay otra persona elegida en «Para» o «Enviar a», justo debajo de ese campo. Al regresar a «Mí» o «Nadie» desaparece y se apaga. Una ficha recibida no lo tiene.
+- Cuando la otra persona la pasa a Hecho, a quien la envió le llega el aviso verde «Ana cerró un pendiente tuyo: falta tu visto bueno». **Se queda hasta que responda**: ni «Marcar todo como visto» ni abrir Enviados lo quitan.
+- Al tocarlo se abre Enviados en «Hechos», en esa tarea, con «Ana ya lo cerró. ¿Quedó bien?»:
+  - **Sí, quedó**: se marca, el aviso se va y en el historial de la ficha queda «Eyder dio el visto bueno». Aviso «Visto bueno dado» con «Deshacer».
+  - **Regresarlo**: vuelve arriba de la columna Hoy de la otra persona con el comentario «Te lo regreso: todavía le falta.». Aviso «Regresó a Hoy de Ana» con «Deshacer». El visto bueno sigue pedido: al cerrarla otra vez se pregunta de nuevo.
+- Solo responde quien la envió, solo si lo pidió, solo con la ficha en Hecho y una sola vez. Si la otra persona la reabre antes de la respuesta, el aviso se va. Retirar apaga el visto bueno.
+
+Casos de prueba: los de arriba, en `delegar.test.ts`, `avisos.test.ts`, `supabase/pruebas/enviados-y-tarjetas.test.ts` y `e2e/paquete-1-enviados.*.spec.ts`.
+
+### Eliminar una enviada (punto 8)
+
+- En Enviados, con la tarea abierta: un basurero rojo, sin texto. Al tocarlo pregunta ahí mismo «¿Eliminarlo del tablero de Ana?» con «Cancelar» y «Eliminar».
+- «Eliminar» la quita del tablero de la otra persona, esté en la columna que esté, con su conversación y sus avisos. Aviso «Eliminado del tablero de Ana» con «Deshacer».
+- «Retirar y regresarlo a mi tablero» existe solo mientras siga en Recibidos de la otra persona.
+- Solo la elimina quien la envió.
+
+**Cómo se deshace** (las tres: visto bueno, regresar, eliminar): se pinta al instante y se manda a la base cuando el aviso ya no se puede deshacer (5 s, otro aviso, o al cerrar la página), igual que el borrado de una ficha propia (decisión 131).
+
+### Avance desde la tarjeta (punto 9)
+
+- Al pasar el cursor por la barra verde de una tarjeta sale una perilla; se arrastra sin abrir la ficha ni arrastrar la tarjeta. En teléfono, con el dedo sobre la barra. Saltos de 5, de 0 a 100. En Hecho no hay barra.
+- Al soltar: aviso «Avance 80%» con «Deshacer» (regresa al porcentaje anterior).
+- **Al soltar en 100** la ficha pasa arriba de Hecho con confeti desde donde está el cursor o el dedo. «Deshacer» la regresa a su columna con el porcentaje que tenía.
+- **El punto de partida del día**: la primera vez que el avance cambia en el día se guarda dónde estaba (`progress_from`, `progress_from_on`). La barra pinta una marca fina ahí si ese punto es de hoy, es mayor que 0 y quedó por debajo del avance actual. Texto al pasar el cursor: «Hoy: de 40% a 80%»; para lectores de pantalla, «Avance 80%, hoy empezaste en 40%». También se ve en Enviados.
+
+Casos de prueba: 40 → 80 deja la marca en 40; un segundo cambio el mismo día no la mueve; partida en 0, de otro día o por encima del avance: sin marca; soltar en 37 → 35; 100 → Hecho y deshacer → 40%.
+
+### Títulos largos (punto 10)
+
+- En las tarjetas el título se corta a tres líneas con puntos suspensivos. Completo, al abrir la ficha. Aplica igual a las fichas creadas desde el conector de Claude.

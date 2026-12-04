@@ -402,3 +402,182 @@
     transition: none;
   }
 }
+
+/* ════ Bloque 3 · Enviados y tarjetas (puntos 7, 8, 9 y 10) ════ */
+
+/* ── 7. «Pedir mi visto bueno»: el renglón con interruptor, justo debajo de «Para» ── */
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.switch-row.slim {
+  padding: 9px 12px;
+  border-radius: 14px;
+}
+.sw-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sw-txt b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.switch-row.slim b {
+  font-size: 14px;
+}
+.sw-txt small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ── 7 y 8. Enviados: retirar a la izquierda, basurero rojo a la derecha, y las preguntas ── */
+.s-acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+.s-acts .more-btn {
+  margin: 0 auto 0 0;
+  color: var(--ink-2);
+}
+.s-trash {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+.s-trash:hover {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+.s-ask,
+.s-ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  /* En el prototipo la pregunta se ve a 15 px (hereda el tamaño del panel); los botones, a 13. */
+  font-size: 15px;
+  animation: rise 0.2s var(--ease);
+}
+.s-ask span,
+.s-ok span {
+  margin-right: auto;
+  font-weight: 500;
+}
+.s-ask button,
+.s-ok button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ask-no {
+  background: var(--field);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.ask-yes {
+  background: var(--danger);
+  color: #fff;
+}
+.ok-yes {
+  background: var(--ok);
+  color: #fff;
+}
+.s-ok {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+}
+.s-ask button:focus-visible,
+.s-ok button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── 9. Avance desde la tarjeta: la perilla al pasar el cursor y la marca de dónde empezó hoy ── */
+.pbar {
+  padding: 6px 0;
+  margin-top: 3px;
+}
+.pbar i {
+  position: relative;
+}
+.pbar i u {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--ink);
+  opacity: 0.55;
+  text-decoration: none;
+}
+/* Solo la barra de la tarjeta se arrastra; la de Enviados es de lectura. */
+.card .pbar {
+  cursor: ew-resize;
+  touch-action: none;
+}
+.card .pbar i::after {
+  content: "";
+  position: absolute;
+  left: var(--p, 0%);
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  transform: scale(0);
+  transition: transform 0.2s var(--ease);
+}
+.card .pbar:hover i::after,
+.card .pbar.dragging i::after {
+  transform: scale(1);
+}
+.card .pbar.dragging i::after {
+  transform: scale(1.18);
+}
+.pbar.dragging i b {
+  transition: none;
+}
+.pbar.dragging span {
+  color: var(--ink);
+}
+@media (hover: none) {
+  .card .pbar i::after {
+    transform: scale(0.72);
+  }
+}
+
+/* ── 10. Títulos largos: tres líneas y puntos suspensivos; completo, al abrir la ficha ── */
+.card .title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-ask,
+  .s-ok {
+    animation: none;
+  }
+  .card .pbar i::after {
+    transition: none;
+  }
+}

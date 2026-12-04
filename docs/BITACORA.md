@@ -15,6 +15,24 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-04 · Paquete 1 · bloque 3: Enviados y tarjetas (sin publicar)
+
+**Hecho** (misma rama `cambio/paquete-1-bloque-1`, encima del bloque 2; puntos 7 a 10):
+- Base (`*_enviados_y_tarjetas.sql`): `tasks.needs_ok`, `ok_at`, `progress_from`, `progress_from_on`; `enviar_ficha` con visto bueno; `dar_visto_bueno`, `regresar_ficha`, `eliminar_enviada`; `cambiar_avance` guarda el punto de partida; `enviados()` y `mis_avisos()` con columnas nuevas. 14 pruebas en `supabase/pruebas/enviados-y-tarjetas.test.ts`.
+- Núcleo y repositorios: `darVistoBueno`, `regresarFicha`, `eliminarEnviada` (`nucleo-delegar.ts`), en memoria para `/prueba` (`/prueba?visto` trae algo esperando mi visto bueno).
+- Interfaz: interruptor en `HojaFicha.tsx`; basurero, pregunta y franja de visto bueno en `PanelEnviados.tsx`; barra arrastrable con marca en `FichaTarjeta.tsx`; título a tres líneas; estilos en `paquete1.css`.
+- Pruebas: `pnpm revisar` en verde (244 unitarias, 164 de base), `pnpm e2e` en verde (18 nuevas en `e2e/paquete-1-enviados.*.spec.ts`, 3 de ellas en teléfono con eventos táctiles). Capturas 16 a 23 contra el prototipo en `docs/capturas/paquete-1/`.
+
+**Diferencias con el prototipo que se quedan:** el buscador de Enviados y las filas como tarjetas sueltas (C-P7), y la lista de avisos con «Ya leídas» (bloque 4).
+
+**Decisiones tomadas:** 131 a 135.
+
+**Dudas para Mixel o Eyder:** C-P6 a C-P10 en `10`.
+
+**Siguiente paso:** esperar el visto bueno de Eyder al bloque 3; no publicar ni empezar el bloque 4 (Avisos con historial, punto 11) antes.
+
+---
+
 ## 2026-12-04 · Paquete 1 · bloque 2: Repetir (sin publicar)
 
 **Hecho** (misma rama `cambio/paquete-1-bloque-1`, encima del bloque 1; punto 6):

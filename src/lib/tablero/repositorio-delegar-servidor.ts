@@ -2,6 +2,9 @@
 
 import {
   abrirRecibida,
+  darVistoBueno,
+  eliminarEnviada,
+  regresarFicha,
   cargarAvisos,
   marcarTodoVisto,
   cargarConversacion,
@@ -18,7 +21,10 @@ import type { RepositorioDelegar } from "./repositorio-delegar";
 import { conVersion } from "./version";
 
 export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
-  enviar: (ficha, para) => enviarFicha(ficha.id, para),
+  enviar: (ficha, para, vistoBueno) => enviarFicha(ficha.id, para, vistoBueno === true),
+  vistoBueno: (id) => darVistoBueno(id),
+  regresar: (id) => regresarFicha(id),
+  eliminarEnviada: (id) => eliminarEnviada(id),
   retirar: (id) => retirarFicha(id),
   enviados: () => cargarEnviados(),
   marcarVistos: (vistos) => marcarEnviadosVistos(vistos),

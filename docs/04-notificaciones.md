@@ -29,6 +29,8 @@ Una sola campana en el encabezado. Cada aviso es un atajo: lo tocas y te lleva a
 | `status`, `done` | El remitente abre Enviados. |
 | Todos | "Marcar todo como visto" en la campana. |
 
+**Falta tu visto bueno (paquete 1, punto 7).** Si el remitente pidió su visto bueno, el aviso de terminado dice «Ana cerró un pendiente tuyo: falta tu visto bueno» (verde, con los terminados) y **no se da por visto**: se queda hasta que responda «Sí, quedó» o «Regresarlo» en Enviados, o hasta que la otra persona la reabra. Al tocarlo abre Enviados en «Hechos», en esa tarea. No es un tipo nuevo: es el aviso `done` con `falta_ok` (lo calcula `mis_avisos()`). Cuando el remitente regresa la ficha, no recibe aviso de su propio movimiento; a la otra persona le llega el del comentario.
+
 ## Globo de la campana
 
 - Muestra el total sin ver.

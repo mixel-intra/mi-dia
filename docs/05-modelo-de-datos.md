@@ -88,6 +88,9 @@ El orden dentro de la columna es el orden del arreglo.
 | `status_at` | instante, nulo | |
 | `progress` | 0–100, nulo | Múltiplos de 5. Nulo = sin avance. |
 | `progress_on` | fecha, nulo | Último día local en que **subió**. |
+| `progress_from`, `progress_from_on` | entero y fecha, nulos | Paquete 1, punto 9: dónde estaba el avance antes del primer cambio de ese día, y qué día. Los pone `cambiar_avance`. |
+| `needs_ok` | booleano | Paquete 1, punto 7: el remitente pidió su visto bueno al enviar. Solo lo ponen `enviar_ficha` y `retirar_ficha`. |
+| `ok_at` | instante, nulo | Cuándo dio el visto bueno (`dar_visto_bueno`). |
 | `created_by`, `created_at`, `updated_at` | | |
 
 ## Valores que se calculan, no se guardan
@@ -117,6 +120,9 @@ Cada una es una transacción. La columna "Efectos" es lo que debe pasar además 
 | `toggleDone(id)` | dueño | Atajo de lo anterior. |
 | `deleteTask(id)` | dueño | |
 | `sendTask(id, paraQuién)` | dueño de una ficha propia | `owner_id` = destinatario, `col` = `inbox` arriba, `sent_by`, `sent_at`, `is_new` = verdadero. La saca del plan del remitente. Aviso `new`. |
+| `dar_visto_bueno(id)` | remitente; pidió visto bueno, ficha en Hecho, sin responder | `ok_at` = ahora; su aviso `done` queda visto; línea «Eyder dio el visto bueno» en `task_log`. |
+| `regresar_ficha(id)` | igual | La ficha vuelve arriba de `doing` del dueño, sin `done_at`; comentario «Te lo regreso: todavía le falta.» (que le avisa al dueño). El remitente no recibe aviso. |
+| `eliminar_enviada(id)` | remitente | Borra la ficha del tablero del dueño, en cualquier columna, con lo que cuelga de ella. |
 | `retractTask(id)` | remitente | Solo si sigue en `inbox`. Regresa a `todo` del remitente, sin remitente. Borra el aviso `new`. |
 | `setStatus(id, texto)` | dueño | No vacío. Agrega a `task_log`. En la base: `public.cambiar_estatus` (decisión 83). |
 | `setProgress(id, 0–100 o nulo)` | dueño | Múltiplo de 5. Agrega a `task_log`. Si sube: `progress_on` = hoy y actividad del día (poner la barra en 0% no es subir, decisión 82). Si llega a 100: mueve a `done` (lo hace el tablero con `moveTask`, para que tenga Deshacer). En la base: `public.cambiar_avance`. |
@@ -159,7 +165,7 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 | `notifications` | las mías | solo `read_at` |
 | `sent_views` | las mías | las mías, de lo que envié |
 
-- **El remitente no lee la fila de `tasks`** de lo que envió. Lo lee con `select * from enviados()`, que regresa solo id, `owner_id` (para quién), título, columna, `since_on`, `done_on`, `sent_at`, estatus y avance. La conversación la lee de `comments`. Así no ve notas, etiqueta, prioridad, vencimiento ni historial del otro.
+- **El remitente no lee la fila de `tasks`** de lo que envió. Lo lee con `select * from enviados()` (desde el paquete 1 también trae `needs_ok`, `ok_at`, `progress_from` y `progress_from_on`), que regresa solo id, `owner_id` (para quién), título, columna, `since_on`, `done_on`, `sent_at`, estatus y avance. La conversación la lee de `comments`. Así no ve notas, etiqueta, prioridad, vencimiento ni historial del otro.
 - **Lo que toca a otra persona** (enviar, retirar, comentar, dar un toque, empezar y cerrar el día) no se abre como escritura directa: será una función de servidor (security definer) en su fase, que hace todo en una transacción y crea los avisos.
 - Los ayudantes de las políticas viven en el esquema `privado`, que la API no expone.
 - **Estatus y avance (Fase 3)** se escriben con `public.cambiar_estatus(tarea, texto)` y `public.cambiar_avance(tarea, avance)` (`supabase/migrations/20261202011359_estatus_y_avance.sql`). Son `security invoker`: corren con la sesión de quien llama y la RLS decide. Pruebas en `supabase/pruebas/estatus-y-avance.test.ts`.

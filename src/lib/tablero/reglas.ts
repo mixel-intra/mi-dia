@@ -174,6 +174,8 @@ export function crear(fichas: readonly Ficha[], nueva: NuevaFicha, reloj: Reloj)
     statusAt: null,
     progress: null,
     progressOn: null,
+    progressFrom: null,
+    progressFromOn: null,
   };
   return { fichas: [...fichas, ficha], antes: [], despues: [ficha], borradas: [] };
 }
@@ -236,8 +238,15 @@ export function deshacer(fichas: readonly Ficha[], resultado: Resultado): Ficha[
 }
 
 /** Los campos de una ficha que solo cambian con su propia operación (y quedan en el historial). */
-export function estatusYAvance(f: Ficha): Pick<Ficha, "statusText" | "statusAt" | "progress" | "progressOn"> {
-  return { statusText: f.statusText, statusAt: f.statusAt, progress: f.progress, progressOn: f.progressOn };
+export function estatusYAvance(f: Ficha): Pick<Ficha, "statusText" | "statusAt" | "progress" | "progressOn" | "progressFrom" | "progressFromOn"> {
+  return {
+    statusText: f.statusText,
+    statusAt: f.statusAt,
+    progress: f.progress,
+    progressOn: f.progressOn,
+    progressFrom: f.progressFrom,
+    progressFromOn: f.progressFromOn,
+  };
 }
 
 /** Las fichas que una operación creó (deshacerla las borra). */
@@ -354,13 +363,40 @@ export function cambiarAvance(ficha: Ficha, valor: number | null, reloj: Reloj):
   if (nuevo === ficha.progress) return null;
   const subio = subioElAvance(ficha.progress, nuevo);
   const progressOn = nuevo === null ? null : subio ? reloj.hoy : ficha.progressOn;
+  // El primer cambio del día guarda dónde estaba (paquete 1, punto 9): de ahí sale la marca.
+  const progressFrom = ficha.progressFromOn === reloj.hoy ? ficha.progressFrom : (ficha.progress ?? 0);
   return {
-    ficha: { ...ficha, progress: nuevo, progressOn },
+    ficha: { ...ficha, progress: nuevo, progressOn, progressFrom, progressFromOn: reloj.hoy },
     linea:
       nuevo === null ? null : { kind: "progress", text: `Avance ${nuevo}%`, progress: nuevo, col: ficha.col, at: reloj.ahora },
     subio,
     aHecho: nuevo === 100 && ficha.col !== "done",
   };
+}
+
+/**
+ * Dónde empezó hoy el avance, para la marca fina de la barra (paquete 1, punto 9): solo si el
+ * punto de partida es de hoy, es mayor que 0 y quedó por debajo del avance actual.
+ */
+export function partidaDeHoy(
+  f: { progress: number | null; progressFrom: number | null; progressFromOn: string | null },
+  hoy: string,
+): number | null {
+  if (f.progress === null || f.progressFrom === null || f.progressFromOn !== hoy) return null;
+  return f.progressFrom > 0 && f.progressFrom < f.progress ? f.progressFrom : null;
+}
+
+/** Lo que dice la barra de avance: «Avance 80%, hoy empezaste en 40%» y «Hoy: de 40% a 80%». */
+export function textosDeAvance(avance: number, partida: number | null): { nombre: string; pista: string | undefined } {
+  return partida === null
+    ? { nombre: `Avance ${avance}%`, pista: undefined }
+    : { nombre: `Avance ${avance}%, hoy empezaste en ${partida}%`, pista: `Hoy: de ${partida}% a ${avance}%` };
+}
+
+/** El avance que marca el cursor o el dedo sobre la barra: de 0 a 100, en saltos de 5. */
+export function avanceEnBarra(x: number, izquierda: number, ancho: number): number {
+  if (!(ancho > 0)) return 0;
+  return Math.max(0, Math.min(100, Math.round(((x - izquierda) / ancho) * 20) * 5));
 }
 
 /** «Avanzó hoy»: tiene avance y subió hoy (docs/05). */

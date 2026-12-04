@@ -17,9 +17,32 @@ function falla(que: string, error: { message: string } | null): void {
 }
 
 /** Manda una ficha propia al Recibidos de alguien del equipo. */
-export async function enviarFicha({ supabase }: Sesion, idFicha: string, idPara: string): Promise<void> {
-  const { error } = await supabase.rpc("enviar_ficha", { p_tarea: validarId(idFicha), p_para: validarId(idPara) });
+export async function enviarFicha({ supabase }: Sesion, idFicha: string, idPara: string, vistoBueno = false): Promise<void> {
+  const { error } = await supabase.rpc("enviar_ficha", {
+    p_tarea: validarId(idFicha),
+    p_para: validarId(idPara),
+    // «Pedir mi visto bueno» (paquete 1, punto 7).
+    p_visto_bueno: vistoBueno === true,
+  });
   falla("enviar", error);
+}
+
+/** «Sí, quedó»: mi visto bueno a algo que envié y ya cerraron. */
+export async function darVistoBueno({ supabase }: Sesion, idFicha: string): Promise<void> {
+  const { error } = await supabase.rpc("dar_visto_bueno", { p_tarea: validarId(idFicha) });
+  falla("dar el visto bueno", error);
+}
+
+/** «Regresarlo»: vuelve al Hoy de la otra persona con el comentario «Te lo regreso…». */
+export async function regresarFicha({ supabase }: Sesion, idFicha: string): Promise<void> {
+  const { error } = await supabase.rpc("regresar_ficha", { p_tarea: validarId(idFicha) });
+  falla("regresarlo", error);
+}
+
+/** Eliminar algo que envié del tablero de la otra persona (paquete 1, punto 8). */
+export async function eliminarEnviada({ supabase }: Sesion, idFicha: string): Promise<void> {
+  const { error } = await supabase.rpc("eliminar_enviada", { p_tarea: validarId(idFicha) });
+  falla("eliminarlo", error);
 }
 
 /** Retirar mientras siga en Recibidos del otro: regresa a mi Por hacer. */
@@ -132,9 +155,10 @@ interface FilaAviso {
   to_col: string | null;
   created_at: string;
   titulo: string;
+  falta_ok?: boolean | null;
 }
 
-/** Mis avisos sin ver (public.mis_avisos()). */
+/** Mis avisos sin ver, y el de «falta tu visto bueno» hasta que responda (public.mis_avisos()). */
 export async function cargarAvisos({ supabase }: Sesion): Promise<Aviso[]> {
   const { data, error } = await supabase.rpc("mis_avisos");
   falla("leer los avisos", error);
@@ -149,6 +173,7 @@ export async function cargarAvisos({ supabase }: Sesion): Promise<Aviso[]> {
       aCol: f.to_col ? validarColumna(f.to_col) : null,
       at: f.created_at,
       titulo: f.titulo,
+      faltaOk: f.falta_ok === true,
     }));
 }
 

@@ -49,6 +49,8 @@ function f(col: ColumnaId, o: Partial<Ficha> = {}): Ficha {
     statusAt: null,
     progress: null,
     progressOn: null,
+    progressFrom: null,
+    progressFromOn: null,
     ...o,
   };
 }

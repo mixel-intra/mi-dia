@@ -65,6 +65,10 @@ export interface Ficha {
   progress: number | null;
   /** Último día local en que el avance subió. */
   progressOn: string | null;
+  /** Dónde estaba el avance antes del primer cambio de ese día (paquete 1, punto 9). */
+  progressFrom: number | null;
+  /** El día local de ese punto de partida. */
+  progressFromOn: string | null;
 }
 
 /** Una línea del historial de la ficha (public.task_log): un estatus o un avance. */

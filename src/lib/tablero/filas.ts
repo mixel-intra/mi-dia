@@ -17,7 +17,7 @@ import { MAX_CADA, type CadaCuanto, type DiaDelMes, type Repeticion } from "./re
 /** Las columnas de public.tasks que usa el tablero. */
 export const CAMPOS_FICHA =
   "id,col,position,title,notes,due_on,prev_col,done_at,done_on,since_on,sent_by,sent_at,is_new," +
-  "status_text,status_at,progress,progress_on,task_labels(label_id),task_recurrences(recurrence_id)";
+  "status_text,status_at,progress,progress_on,progress_from,progress_from_on,task_labels(label_id),task_recurrences(recurrence_id)";
 
 /** Las columnas de public.recurrences (paquete 1, punto 6). */
 export const CAMPOS_REPETICION = "id,title,notes,label_id,every,n,biz,days,mk,dom,nth,dow,anchor_on,last_on";
@@ -47,6 +47,8 @@ export interface FilaTarea {
   status_at: string | null;
   progress: number | null;
   progress_on: string | null;
+  progress_from?: number | null;
+  progress_from_on?: string | null;
 }
 
 export interface FilaHistorial {
@@ -79,6 +81,8 @@ export function filaAFicha(f: FilaTarea): Ficha {
     statusAt: f.status_at,
     progress: f.progress === null || f.progress === undefined ? null : Number(f.progress),
     progressOn: f.progress_on,
+    progressFrom: f.progress_from === null || f.progress_from === undefined ? null : Number(f.progress_from),
+    progressFromOn: f.progress_from_on ?? null,
   };
 }
 
@@ -313,6 +317,8 @@ export function validarFicha(valor: unknown): Ficha {
     statusAt: validarInstanteOpcional(f.statusAt ?? null, "hora del estatus"),
     progress: validarAvance(f.progress ?? null),
     progressOn: validarFechaOpcional(f.progressOn ?? null, "día del avance"),
+    progressFrom: validarAvance(f.progressFrom ?? null),
+    progressFromOn: validarFechaOpcional(f.progressFromOn ?? null, "día del punto de partida"),
   };
   if (!ficha.title.trim()) falla("título");
   if ((ficha.col === "done") !== (ficha.doneAt !== null)) falla("terminado");

@@ -112,7 +112,7 @@ import { Campana } from "./Campana";
 import { destinoAviso, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { diaLocal, haceCuanto, saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { regresarRetirada, type Conversacion, type Enviado } from "@/lib/tablero/delegar";
+import { regresarRetirada, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
@@ -137,7 +137,7 @@ const CURVA = "cubic-bezier(.2,.8,.2,1)";
 
 /** Id de una ficha nueva. `randomUUID` solo existe en https o localhost; en http (un teléfono
     abriendo `pnpm dev` por la red local) se arma igual, versión 4, con getRandomValues. */
-const VALORES_VACIOS: ValoresHoja = { title: "", notes: "", col: "todo", dueOn: null, tagId: null, estatus: "", avance: null, para: "", repetir: null };
+const VALORES_VACIOS: ValoresHoja = { title: "", notes: "", col: "todo", dueOn: null, tagId: null, estatus: "", avance: null, para: "", vistoBueno: false, repetir: null };
 
 function nuevoId(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -199,6 +199,8 @@ type Ritual =
 interface BorradoPendiente {
   id: string;
   timer: number;
+  /** Lo que se manda cuando ya no se puede deshacer; sin esto, se borra la ficha `id` de mi tablero. */
+  hacer?: () => void;
 }
 
 export function Tablero({
@@ -404,7 +406,8 @@ export function Tablero({
     if (!b) return;
     borrado.current = null;
     clearTimeout(b.timer);
-    guardar([b.id], () => repo.current!.eliminar(b.id));
+    if (b.hacer) b.hacer();
+    else guardar([b.id], () => repo.current!.eliminar(b.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -527,7 +530,7 @@ export function Tablero({
       id: string,
       col: ColumnaId,
       antesDe: string | null,
-      op: { flip?: boolean; mensaje?: string; enfocar?: boolean; origen?: Punto } = {},
+      op: { flip?: boolean; mensaje?: string; enfocar?: boolean; origen?: Punto; alDeshacer?: () => void } = {},
     ) => {
       const previas = fichasRef.current;
       const antes = previas.find((f) => f.id === id);
@@ -554,7 +557,13 @@ export function Tablero({
       if (cambioCol) {
         const grande = col === "done" ? festejar(previas, r.fichas, id, op.origen, true) : null;
         const texto = grande ?? op.mensaje ?? (col === "done" ? "Marcado como hecho" : `Movido a ${columna(col).nombre}`);
-        mostrarAviso(texto, { etiqueta: "Deshacer", alHacer: () => deshacerUltima(r) });
+        mostrarAviso(texto, {
+          etiqueta: "Deshacer",
+          alHacer: () => {
+            deshacerUltima(r);
+            op.alDeshacer?.();
+          },
+        });
       }
       return r;
     },
@@ -640,6 +649,50 @@ export function Tablero({
       palomear(id, origen);
     },
     [suprimirClic, palomear],
+  );
+
+  /**
+   * Avance desde la tarjeta (paquete 1, punto 9): se arrastra la barra sin abrir la ficha. Al
+   * soltar en 100 pasa a Hecho con confeti desde el cursor o el dedo; «Deshacer» la regresa a su
+   * columna con el porcentaje que tenía.
+   */
+  const avanzarDesdeTarjeta = useCallback(
+    (id: string, valor: number, origen: Punto) => {
+      const previas = fichasRef.current;
+      const ficha = previas.find((f) => f.id === id);
+      if (!ficha || ficha.col === "done") return;
+      const ca = cambiarAvance(ficha, valor, reloj());
+      if (!ca) return;
+      const nuevo = ca.ficha.progress;
+      const conAvance = previas.map((f) => (f.id === id ? ca.ficha : f));
+      const regresarAvance = () => {
+        ponerFichas(
+          fichasRef.current.map((f) =>
+            f.id === id
+              ? { ...f, progress: ficha.progress, progressOn: ficha.progressOn, progressFrom: ficha.progressFrom, progressFromOn: ficha.progressFromOn }
+              : f,
+          ),
+        );
+        guardar([id], () => repo.current!.avance(id, ficha.progress));
+      };
+      ponerFichas(conAvance);
+      guardar([id], () => repo.current!.avance(id, nuevo));
+      if (ca.aHecho) {
+        moverFicha(id, "done", primeraDe(conAvance, "done", id), { origen, alDeshacer: regresarAvance });
+        return;
+      }
+      anunciar(`${ficha.title}: avance ${nuevo}%`);
+      const grande = festejar(previas, conAvance, id, origen, false);
+      mostrarAviso(grande ?? `Avance ${nuevo}%`, {
+        etiqueta: "Deshacer",
+        alHacer: () => {
+          regresarAvance();
+          anunciar("Cambio deshecho");
+        },
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reloj, ponerFichas, moverFicha, anunciar, festejar, mostrarAviso],
   );
 
   // ── Mi etiqueta ──
@@ -770,7 +823,7 @@ export function Tablero({
   function elegirAviso(a: AvisoCampana) {
     const destino = destinoAviso(a);
     if (destino.tipo === "enviados") {
-      setPanelEnviados({ abierto: true, persona: destino.persona, estado: destino.estado, fila: destino.conversacion ? a.fichaId : null });
+      setPanelEnviados({ abierto: true, persona: destino.persona, estado: destino.estado, fila: destino.fila ? a.fichaId : null });
       return;
     }
     const f = fichasRef.current.find((x) => x.id === a.fichaId);
@@ -812,7 +865,7 @@ export function Tablero({
         await repo.current!.editar(id, { title: nueva.title, notes: nueva.notes, tagId: nueva.tagId, dueOn: nueva.dueOn });
       }
       if (estatus && estatus !== ficha.statusText) await repo.current!.estatus(id, estatus);
-      await repoDelegar.enviar(nueva, v.para);
+      await repoDelegar.enviar(nueva, v.para, v.vistoBueno);
     });
     avisarEnviado(v.para, nueva.title);
   }
@@ -826,7 +879,7 @@ export function Tablero({
     const nueva = r.despues[0];
     guardar([nueva.id], async () => {
       await repo.current!.crear(nueva);
-      await repoDelegar.enviar(nueva, v.para);
+      await repoDelegar.enviar(nueva, v.para, v.vistoBueno);
     });
     // La regla es mía aunque la ficha se vaya: la próxima vez nace en mi Hoy.
     if (v.repetir) aplicarRepetir(nueva.id, v);
@@ -855,6 +908,76 @@ export function Tablero({
   );
 
   const errorDelegar = useCallback((texto: string) => mostrarAviso(texto), [mostrarAviso]);
+
+  // ── Enviados: visto bueno y eliminar (paquete 1, puntos 7 y 8) ──
+  // Las tres se pintan al instante y se mandan cuando el aviso ya no se puede deshacer (igual que
+  // el borrado de una ficha propia): así «Deshacer» no tiene que reconstruir nada en el tablero
+  // de la otra persona.
+  const [pendienteEnviado, setPendienteEnviado] = useState<PendienteEnviado | null>(null);
+  /** La operación ya se guardó: el panel la suelta en cuanto vuelve a leer la lista. */
+  const pendienteGuardado = useRef(false);
+  const aplazarEnviada = useCallback(
+    (p: PendienteEnviado, texto: string, operacion: () => Promise<void>) => {
+      mostrarAviso(texto, {
+        etiqueta: "Deshacer",
+        alHacer: () => {
+          const b = borrado.current;
+          if (b && b.id === p.id) {
+            clearTimeout(b.timer);
+            borrado.current = null;
+          }
+          setPendienteEnviado(null);
+          void recargarAvisos();
+          anunciar("Cambio deshecho");
+        },
+      });
+      anunciar(texto);
+      pendienteGuardado.current = false;
+      setPendienteEnviado(p);
+      // El aviso de «falta tu visto bueno» (o cualquiera de esa ficha, si se elimina) ya no aplica.
+      setAvisos((lista) => lista.filter((a) => a.fichaId !== p.id || (p.tipo !== "eliminar" && a.tipo !== "done")));
+      borrado.current = {
+        id: p.id,
+        timer: window.setTimeout(confirmarBorrado, DURACION_AVISO),
+        hacer: () => {
+          operacion()
+            .then(() => {
+              pendienteGuardado.current = true;
+            })
+            .catch(() => {
+              setPendienteEnviado((actual) => (actual?.id === p.id ? null : actual));
+              mostrarAviso("No se pudo guardar. Revisa tu conexión.");
+            })
+            .finally(() => {
+              void recargarAvisos();
+              void recargarEnviados();
+              setVersionVivo((v) => v + 1);
+            });
+        },
+      };
+    },
+    [mostrarAviso, anunciar, confirmarBorrado, recargarAvisos, recargarEnviados],
+  );
+  const primerNombreDe = useCallback((id: string) => nombre(id).split(" ")[0] ?? "", [nombre]);
+  const eliminarEnviada = useCallback(
+    (e: Enviado) => aplazarEnviada({ id: e.id, tipo: "eliminar" }, `Eliminado del tablero de ${primerNombreDe(e.para)}`, () => repoDelegar.eliminarEnviada(e.id)),
+    [aplazarEnviada, primerNombreDe, repoDelegar],
+  );
+  const darVistoBueno = useCallback(
+    (e: Enviado) => aplazarEnviada({ id: e.id, tipo: "ok" }, "Visto bueno dado", () => repoDelegar.vistoBueno(e.id)),
+    [aplazarEnviada, repoDelegar],
+  );
+  const regresarEnviada = useCallback(
+    (e: Enviado) => aplazarEnviada({ id: e.id, tipo: "regresar" }, `Regresó a Hoy de ${primerNombreDe(e.para)}`, () => repoDelegar.regresar(e.id)),
+    [aplazarEnviada, primerNombreDe, repoDelegar],
+  );
+  /** El panel volvió a leer la lista: si lo aplazado ya se guardó, la lista ya lo trae. */
+  const alLeerEnviados = useCallback(() => {
+    void recargarAvisos();
+    if (!pendienteGuardado.current) return;
+    pendienteGuardado.current = false;
+    setPendienteEnviado(null);
+  }, [recargarAvisos]);
 
   /** Lo que llega en tiempo real: la ficha nueva en Recibidos, los mensajes y los toques. */
   const alCambioEnVivo = useCallback(
@@ -1388,6 +1511,7 @@ export function Tablero({
             estatus: "",
             avance: fichaAbierta.progress,
             para: "",
+            vistoBueno: false,
             repetir: reglaDe(fichaAbierta.recId),
           }
         : null;
@@ -1548,6 +1672,7 @@ export function Tablero({
               }}
               alAbrir={alAbrir}
               alPalomear={alPalomear}
+              alAvanzar={avanzarDesdeTarjeta}
               alTecla={alTecla}
             />
           ))}
@@ -1584,7 +1709,8 @@ export function Tablero({
             : "Sin conexión. Lo que cambies se guarda en cuanto vuelva."}
         </p>
       ) : null}
-      <Aviso aviso={aviso} visible={avisoVisible} alOcultar={ocultarAviso} />
+      {/* Con Enviados abierto el aviso va dentro del panel: un diálogo queda encima de la página. */}
+      {panelEnviados.abierto ? null : <Aviso aviso={aviso} visible={avisoVisible} alOcultar={ocultarAviso} />}
       <div className="sr-only" aria-live="assertive">
         {anuncio}
       </div>
@@ -1648,11 +1774,20 @@ export function Tablero({
           refrescar={modo === "base"}
           alRetirar={retirarEnviada}
           alError={errorDelegar}
-          alCambiar={() => void recargarAvisos()}
+          pendiente={pendienteEnviado}
+          alEliminar={eliminarEnviada}
+          alVistoBueno={darVistoBueno}
+          alRegresar={regresarEnviada}
+          alCambiar={alLeerEnviados}
           alCerrar={() => {
             setPanelEnviados({ abierto: false, persona: null });
+            if (pendienteGuardado.current) {
+              pendienteGuardado.current = false;
+              setPendienteEnviado(null);
+            }
             void recargarEnviados();
           }}
+          aviso={<Aviso aviso={aviso} visible={avisoVisible} alOcultar={ocultarAviso} />}
         />
       ) : null}
 

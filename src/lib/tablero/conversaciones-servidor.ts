@@ -84,6 +84,10 @@ interface FilaEnviado {
   status_text: string;
   status_at: string | null;
   progress: number | null;
+  needs_ok?: boolean | null;
+  ok_at?: string | null;
+  progress_from?: number | null;
+  progress_from_on?: string | null;
 }
 
 /** Todo lo que envié, dondequiera que lo tengan (public.enviados()), con su conversación. */
@@ -130,6 +134,10 @@ export async function enviadosDe(supabase: Supabase, uid: string): Promise<Envia
       toqueDia: ultimo,
       toqueActivo: mios.some((t) => t.cleared_at === null),
       vistoCol: visto.get(f.id) ?? null,
+      pideOk: f.needs_ok === true,
+      okAt: f.ok_at ?? null,
+      progressFrom: f.progress_from ?? null,
+      progressFromOn: f.progress_from_on ?? null,
     };
   });
 }

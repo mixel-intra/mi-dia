@@ -25,6 +25,9 @@ import {
   valoresPorFiltro,
   coincide,
   type ContextoFiltros,
+  avanceEnBarra,
+  partidaDeHoy,
+  textosDeAvance,
 } from "./reglas";
 import { relojDe } from "./fechas";
 import { SIN_FILTROS, type ColumnaId, type Ficha, type Filtros, type Reloj } from "./tipos";
@@ -53,6 +56,8 @@ function ficha(id: string, col: ColumnaId, position: number, extra: Partial<Fich
     statusAt: null,
     progress: null,
     progressOn: null,
+    progressFrom: null,
+    progressFromOn: null,
     ...extra,
   };
 }
@@ -446,5 +451,54 @@ describe("02 · 14. Búsqueda y filtros", () => {
     const v = valoresPorFiltro(filtros, MARTES.hoy);
     const r = crear([], { id: "n", col: "todo", title: "Nueva", ...v }, MARTES)!;
     expect(coincide(r.despues[0], filtros, ctx)).toBe(true);
+  });
+});
+
+describe("Paquete 1 · 9. Avance desde la tarjeta", () => {
+  it("la barra da saltos de 5 y no se sale de 0 a 100", () => {
+    expect(avanceEnBarra(100, 100, 200)).toBe(0);
+    expect(avanceEnBarra(174, 100, 200)).toBe(35);
+    expect(avanceEnBarra(176, 100, 200)).toBe(40);
+    expect(avanceEnBarra(300, 100, 200)).toBe(100);
+    expect(avanceEnBarra(20, 100, 200)).toBe(0);
+    expect(avanceEnBarra(900, 100, 200)).toBe(100);
+    expect(avanceEnBarra(150, 100, 0)).toBe(0);
+  });
+  it("la primera vez que cambia en el día guarda dónde estaba: 40% → 80% deja la partida en 40", () => {
+    const f = ficha("h1", "doing", 0, { progress: 40, progressOn: LUNES.hoy, progressFrom: 10, progressFromOn: LUNES.hoy });
+    const c = cambiarAvance(f, 80, MARTES)!;
+    expect(c.ficha).toMatchObject({ progress: 80, progressFrom: 40, progressFromOn: MARTES.hoy });
+    expect(partidaDeHoy(c.ficha, MARTES.hoy)).toBe(40);
+    expect(textosDeAvance(80, 40)).toEqual({ nombre: "Avance 80%, hoy empezaste en 40%", pista: "Hoy: de 40% a 80%" });
+  });
+  it("los siguientes cambios del mismo día no mueven la partida", () => {
+    const f = ficha("h1", "doing", 0, { progress: 40, progressOn: LUNES.hoy });
+    const uno = cambiarAvance(f, 60, MARTES)!.ficha;
+    const dos = cambiarAvance(uno, 80, MARTES)!.ficha;
+    expect(dos).toMatchObject({ progress: 80, progressFrom: 40, progressFromOn: MARTES.hoy });
+  });
+  it("sin marca: si empezó en 0, si la partida es de otro día o si quedó en lo mismo o por debajo", () => {
+    const base = { progress: 80, progressFrom: 40, progressFromOn: MARTES.hoy };
+    expect(partidaDeHoy(base, MARTES.hoy)).toBe(40);
+    expect(partidaDeHoy({ ...base, progressFrom: 0 }, MARTES.hoy)).toBeNull();
+    expect(partidaDeHoy({ ...base, progressFromOn: LUNES.hoy }, MARTES.hoy)).toBeNull();
+    expect(partidaDeHoy({ ...base, progress: 40 }, MARTES.hoy)).toBeNull();
+    expect(partidaDeHoy({ ...base, progress: 20 }, MARTES.hoy)).toBeNull();
+    expect(partidaDeHoy({ ...base, progress: null }, MARTES.hoy)).toBeNull();
+    expect(textosDeAvance(80, null)).toEqual({ nombre: "Avance 80%", pista: undefined });
+  });
+  it("una ficha que empieza a tener avance hoy parte de 0: sin marca", () => {
+    const c = cambiarAvance(ficha("h1", "doing", 0), 30, MARTES)!;
+    expect(c.ficha).toMatchObject({ progressFrom: 0, progressFromOn: MARTES.hoy });
+    expect(partidaDeHoy(c.ficha, MARTES.hoy)).toBeNull();
+  });
+  it("deshacer el 100% la regresa con el porcentaje que tenía: bajar a 40 no cuenta como avance nuevo", () => {
+    const f = ficha("h1", "doing", 0, { progress: 40, progressOn: LUNES.hoy });
+    const cien = cambiarAvance(f, 100, MARTES)!;
+    expect(cien.aHecho).toBe(true);
+    const regreso = cambiarAvance(cien.ficha, 40, MARTES)!;
+    expect(regreso.ficha.progress).toBe(40);
+    expect(regreso.subio).toBe(false);
+    expect(partidaDeHoy(regreso.ficha, MARTES.hoy)).toBeNull();
   });
 });

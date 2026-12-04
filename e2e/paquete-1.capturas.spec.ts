@@ -123,4 +123,108 @@ for (const lado of ["prototipo", "tablero"] as const) {
     await hoja.locator("#fRecBiz").check();
     await foto(page, hoja, "15-repetir-personalizado-dia", info.project.name, lado);
   });
+
+  // ── Bloque 3: Enviados y tarjetas (puntos 7 a 10) ──
+
+  /** Una pieza suelta (una tarjeta, un panel) con el mismo nombre que usa el montaje. */
+  async function recorte(page: Page, pieza: Locator, nombre: string, proyecto: string) {
+    await page.waitForTimeout(700);
+    const base = `${CARPETA}/${proyecto}-${nombre}-${lado}`;
+    await page.screenshot({ path: `${base}.jpg`, type: "jpeg", quality: 78, animations: "disabled" });
+    await pieza.screenshot({ path: `${base}-hoja.jpg`, type: "jpeg", quality: 85, animations: "disabled" });
+  }
+
+  const panel = lado === "prototipo" ? "dialog#sent[open]" : "dialog.drawer[open]";
+
+  /** En el prototipo, el «Reporte de leads» que Diego ya cerró pasa a esperar mi visto bueno. */
+  async function conVistoBueno(page: Page, proyecto: string) {
+    if (lado === "tablero") {
+      await page.setViewportSize(proyecto === "telefono" ? { width: 390, height: 800 } : { width: 1440, height: 900 });
+      await page.clock.setFixedTime(AHORA);
+      await page.goto("/prueba?visto");
+      await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+      await expect(page.locator(".card").first()).toBeVisible();
+      await page.waitForTimeout(1200);
+      return;
+    }
+    await abrir(page, lado, proyecto);
+    const listo = await page.evaluate(() => {
+      const crudo = localStorage.getItem("tablero-pendientes-v14");
+      if (!crudo) return false;
+      const estado = JSON.parse(crudo) as { boards: Record<string, { cols: Record<string, { title: string; confirm?: boolean; okd?: boolean }[]> }> };
+      for (const b of Object.values(estado.boards))
+        for (const lista of Object.values(b.cols))
+          for (const t of lista)
+            if (t.title === "Reporte de leads de la semana") {
+              t.confirm = true;
+              t.okd = false;
+            }
+      localStorage.setItem("tablero-pendientes-v14", JSON.stringify(estado));
+      return true;
+    });
+    expect(listo).toBe(true);
+    await page.reload();
+    await page.waitForTimeout(1500);
+    for (let i = 0; i < 2 && (await page.locator("dialog[open]").count()); i++) await page.keyboard.press("Escape");
+    await page.waitForTimeout(600);
+  }
+
+  test(`tarjetas: avance arrastrado a 80% con su marca y un título largo (${lado})`, async ({ page }, info) => {
+    await abrir(page, lado, info.project.name);
+    const telefono = info.project.name === "telefono";
+    if (telefono) {
+      await page.locator(lado === "prototipo" ? "#segments button" : "nav.segments button", { hasText: "Hoy" }).first().click();
+      await page.waitForTimeout(700);
+    }
+    const creativos = tarjeta(page, "Creativos de la campaña de diciembre");
+    const riel = (await creativos.locator(".pbar i").boundingBox())!;
+    await page.mouse.move(riel.x + riel.width * 0.4, riel.y + 2);
+    await page.mouse.down();
+    await page.mouse.move(riel.x + riel.width * 0.8, riel.y + 2, { steps: 5 });
+    await recorte(page, creativos, "16-avance-arrastrando", info.project.name);
+    await page.mouse.up();
+    await page.mouse.move(5, 5);
+    await recorte(page, creativos, "17-avance-con-marca", info.project.name);
+  });
+
+  test(`título largo en la tarjeta (${lado})`, async ({ page }, info) => {
+    await abrir(page, lado, info.project.name);
+    const largo =
+      "Preparar la presentación trimestral para el consejo con los resultados de todas las campañas, los aprendizajes de cada cliente, el plan del siguiente trimestre y las preguntas que quedaron abiertas";
+    await page.keyboard.press("n");
+    const hoja = page.locator(selectorHoja);
+    await hoja.locator("textarea").first().fill(largo);
+    await hoja.locator("button[type='submit']").click();
+    await page.waitForTimeout(600);
+    if (info.project.name === "telefono") {
+      await page.locator(lado === "prototipo" ? "#segments button" : "nav.segments button", { hasText: "Por hacer" }).first().click();
+      await page.waitForTimeout(700);
+    }
+    await recorte(page, tarjeta(page, "Preparar la presentación trimestral"), "18-titulo-largo", info.project.name);
+  });
+
+  test(`Enviados: fila abierta con el basurero, la pregunta de eliminar y el visto bueno (${lado})`, async ({ page }, info) => {
+    await conVistoBueno(page, info.project.name);
+    const telefono = info.project.name === "telefono";
+    await page.locator(telefono ? "#stSent" : lado === "prototipo" ? "#sentBtn" : ".btn-enviados").click();
+    const hoja = page.locator(panel);
+    await expect(hoja).toBeVisible();
+    await page.waitForTimeout(600);
+    const fila = (titulo: string) => hoja.locator(".sent-row", { hasText: titulo });
+    await fila("Agendar llamada de seguimiento").locator(".s-top").click();
+    await foto(page, hoja, "19-enviados-retirar-y-basurero", info.project.name, lado);
+    await fila("Agendar llamada de seguimiento").locator(".s-trash").click();
+    await foto(page, hoja, "20-enviados-pregunta-eliminar", info.project.name, lado);
+    await hoja.locator("label", { hasText: "Hechos" }).click();
+    await fila("Reporte de leads de la semana").locator(".s-top").click();
+    await foto(page, hoja, "21-enviados-visto-bueno", info.project.name, lado);
+    await fila("Reporte de leads de la semana").locator(".ok-yes").click();
+    await foto(page, hoja, "22-enviados-visto-bueno-dado", info.project.name, lado);
+  });
+
+  test(`campana con «falta tu visto bueno» (${lado})`, async ({ page }, info) => {
+    await conVistoBueno(page, info.project.name);
+    await page.locator(lado === "prototipo" ? "#bellBtn" : ".btn-campana").click();
+    await recorte(page, page.locator(".menu.notif:visible"), "23-campana-falta-visto-bueno", info.project.name);
+  });
 }

@@ -52,8 +52,20 @@ describe("04 · A dónde lleva", () => {
     expect(destinoAviso(aviso("nudge", "x"))).toEqual({ tipo: "ficha" });
     expect(destinoAviso(aviso("new", "x"))).toEqual({ tipo: "ficha" });
     expect(destinoAviso(aviso("comment", "x"))).toEqual({ tipo: "ficha" });
-    expect(destinoAviso(aviso("done", "x"))).toEqual({ tipo: "enviados", persona: "diego", estado: "done", conversacion: false });
-    expect(destinoAviso(aviso("status", "x", { actor: "ana" }))).toEqual({ tipo: "enviados", persona: "ana", estado: "open", conversacion: false });
-    expect(destinoAviso(aviso("reply", "x", { actor: "ana" }))).toEqual({ tipo: "enviados", persona: "ana", estado: "open", conversacion: true });
+    expect(destinoAviso(aviso("done", "x"))).toEqual({ tipo: "enviados", persona: "diego", estado: "done", conversacion: false, fila: false });
+    expect(destinoAviso(aviso("status", "x", { actor: "ana" }))).toEqual({ tipo: "enviados", persona: "ana", estado: "open", conversacion: false, fila: false });
+    expect(destinoAviso(aviso("reply", "x", { actor: "ana" }))).toEqual({ tipo: "enviados", persona: "ana", estado: "open", conversacion: true, fila: true });
+  });
+});
+
+describe("Paquete 1 · 7. El aviso de «falta tu visto bueno»", () => {
+  const falta = aviso("done", "x", { actor: "ana", faltaOk: true });
+  it("dice «Ana cerró un pendiente tuyo: falta tu visto bueno» y va en verde con los terminados", () => {
+    expect(tituloAviso(falta, nombre)).toBe("Ana cerró un pendiente tuyo: falta tu visto bueno");
+    expect(segundaLinea(falta)).toBe("Aprobar el presupuesto");
+    expect(ordenarAvisos([aviso("new", "2026-12-01T10:00:00Z"), falta]).map((a) => a.tipo)).toEqual(["done", "new"]);
+  });
+  it("al tocarlo abre Enviados en «Hechos» y en esa tarea, con la pregunta a la vista", () => {
+    expect(destinoAviso(falta)).toEqual({ tipo: "enviados", persona: "ana", estado: "done", conversacion: false, fila: true });
   });
 });
