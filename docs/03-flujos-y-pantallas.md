@@ -63,7 +63,7 @@ Se abre una hoja. De arriba a abajo:
 5. **Último estatus** (texto con su hora) y debajo el campo **"Actualizar estatus"**. Si no hay estatus, un solo campo "Estatus" con el ejemplo "Ej. Ya se facturó; en espera del pago".
 6. Barra de **Avance**, solo si la ficha ya tiene avance.
 7. **Conversación**, solo si te la mandaron.
-8. **"Más detalles"** (cerrado por defecto), en este orden: Notas, Entrega deseada y Mi etiqueta, Enviar a, Agregar avance (%), Historial, "Eliminar pendiente". La columna se cambia desde su nombre en el encabezado. Detalle en `02` §17 (paquete 1).
+8. **"Más detalles"** (cerrado por defecto), en este orden: Notas, Entrega deseada y Mi etiqueta, Repetir (`02` §18), Enviar a, Agregar avance (%), Historial, "Eliminar pendiente". La columna se cambia desde su nombre en el encabezado. Detalle en `02` §17 (paquete 1).
 
 Se guarda al tocar "Listo", al dar Enter en el estatus o al cerrar. No hay botón Guardar.
 

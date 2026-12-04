@@ -103,4 +103,24 @@ for (const lado of ["prototipo", "tablero"] as const) {
     await hoja.locator("#fTo").selectOption({ index: 1 });
     await foto(page, hoja, "11-nueva-para-otra-persona", info.project.name, lado);
   });
+
+  test(`Repetir: opción rápida con su frase y Personalizado por semana, mes y día (${lado})`, async ({ page }, info) => {
+    await abrir(page, lado, info.project.name);
+    await tarjeta(page, "Cotizar licencias de CRM").click();
+    const hoja = page.locator(selectorHoja);
+    await hoja.locator("details.more > summary").click();
+    await page.waitForTimeout(500);
+    await hoja.locator("#fRec").selectOption("w");
+    await foto(page, hoja, "12-repetir-cada-semana", info.project.name, lado);
+    await hoja.locator("#fRec").selectOption("custom");
+    await hoja.locator("#fRecN").fill("2");
+    await hoja.locator("#fRecDays [data-dow='1']").click();
+    await foto(page, hoja, "13-repetir-personalizado-semana", info.project.name, lado);
+    await hoja.locator("#fRecU").selectOption("month");
+    await hoja.locator("#fRecMonth [data-mk='lastbiz']").click();
+    await foto(page, hoja, "14-repetir-personalizado-mes", info.project.name, lado);
+    await hoja.locator("#fRecU").selectOption("day");
+    await hoja.locator("#fRecBiz").check();
+    await foto(page, hoja, "15-repetir-personalizado-dia", info.project.name, lado);
+  });
 }

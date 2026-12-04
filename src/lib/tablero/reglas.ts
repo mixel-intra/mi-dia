@@ -161,6 +161,7 @@ export function crear(fichas: readonly Ficha[], nueva: NuevaFicha, reloj: Reloj)
     title,
     notes: (nueva.notes ?? "").trim(),
     tagId: nueva.tagId ?? null,
+    recId: null,
     dueOn: nueva.dueOn || null,
     prevCol: null,
     doneAt: hecha ? reloj.ahora : null,

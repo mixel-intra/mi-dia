@@ -36,6 +36,7 @@ function f(col: ColumnaId, o: Partial<Ficha> = {}): Ficha {
     title: `Ficha ${n}`,
     notes: "",
     tagId: null,
+    recId: null,
     dueOn: null,
     prevCol: null,
     doneAt: col === "done" ? `${HOY}T15:00:00Z` : null,

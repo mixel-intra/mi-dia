@@ -107,6 +107,7 @@ import "./fase6.css";
 import "./fase8.css";
 import "./paquete1.css";
 import { nuevaEtiqueta } from "@/lib/tablero/etiquetas";
+import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
 import { destinoAviso, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { diaLocal, haceCuanto, saludo } from "@/lib/tiempo/tiempo";
@@ -136,6 +137,8 @@ const CURVA = "cubic-bezier(.2,.8,.2,1)";
 
 /** Id de una ficha nueva. `randomUUID` solo existe en https o localhost; en http (un teléfono
     abriendo `pnpm dev` por la red local) se arma igual, versión 4, con getRandomValues. */
+const VALORES_VACIOS: ValoresHoja = { title: "", notes: "", col: "todo", dueOn: null, tagId: null, estatus: "", avance: null, para: "", repetir: null };
+
 function nuevoId(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -160,6 +163,8 @@ export interface PropsTablero {
   modo: "base" | "memoria";
   fichasIniciales: Ficha[];
   etiquetas: Etiqueta[];
+  /** Mis reglas de repetición (paquete 1, punto 6). */
+  repeticiones?: Repeticion[];
   /** La gente del equipo: «Enviado por» y buscar por remitente. */
   personas: Persona[];
   /** El id de quien entra (no sale en «Enviado por»). */
@@ -200,6 +205,7 @@ export function Tablero({
   modo,
   fichasIniciales,
   etiquetas: etiquetasIniciales,
+  repeticiones: repeticionesIniciales,
   personas,
   yo,
   vistaInicial,
@@ -217,6 +223,9 @@ export function Tablero({
   // Mis etiquetas (paquete 1, punto 5): son mías y se crean desde la ficha, al escribirlas.
   const [etiquetas, setEtiquetas] = useState<Etiqueta[]>(etiquetasIniciales);
   const etiquetasRef = useRef(etiquetas);
+  // Lo que se repite (punto 6): las reglas son mías; la ficha solo dice de cuál es (recId).
+  const [repeticiones, setRepeticiones] = useState<Repeticion[]>(repeticionesIniciales ?? []);
+  const repeticionesRef = useRef(repeticiones);
   const fichasRef = useRef(fichas);
   const [hoy, setHoy] = useState(hoyInicial);
   const [hoja, setHoja] = useState<Hoja | null>(null);
@@ -646,12 +655,66 @@ export function Tablero({
     return r.etiqueta;
   }
 
+  // ── Repetir ──
+  const ponerRepeticiones = (lista: Repeticion[]) => {
+    repeticionesRef.current = lista;
+    setRepeticiones(lista);
+  };
+
+  /**
+   * Lo que dice «Repetir» al cerrar la ficha: crea o actualiza su regla (con el título, las notas
+   * y la etiqueta de la ficha) o, con «No se repite», la borra. Se pinta antes de guardarse.
+   */
+  function aplicarRepetir(id: string, v: ValoresHoja) {
+    const actualId = fichasRef.current.find((f) => f.id === id)?.recId ?? null;
+    const anterior = actualId ? (repeticionesRef.current.find((r) => r.id === actualId) ?? null) : null;
+    const regla = reglaAGuardar(anterior, v.repetir);
+    if (!regla) {
+      if (!actualId) return;
+      ponerRepeticiones(repeticionesRef.current.filter((r) => r.id !== actualId));
+      ponerFichas(fichasRef.current.map((f) => (f.recId === actualId ? { ...f, recId: null } : f)));
+      guardar([id], () => repo.current!.repetir(id, null));
+      return;
+    }
+    const title = limpiarTitulo(v.title) || anterior?.title || "";
+    if (!title) return;
+    const rep: Repeticion = { ...regla, id: actualId ?? nuevoId(), title, notes: v.notes.trim(), tagId: v.tagId, lastOn: anterior?.lastOn ?? reloj().hoy };
+    if (anterior && JSON.stringify(anterior) === JSON.stringify({ ...anterior, ...rep })) return;
+    ponerRepeticiones(anterior ? repeticionesRef.current.map((r) => (r.id === rep.id ? rep : r)) : [...repeticionesRef.current, rep]);
+    if (!actualId) ponerFichas(fichasRef.current.map((f) => (f.id === id ? { ...f, recId: rep.id } : f)));
+    // Con el id pendiente: lo que regrese un guardado anterior de esta ficha no pisa su regla.
+    guardar([id], () => repo.current!.repetir(id, rep));
+  }
+
+  // Al cambiar de día con la página abierta: se crean las fichas de las reglas que tocan hoy.
+  const diaRevisado = useRef(hoyInicial);
+  useEffect(() => {
+    if (diaRevisado.current === hoy) return;
+    diaRevisado.current = hoy;
+    cola.current = cola.current.then(async () => {
+      try {
+        const r = await repo.current!.crearRepetidas();
+        if (!r) return;
+        ponerRepeticiones(r.repeticiones);
+        const nuevas = r.fichas.filter((n) => !fichasRef.current.some((f) => f.id === n.id));
+        if (!nuevas.length) return;
+        prepararFlip(280, true);
+        ponerFichas([...nuevas, ...fichasRef.current]);
+      } catch {
+        // Sin conexión: se crean al abrir la app la próxima vez.
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hoy]);
+
   // ── Crear ──
   // Lo nuevo hereda los filtros activos cuando son únicos (docs/02, sección 2); si aun así el
   // filtro lo oculta, el aviso lo dice y ofrece «Ver todo».
   function crearFicha(valores: Partial<ValoresHoja> & { title: string; col: ColumnaId }, rapido: boolean) {
-    const { estatus, avance: _avance, ...datos } = valores;
+    const { estatus, avance: _avance, repetir: _repetir, para: _para, ...datos } = valores;
     void _avance;
+    void _repetir;
+    void _para;
     const ahora = reloj();
     const r = crear(
       fichasRef.current,
@@ -668,6 +731,7 @@ export function Tablero({
     ponerFichas(conEstatus ? r.fichas.map((f) => (f.id === nueva.id ? pintada : f)) : r.fichas);
     guardar([nueva.id], () => repo.current!.crear(nueva));
     if (conEstatus) guardar([nueva.id], () => repo.current!.estatus(nueva.id, pintada.statusText));
+    if (valores.repetir) aplicarRepetir(nueva.id, { ...VALORES_VACIOS, ...valores, tagId: nueva.tagId, dueOn: nueva.dueOn });
     tablero.current?.querySelector<HTMLElement>(`#col-${nueva.col} .list`)?.scrollTo({ top: 0 });
     anunciar(`Agregado a ${columna(nueva.col).nombre}: ${nueva.title}`);
     if (hayFiltros(filtrosRef.current) && !coincide(pintada, filtrosRef.current, contextoRef.current)) {
@@ -676,7 +740,14 @@ export function Tablero({
     }
     if (!rapido) {
       irAColumna(nueva.col);
-      mostrarAviso(`Agregado a ${columna(nueva.col).nombre}`, { etiqueta: "Deshacer", alHacer: () => deshacerUltima(r) });
+      mostrarAviso(`Agregado a ${columna(nueva.col).nombre}`, {
+        etiqueta: "Deshacer",
+        alHacer: () => {
+          // Deshacer también se lleva la regla que nació con la ficha.
+          if (valores.repetir) aplicarRepetir(nueva.id, { ...VALORES_VACIOS, title: nueva.title });
+          deshacerUltima(r);
+        },
+      });
     }
   }
 
@@ -757,6 +828,8 @@ export function Tablero({
       await repo.current!.crear(nueva);
       await repoDelegar.enviar(nueva, v.para);
     });
+    // La regla es mía aunque la ficha se vaya: la próxima vez nace en mi Hoy.
+    if (v.repetir) aplicarRepetir(nueva.id, v);
     avisarEnviado(v.para, nueva.title);
   }
 
@@ -835,7 +908,7 @@ export function Tablero({
     }
     const id = h.id;
     const previas = fichasRef.current;
-    const ficha = previas.find((f) => f.id === id);
+    let ficha = previas.find((f) => f.id === id);
     if (!ficha) return;
     if (cierre.tipo === "eliminar") {
       const r = eliminar(fichasRef.current, id);
@@ -863,6 +936,9 @@ export function Tablero({
     }
     if (cierre.tipo !== "guardar") return;
     const v = cierre.valores;
+    // «Repetir» primero y aparte: no depende de que algo más haya cambiado.
+    aplicarRepetir(id, v);
+    ficha = fichasRef.current.find((f) => f.id === id) ?? ficha;
     if (v.para && !ficha.sentBy) {
       enviarExistente(ficha, v);
       return;
@@ -1293,11 +1369,15 @@ export function Tablero({
   });
 
   // ── Pintar ──
+  const reglaDe = (recId: string | null) => {
+    const r = recId ? repeticiones.find((x) => x.id === recId) : undefined;
+    return r ? soloRegla(r) : null;
+  };
   const visibles = COLUMNAS.filter((c) => c.id !== "inbox" || fichas.some((f) => f.col === "inbox"));
   const fichaAbierta = hoja?.tipo === "editar" ? fichas.find((f) => f.id === hoja.id) ?? null : null;
   const valoresHoja: ValoresHoja | null =
     hoja?.tipo === "crear"
-      ? { title: "", notes: "", col: hoja.col, estatus: "", avance: null, para: "", ...valoresPorFiltro(filtros, hoy) }
+      ? { ...VALORES_VACIOS, col: hoja.col, ...valoresPorFiltro(filtros, hoy) }
       : fichaAbierta
         ? {
             title: fichaAbierta.title,
@@ -1308,6 +1388,7 @@ export function Tablero({
             estatus: "",
             avance: fichaAbierta.progress,
             para: "",
+            repetir: reglaDe(fichaAbierta.recId),
           }
         : null;
   const idAbierta = hoja?.tipo === "editar" ? hoja.id : null;

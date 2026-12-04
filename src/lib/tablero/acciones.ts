@@ -7,6 +7,7 @@
 
 import { crearClienteServidor } from "@/lib/supabase/server";
 import * as nucleo from "./nucleo";
+import type { Repeticion } from "./repetir";
 import type { Reacomodo } from "./repositorio";
 import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Vista } from "./tipos";
 
@@ -75,4 +76,16 @@ export async function restaurarFichas(fichasPedidas: Ficha[], borrarPedidas: str
 /** Crea una etiqueta mía (paquete 1, punto 5). */
 export async function crearEtiqueta(etiqueta: Etiqueta): Promise<Etiqueta> {
   return nucleo.crearEtiqueta(await sesion(), etiqueta);
+}
+
+/** Guarda o quita (nulo) la regla de repetición de una ficha (paquete 1, punto 6). */
+export async function repetirFicha(idFicha: string, regla: Repeticion | null): Promise<void> {
+  return nucleo.repetirFicha(await sesion(), idFicha, regla);
+}
+
+/** Crea las fichas de las reglas que tocan hoy; regresa las que nacieron y mis reglas al día. */
+export async function crearRepetidas(): Promise<{ fichas: Ficha[]; repeticiones: Repeticion[] }> {
+  const s = await sesion();
+  const fichas = await nucleo.crearRepetidas(s);
+  return { fichas, repeticiones: await nucleo.misRepeticiones(s) };
 }

@@ -48,6 +48,8 @@ El orden dentro de la columna es el orden del arreglo.
 | `users` | Personas. Nombre, correo, zona horaria, vista preferida. Su `id` es el de la cuenta en Supabase Auth desde que la persona entra por primera vez con Google (trigger, decisión 69). Las seis del equipo se dieron de alta antes, por migración, con un id provisional que el trigger reemplaza al entrar; el cambio llega a todas sus filas (decisión 74). | `PEOPLE`, `state.view` |
 | `tags` | Etiquetas por equipo. **Sin uso desde el paquete 1** (se quedan en la base). | `TAGS` |
 | `labels` | Mis etiquetas: `owner_id`, nombre (1 a 24, sin repetir por persona), color, icono. | `labels[persona]` |
+| `recurrences` | Mis reglas de repetición: lo que copian de la ficha (título, notas, etiqueta), cuándo tocan (`every`, `n`, `biz`, `days`, `mk`, `dom`, `nth`, `dow`, `anchor_on`) y el último día revisado (`last_on`). | `rec[persona]` |
+| `task_recurrences` | De qué regla mía es cada ficha: (`task_id`, `user_id`) → `recurrence_id`. No viaja al enviar. | `recId` |
 | `task_labels` | La etiqueta que cada persona le puso a una ficha: (`task_id`, `user_id`) → `label_id`. No viaja al enviar. | `tags = {persona: labelId}` |
 | `tasks` | Las fichas. | `task` |
 | `task_log` | Historial de estatus y de avance. | `task.log` |
@@ -143,6 +145,7 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 
 | Tabla | Lee | Escribe directo |
 | --- | --- | --- |
+| `recurrences`, `task_recurrences` | solo lo mío; la liga, además, a una ficha mía o enviada por mí (`*_repetir.sql`). `crear_repetida(regla, ficha, texto)` crea la ficha de hoy en una sola transacción. | lo mismo |
 | `labels`, `task_labels` | solo lo mío; en `task_labels`, además, la ficha tiene que ser mía o enviada por mí (`*_mi_etiqueta.sql`) | lo mismo |
 | `workspaces`, `tags` | lo de mi equipo (las cinco etiquetas vienen en la migración, decisión 75) | — |
 | `users` | a mi equipo (para «Para» y los nombres) | solo mi `view` |

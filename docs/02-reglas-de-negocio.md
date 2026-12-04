@@ -389,3 +389,38 @@ Casos de prueba (en `e2e/paquete-1.escritorio.spec.ts`, `etiquetas.test.ts` y `s
 - La «×» quita la etiqueta de la ficha; la etiqueta sigue en mi lista.
 - Ana le pone «Ventas» a una ficha y me la envía: yo la veo sin etiqueta; la mía no la ve Ana.
 - Nadie puede leer, usar ni cambiar etiquetas de otra persona (base).
+
+---
+
+## 18. Paquete 1, bloque 2: Repetir
+
+Viene del punto 6 de `REQUERIMIENTOS-paquete-1.md`. Las reglas puras están en `src/lib/tablero/repetir.ts`.
+
+**Lo que ve la persona.** Un selector «Repetir» dentro de «Más detalles» (después de Entrega deseada y Mi etiqueta), también al crear y en una ficha recibida. Las opciones se nombran con el día ancla (**la Entrega deseada si tiene; si no, hoy**): No se repite · Cada día · De lunes a viernes · Cada semana, el *sábado* · Cada mes, el día *5* · Cada mes, el *primer sábado* (en la quinta semana: «el último sábado») · Personalizado…. Al cambiar la Entrega deseada se vuelven a nombrar.
+
+**Personalizado** se abre ahí mismo, con un deslizamiento corto (280 ms; sin él con «reducir movimiento»): «Cada [1 a 30] [día | semana | mes]», en plural con más de 1. Semana: siete botones L M M J V S D, varios a la vez, siempre queda al menos uno; al entrar desde «No se repite», el del día ancla. Mes: «El día 5», «El primer sábado», «El último día hábil». Día: interruptor «Solo de lunes a viernes».
+
+Con regla, debajo va la frase completa: «Se crea sola en Hoy: cada 2 semanas, lunes y sábado. Próxima: mañana.»
+
+**Cómo funciona.**
+- La regla es de la persona (`recurrences`); la ficha solo dice de cuál es (`task_recurrences`, una por persona y ficha). Al enviar la ficha la regla no viaja: sigue siendo de quien la puso.
+- Un día «toca» si: `day`, no es sábado ni domingo cuando es solo días hábiles, y con n > 1 los días desde la fecha ancla son múltiplo de n; `week`, el día de la semana está entre los marcados, y con n > 1 las semanas (de lunes a lunes) desde la del ancla son múltiplo de n; `month`, con n > 1 los meses desde el ancla son múltiplo de n, y el día cumple (día del mes, n-ésimo o último día de la semana, o último día hábil).
+- **Al abrir la app o al cambiar de día**, por cada regla que toca hoy y no se ha revisado hoy se crea una ficha arriba de **Hoy** con el título, las notas y la etiqueta de la regla, y en su historial «Creada sola: cada sábado». **Si la ficha anterior de esa regla sigue abierta en mi tablero (fuera de Hecho), no se crea otra.** Un día que no se abrió la app no se repone después.
+- Guardar una ficha con Repetir crea o actualiza su regla (título, notas y etiqueta se copian de la ficha) y ese día ya cuenta como revisado. «No se repite» borra la regla; las fichas se quedan.
+- Si la regla no cambió, conserva su fecha ancla aunque se guarde otro día (decisión 129).
+- La tarjeta de una ficha que se repite (fuera de Hecho) lleva un icono chico de repetir.
+- La lista «Ver las tareas que se repiten» llega con Configuración (bloque 5). Mientras, una regla se quita desde cualquiera de sus fichas.
+
+**Textos de la regla.** «Cada día» · «De lunes a viernes» · «Cada 3 días» · «Cada 3 días hábiles» · «Cada sábado» · «Cada lunes y jueves» · «Cada 2 semanas, lunes y sábado» (lunes a viernes cada semana: «De lunes a viernes») · «Cada mes, el día 5» · «Cada mes, el primer sábado» · «Cada 2 meses, el último día hábil».
+
+Casos de prueba (`repetir.test.ts`, `supabase/pruebas/repetir.test.ts`, `e2e/paquete-1-repetir.escritorio.spec.ts`):
+- Ficha con Entrega deseada el sábado 5 de diciembre de 2026: «Cada semana, el sábado», «Cada mes, el día 5», «Cada mes, el primer sábado».
+- Personalizado, cada 2 semanas, L y S: «Se crea sola en Hoy: cada 2 semanas, lunes y sábado.»
+- Personalizado, cada 2 meses, «El último día hábil»: «…cada 2 meses, el último día hábil. Próxima: 31 dic.»
+- Guardar, cerrar y reabrir la ficha: Repetir muestra lo mismo que se guardó.
+- Regla «Cada día» con la ficha de ayer todavía abierta: hoy no se crea otra; ya en Hecho, sí.
+- Dos pestañas abiertas el mismo día: se crea una sola.
+- Recién guardada: no crea otra ficha ese mismo día.
+- Nadie ve, cambia ni corre la regla de otra persona.
+
+Fuera de este paquete: hora y duración en la repetición, y «repetir después de completarla».

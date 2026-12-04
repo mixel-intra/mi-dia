@@ -53,6 +53,9 @@ Están implementados en el prototipo; revísalos.
 | C15 | El campo «Etiqueta» las ordena alfabéticamente, porque `tags` no guarda un orden. El prototipo usaba Ventas, Marketing, Producto, Finanzas, Operación. |
 | C-P1 | (4 dic, paquete 1) La lectura `task_labels(label_id)` y la migración `mi_etiqueta` solo se probaron en el Postgres en memoria, no contra Supabase real. | Comprobar en `/` al publicar: poner, cambiar y quitar una etiqueta. |
 | C-P2 | (4 dic, paquete 1) El icono de la etiqueta (`labels.icon`) existe en la base pero no se pinta: llega con Configuración → Etiquetas (bloque 5). | Punto de color por ahora. |
+| C-P3 | (4 dic, Repetir) En «Personalizado» por día, el renglón «Solo de lunes a viernes» sale roto en el prototipo (el interruptor se estira a todo el ancho). Aquí quedó el interruptor a la izquierda y el texto a la derecha, en el orden del prototipo. | ¿Así, o texto a la izquierda e interruptor a la derecha como «Pedir mi visto bueno»? |
+| C-P4 | (4 dic, Repetir) Si se borra la ficha de una regla, la regla sigue y crea la siguiente cuando toque (como el prototipo). Hasta que exista la lista en Configuración, solo se quita desde esa siguiente ficha. | ¿Borrar la ficha debería preguntar si también deja de repetirse? |
+| C-P5 | (4 dic, Repetir) `crear_repetida` y las lecturas nuevas solo se probaron en el Postgres en memoria, no contra Supabase real. | Comprobar en `/` al publicar. |
 
 ## D. Lo que el prototipo no resuelve
 

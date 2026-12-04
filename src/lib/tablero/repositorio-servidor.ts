@@ -6,12 +6,14 @@ import {
   cambiarEstatusFicha,
   cambiarVista,
   cargarTablero,
+  crearRepetidas,
   crearEtiqueta,
   crearFicha,
   editarFicha,
   eliminarFicha,
   historialDe,
   moverFicha,
+  repetirFicha,
   restaurarFichas,
 } from "./acciones";
 import type { RepositorioTablero } from "./repositorio";
@@ -32,4 +34,6 @@ export const repositorioServidor: RepositorioTablero = conVersion({
   crearEtiqueta: async (etiqueta) => {
     await crearEtiqueta(etiqueta);
   },
+  repetir: (id, regla) => repetirFicha(id, regla),
+  crearRepetidas: () => crearRepetidas(),
 });

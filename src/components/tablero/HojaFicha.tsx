@@ -7,7 +7,7 @@
 // de columna) y «Listo»; «De Ana Ríos · ayer» si me la enviaron; título; último estatus con su
 // hora y el campo «Actualizar estatus» (sin estatus: un solo campo «Estatus»); la barra de avance
 // si ya tiene; la conversación si es recibida; y «Más detalles», cerrado: notas, «Entrega deseada»
-// y «Mi etiqueta», «Enviar a», «Agregar avance (%)», historial y «Eliminar pendiente».
+// y «Mi etiqueta», «Repetir» (punto 6), «Enviar a», «Agregar avance (%)», historial y «Eliminar pendiente».
 // Se guarda al tocar «Listo», al dar Enter en el título o en el estatus, o al cerrar.
 // Crear: «Cancelar», «Nuevo en Por hacer» y «Agregar»; título, «Para» (por defecto «Mí») y
 // «Más detalles» cerrado. Sin estatus ni avance. Entra a la columna que diga el encabezado.
@@ -18,9 +18,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { momento } from "@/lib/tablero/fechas";
 import { hayAlgoEscrito, sePuedeGuardar } from "@/lib/tablero/hoja";
 import { acomodarAvance, plegar } from "@/lib/tablero/reglas";
+import { campoDeRegla, reglaDelCampo, type ReglaRepetir } from "@/lib/tablero/repetir";
 import { columna, ETAPAS, type ColumnaId, type EntradaHistorial, type Etiqueta, type Ficha, type Persona } from "@/lib/tablero/tipos";
 import { CampoEtiqueta } from "./CampoEtiqueta";
 import { IconoCampana } from "./iconos";
+import { SelectorRepetir } from "./SelectorRepetir";
 import { useDespliegue } from "./useDespliegue";
 
 export interface ValoresHoja {
@@ -36,6 +38,8 @@ export interface ValoresHoja {
   estatus: string;
   /** Avance acomodado a múltiplos de 5; nulo = sin avance. */
   avance: number | null;
+  /** Cuándo se repite (al abrir: la regla guardada; al guardar: la que diga el campo); nulo = no se repite. */
+  repetir: ReglaRepetir | null;
 }
 
 export type CierreHoja = { tipo: "cancelar" } | { tipo: "eliminar" } | { tipo: "guardar"; valores: ValoresHoja };
@@ -94,6 +98,9 @@ export function HojaFicha({
   const cierreSelector = useRef<number | undefined>(undefined);
   // Lo escrito en «Mi etiqueta»: manda el texto, aunque no se haya confirmado con Enter (punto 5).
   const [textoEtiqueta, setTextoEtiqueta] = useState(() => etiquetas.find((t) => t.id === inicial.tagId)?.name ?? "");
+  // «Repetir» (punto 6): la opción elegida y los controles de Personalizado. El día ancla es la
+  // Entrega deseada si hay; si no, hoy.
+  const [repetir, setRepetir] = useState(() => campoDeRegla(inicial.repetir, inicial.dueOn ?? hoy));
   const barra = useRef<HTMLInputElement>(null);
   const agregarAvance = useRef<HTMLButtonElement>(null);
   // Al crear, «salir» = cerrar sin decidir (clic fuera, Esc o un cierre que fuerza el navegador).
@@ -222,7 +229,7 @@ export function HojaFicha({
     }
     cerrado.current = true;
     if (m === "guardar") {
-      alCerrar({ tipo: "guardar", valores: { ...v, tagId: etiquetaEscrita(), avance: v.avance === null ? null : acomodarAvance(crudo) } });
+      alCerrar({ tipo: "guardar", valores: { ...v, tagId: etiquetaEscrita(), repetir: reglaDelCampo(repetir, v.dueOn ?? hoy), avance: v.avance === null ? null : acomodarAvance(crudo) } });
     }
     else alCerrar({ tipo: m });
   };
@@ -454,6 +461,8 @@ export function HojaFicha({
               </div>
               <CampoEtiqueta etiquetas={etiquetas} texto={textoEtiqueta} alEscribir={setTextoEtiqueta} alCrear={alCrearEtiqueta} />
             </div>
+
+            <SelectorRepetir campo={repetir} alCambiar={setRepetir} ancla={v.dueOn ?? hoy} hoy={hoy} />
 
             {crear ? null : campoPara}
 

@@ -222,3 +222,183 @@
     transition: none;
   }
 }
+
+/* ── Bloque 2: Repetir (punto 6). Portado de prototipo-paquete-1.html ── */
+.rec-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.rec-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.rec-line span {
+  color: var(--ink-2);
+}
+.field .rec-line input {
+  flex: 0 0 64px;
+  width: 64px;
+  text-align: center;
+  background: var(--card);
+  font-variant-numeric: tabular-nums;
+}
+.field .rec-line select {
+  flex: 1 1 0;
+  background: var(--card);
+}
+.rec-days {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.rec-days button {
+  flex: 1 1 0;
+  max-width: 44px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    transform 0.16s var(--ease);
+}
+.rec-days button:active {
+  transform: scale(0.92);
+}
+.rec-days button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--sheet);
+  box-shadow: none;
+}
+.rec-month {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rec-month button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  cursor: pointer;
+}
+.rec-month button::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ink-3);
+  transition: box-shadow 0.18s;
+}
+.rec-month button[aria-checked="true"]::before {
+  box-shadow: inset 0 0 0 5px var(--ink);
+}
+.rec-biz {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.rec-sum {
+  margin: 8px 2px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.rec-sum[hidden] {
+  display: none;
+}
+.rec-days button:focus-visible,
+.rec-month button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* El interruptor del prototipo. */
+.field input.sw,
+.sw {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 0.22s;
+}
+.sw::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition: transform 0.24s var(--ease);
+}
+.field input.sw:checked,
+.sw:checked {
+  background: var(--ok);
+}
+.sw:checked::after {
+  transform: translateX(18px);
+}
+.sw:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* La tarjeta de una ficha que se repite. */
+.rec-chip {
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+.rec-chip svg {
+  width: 11px;
+  height: 11px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-days button,
+  .rec-month button::before,
+  .sw,
+  .sw::after {
+    transition: none;
+  }
+}

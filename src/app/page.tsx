@@ -6,7 +6,8 @@ import { conversacionesRecibidas } from "@/lib/tablero/conversaciones-servidor";
 import { SIN_DIA } from "@/lib/tablero/dia";
 import { estadoDelDia } from "@/lib/tablero/dia-servidor";
 import { relojDe } from "@/lib/tablero/fechas";
-import { CAMPOS_FICHA, filaAFicha, type FilaTarea } from "@/lib/tablero/filas";
+import { CAMPOS_FICHA, CAMPOS_REPETICION, filaAFicha, filaARepeticion, type FilaRepeticion, type FilaTarea } from "@/lib/tablero/filas";
+import { crearRepetidas } from "@/lib/tablero/nucleo";
 import { esVista, type Etiqueta, type Persona } from "@/lib/tablero/tipos";
 import { minutosDelDia, ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 
@@ -18,18 +19,22 @@ type FilaPersona = Persona & { view: string };
 
 export default async function Inicio() {
   const supabase = await crearClienteServidor();
-  const [tareas, etiquetas, zona, personas, sesion] = await Promise.all([
+  const sesion = await supabase.auth.getClaims();
+  const yo = typeof sesion.data?.claims?.sub === "string" ? sesion.data.claims.sub : "";
+  // Repetir (paquete 1, punto 6): al abrir la app nacen en Hoy las fichas de las reglas que tocan
+  // hoy. Si falla, el tablero se abre igual.
+  if (yo) await crearRepetidas({ supabase, uid: yo }).catch((error) => console.error(error));
+  const [tareas, etiquetas, repeticiones, zona, personas] = await Promise.all([
     supabase.from("tasks").select(CAMPOS_FICHA).order("position").returns<FilaTarea[]>(),
     // Mis etiquetas (paquete 1, punto 5): la RLS solo deja ver las mías.
     supabase.from("labels").select("id,name,color").order("created_at").order("id").returns<Etiqueta[]>(),
+    supabase.from("recurrences").select(CAMPOS_REPETICION).order("created_at").order("id").returns<FilaRepeticion[]>(),
     supabase.rpc("zona_horaria"),
     supabase.from("users").select("id,name,view").order("name").returns<FilaPersona[]>(),
-    supabase.auth.getClaims(),
   ]);
   if (tareas.error) throw new Error(`No se pudo cargar el tablero: ${tareas.error.message}`);
 
   const zonaDelUsuario = typeof zona.data === "string" && zona.data ? zona.data : ZONA_DEL_EQUIPO;
-  const yo = typeof sesion.data?.claims?.sub === "string" ? sesion.data.claims.sub : "";
   const equipo = personas.data ?? [];
   const mia = equipo.find((p) => p.id === yo)?.view;
   const fichas = (tareas.data ?? []).map(filaAFicha);
@@ -61,6 +66,7 @@ export default async function Inicio() {
         diaInicial={dia}
         enviadosIniciales={enviados}
         etiquetas={etiquetas.data ?? []}
+        repeticiones={(repeticiones.data ?? []).map(filaARepeticion)}
         personas={equipo.map(({ id, name }) => ({ id, name }))}
         yo={yo}
         vistaInicial={esVista(mia) ? mia : "full"}

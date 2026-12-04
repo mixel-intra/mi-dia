@@ -15,6 +15,25 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-04 · Paquete 1 · bloque 2: Repetir (sin publicar)
+
+**Hecho** (misma rama `cambio/paquete-1-bloque-1`, encima del bloque 1; punto 6):
+- Reglas puras en `src/lib/tablero/repetir.ts` (cuándo toca, la regla en palabras, la frase, las opciones del campo) con 32 pruebas.
+- Base: `recurrences`, `task_recurrences` y `public.crear_repetida` con RLS (`*_repetir.sql`), 11 pruebas en `supabase/pruebas/repetir.test.ts`.
+- Núcleo: `misRepeticiones`, `repetirFicha`, `crearRepetidas` (`nucleo.ts`); `page.tsx` crea las de hoy al abrir y el tablero al cambiar de día.
+- Interfaz: `SelectorRepetir.tsx` dentro de «Más detalles», icono de repetir en la tarjeta, estilos en `paquete1.css`.
+- Pruebas: `pnpm revisar` en verde (228 unitarias, 150 de base), `pnpm e2e` 129 en verde (8 nuevas en `e2e/paquete-1-repetir.escritorio.spec.ts`). Capturas 12 a 15 contra el prototipo en `docs/capturas/paquete-1/`.
+
+**Falta de este bloque:** la lista «Ver las tareas que se repiten» (va con Configuración, bloque 5) y repetir desde el conector de Claude.
+
+**Decisiones tomadas:** 128 a 130.
+
+**Dudas para Mixel o Eyder:** C-P3, C-P4 y C-P5 en `10`.
+
+**Siguiente paso:** esperar el visto bueno de Eyder al bloque 2; no publicar ni empezar el bloque 3 (Enviados y tarjetas: puntos 7 a 10) antes.
+
+---
+
 ## 2026-12-04 · Paquete 1 · bloque 1: cuadrante fuera y ficha a dieta (sin publicar)
 
 **Hecho** (rama `cambio/paquete-1-bloque-1`, desde `main`; puntos 15, 1, 2, 3, 4 y 5 de `REQUERIMIENTOS-paquete-1.md`):

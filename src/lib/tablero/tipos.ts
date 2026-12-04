@@ -40,6 +40,8 @@ export interface Ficha {
   notes: string;
   /** Mi etiqueta para esta ficha (cada quien tiene las suyas; no viaja al enviarla). */
   tagId: string | null;
+  /** Mi regla de repetición para esta ficha (paquete 1, punto 6); nulo si no se repite. */
+  recId: string | null;
   /** Fecha de vencimiento, 'AAAA-MM-DD'. */
   dueOn: string | null;
   /** De qué columna venía al marcarse hecha. */

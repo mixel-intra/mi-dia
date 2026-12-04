@@ -40,6 +40,7 @@ function ficha(id: string, col: ColumnaId, position: number, extra: Partial<Fich
     title: `Ficha ${id}`,
     notes: "",
     tagId: null,
+    recId: null,
     dueOn: null,
     prevCol: null,
     doneAt: col === "done" ? "2026-11-20T15:00:00.000Z" : null,

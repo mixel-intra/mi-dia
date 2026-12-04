@@ -4,6 +4,7 @@
 
 import { cambiarAvance, cambiarEstatus, colocar, crear, estatusYAvance, type LineaHistorial } from "./reglas";
 import { relojDe } from "./fechas";
+import type { Repeticion } from "./repetir";
 import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Vista } from "./tipos";
 
 export interface Reacomodo {
@@ -29,6 +30,10 @@ export interface RepositorioTablero {
   vista(vista: Vista): Promise<void>;
   /** Crea una etiqueta mía (el id ya viene puesto, para pintarla antes de guardar). */
   crearEtiqueta(etiqueta: Etiqueta): Promise<void>;
+  /** Guarda o quita (nulo) la regla de repetición de una ficha. */
+  repetir(id: string, regla: Repeticion | null): Promise<void>;
+  /** Al cambiar de día: crea las fichas de las reglas que tocan hoy. */
+  crearRepetidas(): Promise<{ fichas: Ficha[]; repeticiones: Repeticion[] } | null>;
 }
 
 /**
@@ -124,6 +129,19 @@ export function repositorioEnMemoria(
     },
     async crearEtiqueta() {
       // En memoria las etiquetas viven en la pantalla.
+    },
+    async repetir(id, regla) {
+      // En memoria las reglas viven en la pantalla; aquí, de cuál es cada ficha.
+      // Una ficha que ya se envió no está aquí: su regla sigue en la pantalla.
+      const ficha = guardadas.get(id);
+      if (!ficha) return;
+      const actual = ficha.recId;
+      if (regla) guardadas.set(id, { ...ficha, recId: regla.id });
+      else for (const f of guardadas.values()) if (actual && f.recId === actual) guardadas.set(f.id, { ...f, recId: null });
+    },
+    async crearRepetidas() {
+      // En memoria no hay quien las cree: nulo = sin cambios.
+      return null;
     },
   };
 }

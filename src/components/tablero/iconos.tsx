@@ -17,6 +17,22 @@ export function IconoCalendario() {
   );
 }
 
+/** Se repite (paquete 1, punto 6; design/icons/repetir.svg). */
+export function IconoRepetir() {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <path
+        d="M2 5.2A4 4 0 0 1 9.2 3.4L10.4 4.6M10.4 2v2.6H7.8M10 6.8A4 4 0 0 1 2.8 8.6L1.6 7.4M1.6 10V7.4h2.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function IconoBandera() {
   return (
     <svg viewBox="0 0 12 12" aria-hidden="true">

@@ -16,8 +16,11 @@ import { relojDe } from "./fechas";
 import {
   CAMPOS_FICHA,
   CAMPOS_HISTORIAL,
+  CAMPOS_REPETICION,
   filaAFicha,
   filaAHistorial,
+  filaARepeticion,
+  filaDeRepeticion,
   filaEditable,
   validarAvance,
   validarCambios,
@@ -27,11 +30,14 @@ import {
   validarFicha,
   validarId,
   validarPosicion,
+  validarRepeticion,
   validarVista,
   type FilaHistorial,
+  type FilaRepeticion,
   type FilaTarea,
 } from "./filas";
 import { colocar, crear, limpiarTitulo } from "./reglas";
+import { textoCreadaSola, toca, type Repeticion } from "./repetir";
 import type { Reacomodo } from "./repositorio";
 import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Reloj, Vista } from "./tipos";
 
@@ -86,6 +92,70 @@ async function ponerEtiqueta({ supabase, uid }: Sesion, idFicha: string, idEtiqu
     ? await supabase.from("task_labels").upsert({ task_id: idFicha, user_id: uid, label_id: idEtiqueta }, { onConflict: "task_id,user_id" })
     : await supabase.from("task_labels").delete().eq("task_id", idFicha).eq("user_id", uid);
   if (error) throw new Error(`No se pudo guardar la etiqueta: ${error.message}`);
+}
+
+// ── Repetir (paquete 1, punto 6): las reglas son de cada persona ──
+
+/** Mis reglas de repetición, en el orden en que las creé. */
+export async function misRepeticiones({ supabase }: Sesion): Promise<Repeticion[]> {
+  const filas = revisar(
+    await supabase.from("recurrences").select(CAMPOS_REPETICION).order("created_at").order("id").returns<FilaRepeticion[]>(),
+    "leer lo que se repite",
+  );
+  return filas.map(filaARepeticion);
+}
+
+/**
+ * Guarda la regla de una ficha (la crea o la actualiza, con el título, las notas y la etiqueta
+ * que trae) y liga la ficha a ella. Nulo = «No se repite»: borra la regla; las fichas se quedan.
+ */
+export async function repetirFicha({ supabase, uid }: Sesion, idFicha: string, entrada: Repeticion | null): Promise<void> {
+  const id = validarId(idFicha);
+  if (entrada === null) {
+    const liga = revisar(
+      await supabase.from("task_recurrences").select("recurrence_id").eq("task_id", id).eq("user_id", uid).returns<{ recurrence_id: string }[]>(),
+      "leer la repetición",
+    );
+    if (!liga.length) return;
+    const { error } = await supabase.from("recurrences").delete().eq("id", liga[0].recurrence_id);
+    if (error) throw new Error(`No se pudo dejar de repetir: ${error.message}`);
+    return;
+  }
+  const regla = validarRepeticion(entrada);
+  const fila = filaDeRepeticion(regla);
+  // Actualizar y, si no existía, crear: `last_on` nace en «hoy» (la de hoy ya es esta ficha).
+  const cambiadas = revisar(await supabase.from("recurrences").update(fila).eq("id", regla.id).select("id").returns<{ id: string }[]>(), "guardar la repetición");
+  if (!cambiadas.length) {
+    const { error } = await supabase.from("recurrences").insert({ id: regla.id, owner_id: uid, ...fila });
+    if (error) throw new Error(`No se pudo guardar la repetición: ${error.message}`);
+  }
+  const { error } = await supabase
+    .from("task_recurrences")
+    .upsert({ task_id: id, user_id: uid, recurrence_id: regla.id }, { onConflict: "task_id,user_id" });
+  if (error) throw new Error(`No se pudo guardar la repetición: ${error.message}`);
+}
+
+/**
+ * Al abrir la app o al cambiar de día: por cada regla mía que toca hoy y no se ha revisado hoy,
+ * public.crear_repetida crea su ficha arriba de Hoy (si la anterior ya no está abierta).
+ * Regresa las fichas que nacieron. Una regla que falla no detiene a las demás.
+ */
+export async function crearRepetidas(sesion: Sesion): Promise<Ficha[]> {
+  const { supabase } = sesion;
+  const reglas = await misRepeticiones(sesion);
+  if (!reglas.length) return [];
+  const { hoy } = await relojDelUsuario(supabase);
+  const creadas: Ficha[] = [];
+  for (const r of reglas) {
+    if (r.lastOn === hoy || !toca(r, hoy)) continue;
+    const { data, error } = await supabase
+      .rpc("crear_repetida", { p_regla: r.id, p_ficha: crypto.randomUUID(), p_texto: textoCreadaSola(r) })
+      .select(CAMPOS_FICHA)
+      .returns<FilaTarea[]>();
+    if (error) console.error(`No se pudo crear la ficha que se repite: ${error.message}`);
+    else creadas.push(...(data ?? []).map(filaAFicha));
+  }
+  return creadas;
 }
 
 export async function leerFicha({ supabase }: Sesion, idFicha: string): Promise<Ficha> {

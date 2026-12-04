@@ -11,7 +11,7 @@ import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from "r
 import { vencimiento } from "@/lib/tiempo/tiempo";
 import type { Conversacion } from "@/lib/tablero/delegar";
 import { columna, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
-import { IconoBurbuja, IconoCalendario, IconoCampana, IconoEstatus, IconoPalomita, IconoSol } from "./iconos";
+import { IconoBurbuja, IconoCalendario, IconoCampana, IconoEstatus, IconoPalomita, IconoRepetir, IconoSol } from "./iconos";
 
 function iniciales(nombre: string): string {
   return nombre
@@ -49,7 +49,8 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
   const noLeidos = conversacion?.noLeidos ?? 0;
   const avatar = ficha.sentBy && ficha.col !== "inbox" && remitente ? iniciales(remitente) : "";
   const marcaPlan = enPlan && !hecha && ficha.col !== "doing";
-  const conDatos = Boolean(de || etiqueta || vence || urge || marcaPlan || mensajes || avatar);
+  const seRepite = Boolean(ficha.recId) && !hecha;
+  const conDatos = Boolean(de || etiqueta || seRepite || vence || urge || marcaPlan || mensajes || avatar);
   const avance = ficha.progress !== null && !hecha ? ficha.progress : null;
 
   const palomear = (e: MouseEvent<HTMLButtonElement>) => {
@@ -96,6 +97,11 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
               <span className="tag">
                 <i />
                 {etiqueta.name}
+              </span>
+            ) : null}
+            {seRepite ? (
+              <span className="rec-chip" role="img" title="Se repite" aria-label="Se repite">
+                <IconoRepetir />
               </span>
             ) : null}
             {urge ? (

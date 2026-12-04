@@ -31,6 +31,7 @@ function ficha(id: string, col: Ficha["col"], position: number, title: string, e
     title,
     notes: "",
     tagId: null,
+    recId: null,
     dueOn: null,
     prevCol: null,
     doneAt: col === "done" ? RELOJ.ahora : null,
