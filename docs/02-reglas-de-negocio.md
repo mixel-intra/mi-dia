@@ -250,6 +250,7 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
    - Todo cerrado: "Cerraste todo lo que te propusiste."
    - Algo cerrado: "Avanzaste. Veamos qué quedó y qué haces con ello."
    - Nada: "Hoy no salió, y pasa. Lo que cuenta es cómo acomodas mañana."
+   - (Paquete 1, punto 14: estas frases se sustituyeron por el veredicto de la sección 21.)
 2. Marcador: "2 de 4 de tu plan · y 1 más fuera del plan".
 3. Cada ficha del plan. Las no terminadas tienen dos opciones: **Mañana** (por defecto) o **Después**. Si tienen avance: "· 55% (avanzó hoy)".
 4. "Para mañana": hasta 3 consejos.
@@ -488,3 +489,31 @@ Puntos 12 y 13 de `REQUERIMIENTOS-paquete-1.md`. Reglas puras en `src/lib/tabler
 - En el buscador, Esc con texto lo limpia y deja la ventana abierta; Esc otra vez la cierra.
 - Un icono que no está en la lista o unos días que no son 3, 7, 14, 30 o 0 se rechazan en la base.
 - E pasa de Expandida a Compacta y de regreso; Q no hace nada.
+
+## 21. Paquete 1, bloque 6: cierre del día y cuenta
+
+Punto 14 de `REQUERIMIENTOS-paquete-1.md`. Sustituye lo que decían las secciones 9 y 10 sobre qué cuenta y sobre la frase del cierre; lo demás de empezar, cerrar y concentración sigue igual. Reglas en `src/lib/tablero/dia.ts`; en la base, `cerrar_dia` y `adelantar_dia` (`*_cierre_y_cuenta.sql`).
+
+**Qué cuenta para el día.** Una ficha del plan cuenta si está en Hecho, si su avance subió hoy o si hoy pasó a En revisión. Una que ya estaba En revisión desde antes no cuenta por eso. El anillo dice «Plan de hoy: 3 de 4 hechos, con avance o ya en manos de alguien más».
+
+**Mensaje al cerrar.** Un veredicto y, si aplica, la racha, en un solo párrafo:
+- Todo: «Día redondo: cerraste todo lo que te propusiste.»
+- 60 % o más: «Buen día: N de M. Decide abajo qué haces con lo que faltó.»
+- Algo: «Día a medias: N de M. Mañana planea menos o arranca por lo rápido.»
+- Nada: «Hoy no salió nada del plan. Un día pasa; que no se vuelva costumbre.»
+- Racha de 3 o 4: «Te faltan X días para la racha de 5.» (con 4: «Te falta 1 día…»). De 5 o 6: «Racha de X días: ya estás en rojo, no la sueltes.» De 7 o más: «Llevas X días seguidos: estás en llamas.» Con menos de 3, nada.
+
+**Ritmo.** La jornada va de 9:00 a 17:00. Con el día empezado, sin cerrar y con el plan sin cumplir, a cada minuto toca llevar la parte entera de `planeadas × (minutos desde las 9:00) / 480`. Si llevas menos, la etiqueta bajo el anillo de Hoy dice «Vas atrás» (en naranja); si no, «Hoy». Antes de las 9:00, desde las 17:00, sin plan o con el plan cumplido no se dice nada.
+
+**Cortes.** A las 12:00 y a las 15:00, durante la hora que sigue y una vez cada uno, un aviso: «Corte de mediodía: llevas 1 de 4. Vas atrás.» o «… Vas bien.» («Corte de las 3» en el segundo). Sin botón. Con el plan cumplido no hay aviso. Si hay un diálogo abierto, espera a que cierre. Lo ya dicho se recuerda en el equipo (no en la base).
+
+**Plan cumplido antes de las 17:00.** El botón del pie dice «Plan cumplido · adelantar algo» (con el sol) y abre el diálogo de empezar el día para agregar más: título «Plan cumplido», «Terminaste antes de las 5. Si quieres adelantar, elige qué más entra hoy; si no, déjalo así.», nada nuevo premarcado, botón «Agregar a mi día» y «Ahora no». Al agregar: lo elegido de Recibidos o Por hacer entra a Hoy, lo de Hoy que se desmarque regresa a Por hacer y sale del plan, y lo que ya se cerró se queda en la cuenta. Con el plan otra vez abierto, el reloj vuelve a quedar solo. A las 17:00 el botón vuelve a «Cerrar mi día».
+
+**Casos de prueba** (`dia.test.ts`, `supabase/pruebas/el-dia.test.ts`, `e2e/paquete-1-cierre.escritorio.spec.ts`):
+- Plan de 4 con una hecha, una con avance de hoy y una que hoy pasó a En revisión → 3 de 4. Una En revisión desde ayer no cuenta.
+- 4 de 4 → «Día redondo…»; 3 de 5 → «Buen día: 3 de 5…»; 2 de 5 → «Día a medias: 2 de 5…»; 0 de 3 → «Hoy no salió nada…».
+- Racha 2 → sin línea; 3 → «Te faltan 2 días…»; 4 → «Te falta 1 día…»; 5 → «…ya estás en rojo…»; 7 → «…estás en llamas.»
+- Plan de 4 a las 13:00: con 1 vas atrás, con 2 no. A las 10:59 con 0 todavía no; a las 11:00, sí.
+- A las 12:10 con 0 de 5: «Corte de mediodía: llevas 0 de 5. Vas atrás.»; al recargar no se repite; a las 15:05 sale el de las 3.
+- Plan cumplido a las 11:00 → «Plan cumplido · adelantar algo»; agregar una → 5/6 y el reloj queda solo; a las 17:00 → «Cerrar mi día».
+- `adelantar_dia` sin día empezado, con el día cerrado, vacío o con una ficha ajena: no se puede.

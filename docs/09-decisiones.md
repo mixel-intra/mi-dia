@@ -170,6 +170,9 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 139 | **(4 dic) En escritorio el botón de la esquina abre Configuración directo; el menú corto es solo del teléfono.** El botón de vista y la tecla E siguen en escritorio. | Lo dice el punto 12. |
 | 140 | **(4 dic) Eliminar una etiqueta y dejar de repetir se mandan a la base cuando el aviso ya no se puede deshacer** (igual que eliminar una ficha, decisión 131). | «Deshacer» no tiene que reconstruir nada en la base. |
 | 141 | **(4 dic) Las etiquetas no llevan el icono «IA» del prototipo.** | Es del paquete 2 («Lo trae la IA»). |
+| 142 | **(4 dic) «Adelantar algo» es una función aparte (`adelantar_dia`), no un segundo `empezar_dia`.** | `empezar_dia` sigue siendo una vez al día; adelantar conserva en el plan lo que ya se cerró para que la cuenta no baje. |
+| 143 | **(4 dic) Los cortes de ritmo ya dichos se recuerdan en el equipo, no en la base.** | Es un aviso de cortesía; si se repite en otro equipo no pasa nada, y no pide tabla ni migración. |
+| 144 | **(4 dic) «Subió su avance hoy» sigue siendo `progress_on = hoy`** (cualquier cambio de avance del día), como desde la Fase 6. | El documento no cambia esa parte; solo agrega En revisión. |
 
 ## Referencias que se consultaron
 

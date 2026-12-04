@@ -75,11 +75,13 @@ interface PropsEmpezar {
   resumen: string;
   propuesta: Propuesta;
   hoy: string;
+  /** «Plan cumplido · adelantar algo»: el mismo diálogo, para agregar al día ya empezado. */
+  adelantar?: boolean;
   alEmpezar: (elegidas: string[]) => void;
   alCerrar: () => void;
 }
 
-export function EmpezarDia({ saludo, resumen, propuesta, hoy, alEmpezar, alCerrar }: PropsEmpezar) {
+export function EmpezarDia({ saludo, resumen, propuesta, hoy, adelantar = false, alEmpezar, alCerrar }: PropsEmpezar) {
   const { ref, props } = useDialogo(alCerrar);
   const [marcadas, setMarcadas] = useState<Set<string>>(() => new Set(propuesta.marcadas));
   const [verOtras, setVerOtras] = useState(propuesta.enHoy.length === 0 && propuesta.sugeridas.length === 0);
@@ -92,7 +94,7 @@ export function EmpezarDia({ saludo, resumen, propuesta, hoy, alEmpezar, alCerra
     });
   // El orden en que se eligieron: lo de Hoy, las sugerencias y luego las otras, como se ven.
   const orden = [...propuesta.enHoy, ...propuesta.sugeridas, ...propuesta.otras].map((c) => c.ficha.id);
-  const boton = botonEmpezar(marcadas.size);
+  const boton = botonEmpezar(marcadas.size, adelantar);
   return (
     <dialog className="hoja ritual-dlg" aria-labelledby="planTitle" {...props}>
       <EscenaAmanecer />
@@ -185,6 +187,8 @@ interface PropsCerrar {
   conteo: Conteo;
   delPlan: Ficha[];
   consejos: string[];
+  /** Días de racha, para el mensaje. */
+  racha: number;
   hoy: string;
   alCerrarDia: (manana: string[]) => void;
   alCerrar: () => void;
@@ -192,7 +196,7 @@ interface PropsCerrar {
 
 const VUELTA = 119.38;
 
-export function CerrarDia({ titulo, conteo, delPlan, consejos, hoy, alCerrarDia, alCerrar }: PropsCerrar) {
+export function CerrarDia({ titulo, conteo, delPlan, consejos, racha, hoy, alCerrarDia, alCerrar }: PropsCerrar) {
   const { ref, props } = useDialogo(alCerrar);
   const pendientes = delPlan.filter((f) => f.col !== "done");
   const [despues, setDespues] = useState<Set<string>>(new Set());
@@ -205,7 +209,7 @@ export function CerrarDia({ titulo, conteo, delPlan, consejos, hoy, alCerrarDia,
         <h2 className="ritual-title" id="closeTitle">
           {titulo}
         </h2>
-        <p className="ritual-sub">{lineaDeCierre(conteo)}</p>
+        <p className="ritual-sub">{lineaDeCierre(conteo, racha)}</p>
         <div className="score">
           <svg viewBox="0 0 50 50" aria-hidden="true">
             <circle className="trk" cx="25" cy="25" r="19" fill="none" strokeWidth="5" />
@@ -306,10 +310,20 @@ export function CerrarDia({ titulo, conteo, delPlan, consejos, hoy, alCerrarDia,
 /**
  * Lo que va a la derecha del reloj del pie (docs/03, «Pie de página»): «Empezar mi día» hasta
  * empezarlo; «Cerrar mi día» desde las 17:00 con el día empezado; «Día cerrado · 2 de 4»; «Todo
- * hecho» o «Sin pendientes». Antes de las 17:00, con el día empezado, el reloj queda solo: la
- * raya y el botón se recogen.
+ * hecho» o «Sin pendientes». Antes de las 17:00, con el día empezado, el reloj queda solo (la
+ * raya y el botón se recogen), salvo con el plan ya cumplido: «Plan cumplido · adelantar algo».
  */
-export function BotonDelDia({ estado, alEmpezar, alCerrar }: { estado: EstadoPie; alEmpezar: () => void; alCerrar: () => void }) {
+export function BotonDelDia({
+  estado,
+  alEmpezar,
+  alAdelantar,
+  alCerrar,
+}: {
+  estado: EstadoPie;
+  alEmpezar: () => void;
+  alAdelantar: () => void;
+  alCerrar: () => void;
+}) {
   const visible = estado.tipo !== "reloj";
   return (
     <div className={`dp-extra${visible ? " on" : ""}`} inert={!visible}>
@@ -319,6 +333,11 @@ export function BotonDelDia({ estado, alEmpezar, alCerrar }: { estado: EstadoPie
           <button className="day-btn sun" type="button" aria-haspopup="dialog" onClick={alEmpezar}>
             <IconoSol />
             <span>Empezar mi día</span>
+          </button>
+        ) : estado.tipo === "adelantar" ? (
+          <button className="day-btn sun" type="button" aria-haspopup="dialog" onClick={alAdelantar}>
+            <IconoSol />
+            <span>Plan cumplido · adelantar algo</span>
           </button>
         ) : estado.tipo === "cerrar" || estado.tipo === "reloj" ? (
           <button className="day-btn moon" type="button" aria-haspopup="dialog" onClick={alCerrar}>

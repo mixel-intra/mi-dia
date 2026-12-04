@@ -81,16 +81,22 @@ import {
   anilloHoy,
   aplicarPlan,
   avisoPlanListo,
+  avisoDeCorte,
   avisosEnConcentracion,
   calcularRacha,
   celebracion,
   consejos,
   contarDia,
+  corteQueToca,
   debeAbrirseSolo,
   estadoDelPie,
+  planAlAdelantar,
   proponerDia,
+  RESUMEN_ADELANTAR,
   resumenParaEmpezar,
+  ritmo,
   SIN_DIA,
+  TITULO_ADELANTAR,
   type Conteo,
   type DiaCerrado,
   type EstadoDia,
@@ -165,6 +171,24 @@ function nuevoId(): string {
 
 // La pista de arrastre se recuerda en este navegador (una comodidad, no un dato del usuario).
 const sinSuscripcion = () => () => {};
+/** Los cortes de ritmo que hoy ya se dijeron (en este equipo). */
+function cortesAvisados(yo: string, hoy: string): number[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(`mi-dia:cortes:${yo}`) ?? "null") as { dia?: string; hechos?: number[] } | null;
+    return v && v.dia === hoy && Array.isArray(v.hechos) ? v.hechos : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordarCortes(yo: string, hoy: string, hechos: number[]) {
+  try {
+    localStorage.setItem(`mi-dia:cortes:${yo}`, JSON.stringify({ dia: hoy, hechos }));
+  } catch {
+    // Sin almacenamiento: se dirá otra vez al recargar.
+  }
+}
+
 function pistaYaVista(): boolean {
   try {
     return localStorage.getItem(PISTA) !== null;
@@ -212,8 +236,8 @@ export interface PropsTablero {
 type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId };
 
 type Ritual =
-  | { tipo: "empezar"; propuesta: Propuesta; saludo: string; resumen: string }
-  | { tipo: "cerrar"; titulo: string; conteo: Conteo; delPlan: Ficha[]; consejos: string[] };
+  | { tipo: "empezar"; propuesta: Propuesta; saludo: string; resumen: string; adelantar?: boolean }
+  | { tipo: "cerrar"; titulo: string; conteo: Conteo; delPlan: Ficha[]; consejos: string[]; racha: number };
 
 interface BorradoPendiente {
   id: string;
@@ -1359,6 +1383,15 @@ export function Tablero({
     });
   }
 
+  /** «Plan cumplido · adelantar algo»: el diálogo de empezar, para agregar al día ya empezado. */
+  function abrirAdelantar() {
+    if (!planRef.current?.empezado) return;
+    const ahora = reloj();
+    const propuesta = proponerDia(fichasRef.current, { hoy: ahora.hoy, zona, dejadas: new Set(), nombre }, anterior, true);
+    setCompositor(null);
+    setRitual({ tipo: "empezar", propuesta, saludo: TITULO_ADELANTAR, resumen: RESUMEN_ADELANTAR, adelantar: true });
+  }
+
   function abrirCerrar() {
     const p = planRef.current;
     if (!p) return;
@@ -1376,11 +1409,12 @@ export function Tablero({
         .filter((f): f is Ficha => Boolean(f))
         .sort((x, y) => COLUMNAS.findIndex((c) => c.id === x.col) - COLUMNAS.findIndex((c) => c.id === y.col) || x.position - y.position),
       consejos: consejos(fichasRef.current, c, { hoy: ahora.hoy, zona, racha: racha.dias, enviados, nombre }),
+      racha: racha.dias,
     });
   }
 
   /** «Empezar mi día con N»: el tablero se acomoda al instante y la base hace lo mismo. */
-  function empezarElDia(elegidas: string[]) {
+  function empezarElDia(elegidas: string[], adelantar = false) {
     const ahora = reloj();
     const antes = new Map(fichasRef.current.map((f) => [f.id, f]));
     const r = aplicarPlan(fichasRef.current, elegidas, ahora.hoy);
@@ -1389,9 +1423,11 @@ export function Tablero({
       return a.col !== f.col || a.position !== f.position || a.sinceOn !== f.sinceOn || a.isNew !== f.isNew;
     });
     const planAntes = planRef.current;
+    // Al adelantar, lo que ya se cerró o está en revisión se queda en la cuenta del día.
+    const delPlan = adelantar && planAntes ? planAlAdelantar(planAntes.fichas, elegidas, fichasRef.current) : elegidas;
     prepararFlip(280, true);
     ponerFichas(r.fichas);
-    ponerPlan({ dia: ahora.hoy, abierto: true, empezado: true, cerrado: false, fichas: elegidas, planeadas: null, cerradas: null });
+    ponerPlan({ dia: ahora.hoy, abierto: true, empezado: true, cerrado: false, fichas: delPlan, planeadas: null, cerradas: null });
     setAnterior((a) => (a ? { ...a, dejadas: [] } : a));
     // Lo recibido que brincó a Hoy cambió de columna: «Urge» se apaga y «te envió» queda visto.
     for (const f of cambiadas) {
@@ -1403,15 +1439,16 @@ export function Tablero({
       cambiadas.map((f) => f.id),
       async () => {
         try {
-          await repoDia.empezar(elegidas, cambiadas);
+          if (adelantar) await repoDia.adelantar(elegidas, cambiadas);
+          else await repoDia.empezar(elegidas, cambiadas);
         } catch (error) {
           ponerPlan(planAntes);
           throw error;
         }
       },
     );
-    anunciar(`Plan listo: ${elegidas.length} para hoy`);
-    mostrarAviso(avisoPlanListo(elegidas.length, r.regresaron));
+    anunciar(`Plan listo: ${delPlan.length} para hoy`);
+    mostrarAviso(avisoPlanListo(delPlan.length, r.regresaron));
   }
 
   /** «Cerrar el día»: lo de «Mañana» sale primero mañana; se guarda el resumen. */
@@ -1534,6 +1571,20 @@ export function Tablero({
   useEffect(() => {
     ocupado.current = Boolean(hoja || compositor || ritual || hojaFiltros || panelEnviados.abierto || concentrado);
   }, [hoja, compositor, ritual, hojaFiltros, panelEnviados.abierto, concentrado]);
+
+  // Ritmo (paquete 1, punto 14): a las 12:00 y a las 15:00 se dice cómo vas, una vez cada uno.
+  // Con un diálogo abierto se espera a que cierre. Lo ya dicho se recuerda en este equipo.
+  const hayDialogo = Boolean(hoja || compositor || ritual || hojaFiltros || panelEnviados.abierto || config || buscador || listaRepetidas);
+  useEffect(() => {
+    const p = planRef.current;
+    if (minutos === null || hayDialogo || !p || p.dia !== hoy || !p.empezado || p.cerrado) return;
+    const avisados = cortesAvisados(yo, hoy);
+    const corte = corteQueToca(minutos, avisados);
+    if (!corte) return;
+    recordarCortes(yo, hoy, [...avisados, corte.minuto]);
+    const texto = avisoDeCorte(corte.nombre, contarDia(fichasRef.current, p, hoy), false, minutos);
+    if (texto) mostrarAviso(texto);
+  }, [minutos, hayDialogo, hoy, yo, plan, mostrarAviso]);
   useEffect(() => {
     if (modo !== "base" || VERSION_LOCAL === "local") return;
     let revisando = false;
@@ -1761,6 +1812,8 @@ export function Tablero({
   const campana = avisosEnConcentracion(avisosNuevos, concentrado);
   const anillo = anilloHoy(conteo);
   const pie = estadoDelPie(plan, hoy, conteo, minutos ?? 0);
+  const planCerrado = Boolean(plan && plan.dia === hoy && plan.cerrado);
+  const atras = minutos !== null && Boolean(ritmo(conteo, planCerrado, minutos)?.atras);
   const anilloEnviados = {
     resueltos: enviados.filter((e) => e.col === "done").length,
     total: enviados.length,
@@ -1839,6 +1892,7 @@ export function Tablero({
           racha={racha}
           enviados={anilloEnviados}
           concentrado={concentrado}
+          atras={atras}
           alConcentrar={() => concentrar(!concentrado)}
           alAbrirEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
         />
@@ -1936,7 +1990,7 @@ export function Tablero({
             </button>
           ) : null}
           <RelojDelDia zona={zona}>
-            <BotonDelDia estado={pie} alEmpezar={abrirEmpezar} alCerrar={abrirCerrar} />
+            <BotonDelDia estado={pie} alEmpezar={abrirEmpezar} alAdelantar={abrirAdelantar} alCerrar={abrirCerrar} />
           </RelojDelDia>
         </footer>
       </div>
@@ -2034,11 +2088,13 @@ export function Tablero({
 
       {ritual?.tipo === "empezar" ? (
         <EmpezarDia
+          key={ritual.adelantar ? "adelantar" : "empezar"}
           saludo={ritual.saludo}
           resumen={ritual.resumen}
           propuesta={ritual.propuesta}
           hoy={hoy}
-          alEmpezar={empezarElDia}
+          adelantar={ritual.adelantar}
+          alEmpezar={(elegidas) => empezarElDia(elegidas, ritual.adelantar)}
           alCerrar={() => setRitual(null)}
         />
       ) : null}
@@ -2048,6 +2104,7 @@ export function Tablero({
           conteo={ritual.conteo}
           delPlan={ritual.delPlan}
           consejos={ritual.consejos}
+          racha={ritual.racha}
           hoy={hoy}
           alCerrarDia={cerrarElDia}
           alCerrar={() => setRitual(null)}

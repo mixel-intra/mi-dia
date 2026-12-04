@@ -127,6 +127,13 @@ Ver `docs/04-notificaciones.md`.
 - **Enviados.** Arriba de los filtros, «Buscar en enviados». Cada pendiente es su propia tarjeta; la que tiene la conversación abierta lleva borde de acento.
 - **Etiqueta con icono.** En la tarjeta, la marca de la etiqueta es su icono en su color en lugar del punto.
 
+## Cierre del día y cuenta (paquete 1, punto 14)
+
+- **Anillo de Hoy.** La etiqueta dice «Hoy» o, si vas atrás para la hora, «Vas atrás» en naranja.
+- **Cortes.** Aviso inferior a las 12:00 y a las 15:00: «Corte de mediodía: llevas 1 de 4. Vas atrás.» / «Vas bien.». Sin botón.
+- **Cerrar mi día.** El párrafo bajo el título es el veredicto y la racha (ver `02`, sección 21). Lo demás del diálogo no cambia.
+- **Plan cumplido antes de las 17:00.** En el pie, «Plan cumplido · adelantar algo» con el sol; abre el diálogo de empezar con el título «Plan cumplido», sin nada nuevo premarcado y el botón «Agregar a mi día».
+
 ## Pie de página
 
 - **Día sin empezar:** reloj + raya + "Empezar mi día".
@@ -156,6 +163,6 @@ Ver `docs/04-notificaciones.md`.
 
 - Todo se puede hacer con teclado: Tab para llegar, Enter o Espacio para abrir, Mayús + flechas para mover, Esc para cerrar.
 - Cada movimiento se anuncia a lectores de pantalla ("Título: Hoy, posición 2 de 4").
-- Los anillos y el reloj tienen descripción en texto ("Plan de hoy: 2 de 4 hechos o con avance", "Son las 10:00 a.m. Va el 31% del día.").
+- Los anillos y el reloj tienen descripción en texto ("Plan de hoy: 2 de 4 hechos, con avance o ya en manos de alguien más", "Son las 10:00 a.m. Va el 31% del día.").
 - El color nunca es la única señal: "Urge" lleva texto e icono; lo vencido dice "Venció".
 - Con `prefers-reduced-motion` se apagan animaciones y confeti.

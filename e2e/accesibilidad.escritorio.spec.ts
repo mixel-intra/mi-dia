@@ -89,6 +89,12 @@ for (const tema of ["light", "dark"] as const) {
       await revisar(page, "buscador", "dialog.find[open]");
     });
 
+    test("ritmo: «Vas atrás» bajo el anillo", async ({ page }) => {
+      await abrir(page, "13:30", "?dia=empezado");
+      await expect(page.locator("#stDay .lbl")).toHaveText("Vas atrás");
+      await revisar(page, "Vas atrás", ".dock");
+    });
+
     test("campana", async ({ page }) => {
       await abrir(page, "10:00");
       await page.locator(".btn-campana").click();

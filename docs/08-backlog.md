@@ -147,7 +147,7 @@ Viene de `REQUERIMIENTOS-paquete-1.md`. Un bloque a la vez. Los bloques 5 y 6 se
 3. [x] **Enviados y tarjetas** (puntos 7, 8, 9, 10). Construido el 4 dic, sin publicar.
 4. [x] **Avisos con historial** (punto 11). Construido el 4 dic, sin publicar.
 5. [x] **Configuración, archivo, buscador y atajos** (puntos 12, 13). Construido el 4 dic, sin publicar.
-6. [ ] Cierre del día (punto 14).
+6. [x] **Cierre del día y cuenta** (punto 14). Construido el 4 dic, sin publicar.
 
 Pendiente aparte: borrar `tasks.priority`, `tasks.tag_id` y `tags` en una migración posterior, ya publicado el bloque 1.
 

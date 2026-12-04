@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-04 · Paquete 1, bloque 6 · Cierre del día y cuenta
+
+**Hecho:** punto 14. Cuenta para el día lo que hoy pasó a En revisión (`cuentaParaElDia`, y `cerrar_dia` en la base). Veredicto y racha al cerrar (`veredictoDeCierre`, `rachaAlCerrar`). Ritmo: «Vas atrás» bajo el anillo (`ritmo`) y cortes a las 12:00 y 15:00 una vez cada uno (`corteQueToca`, `avisoDeCorte`). «Plan cumplido · adelantar algo» antes de las 17:00 (`estadoDelPie`, `planAlAdelantar`, función `adelantar_dia`). Migración `20261204190733_cierre_y_cuenta.sql`. Pruebas: 284 unitarias, 185 de base, 8 e2e nuevas en `paquete-1-cierre.escritorio.spec.ts`. Capturas 34 a 37 contra el prototipo: iguales.
+
+**Falta de esta fase:** nada del documento. Con esto el paquete 1 quedó construido completo (bloques 1 a 6), sin publicar.
+
+**Decisiones tomadas:** 142 a 144 en `09-decisiones.md`.
+
+**Dudas para Mixel o Eyder:** C-P18, C-P19 y C-P20 en `10-pendientes-abiertos.md`, más las de bloques anteriores (C-P6, C-P8 a C-P17).
+
+**Siguiente paso:** que Eyder lo revise en `/prueba` y diga «publícalo»: PR de `cambio/paquete-1-bloque-1`, y al publicar comprobar las cinco migraciones nuevas en la base real con dos cuentas.
+
+---
+
 ## 2026-12-04 · Paquete 1, bloque 5 · Configuración, archivo, buscador y atajos
 
 **Hecho:** puntos 12 y 13. Configuración (`Configuracion.tsx`): Perfil, Etiquetas, Mi día y Atajos; en escritorio se abre desde mi inicial, en teléfono desde el menú corto (`MenuPerfil` en `Vista.tsx`). Etiquetas con nombre, color e icono (`MarcaEtiqueta.tsx`). Archivo: automático al abrir y a mano desde la caja de Hecho, con deshacer. Buscador con F o ⌘K (`Buscador.tsx`) en tablero, enviados y archivo; buscador propio en Enviados y cada enviada como tarjeta. Lista de tareas que se repiten (`ListaRepetidas.tsx`). Migración `20261204184303_configuracion_y_archivo.sql`. Pruebas: 272 unitarias, 180 de base, e2e de escritorio (12 nuevas), teléfono (2) y accesibilidad. Capturas 26 a 33 en `docs/capturas/paquete-1/` contra el prototipo a 1440×900 y 390×800: iguales salvo la sección «Pruebas» y el icono «IA», que no se construyen.

@@ -1449,6 +1449,12 @@ button.find-row:hover {
   }
 }
 
+/* ══ Punto 14 · Ritmo: «Vas atrás» bajo el anillo de Hoy ══ */
+.stat-btn.behind .lbl {
+  color: var(--warn);
+  font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .s-ask,
   .s-ok {

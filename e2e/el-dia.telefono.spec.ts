@@ -55,3 +55,33 @@ test("concentración en el teléfono: solo Hoy, sin selector de columnas", async
   expect(col.x).toBeGreaterThanOrEqual(0);
   expect(col.x + col.width).toBeLessThanOrEqual(390);
 });
+
+test("paquete 1, punto 14: «Vas atrás» cabe en la tira y «Plan cumplido · adelantar algo» cabe en el pie", async ({ page }) => {
+  await abrir(page, "13:30", "?dia=empezado");
+  const etiqueta = page.locator("#stDay .lbl");
+  await expect(etiqueta).toHaveText("Vas atrás");
+  const tira = (await page.locator(".dock").boundingBox())!;
+  const caja = (await etiqueta.boundingBox())!;
+  expect(caja.x).toBeGreaterThanOrEqual(tira.x);
+  expect(caja.x + caja.width).toBeLessThanOrEqual(tira.x + tira.width);
+  expect(await etiqueta.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+
+  // Con el plan cumplido (las 4 de Hoy y la de En revisión) sale el botón del pie, sin salirse.
+  for (const col of ["Hoy", "Revisión"]) {
+    await page.locator("nav.segments button", { hasText: col }).click();
+    const id = col === "Hoy" ? "doing" : "review";
+    const pendientes = columna(page, id).locator(".card", { hasNotText: "Contrato de iguala" }).getByRole("button", { name: "Marcar como hecho" });
+    for (let i = 0; i < 6 && (await pendientes.count()); i++) {
+      await pendientes.first().click();
+      await page.waitForTimeout(500);
+    }
+  }
+  const boton = page.locator(".foot .day-btn");
+  await expect(boton).toHaveText("Plan cumplido · adelantar algo");
+  const b = (await boton.boundingBox())!;
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.width).toBeLessThanOrEqual(390);
+  await boton.click();
+  await expect(page.locator("dialog.ritual-dlg[open] .ritual-title")).toHaveText("Plan cumplido");
+  await expect(aviso(page)).toHaveCount(0);
+});

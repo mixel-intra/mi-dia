@@ -189,3 +189,65 @@ describe("02 · 11. Racha: días con actividad", () => {
     ).rejects.toThrow(/row-level security/);
   });
 });
+
+// Paquete 1, punto 14 (migración 20261204190733_cierre_y_cuenta.sql; docs/02, sección 21).
+describe("02 · 21. Cierre del día y cuenta (paquete 1, punto 14)", () => {
+  const adelantar = (uid: string, ids: string[]) =>
+    consultarComo<{ r: { planeadas: number; a_hoy: number; regresaron: number } }>(db, uid, "select public.adelantar_dia($1::uuid[]) as r", [ids]);
+  const delPlan = async () =>
+    (await consultarComo<{ task_id: string }>(db, eyder, "select task_id from public.day_plan_items")).map((i) => i.task_id).sort();
+
+  it("al cerrar cuenta lo que hoy pasó a En revisión; lo que ya estaba en revisión desde antes, no", async () => {
+    const aRevisionHoy = await ficha(eyder, "doing", "Pasa a revisión hoy");
+    const enRevisionDesdeAyer = await ficha(eyder, "review", "En revisión desde ayer");
+    const sinTocar = await ficha(eyder, "doing", "Sin tocar");
+    await db.query("update public.tasks set since_on = since_on - 1 where id = $1", [enRevisionDesdeAyer]);
+    await empezar(eyder, [aRevisionHoy, enRevisionDesdeAyer, sinTocar]);
+    const hoy = await hoyDe(eyder);
+    await escribirComo(db, eyder, "update public.tasks set col = 'review', since_on = $2 where id = $1", [aRevisionHoy, hoy]);
+    await ponerHora(18);
+    const [{ r }] = await cerrar(eyder, []);
+    expect(r).toEqual({ planeadas: 3, cerradas: 1, fuera: 0 });
+    const items = Object.fromEntries(
+      (await consultarComo<{ task_id: string; outcome: string }>(db, eyder, "select task_id, outcome from public.day_plan_items")).map((i) => [i.task_id, i.outcome]),
+    );
+    expect(items).toEqual({ [aRevisionHoy]: "progressed", [enRevisionDesdeAyer]: "later", [sinTocar]: "later" });
+  });
+
+  it("adelantar algo: lo nuevo entra a Hoy y al plan, lo ya cerrado se queda en la cuenta", async () => {
+    const hecha = await ficha(eyder, "doing", "La cerré");
+    const nueva = await ficha(eyder, "todo", "Para adelantar");
+    await empezar(eyder, [hecha]);
+    const hoy = await hoyDe(eyder);
+    await escribirComo(db, eyder, "update public.tasks set col = 'done', done_at = now(), done_on = $2 where id = $1", [hecha, hoy]);
+    const [{ r }] = await adelantar(eyder, [nueva]);
+    expect(r).toEqual({ planeadas: 2, a_hoy: 1, regresaron: 0 });
+    expect((await columnas(eyder))[nueva].col).toBe("doing");
+    expect(await delPlan()).toEqual([hecha, nueva].sort());
+  });
+
+  it("adelantar algo: lo de Hoy que se desmarca regresa a Por hacer y sale del plan", async () => {
+    const sigue = await ficha(eyder, "doing", "Sigue");
+    const sale = await ficha(eyder, "doing", "Sale");
+    const nueva = await ficha(eyder, "todo", "Nueva");
+    await empezar(eyder, [sigue, sale]);
+    const [{ r }] = await adelantar(eyder, [sigue, nueva]);
+    expect(r).toEqual({ planeadas: 2, a_hoy: 1, regresaron: 1 });
+    expect((await columnas(eyder))[sale].col).toBe("todo");
+    expect(await delPlan()).toEqual([sigue, nueva].sort());
+  });
+
+  it("adelantar algo: solo con el día empezado y sin cerrar; vacío o ajeno no se puede", async () => {
+    const a = await ficha(eyder, "todo", "A");
+    const b = await ficha(eyder, "todo", "B");
+    await expect(adelantar(eyder, [a])).rejects.toThrow(/No hay un día empezado/);
+    await empezar(eyder, [a]);
+    await expect(adelantar(eyder, [])).rejects.toThrow(/Elige al menos uno/);
+    const deDavid = await ficha(david, "todo", "De David");
+    await expect(adelantar(eyder, [deDavid])).rejects.toThrow(/No existe/);
+    await expect(adelantar(david, [deDavid])).rejects.toThrow(/No hay un día empezado/);
+    await ponerHora(18);
+    await cerrar(eyder, []);
+    await expect(adelantar(eyder, [b])).rejects.toThrow(/No hay un día empezado/);
+  });
+});

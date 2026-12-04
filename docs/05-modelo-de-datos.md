@@ -182,6 +182,12 @@ La base real no lleva datos de ejemplo. El ejemplo del prototipo está traducido
 - `labels.icon`: '' o uno de `coin, user, mega, gear, star, bolt, heart, flag`.
 - `enviados()` regresa además `label_id` (mi etiqueta en lo que envié). No regresa las notas (ver C-P14).
 
+### Cierre del día y cuenta (paquete 1, bloque 6)
+
+- `cerrar_dia` cuenta también lo del plan que hoy pasó a En revisión (`col = 'review'` y `since_on = hoy`); en `day_plan_items.outcome` queda como `progressed`.
+- `adelantar_dia(p_fichas)`: con el día empezado y sin cerrar, vuelve a armar el plan con las mismas reglas de `empezar_dia`; lo que ya no está en Recibidos, Por hacer ni Hoy se queda en el plan.
+- Los cortes de ritmo ya avisados no se guardan en la base: van en el equipo (`localStorage`, `mi-dia:cortes:<usuario>`).
+
 ## Tiempo real
 
 Hace falta que le llegue al usuario conectado, sin recargar: fichas nuevas en Recibidos, cambios en sus enviados, mensajes, toques y avisos. El mecanismo depende del stack (ver pendientes abiertos).

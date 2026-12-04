@@ -288,4 +288,59 @@ for (const lado of ["prototipo", "tablero"] as const) {
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${CARPETA}/${proyecto}-33-buscador-${lado}.jpg`, type: "jpeg", quality: 78, animations: "disabled" });
   });
+
+  // Punto 14: cierre del día y cuenta. El día se empieza en los dos lados y se mueve el reloj.
+  async function conDiaEmpezado(page: Page, proyecto: string, hora: string) {
+    await page.setViewportSize(proyecto === "telefono" ? { width: 390, height: 800 } : { width: 1440, height: 900 });
+    await page.clock.setFixedTime(new Date(`2026-12-01T${hora}:00-06:00`));
+    if (lado === "prototipo") {
+      await page.goto(pathToFileURL(RUTA).href);
+      await page.evaluate(() => localStorage.clear());
+      await page.reload();
+      await page.waitForTimeout(1500);
+      // «Empezar mi día» se abre solo: se empieza con lo que propone.
+      if (!(await page.locator("#planGo").isVisible())) await page.locator("#dayBtn").click();
+      await page.locator("#planGo").click();
+      await page.waitForTimeout(1200);
+    } else {
+      await page.goto("/prueba?dia=empezado");
+      await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+    }
+    await expect(page.locator(".card").first()).toBeVisible();
+    await page.waitForTimeout(1200);
+  }
+  const botonDia = lado === "prototipo" ? "#dayBtn" : ".foot .day-btn";
+
+  test(`ritmo: «Vas atrás» bajo el anillo a las 13:30 (${lado})`, async ({ page }, info) => {
+    await conDiaEmpezado(page, info.project.name, "13:30");
+    await page.waitForTimeout(5500); // que se vaya el aviso de «Plan listo»
+    await recorte(page, page.locator("#stDay"), "34-vas-atras", info.project.name);
+  });
+
+  test(`cerrar el día a las 18:00 con el veredicto nuevo (${lado})`, async ({ page }, info) => {
+    await conDiaEmpezado(page, info.project.name, "18:00");
+    await page.locator(botonDia).click();
+    await page.waitForTimeout(3200);
+    await page.screenshot({ path: `${CARPETA}/${info.project.name}-35-cierre-${lado}.jpg`, type: "jpeg", quality: 78, animations: "disabled" });
+  });
+
+  test(`plan cumplido antes de las 17:00: el botón del pie y el diálogo para agregar más (${lado})`, async ({ page }, info) => {
+    const proyecto = info.project.name;
+    await conDiaEmpezado(page, proyecto, "11:00");
+    if (proyecto === "telefono") await page.locator("nav.segments button, .segments button", { hasText: "Hoy" }).first().click();
+    const enHoy = page.locator("#col-doing .card .check");
+    for (let i = 0; i < 12 && (await enHoy.count()); i++) {
+      await enHoy.first().click();
+      await page.waitForTimeout(900);
+    }
+    if (lado === "tablero") {
+      if (proyecto === "telefono") await page.locator("nav.segments button", { hasText: "Revisión" }).first().click();
+      await page.locator("#col-review .card", { hasText: "Reporte mensual" }).locator(".check").click();
+    }
+    await page.waitForTimeout(6000); // que se vaya el aviso de «Plan de hoy cumplido»
+    await recorte(page, page.locator(".foot, footer").first(), "36-plan-cumplido-pie", proyecto);
+    await page.locator(botonDia).click();
+    await page.waitForTimeout(3200);
+    await page.screenshot({ path: `${CARPETA}/${proyecto}-37-adelantar-${lado}.jpg`, type: "jpeg", quality: 78, animations: "disabled" });
+  });
 }
