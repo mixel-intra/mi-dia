@@ -56,7 +56,8 @@ test("concentración en el teléfono: solo Hoy, sin selector de columnas", async
   expect(col.x + col.width).toBeLessThanOrEqual(390);
 });
 
-test("paquete 1, punto 14: «Vas atrás» cabe en la tira y «Plan cumplido · adelantar algo» cabe en el pie", async ({ page }) => {
+// Apagado por ahora (decisión 145).
+test.fixme("paquete 1, punto 14: «Vas atrás» cabe en la tira y «Plan cumplido · adelantar algo» cabe en el pie", async ({ page }) => {
   await abrir(page, "13:30", "?dia=empezado");
   const etiqueta = page.locator("#stDay .lbl");
   await expect(etiqueta).toHaveText("Vas atrás");

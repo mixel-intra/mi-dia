@@ -344,6 +344,13 @@ export function consejos(
 
 // ── Pie de página (docs/03) ──────────────────────────────────────
 
+/**
+ * Apagados por ahora (decisión 145): «Plan cumplido · adelantar algo», y el ritmo («Vas atrás» y
+ * los avisos de las 12:00 y las 15:00). Las reglas y la base se quedan; se prenden aquí.
+ */
+export const ADELANTAR_ACTIVO: boolean = false;
+export const RITMO_ACTIVO: boolean = false;
+
 export type EstadoPie =
   | { tipo: "empezar" }
   | { tipo: "adelantar" }
@@ -363,7 +370,7 @@ export function estadoDelPie(plan: PlanDelDia | null, hoy: string, c: Conteo, mi
   if (deHoy?.cerrado) return { tipo: "cerrado", texto: `Día cerrado · ${deHoy.cerradas ?? c.cerradas} de ${deHoy.planeadas ?? c.planeadas}` };
   if (deHoy?.empezado) {
     if (minutos >= cierre) return { tipo: "cerrar" };
-    return c.conPlan && c.cerradas >= c.planeadas ? { tipo: "adelantar" } : { tipo: "reloj" };
+    return ADELANTAR_ACTIVO && c.conPlan && c.cerradas >= c.planeadas ? { tipo: "adelantar" } : { tipo: "reloj" };
   }
   if (!c.pendientes) return { tipo: "vacio", texto: c.total ? "Todo hecho" : "Sin pendientes" };
   return { tipo: "empezar" };

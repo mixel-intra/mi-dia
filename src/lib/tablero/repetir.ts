@@ -14,13 +14,13 @@ export interface ReglaRepetir {
   every: CadaCuanto;
   /** Cada cuántos (1 a 30). */
   n: number;
-  /** `day`: solo de lunes a viernes. */
+  /** `day`: solo de lunes a viernes. `month` con `dom`: si cae en sábado o domingo, pasa al lunes. */
   biz: boolean;
   /** `week`: días de la semana (0 = domingo). */
   days: number[];
   /** `month`: qué día. */
   mk: DiaDelMes;
-  /** `month` con `dom`: día del mes (1 a 31). */
+  /** `month` con `dom`: día del mes (1 a 31). En un mes más corto, su último día. */
   dom: number;
   /** `month` con `nth`: 1 a 4, o -1 = último. */
   nth: number;
@@ -91,6 +91,17 @@ export function toca(r: ReglaRepetir, fecha: string): boolean {
     const t = diasEntre(lunesDe(r.anchorOn), lunesDe(fecha)) / 7;
     return t >= 0 && t % n === 0;
   }
+  if (r.mk !== "dom" || !r.biz) return tocaEnElMes(r, fecha);
+  // Con «pasa al lunes»: nunca en fin de semana; el lunes responde por su sábado y su domingo.
+  if (x.semana === 0 || x.semana === 6) return false;
+  if (tocaEnElMes(r, fecha)) return true;
+  return x.semana === 1 && (tocaEnElMes(r, sumarDias(fecha, -1)) || tocaEnElMes(r, sumarDias(fecha, -2)));
+}
+
+/** El día del mes que dice la regla, sin recorrer fines de semana. */
+function tocaEnElMes(r: ReglaRepetir, fecha: string): boolean {
+  const x = partes(fecha);
+  const n = Math.max(1, r.n);
   const a = partes(r.anchorOn);
   const t = (x.anio - a.anio) * 12 + x.mes - a.mes;
   if (n > 1 && (t < 0 || t % n !== 0)) return false;
@@ -99,7 +110,8 @@ export function toca(r: ReglaRepetir, fecha: string): boolean {
     if (x.semana !== r.dow) return false;
     return r.nth === -1 ? x.dia + 7 > diasDelMes(x.anio, x.mes) : Math.ceil(x.dia / 7) === r.nth;
   }
-  return x.dia === r.dom;
+  // El 31 en un mes de 30 (o de 28) es su último día.
+  return x.dia === Math.min(r.dom, diasDelMes(x.anio, x.mes));
 }
 
 function juntar(lista: string[]): string {
@@ -114,7 +126,7 @@ function ordenados(dias: readonly number[]): number[] {
 function diaDelMesEnPalabras(r: ReglaRepetir): string {
   if (r.mk === "lastbiz") return "el último día hábil";
   if (r.mk === "nth") return `el ${r.nth === -1 ? "último" : ORDINAL[r.nth]} ${DIAS[r.dow]}`;
-  return `el día ${r.dom}`;
+  return `el día ${r.dom}${r.biz ? " (o el lunes, si cae en fin de semana)" : ""}`;
 }
 
 /** La regla en palabras: «Cada sábado», «Cada 2 semanas, lunes y sábado», «Cada mes, el día 5». */
@@ -158,43 +170,41 @@ export function textoCreadaSola(r: ReglaRepetir): string {
 
 // ── El campo «Repetir» de la ficha ──
 
-export type OpcionRepetir = "" | "d" | "wd" | "w" | "m" | "mn" | "custom";
+/** «No se repite» o cada cuánto. */
+export type Frecuencia = "" | CadaCuanto;
 
-/** Lo que tiene puesto el campo: la opción elegida y, si es «Personalizado», sus controles. */
+/** Lo que tiene puesto el campo: la frecuencia y los controles de cada una. */
 export interface CampoRepetir {
-  opcion: OpcionRepetir;
+  cada: Frecuencia;
   n: number;
-  unidad: CadaCuanto;
+  /** Diario: solo de lunes a viernes. */
   biz: boolean;
+  /** Semanal: qué días. */
   days: number[];
+  /** Mensual: qué día. */
   mk: DiaDelMes;
+  dom: number;
+  nth: number;
+  dow: number;
+  /** Mensual, un día fijo: si cae en sábado o domingo, pasa al lunes. */
+  alLunes: boolean;
 }
 
-/** Las opciones rápidas, nombradas con el día ancla (la Entrega deseada si hay; si no, hoy). */
-export function opcionesRepetir(ancla: string): { valor: OpcionRepetir; texto: string }[] {
-  const x = partes(ancla);
-  const k = semanaDelMes(x.dia);
-  return [
-    { valor: "", texto: "No se repite" },
-    { valor: "d", texto: "Cada día" },
-    { valor: "wd", texto: "De lunes a viernes" },
-    { valor: "w", texto: `Cada semana, el ${DIAS[x.semana]}` },
-    { valor: "m", texto: `Cada mes, el día ${x.dia}` },
-    { valor: "mn", texto: `Cada mes, el ${k === -1 ? "último" : ORDINAL[k]} ${DIAS[x.semana]}` },
-    { valor: "custom", texto: "Personalizado…" },
-  ];
-}
+export const FRECUENCIAS: { valor: Frecuencia; texto: string }[] = [
+  { valor: "", texto: "No se repite" },
+  { valor: "day", texto: "Diario" },
+  { valor: "week", texto: "Semanal" },
+  { valor: "month", texto: "Mensual" },
+];
 
-/** Las tres opciones de «mes» en Personalizado. */
-export function opcionesDelMes(ancla: string): { valor: DiaDelMes; texto: string }[] {
-  const x = partes(ancla);
-  const k = semanaDelMes(x.dia);
-  return [
-    { valor: "dom", texto: `El día ${x.dia}` },
-    { valor: "nth", texto: `El ${k === -1 ? "último" : ORDINAL[k]} ${DIAS[x.semana]}` },
-    { valor: "lastbiz", texto: "El último día hábil" },
-  ];
-}
+/** «Primer», «Segundo»… «Último», para «el primer viernes». */
+export const ORDINALES: { valor: number; texto: string }[] = [
+  { valor: 1, texto: "primer" },
+  { valor: 2, texto: "segundo" },
+  { valor: 3, texto: "tercer" },
+  { valor: 4, texto: "cuarto" },
+  { valor: -1, texto: "último" },
+];
 
 export function nombreDelDia(dia: number): string {
   return DIAS[dia];
@@ -212,48 +222,39 @@ export function acotarCada(valor: number): number {
   return Math.max(1, Math.min(MAX_CADA, Math.round(valor) || 1));
 }
 
-/** El campo sin regla: «No se repite», y Personalizado listo en «cada semana, el día ancla». */
+export function acotarDiaDelMes(valor: number): number {
+  return Math.max(1, Math.min(31, Math.round(valor) || 1));
+}
+
+/** El campo sin regla: «No se repite», con los controles listos en el día ancla. */
 export function campoVacio(ancla: string): CampoRepetir {
-  return { opcion: "", n: 1, unidad: "week", biz: false, days: [partes(ancla).semana], mk: "dom" };
+  const x = partes(ancla);
+  return { cada: "", n: 1, biz: false, days: [x.semana], mk: "dom", dom: x.dia, nth: semanaDelMes(x.dia), dow: x.semana, alLunes: false };
 }
 
 /** La regla que describe el campo ahora mismo; nula si «No se repite». */
 export function reglaDelCampo(c: CampoRepetir, ancla: string): ReglaRepetir | null {
+  if (c.cada === "") return null;
   const x = partes(ancla);
-  const base: ReglaRepetir = { every: "day", n: 1, biz: false, days: [], mk: "dom", dom: x.dia, nth: semanaDelMes(x.dia), dow: x.semana, anchorOn: ancla };
-  switch (c.opcion) {
-    case "":
-      return null;
-    case "d":
-      return base;
-    case "wd":
-      return { ...base, biz: true };
-    case "w":
-      return { ...base, every: "week", days: [x.semana] };
-    case "m":
-      return { ...base, every: "month", mk: "dom" };
-    case "mn":
-      return { ...base, every: "month", mk: "nth" };
-  }
   const n = acotarCada(c.n);
-  if (c.unidad === "day") return { ...base, n, biz: c.biz };
-  if (c.unidad === "week") return { ...base, every: "week", n, days: c.days.length ? ordenados(c.days) : [x.semana] };
-  return { ...base, every: "month", n, mk: c.mk };
+  const base: ReglaRepetir = { every: c.cada, n, biz: false, days: [], mk: "dom", dom: x.dia, nth: semanaDelMes(x.dia), dow: x.semana, anchorOn: ancla };
+  if (c.cada === "day") return { ...base, biz: c.biz };
+  if (c.cada === "week") return { ...base, days: c.days.length ? ordenados(c.days) : [x.semana] };
+  if (c.mk === "dom") return { ...base, dom: acotarDiaDelMes(c.dom), biz: c.alLunes };
+  if (c.mk === "nth") return { ...base, mk: "nth", nth: c.nth, dow: c.dow };
+  return { ...base, mk: "lastbiz" };
 }
 
-/** Cómo se muestra una regla guardada: como opción rápida si lo es con este día ancla; si no, Personalizado. */
+/** Cómo se muestra una regla guardada. Lo que la regla no usa se queda en el día ancla. */
 export function campoDeRegla(r: ReglaRepetir | null, ancla: string): CampoRepetir {
   const vacio = campoVacio(ancla);
   if (!r) return vacio;
-  const x = partes(ancla);
-  const uno = Math.max(1, r.n) === 1;
-  let opcion: OpcionRepetir = "custom";
-  if (uno && r.every === "day") opcion = r.biz ? "wd" : "d";
-  else if (uno && r.every === "week" && r.days.length === 1 && r.days[0] === x.semana) opcion = "w";
-  else if (uno && r.every === "month" && r.mk === "dom" && r.dom === x.dia) opcion = "m";
-  else if (uno && r.every === "month" && r.mk === "nth" && r.dow === x.semana && r.nth === semanaDelMes(x.dia)) opcion = "mn";
-  if (opcion !== "custom") return { ...vacio, opcion };
-  return { opcion, n: Math.max(1, r.n), unidad: r.every, biz: r.biz, days: r.days.length ? [...r.days] : vacio.days, mk: r.mk };
+  const campo: CampoRepetir = { ...vacio, cada: r.every, n: Math.max(1, r.n) };
+  if (r.every === "day") return { ...campo, biz: r.biz };
+  if (r.every === "week") return { ...campo, days: r.days.length ? [...r.days] : vacio.days };
+  if (r.mk === "dom") return { ...campo, mk: "dom", dom: r.dom, alLunes: r.biz };
+  if (r.mk === "nth") return { ...campo, mk: "nth", nth: r.nth, dow: r.dow };
+  return { ...campo, mk: "lastbiz" };
 }
 
 /** ¿Las dos reglas dicen lo mismo? (sin contar la fecha ancla) */

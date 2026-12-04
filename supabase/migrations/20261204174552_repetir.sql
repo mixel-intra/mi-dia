@@ -19,7 +19,7 @@ create table public.recurrences (
   label_id    uuid references public.labels(id) on delete set null,
   every       text not null check (every in ('day', 'week', 'month')),
   n           smallint not null default 1 check (n between 1 and 30),
-  biz         boolean not null default false,            -- day: solo de lunes a viernes
+  biz         boolean not null default false,            -- day: solo lunes a viernes; month con dom: si cae en fin de semana, al lunes
   days        smallint[] not null default '{}'           -- week: días de la semana (0 = domingo)
               check (days <@ array[0, 1, 2, 3, 4, 5, 6]::smallint[]),
   mk          text not null default 'dom' check (mk in ('dom', 'nth', 'lastbiz')),

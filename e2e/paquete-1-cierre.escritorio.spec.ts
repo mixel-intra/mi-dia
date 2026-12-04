@@ -45,7 +45,8 @@ test("qué cuenta: una ficha del plan que hoy pasa a En revisión cuenta para el
   await expect(anilloHoy(page).locator("b")).toHaveText("2/5");
 });
 
-test("ritmo: a las 10:00 la etiqueta dice «Hoy»; a las 13:00, con 0 de 5, dice «Vas atrás»", async ({ page }) => {
+// Apagado por ahora (decisión 145).
+test.fixme("ritmo: a las 10:00 la etiqueta dice «Hoy»; a las 13:00, con 0 de 5, dice «Vas atrás»", async ({ page }) => {
   await abrir(page, "10:00");
   await expect(anilloHoy(page).locator(".lbl")).toHaveText("Hoy");
   await expect(anilloHoy(page)).not.toHaveClass(/behind/);
@@ -71,7 +72,8 @@ test("ritmo: sin día empezado o desde las 17:00 nunca dice «Vas atrás»", asy
   await expect(anilloHoy(page).locator(".lbl")).toHaveText("Hoy");
 });
 
-test("cortes: a las 12:00 y a las 15:00 avisa cómo vas, una vez cada uno; ir atrás dice solo «Vas atrás.»", async ({ page }) => {
+// Apagado por ahora (decisión 145).
+test.fixme("cortes: a las 12:00 y a las 15:00 avisa cómo vas, una vez cada uno; ir atrás dice solo «Vas atrás.»", async ({ page }) => {
   await abrir(page, "12:10");
   await expect(aviso(page)).toHaveText("Corte de mediodía: llevas 0 de 5. Vas atrás.");
   await expect(aviso(page).getByRole("button")).toHaveCount(0);
@@ -86,7 +88,8 @@ test("cortes: a las 12:00 y a las 15:00 avisa cómo vas, una vez cada uno; ir at
   await expect(aviso(page)).toHaveText("Corte de las 3: llevas 0 de 5. Vas atrás.");
 });
 
-test("cortes: si vas al corriente dice «Vas bien.»; llega solo al dar las 12:00", async ({ page }) => {
+// Apagado por ahora (decisión 145).
+test.fixme("cortes: si vas al corriente dice «Vas bien.»; llega solo al dar las 12:00", async ({ page }) => {
   await page.clock.install({ time: a("11:58") });
   await page.goto("/prueba?dia=empezado");
   await expect(page.locator(".app")).toBeVisible();
@@ -114,7 +117,8 @@ test("al cerrar: «Día a medias» con 2 de 5 y «Buen día» con 3 de 5, con la
   await expect(cerrar(page).locator(".score b")).toHaveText("3 de 5");
 });
 
-test("plan cumplido antes de las 17:00: «Plan cumplido · adelantar algo» abre el diálogo para agregar más", async ({ page }) => {
+// Apagado por ahora (decisión 145).
+test.fixme("plan cumplido antes de las 17:00: «Plan cumplido · adelantar algo» abre el diálogo para agregar más", async ({ page }) => {
   await abrir(page, "11:00");
   // Antes de cumplir, el reloj va solo.
   await expect(page.locator(".dp-extra")).not.toHaveClass(/on/);
@@ -143,7 +147,8 @@ test("plan cumplido antes de las 17:00: «Plan cumplido · adelantar algo» abre
   await expect(page.locator(".dp-extra")).not.toHaveClass(/on/);
 });
 
-test("plan cumplido: «Ahora no» lo deja así; a las 17:00 el botón vuelve a «Cerrar mi día» y el veredicto es «Día redondo»", async ({ page }) => {
+// Apagado por ahora (decisión 145).
+test.fixme("plan cumplido: «Ahora no» lo deja así; a las 17:00 el botón vuelve a «Cerrar mi día» y el veredicto es «Día redondo»", async ({ page }) => {
   await page.clock.install({ time: a("16:57") });
   await page.goto("/prueba?dia=empezado");
   await expect(page.locator(".app")).toBeVisible();

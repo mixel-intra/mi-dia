@@ -110,16 +110,17 @@ for (const lado of ["prototipo", "tablero"] as const) {
     const hoja = page.locator(selectorHoja);
     await hoja.locator("details.more > summary").click();
     await page.waitForTimeout(500);
-    await hoja.locator("#fRec").selectOption("w");
-    await foto(page, hoja, "12-repetir-cada-semana", info.project.name, lado);
-    await hoja.locator("#fRec").selectOption("custom");
+    // Repetir ya no sigue al prototipo (revisión del paquete, decisión 146): solo se retrata la app.
+    if (lado !== "tablero") return;
+    await hoja.locator("#fRec").selectOption("week");
     await hoja.locator("#fRecN").fill("2");
     await hoja.locator("#fRecDays [data-dow='1']").click();
-    await foto(page, hoja, "13-repetir-personalizado-semana", info.project.name, lado);
-    await hoja.locator("#fRecU").selectOption("month");
-    await hoja.locator("#fRecMonth [data-mk='lastbiz']").click();
-    await foto(page, hoja, "14-repetir-personalizado-mes", info.project.name, lado);
-    await hoja.locator("#fRecU").selectOption("day");
+    await foto(page, hoja, "13-repetir-semanal", info.project.name, lado);
+    await hoja.locator("#fRec").selectOption("month");
+    await hoja.locator("#fRecDom").selectOption("1");
+    await hoja.locator("#fRecLunes").check();
+    await foto(page, hoja, "14-repetir-mensual", info.project.name, lado);
+    await hoja.locator("#fRec").selectOption("day");
     await hoja.locator("#fRecBiz").check();
     await foto(page, hoja, "15-repetir-personalizado-dia", info.project.name, lado);
   });

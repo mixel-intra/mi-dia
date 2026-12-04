@@ -73,6 +73,9 @@ interface Props {
 
 const PASO_TECLADO = 5;
 
+/** Un título es una línea, no un párrafo: hasta aquí deja escribir. */
+const MAX_TITULO_HOJA = 250;
+
 export function HojaFicha({
   ficha,
   inicial,
@@ -365,6 +368,7 @@ export function HojaFicha({
           id="fTitle"
           rows={1}
           placeholder="Título"
+          maxLength={MAX_TITULO_HOJA}
           enterKeyHint="done"
           value={v.title}
           onChange={(e) => cambiar("title", e.target.value)}

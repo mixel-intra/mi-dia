@@ -42,6 +42,12 @@ const DIBUJOS: Record<string, ReactNode> = {
     <path d="M6 10.2S1.6 7.6 1.6 4.6c0-1.4 1.1-2.4 2.3-2.4.9 0 1.6.5 2.1 1.2.5-.7 1.2-1.2 2.1-1.2 1.2 0 2.3 1 2.3 2.4 0 3-4.400 5.6-4.4 5.6z" {...trazo} />
   ),
   flag: <path d="M2.6 10.800V1.6M2.6 2.2h6.6L7.6 4.6l1.600 2.400H2.6" {...trazo} />,
+  ai: (
+    <>
+      <path d="M5 1.8l.9 2.3 2.3.9-2.3.9L5 8.200l-.9-2.300-2.300-.9 2.300-.9z" {...trazo} />
+      <path d="M9.200 6.800l.5 1.200 1.200.5-1.200.5-.5 1.200-.5-1.200-1.200-.5 1.200-.5z" {...trazo} strokeWidth={1.1} />
+    </>
+  ),
 };
 
 const NOMBRES: Record<string, string> = {
@@ -53,6 +59,7 @@ const NOMBRES: Record<string, string> = {
   bolt: "rayo",
   heart: "corazón",
   flag: "bandera",
+  ai: "IA",
 };
 
 /** Cómo se llama un icono, para quien usa lector de pantalla. */
@@ -71,7 +78,7 @@ export function DibujoEtiqueta({ icono }: { icono: string }) {
 
 export function MarcaEtiqueta({ color, icono }: { color: string; icono?: string }) {
   return icono && DIBUJOS[icono] ? (
-    <span className="tag-ic" style={{ color }}>
+    <span className={icono === "ai" ? "tag-ic ia" : "tag-ic"} style={{ color }}>
       <DibujoEtiqueta icono={icono} />
     </span>
   ) : (

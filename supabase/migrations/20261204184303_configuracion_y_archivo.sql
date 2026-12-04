@@ -106,7 +106,7 @@ grant execute on function public.desarchivar(uuid[]) to authenticated, service_r
 
 -- ── 3. Iconos de etiqueta ──────────────────────────────────────────
 alter table public.labels
-  add constraint labels_icono check (icon in ('', 'coin', 'user', 'mega', 'gear', 'star', 'bolt', 'heart', 'flag'));
+  add constraint labels_icono check (icon in ('', 'coin', 'user', 'mega', 'gear', 'star', 'bolt', 'heart', 'flag', 'ai'));
 
 -- ── 4. Enviados: el buscador también busca por mi etiqueta ─────────
 -- Mi etiqueta es mía aunque la ficha ya sea de otra persona. Las notas siguen sin salir de aquí.

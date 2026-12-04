@@ -161,6 +161,19 @@ export function Configuracion({
     d.focus();
   }, []);
 
+  // El color y el icono de una etiqueta se recogen al picar fuera.
+  useEffect(() => {
+    const d = dialogo.current;
+    if (!abierta || !d) return;
+    const alPicar = (e: PointerEvent) => {
+      const en = e.target instanceof Element ? e.target : null;
+      if (en?.closest(".pf-pick, .pf-mark")) return;
+      setAbierta("");
+    };
+    d.addEventListener("pointerdown", alPicar);
+    return () => d.removeEventListener("pointerdown", alPicar);
+  }, [abierta]);
+
   // El cursor en el nombre de la etiqueta recién creada.
   useEffect(() => {
     if (!enfocar.current) return;

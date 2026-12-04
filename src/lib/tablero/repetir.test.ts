@@ -4,8 +4,7 @@ import {
   campoDeRegla,
   campoVacio,
   fraseRegla,
-  opcionesDelMes,
-  opcionesRepetir,
+  FRECUENCIAS,
   proximaDespues,
   reglaAGuardar,
   reglaDelCampo,
@@ -38,26 +37,76 @@ const regla = (cambios: Partial<ReglaRepetir>): ReglaRepetir => ({
 const campo = (cambios: Partial<CampoRepetir>, ancla = SABADO_5): CampoRepetir => ({ ...campoVacio(ancla), ...cambios });
 const guardada = (id: string, r: ReglaRepetir, lastOn: string | null = null): Repeticion => ({ ...r, id, title: id, notes: "", tagId: null, lastOn });
 
-describe("Paquete 1 · 6. Repetir: las opciones", () => {
-  it("con Entrega deseada el sábado 5 de diciembre de 2026, se nombran con ese día", () => {
-    expect(opcionesRepetir(SABADO_5).map((o) => o.texto)).toEqual([
-      "No se repite",
-      "Cada día",
-      "De lunes a viernes",
-      "Cada semana, el sábado",
-      "Cada mes, el día 5",
-      "Cada mes, el primer sábado",
-      "Personalizado…",
-    ]);
+describe("Repetir: el campo (revisión del paquete 1)", () => {
+  it("las opciones son «No se repite» y tres frecuencias; lo demás se arma abajo", () => {
+    expect(FRECUENCIAS.map((o) => o.texto)).toEqual(["No se repite", "Diario", "Semanal", "Mensual"]);
   });
 
-  it("si la fecha cae en la quinta semana, dice «el último»", () => {
-    expect(opcionesRepetir("2026-12-31").map((o) => o.texto)).toContain("Cada mes, el último jueves");
-    expect(opcionesDelMes("2026-12-31").map((o) => o.texto)).toEqual(["El día 31", "El último jueves", "El último día hábil"]);
+  it("los controles arrancan en el día ancla: sábado 5, primer sábado", () => {
+    expect(campoVacio(SABADO_5)).toMatchObject({ cada: "", n: 1, days: [6], mk: "dom", dom: 5, nth: 1, dow: 6, alLunes: false });
+    expect(campoVacio("2026-12-31")).toMatchObject({ dom: 31, nth: -1, dow: 4 });
   });
 
-  it("al cambiar la Entrega deseada se vuelven a nombrar", () => {
-    expect(opcionesRepetir("2026-12-07").map((o) => o.texto)).toContain("Cada semana, el lunes");
+  it("mensual: se elige cualquier día del mes, no solo el de la fecha", () => {
+    const r = reglaDelCampo(campo({ cada: "month", dom: 1 }), SABADO_5)!;
+    expect(textoRegla(r)).toBe("Cada mes, el día 1");
+    expect(toca(r, "2027-01-01")).toBe(true);
+    expect(toca(r, "2026-12-05")).toBe(false);
+  });
+
+  it("mensual: «el tercer viernes» se elige con sus dos selectores", () => {
+    const r = reglaDelCampo(campo({ cada: "month", mk: "nth", nth: 3, dow: 5 }), SABADO_5)!;
+    expect(textoRegla(r)).toBe("Cada mes, el tercer viernes");
+    expect(toca(r, "2026-12-18")).toBe(true);
+  });
+});
+
+describe("Repetir: el día 1 que cae en fin de semana pasa al lunes", () => {
+  const dia1 = regla({ every: "month", dom: 1, biz: true, anchorOn: "2026-12-01" });
+
+  it("se dice en la regla", () => {
+    expect(textoRegla(dia1)).toBe("Cada mes, el día 1 (o el lunes, si cae en fin de semana)");
+  });
+
+  it("entre semana, toca ese día", () => {
+    expect(toca(dia1, "2026-12-01")).toBe(true); // martes
+    expect(toca(dia1, "2027-01-01")).toBe(true); // viernes
+  });
+
+  it("el 1 de agosto de 2027 es domingo: toca el lunes 2 y no el domingo", () => {
+    expect(toca(dia1, "2027-08-01")).toBe(false);
+    expect(toca(dia1, "2027-08-02")).toBe(true);
+    expect(toca(dia1, "2027-08-03")).toBe(false);
+  });
+
+  it("el 1 de mayo de 2027 es sábado: toca el lunes 3", () => {
+    expect(toca(dia1, "2027-05-01")).toBe(false);
+    expect(toca(dia1, "2027-05-02")).toBe(false);
+    expect(toca(dia1, "2027-05-03")).toBe(true);
+  });
+
+  it("un lunes cualquiera no toca", () => {
+    expect(toca(dia1, "2026-12-07")).toBe(false);
+  });
+
+  it("sin el interruptor, toca el día aunque sea domingo", () => {
+    expect(toca({ ...dia1, biz: false }, "2027-08-01")).toBe(true);
+  });
+
+  it("el 31 que cae en sábado pasa al lunes del mes siguiente", () => {
+    const dia31 = regla({ every: "month", dom: 31, biz: true, anchorOn: "2026-12-01" });
+    expect(toca(dia31, "2027-07-31")).toBe(false); // sábado
+    expect(toca(dia31, "2027-08-02")).toBe(true);
+  });
+});
+
+describe("Repetir: el día 31 en un mes más corto es su último día", () => {
+  const dia31 = regla({ every: "month", dom: 31, anchorOn: "2026-12-01" });
+  it("diciembre 31, febrero 28, abril 30", () => {
+    expect(toca(dia31, "2026-12-31")).toBe(true);
+    expect(toca(dia31, "2027-02-28")).toBe(true);
+    expect(toca(dia31, "2027-04-30")).toBe(true);
+    expect(toca(dia31, "2027-04-29")).toBe(false);
   });
 });
 
@@ -90,12 +139,12 @@ describe("Paquete 1 · 6. Repetir: la regla en palabras", () => {
 
 describe("Paquete 1 · 6. Repetir: la frase bajo el campo", () => {
   it("Personalizado, cada 2 semanas, L y S", () => {
-    const r = reglaDelCampo(campo({ opcion: "custom", n: 2, unidad: "week", days: [1, 6] }), SABADO_5)!;
+    const r = reglaDelCampo(campo({ cada: "week", n: 2, days: [1, 6] }), SABADO_5)!;
     expect(fraseRegla(r, HOY)).toBe("Se crea sola en Hoy: cada 2 semanas, lunes y sábado. Próxima: mañana.");
   });
 
   it("Personalizado, cada 2 meses, el último día hábil: la próxima es el 31 de diciembre", () => {
-    const r = reglaDelCampo(campo({ opcion: "custom", n: 2, unidad: "month", mk: "lastbiz" }), SABADO_5)!;
+    const r = reglaDelCampo(campo({ cada: "month", n: 2, mk: "lastbiz" }), SABADO_5)!;
     expect(fraseRegla(r, HOY)).toBe("Se crea sola en Hoy: cada 2 meses, el último día hábil. Próxima: 31 dic.");
   });
 
@@ -151,44 +200,45 @@ describe("Paquete 1 · 6. Repetir: cuándo toca", () => {
     expect(proximaDespues(r, "2026-12-05")).toBe("2027-02-05");
   });
 
-  it("un día 31 no toca en los meses que no lo tienen", () => {
+  it("un día 31 toca el último día en los meses que no lo tienen", () => {
     const r = regla({ every: "month", dom: 31, anchorOn: "2026-12-31" });
     expect(proximaDespues(r, "2026-12-31")).toBe("2027-01-31");
-    expect(proximaDespues(r, "2027-01-31")).toBe("2027-03-31");
+    expect(proximaDespues(r, "2027-01-31")).toBe("2027-02-28");
   });
 });
 
 describe("Paquete 1 · 6. Repetir: guardar y reabrir muestra lo mismo", () => {
   it.each<[string, Partial<CampoRepetir>]>([
-    ["cada día", { opcion: "d" }],
-    ["de lunes a viernes", { opcion: "wd" }],
-    ["cada semana, el sábado", { opcion: "w" }],
-    ["cada mes, el día 5", { opcion: "m" }],
-    ["cada mes, el primer sábado", { opcion: "mn" }],
-    ["cada 2 semanas, L y S", { opcion: "custom", n: 2, unidad: "week", days: [1, 6] }],
-    ["cada 2 meses, último día hábil", { opcion: "custom", n: 2, unidad: "month", mk: "lastbiz" }],
-    ["cada 3 días hábiles", { opcion: "custom", n: 3, unidad: "day", biz: true }],
+    ["cada día", { cada: "day" }],
+    ["de lunes a viernes", { cada: "day", biz: true }],
+    ["cada semana, el sábado", { cada: "week" }],
+    ["cada mes, el día 12", { cada: "month", dom: 12 }],
+    ["cada mes, el día 1 o el lunes", { cada: "month", dom: 1, alLunes: true }],
+    ["cada mes, el tercer viernes", { cada: "month", mk: "nth", nth: 3, dow: 5 }],
+    ["cada 2 semanas, L y S", { cada: "week", n: 2, days: [1, 6] }],
+    ["cada 2 meses, último día hábil", { cada: "month", n: 2, mk: "lastbiz" }],
+    ["cada 3 días hábiles", { cada: "day", n: 3, biz: true }],
   ])("%s", (_, cambios) => {
     const antes = reglaDelCampo(campo(cambios), SABADO_5)!;
     const reabierto = campoDeRegla(antes, SABADO_5);
-    expect(reabierto.opcion).toBe(cambios.opcion);
+    expect(reabierto).toEqual(campo(cambios));
     expect(textoRegla(reglaDelCampo(reabierto, SABADO_5)!)).toBe(textoRegla(antes));
   });
 
-  it("una regla de otro día de la semana se muestra como Personalizado, sin cambiar", () => {
-    const sabados = reglaDelCampo(campo({ opcion: "w" }), SABADO_5)!;
+  it("una regla de otro día de la semana no cambia al mover la Entrega deseada", () => {
+    const sabados = reglaDelCampo(campo({ cada: "week" }), SABADO_5)!;
     const reabierto = campoDeRegla(sabados, "2026-12-07"); // la ficha ahora vence un lunes
-    expect(reabierto.opcion).toBe("custom");
+    expect(reabierto.days).toEqual([6]);
     expect(textoRegla(reglaDelCampo(reabierto, "2026-12-07")!)).toBe("Cada sábado");
   });
 
   it("Personalizado por semana siempre deja al menos un día: el del ancla", () => {
-    expect(reglaDelCampo(campo({ opcion: "custom", unidad: "week", days: [] }), SABADO_5)!.days).toEqual([6]);
+    expect(reglaDelCampo(campo({ cada: "week", days: [] }), SABADO_5)!.days).toEqual([6]);
   });
 
   it("el número se acota de 1 a 30", () => {
-    expect(reglaDelCampo(campo({ opcion: "custom", unidad: "day", n: 99 }), SABADO_5)!.n).toBe(30);
-    expect(reglaDelCampo(campo({ opcion: "custom", unidad: "day", n: 0 }), SABADO_5)!.n).toBe(1);
+    expect(reglaDelCampo(campo({ cada: "day", n: 99 }), SABADO_5)!.n).toBe(30);
+    expect(reglaDelCampo(campo({ cada: "day", n: 0 }), SABADO_5)!.n).toBe(1);
   });
 
   it("guardar otro día sin cambiar la regla conserva la fecha ancla", () => {

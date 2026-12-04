@@ -59,7 +59,7 @@ export const RACHA_ROJA = 5;
 // ── Etiquetas ──
 
 /** Iconos de una etiqueta; vacío = solo el punto de color. */
-export const ICONOS_ETIQUETA = ["", "coin", "user", "mega", "gear", "star", "bolt", "heart", "flag"] as const;
+export const ICONOS_ETIQUETA = ["", "coin", "user", "mega", "gear", "star", "bolt", "heart", "flag", "ai"] as const;
 
 export function esIconoEtiqueta(v: unknown): v is (typeof ICONOS_ETIQUETA)[number] {
   return (ICONOS_ETIQUETA as readonly unknown[]).includes(v);

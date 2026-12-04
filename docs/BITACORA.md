@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-04 · Paquete 1 · Ajustes tras la revisión de Eyder
+
+**Hecho:** Repetir rehecho (decisión 146: frecuencia y, por mes, el día que se elija, con «pasarlo al lunes»); título de la ficha con límite de 250 y caja de hasta cinco renglones (147); el color y el icono de una etiqueta se recogen al picar fuera; icono «IA» que centellea (148); «adelantar algo», «Vas atrás» y los cortes apagados (145). `pnpm test` 294, `pnpm db:probar` 185, `pnpm e2e` en verde con las pruebas de lo apagado en `fixme`.
+
+**Falta de esta fase:** nada. Sin publicar.
+
+**Decisiones tomadas:** 145 a 148.
+
+**Dudas para Mixel o Eyder:** C-P21 (la racha cuenta días con actividad, no días con el plan cumplido; Eyder esperaba lo segundo).
+
+**Siguiente paso:** que Eyder revise y diga «publícalo».
+
+---
+
 ## 2026-12-04 · Paquete 1, bloque 6 · Cierre del día y cuenta
 
 **Hecho:** punto 14. Cuenta para el día lo que hoy pasó a En revisión (`cuentaParaElDia`, y `cerrar_dia` en la base). Veredicto y racha al cerrar (`veredictoDeCierre`, `rachaAlCerrar`). Ritmo: «Vas atrás» bajo el anillo (`ritmo`) y cortes a las 12:00 y 15:00 una vez cada uno (`corteQueToca`, `avisoDeCorte`). «Plan cumplido · adelantar algo» antes de las 17:00 (`estadoDelPie`, `planAlAdelantar`, función `adelantar_dia`). Migración `20261204190733_cierre_y_cuenta.sql`. Pruebas: 284 unitarias, 185 de base, 8 e2e nuevas en `paquete-1-cierre.escritorio.spec.ts`. Capturas 34 a 37 contra el prototipo: iguales.

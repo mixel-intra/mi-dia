@@ -35,52 +35,38 @@ test("Repetir va dentro de «Más detalles», después de Entrega deseada y Mi e
   await expect(personalizado(page)).toHaveCount(0);
 });
 
-test("las opciones se nombran con la Entrega deseada (sábado 5 de diciembre de 2026) y se vuelven a nombrar al cambiarla; sin fecha, con hoy", async ({ page }) => {
+test("las opciones son «No se repite», Diario, Semanal y Mensual; los controles arrancan en el día de la Entrega deseada", async ({ page }) => {
   await abrirDetalles(page, "Agendar sesión de fotos");
+  expect(await opciones(page)).toEqual(["No se repite", "Diario", "Semanal", "Mensual"]);
   // Sin Entrega deseada: hoy, martes 1 de diciembre.
-  expect(await opciones(page)).toEqual([
-    "No se repite",
-    "Cada día",
-    "De lunes a viernes",
-    "Cada semana, el martes",
-    "Cada mes, el día 1",
-    "Cada mes, el primer martes",
-    "Personalizado…",
-  ]);
+  await repetir(page).selectOption("week");
+  await expect(dia(page, "martes")).toHaveAttribute("aria-pressed", "true");
+  await repetir(page).selectOption("");
   await hoja(page).getByLabel("Entrega deseada").fill("2026-12-05");
-  expect(await opciones(page)).toEqual([
-    "No se repite",
-    "Cada día",
-    "De lunes a viernes",
-    "Cada semana, el sábado",
-    "Cada mes, el día 5",
-    "Cada mes, el primer sábado",
-    "Personalizado…",
-  ]);
-  // En la quinta semana del mes dice «el último».
-  await hoja(page).getByLabel("Entrega deseada").fill("2026-12-31");
-  expect(await opciones(page)).toContain("Cada mes, el último jueves");
+  await repetir(page).selectOption("month");
+  await expect(hoja(page).locator("#fRecDom")).toHaveValue("5");
+  await expect(hoja(page).locator("#fRecNth option:checked")).toHaveText("primer");
+  await expect(hoja(page).locator("#fRecDow option:checked")).toHaveText("sábado");
 });
 
 test("con regla, una frase la dice completa y cuándo toca la próxima", async ({ page }) => {
   await abrirDetalles(page, "Agendar sesión de fotos");
-  await repetir(page).selectOption("d");
+  await repetir(page).selectOption("day");
   await expect(frase(page)).toHaveText("Se crea sola en Hoy: cada día. Próxima: mañana.");
-  await repetir(page).selectOption("w");
+  await repetir(page).selectOption("week");
   await expect(frase(page)).toHaveText("Se crea sola en Hoy: cada martes. Próxima: 8 dic.");
   await repetir(page).selectOption("");
   await expect(frase(page)).toBeHidden();
 });
 
-test("Personalizado se abre ahí mismo: cada 2 semanas, L y S", async ({ page }) => {
+test("Semanal: cada 2 semanas, L y S", async ({ page }) => {
   await abrirDetalles(page, "Agendar sesión de fotos");
   await hoja(page).getByLabel("Entrega deseada").fill("2026-12-05");
-  await repetir(page).selectOption("custom");
+  await repetir(page).selectOption("week");
   await expect(personalizado(page)).toBeVisible();
   // Por defecto: cada 1 semana, el día de la fecha ancla.
   await expect(hoja(page).locator("#fRecN")).toHaveValue("1");
-  await expect(hoja(page).locator("#fRecU")).toHaveValue("week");
-  await expect(hoja(page).locator("#fRecU option")).toHaveText(["día", "semana", "mes"]);
+  await expect(hoja(page).locator("#fRecU")).toHaveText("semana");
   await expect(dia(page, "sábado")).toHaveAttribute("aria-pressed", "true");
   await expect(hoja(page).locator("#fRecDays button")).toHaveText(["L", "M", "M", "J", "V", "S", "D"]);
   // Siempre queda al menos un día marcado.
@@ -88,24 +74,38 @@ test("Personalizado se abre ahí mismo: cada 2 semanas, L y S", async ({ page })
   await expect(dia(page, "sábado")).toHaveAttribute("aria-pressed", "true");
 
   await hoja(page).locator("#fRecN").fill("2");
-  await expect(hoja(page).locator("#fRecU option")).toHaveText(["días", "semanas", "meses"]);
+  await expect(hoja(page).locator("#fRecU")).toHaveText("semanas");
   await dia(page, "lunes").click();
   await expect(frase(page)).toHaveText("Se crea sola en Hoy: cada 2 semanas, lunes y sábado. Próxima: 5 dic.");
 });
 
-test("Personalizado por mes y por día: «el último día hábil» y «solo de lunes a viernes»", async ({ page }) => {
+test("Mensual: el día que yo elija, y si cae en fin de semana pasa al lunes", async ({ page }) => {
+  await abrirDetalles(page, "Agendar sesión de fotos");
+  await repetir(page).selectOption("month");
+  await expect(hoja(page).locator("#fRecDays")).toHaveCount(0);
+  await expect(hoja(page).getByRole("radio", { name: "El día" })).toBeChecked();
+  await hoja(page).locator("#fRecDom").selectOption("1");
+  await expect(frase(page)).toHaveText("Se crea sola en Hoy: cada mes, el día 1. Próxima: 1 ene.");
+  await hoja(page).getByLabel("Si cae en sábado o domingo, pasarlo al lunes").check();
+  await expect(frase(page)).toContainText("cada mes, el día 1 (o el lunes, si cae en fin de semana).");
+
+  // Elegir en los selectores de «El tercer viernes» marca esa opción.
+  await hoja(page).locator("#fRecNth").selectOption("3");
+  await hoja(page).locator("#fRecDow").selectOption("5");
+  await expect(hoja(page).getByRole("radio", { name: "El", exact: true })).toBeChecked();
+  await expect(hoja(page).locator("#fRecLunes")).toHaveCount(0);
+  await expect(frase(page)).toHaveText("Se crea sola en Hoy: cada mes, el tercer viernes. Próxima: 18 dic.");
+});
+
+test("Mensual y Diario: «el último día hábil» y «solo de lunes a viernes»", async ({ page }) => {
   await abrirDetalles(page, "Agendar sesión de fotos");
   await hoja(page).getByLabel("Entrega deseada").fill("2026-12-05");
-  await repetir(page).selectOption("custom");
+  await repetir(page).selectOption("month");
   await hoja(page).locator("#fRecN").fill("2");
-  await hoja(page).locator("#fRecU").selectOption("month");
-  await expect(hoja(page).locator("#fRecDays")).toHaveCount(0);
-  await expect(hoja(page).locator("#fRecMonth button")).toHaveText(["El día 5", "El primer sábado", "El último día hábil"]);
-  await expect(hoja(page).getByRole("radio", { name: "El día 5" })).toBeChecked();
   await hoja(page).getByRole("radio", { name: "El último día hábil" }).click();
   await expect(frase(page)).toHaveText("Se crea sola en Hoy: cada 2 meses, el último día hábil. Próxima: 31 dic.");
 
-  await hoja(page).locator("#fRecU").selectOption("day");
+  await repetir(page).selectOption("day");
   await hoja(page).locator("#fRecN").fill("3");
   await expect(hoja(page).locator("#fRecMonth")).toHaveCount(0);
   await expect(frase(page)).toContainText("Se crea sola en Hoy: cada 3 días.");
@@ -118,7 +118,7 @@ test("guardar, cerrar y reabrir: Repetir muestra lo mismo; la tarjeta lleva el i
   await expect(ficha(page, titulo).locator(".rec-chip")).toHaveCount(0);
   await abrirDetalles(page, titulo);
   await hoja(page).getByLabel("Entrega deseada").fill("2026-12-05");
-  await repetir(page).selectOption("custom");
+  await repetir(page).selectOption("week");
   await hoja(page).locator("#fRecN").fill("2");
   await dia(page, "lunes").click();
   await hoja(page).getByRole("button", { name: "Listo" }).click();
@@ -126,20 +126,20 @@ test("guardar, cerrar y reabrir: Repetir muestra lo mismo; la tarjeta lleva el i
   await expect(ficha(page, titulo).getByRole("img", { name: "Se repite" })).toBeVisible();
 
   await abrirDetalles(page, titulo);
-  await expect(repetir(page)).toHaveValue("custom");
+  await expect(repetir(page)).toHaveValue("week");
   await expect(hoja(page).locator("#fRecN")).toHaveValue("2");
-  await expect(hoja(page).locator("#fRecU")).toHaveValue("week");
   await expect(dia(page, "lunes")).toHaveAttribute("aria-pressed", "true");
   await expect(dia(page, "sábado")).toHaveAttribute("aria-pressed", "true");
   await expect(dia(page, "martes")).toHaveAttribute("aria-pressed", "false");
   await expect(frase(page)).toHaveText("Se crea sola en Hoy: cada 2 semanas, lunes y sábado. Próxima: 5 dic.");
 
-  // Una opción rápida también se conserva.
-  await repetir(page).selectOption("m");
+  // El día del mes elegido también se conserva.
+  await repetir(page).selectOption("month");
+  await hoja(page).locator("#fRecDom").selectOption("12");
   await hoja(page).getByRole("button", { name: "Listo" }).click();
   await abrirDetalles(page, titulo);
-  await expect(repetir(page)).toHaveValue("m");
-  await expect(repetir(page).locator("option:checked")).toHaveText("Cada mes, el día 5");
+  await expect(repetir(page)).toHaveValue("month");
+  await expect(hoja(page).locator("#fRecDom")).toHaveValue("12");
 
   await repetir(page).selectOption("");
   await hoja(page).getByRole("button", { name: "Listo" }).click();
@@ -152,7 +152,8 @@ test("una ficha nueva también puede repetirse; la que ya está en Hecho no llev
   await page.keyboard.press("n");
   await hoja(page).getByLabel("Título").fill("Revisar el banco");
   await hoja(page).locator("summary", { hasText: "Más detalles" }).click();
-  await repetir(page).selectOption("wd");
+  await repetir(page).selectOption("day");
+  await hoja(page).getByLabel("Solo de lunes a viernes").check();
   await expect(frase(page)).toHaveText("Se crea sola en Hoy: de lunes a viernes. Próxima: mañana.");
   await hoja(page).getByRole("button", { name: "Agregar" }).click();
   const nueva = ficha(page, "Revisar el banco");
@@ -162,10 +163,10 @@ test("una ficha nueva también puede repetirse; la que ya está en Hecho no llev
   await expect(ficha(page, "Revisar el banco").locator(".rec-chip")).toHaveCount(0);
 });
 
-test("con «reducir movimiento», Personalizado aparece sin animación", async ({ page }) => {
+test("con «reducir movimiento», los controles aparecen sin animación", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await abrirDetalles(page, "Agendar sesión de fotos");
-  await repetir(page).selectOption("custom");
+  await repetir(page).selectOption("week");
   await expect(personalizado(page)).toBeVisible();
   expect(await personalizado(page).evaluate((el) => el.getAnimations().length)).toBe(0);
 });

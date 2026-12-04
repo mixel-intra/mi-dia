@@ -127,11 +127,12 @@ describe("perfil", () => {
 });
 
 describe("etiquetas", () => {
-  it("los iconos: sin icono y ocho de línea; nada más", () => {
-    expect([...ICONOS_ETIQUETA]).toEqual(["", "coin", "user", "mega", "gear", "star", "bolt", "heart", "flag"]);
+  it("los iconos: sin icono, ocho de línea y el de IA; nada más", () => {
+    expect([...ICONOS_ETIQUETA]).toEqual(["", "coin", "user", "mega", "gear", "star", "bolt", "heart", "flag", "ai"]);
     expect(esIconoEtiqueta("star")).toBe(true);
     expect(esIconoEtiqueta("")).toBe(true);
-    expect(esIconoEtiqueta("ai")).toBe(false);
+    expect(esIconoEtiqueta("ai")).toBe(true);
+    expect(esIconoEtiqueta("robot")).toBe(false);
   });
 
   it("una etiqueta nueva se llama «Etiqueta N», con el siguiente número libre", () => {

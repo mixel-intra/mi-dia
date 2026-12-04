@@ -1470,3 +1470,52 @@ button.find-row:hover {
     animation: none;
   }
 }
+
+/* ── Ajustes tras la revisión del paquete ── */
+/* El título de la ficha crece hasta cinco renglones; después, se desliza. */
+.f-title {
+  max-height: calc(1.2em * 5);
+  overflow-y: auto;
+}
+
+/* El icono de IA centellea despacio. Sin movimiento con «reducir movimiento». */
+@keyframes tag-ia-a {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.72); opacity: 0.55; }
+}
+@keyframes tag-ia-b {
+  0%, 100% { transform: scale(0.6); opacity: 0.45; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+.tag-ic.ia path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tag-ia-a 2.4s ease-in-out infinite;
+}
+.tag-ic.ia path + path {
+  animation-name: tag-ia-b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tag-ic.ia path {
+    animation: none;
+  }
+}
+
+/* Repetir, mensual: cada opción en su renglón, con sus selectores al lado. */
+.rec-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rec-opt button {
+  flex: none;
+}
+.rec-opt button:only-child {
+  flex: 1 1 0;
+}
+.field .rec-opt select {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
+  background: var(--card);
+}

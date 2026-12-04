@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Aviso } from "./avisos";
 import {
+  ADELANTAR_ACTIVO,
   anilloHoy,
   aplicarPlan,
   avisosEnConcentracion,
@@ -384,12 +385,14 @@ describe("02 · 21. Cierre del día y cuenta (paquete 1, punto 14)", () => {
     expect(avisoDeCorte("las 3", conteo(0, 0), false, 15 * 60)).toBeNull();
   });
 
-  it("el pie: plan cumplido antes de las 17:00 → «adelantar»; a las 17:00 vuelve «cerrar»; sin cumplir, solo el reloj", () => {
+  // «Adelantar algo» está apagado (decisión 145): con el plan cumplido, el pie se queda en el reloj.
+  it("el pie: con el plan cumplido antes de las 17:00, solo el reloj; a las 17:00, «cerrar»", () => {
     const hechas = [f("done", { id: "a" }), f("review", { id: "b", sinceOn: HOY }), f("todo", { id: "z" })];
     const p = plan(["a", "b"]);
     const c = contarDia(hechas, p, HOY);
-    expect(estadoDelPie(p, HOY, c, 11 * 60)).toEqual({ tipo: "adelantar" });
-    expect(estadoDelPie(p, HOY, c, 16 * 60 + 59)).toEqual({ tipo: "adelantar" });
+    const antes = { tipo: ADELANTAR_ACTIVO ? "adelantar" : "reloj" };
+    expect(estadoDelPie(p, HOY, c, 11 * 60)).toEqual(antes);
+    expect(estadoDelPie(p, HOY, c, 16 * 60 + 59)).toEqual(antes);
     expect(estadoDelPie(p, HOY, c, 17 * 60)).toEqual({ tipo: "cerrar" });
     const falta = [f("done", { id: "a" }), f("doing", { id: "b" })];
     expect(estadoDelPie(p, HOY, contarDia(falta, p, HOY), 11 * 60)).toEqual({ tipo: "reloj" });

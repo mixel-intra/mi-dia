@@ -82,6 +82,7 @@ import {
   aplicarPlan,
   avisoPlanListo,
   avisoDeCorte,
+  RITMO_ACTIVO,
   avisosEnConcentracion,
   calcularRacha,
   celebracion,
@@ -1577,7 +1578,7 @@ export function Tablero({
   const hayDialogo = Boolean(hoja || compositor || ritual || hojaFiltros || panelEnviados.abierto || config || buscador || listaRepetidas);
   useEffect(() => {
     const p = planRef.current;
-    if (minutos === null || hayDialogo || !p || p.dia !== hoy || !p.empezado || p.cerrado) return;
+    if (!RITMO_ACTIVO || minutos === null || hayDialogo || !p || p.dia !== hoy || !p.empezado || p.cerrado) return;
     const avisados = cortesAvisados(yo, hoy);
     const corte = corteQueToca(minutos, avisados);
     if (!corte) return;
@@ -1813,7 +1814,7 @@ export function Tablero({
   const anillo = anilloHoy(conteo);
   const pie = estadoDelPie(plan, hoy, conteo, minutos ?? 0);
   const planCerrado = Boolean(plan && plan.dia === hoy && plan.cerrado);
-  const atras = minutos !== null && Boolean(ritmo(conteo, planCerrado, minutos)?.atras);
+  const atras = RITMO_ACTIVO && minutos !== null && Boolean(ritmo(conteo, planCerrado, minutos)?.atras);
   const anilloEnviados = {
     resueltos: enviados.filter((e) => e.col === "done").length,
     total: enviados.length,

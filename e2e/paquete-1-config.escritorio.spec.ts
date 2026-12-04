@@ -129,7 +129,7 @@ test("12 · Mi día: una tarea que se repite sale en la lista y se puede dejar d
   await ficha(page, "Agendar sesión de fotos").click();
   const hoja = page.locator("dialog.hoja[open]");
   await hoja.locator("summary", { hasText: "Más detalles" }).click();
-  await hoja.locator("#fRec").selectOption("d");
+  await hoja.locator("#fRec").selectOption("day");
   await hoja.getByRole("button", { name: "Listo" }).click();
 
   await abrirConfig(page, "Mi día");
