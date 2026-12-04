@@ -299,6 +299,23 @@ export function avisosDePrueba(hoy: string, vistoBueno = false): Aviso[] {
     { id: "aviso-3", tipo: "comment", fichaId: idDe(1), actor: "diego", texto: "Es para arrancar el lunes. ¿Me confirmas hoy?", aCol: null, at: aLas(ayer, "18:05"), titulo: "Aprobar el presupuesto de pauta de diciembre" },
     { id: "aviso-4", tipo: "reply", fichaId: "enviado-2", actor: "ana", texto: "Hoy queda. Me faltaba el acceso al Business Manager.", aCol: null, at: aLas(hoy, "07:40"), titulo: "Enviar accesos del pixel al cliente nuevo" },
     { id: "aviso-5", tipo: "done", fichaId: "enviado-4", actor: "diego", texto: null, aCol: null, at: aLas(ayer, "18:00"), titulo: "Reporte de leads de la semana", faltaOk: vistoBueno },
+    // Ya leídas (paquete 1, punto 11): los cambios de columna que ya vi en Enviados, como los
+    // siembra el prototipo la primera vez (syncFeed).
+    ...enviosDePrueba(hoy, vistoBueno)
+      .filter((e) => e.enviado.col !== "inbox" && e.enviado.col !== "done" && e.enviado.vistoCol === e.enviado.col)
+      .map(
+        (e): Aviso => ({
+          id: `leido-${e.enviado.id}`,
+          tipo: "status",
+          fichaId: e.enviado.id,
+          actor: e.enviado.para,
+          texto: null,
+          aCol: e.enviado.col,
+          at: e.enviado.sentAt,
+          titulo: e.enviado.title,
+          leido: true,
+        }),
+      ),
   ];
 }
 

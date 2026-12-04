@@ -135,7 +135,10 @@ Ver `docs/04-notificaciones.md`.
 | Plan listo | "Plan listo: 4 para hoy · 1 regresó a Por hacer" |
 | Avance guardado | "Avance: 55%" |
 | Retirar un enviado | "Regresó a tu Por hacer" |
-| Campana vacía | "Estás al día. Nada nuevo." |
+| Campana vacía | "Estás al día. Nada nuevo." (debajo, «Ya leídas» si las hay) |
+| Campana, botón | "Marcar todo como leído" |
+| Campana, rótulo del historial | "Ya leídas" |
+| Aviso leído de un pendiente que ya no está | "Ese pendiente ya no está en tu tablero." |
 | Campana en concentración | "En concentración solo pasan los toques. 3 avisos te esperan al salir." |
 
 ## Accesibilidad

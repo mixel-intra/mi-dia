@@ -156,9 +156,13 @@ interface FilaAviso {
   created_at: string;
   titulo: string;
   falta_ok?: boolean | null;
+  leido?: boolean | null;
 }
 
-/** Mis avisos sin ver, y el de «falta tu visto bueno» hasta que responda (public.mis_avisos()). */
+/**
+ * Mis avisos (public.mis_avisos()): los nuevos y hasta 20 ya leídos (`leido`). El de «falta tu
+ * visto bueno» sigue como nuevo hasta que responda.
+ */
 export async function cargarAvisos({ supabase }: Sesion): Promise<Aviso[]> {
   const { data, error } = await supabase.rpc("mis_avisos");
   falla("leer los avisos", error);
@@ -174,10 +178,11 @@ export async function cargarAvisos({ supabase }: Sesion): Promise<Aviso[]> {
       at: f.created_at,
       titulo: f.titulo,
       faltaOk: f.falta_ok === true,
+      leido: f.leido === true,
     }));
 }
 
-/** «Marcar todo como visto». */
+/** «Marcar todo como leído». */
 export async function marcarTodoVisto({ supabase, uid }: Sesion): Promise<void> {
   const { error } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", uid).is("read_at", null);
   falla("marcar todo como visto", error);

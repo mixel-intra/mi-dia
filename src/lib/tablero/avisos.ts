@@ -21,7 +21,34 @@ export interface Aviso {
   titulo: string;
   /** La cerraron y falta mi visto bueno (paquete 1, punto 7): el aviso se queda hasta responder. */
   faltaOk?: boolean;
+  /** Ya lo vi (paquete 1, punto 11): se queda bajo «Ya leídas». Sin valor, es nuevo. */
+  leido?: boolean;
 }
+
+/** Cuántos avisos ya leídos enseña la campana. */
+export const MAX_LEIDOS = 20;
+
+/**
+ * La campana en dos partes: arriba los nuevos, en su orden (rojos, verdes, resto); abajo los ya
+ * leídos, de la más reciente a la más vieja, 20 a lo mucho. El número rojo solo cuenta los nuevos.
+ */
+export function separarAvisos(lista: readonly Aviso[]): { nuevos: Aviso[]; leidos: Aviso[] } {
+  return {
+    nuevos: ordenarAvisos(lista.filter((a) => !a.leido)),
+    leidos: lista
+      .filter((a) => a.leido)
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+      .slice(0, MAX_LEIDOS),
+  };
+}
+
+/** «Marcar todo como leído»: todo baja a «Ya leídas», menos lo que espera mi visto bueno. */
+export function marcarLeidos(lista: readonly Aviso[]): Aviso[] {
+  return lista.map((a) => (a.leido || a.faltaOk ? a : { ...a, leido: true }));
+}
+
+/** Lo que se dice al tocar un aviso cuyo pendiente ya no está. */
+export const TEXTO_YA_NO_ESTA = "Ese pendiente ya no está en tu tablero.";
 
 export function esTipoAviso(v: unknown): v is TipoAviso {
   return v === "nudge" || v === "done" || v === "new" || v === "comment" || v === "reply" || v === "status";

@@ -24,7 +24,7 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
-import { fechaCorta, fechaLarga, relojDe } from "@/lib/tablero/fechas";
+import { fechaCorta, fechaLarga, momento, relojDe } from "@/lib/tablero/fechas";
 import {
   alternarHecho,
   cambiarAvance,
@@ -109,7 +109,7 @@ import "./paquete1.css";
 import { nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
-import { destinoAviso, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
+import { destinoAviso, marcarLeidos, separarAvisos, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { diaLocal, haceCuanto, saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
 import { regresarRetirada, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
@@ -182,7 +182,7 @@ export interface PropsTablero {
   /** Solo en memoria: lo enviado y las conversaciones de las recibidas (Fase 4). */
   enviosIniciales?: EnvioDePrueba[];
   recibidasIniciales?: Record<string, RecibidaDePrueba>;
-  /** Mis avisos sin ver, leídos en el servidor (Fase 5). En memoria van al repositorio. */
+  /** Mis avisos, nuevos y ya leídos, traídos en el servidor (Fase 5). En memoria van al repositorio. */
   avisosIniciales?: AvisoCampana[];
   /** El plan de hoy, el último día cerrado y los días con actividad (Fase 6). */
   diaInicial?: EstadoDia;
@@ -828,6 +828,7 @@ export function Tablero({
     }
     const f = fichasRef.current.find((x) => x.id === a.fichaId);
     if (!f) {
+      mostrarAviso(TEXTO_YA_NO_ESTA);
       void recargarAvisos();
       return;
     }
@@ -836,7 +837,7 @@ export function Tablero({
   }
 
   function marcarTodoVisto() {
-    setAvisos([]);
+    setAvisos(marcarLeidos);
     repoDelegar
       .marcarTodoVisto()
       .catch(() => mostrarAviso("No se pudo guardar. Revisa tu conexión."))
@@ -1528,13 +1529,14 @@ export function Tablero({
   }));
   const totalFichas = fichas.length;
   const totalVisibles = columnasVistas.reduce((n, x) => n + x.lista.length, 0);
-  const campana = avisosEnConcentracion(avisos, concentrado);
+  const { nuevos: avisosNuevos, leidos: avisosLeidos } = separarAvisos(avisos);
+  const campana = avisosEnConcentracion(avisosNuevos, concentrado);
   const anillo = anilloHoy(conteo);
   const pie = estadoDelPie(plan, hoy, conteo, minutos ?? 0);
   const anilloEnviados = {
     resueltos: enviados.filter((e) => e.col === "done").length,
     total: enviados.length,
-    novedades: avisos.filter((a) => destinoAviso(a).tipo === "enviados").length,
+    novedades: avisosNuevos.filter((a) => destinoAviso(a).tipo === "enviados").length,
   };
 
   return (
@@ -1573,6 +1575,8 @@ export function Tablero({
             <BotonVista vista={vista} alAlternar={alternarVista} />
             <Campana
               avisos={campana.visibles}
+              leidos={avisosLeidos}
+              cuando={(at) => momento(at, zona, hoy)}
               esperan={campana.esperan}
               concentrado={concentrado}
               nombre={nombre}

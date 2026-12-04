@@ -61,7 +61,7 @@ interface Aviso {
   to_col: string | null;
   titulo: string;
 }
-const avisos = (uid: string) => consultarComo<Aviso>(db, uid, "select kind, task_id, actor_id, body, to_col, titulo from public.mis_avisos()");
+const avisos = (uid: string) => consultarComo<Aviso>(db, uid, "select kind, task_id, actor_id, body, to_col, titulo from public.mis_avisos() where not leido");
 const de = (lista: Aviso[], id: string) => lista.filter((a) => a.task_id === id);
 const marcarTodo = (uid: string) =>
   escribirComo(db, uid, "update public.notifications set read_at = now() where user_id = $1 and read_at is null", [uid]);
@@ -143,6 +143,68 @@ describe("Sin duplicados y cuándo se da por visto", () => {
     await consultarComo(db, david, "select * from public.cambiar_avance($1, 40)", [id]);
     await consultarComo(db, david, "select * from public.cambiar_estatus($1, 'Ya casi')", [id]);
     expect(de(await avisos(eyder), id)).toEqual([]);
+  });
+});
+
+// Paquete 1, punto 11: lo leído no desaparece (migración *_avisos_con_historial.sql).
+describe("Avisos con historial", () => {
+  interface Fila {
+    kind: string;
+    task_id: string;
+    leido: boolean;
+  }
+  const todos = (uid: string) => consultarComo<Fila>(db, uid, "select kind, task_id, leido from public.mis_avisos()");
+
+  it("con 5 avisos nuevos, «Marcar todo como leído»: quedan 0 nuevos y los 5 aparecen como leídos", async () => {
+    await marcarTodo(lou);
+    const antes = (await todos(lou)).filter((a) => a.leido).length;
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) ids.push(await enviada(eyder, lou, `Para Lou ${i}`));
+    expect((await todos(lou)).filter((a) => !a.leido)).toHaveLength(5);
+    await marcarTodo(lou);
+    const despues = await todos(lou);
+    expect(despues.filter((a) => !a.leido)).toEqual([]);
+    expect(despues.filter((a) => a.leido && ids.includes(a.task_id))).toHaveLength(5);
+    expect(despues.filter((a) => a.leido)).toHaveLength(antes + 5);
+  });
+
+  it("los leídos van de la más reciente a la más vieja", async () => {
+    const lista = await consultarComo<{ created_at: string }>(db, lou, "select created_at from public.mis_avisos() where leido");
+    const fechas = lista.map((a) => Date.parse(a.created_at));
+    expect(fechas).toEqual([...fechas].sort((a, b) => b - a));
+  });
+
+  it("un aviso leído vuelve a salir como nuevo si su condición revive: otro comentario es otro aviso", async () => {
+    const id = await enviada(eyder, lou, "Con dos comentarios");
+    await comentar(eyder, id, "Primero");
+    await marcarTodo(lou);
+    await comentar(eyder, id, "Segundo");
+    const lista = (await todos(lou)).filter((a) => a.task_id === id && a.kind === "comment");
+    expect(lista.map((a) => a.leido).sort()).toEqual([false, true]);
+  });
+
+  it("se muestran 20 leídos a lo mucho y se guardan 40 por persona: se borran los leídos más viejos", async () => {
+    const nueva = await crearCuenta(db, { correo: "mixel@intralabs.ai", nombre: "Mixel" });
+    for (let i = 0; i < 45; i++) {
+      await enviada(eyder, nueva, `Aviso ${i}`);
+      await marcarTodo(nueva);
+    }
+    expect((await todos(nueva)).filter((a) => a.leido)).toHaveLength(20);
+    const { rows } = await db.query<{ n: number }>("select count(*)::int as n from public.notifications where user_id = $1", [nueva]);
+    expect(rows[0].n).toBe(40);
+    // Un aviso nuevo nunca se borra por el tope.
+    const viva = await enviada(eyder, nueva, "La nueva");
+    expect((await todos(nueva)).filter((a) => !a.leido).map((a) => a.task_id)).toEqual([viva]);
+  });
+
+  it("«falta tu visto bueno» sigue como nuevo aunque ya lo vi, y pasa a leído al responder", async () => {
+    const id = await nuevaFicha(eyder, "Con visto bueno");
+    await consultarComo(db, eyder, "select public.enviar_ficha($1, $2, true)", [id, david]);
+    await mover(david, id, "done");
+    await marcarTodo(eyder);
+    expect((await todos(eyder)).filter((a) => a.task_id === id)).toMatchObject([{ kind: "done", leido: false }]);
+    await consultarComo(db, eyder, "select public.dar_visto_bueno($1)", [id]);
+    expect((await todos(eyder)).filter((a) => a.task_id === id)).toMatchObject([{ kind: "done", leido: true }]);
   });
 });
 

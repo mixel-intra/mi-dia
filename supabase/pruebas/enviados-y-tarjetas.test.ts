@@ -54,7 +54,7 @@ interface Aviso {
   falta_ok: boolean;
 }
 const avisos = async (uid: string, id: string) =>
-  (await consultarComo<Aviso>(db, uid, "select kind, task_id, actor_id, falta_ok from public.mis_avisos()")).filter((a) => a.task_id === id);
+  (await consultarComo<Aviso>(db, uid, "select kind, task_id, actor_id, falta_ok from public.mis_avisos() where not leido")).filter((a) => a.task_id === id);
 const marcarTodo = (uid: string) =>
   escribirComo(db, uid, "update public.notifications set read_at = now() where user_id = $1 and read_at is null", [uid]);
 const enviado = async (id: string) =>

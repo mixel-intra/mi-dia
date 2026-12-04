@@ -15,6 +15,24 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-04 · Paquete 1, bloque 4 · Avisos con historial (punto 11)
+
+**Hecho:** lo leído ya no desaparece de la campana. Arriba los nuevos, con punto azul (rojo si es toque), título en negrita y una línea fina entre uno y otro; el botón dice «Marcar todo como leído»; abajo, tras el rótulo «Ya leídas», hasta 20 leídos de la más reciente a la más vieja, sin punto, tenues y con su hora. Tocar una leída lleva al mismo lugar; si la ficha ya no está, «Ese pendiente ya no está en tu tablero.». El número rojo cuenta solo los nuevos y en concentración no hay historial. Base: migración `20261204182954_avisos_con_historial.sql` (`mis_avisos()` con `leido`, índice, trigger que deja 40 por persona). Código: `avisos.ts` (`separarAvisos`, `marcarLeidos`), `Campana.tsx`, `Tablero.tsx`, repositorio en memoria (lo visto baja a leído en vez de borrarse), `paquete1.css`. `/prueba` trae 3 leídas de inicio, como el prototipo.
+
+**Cómo se comprobó:** `pnpm revisar` en 0 (250 unitarias, 170 de base, build). `pnpm e2e`: 152 pasan; 6 pruebas nuevas en `e2e/campana.escritorio.spec.ts` con los dos casos del punto 11. Capturas 24 y 25 (campana con historial y todo leído) a 1440×900 y 390×800 contra el prototipo, en `docs/capturas/paquete-1/`.
+
+**Diferencias con el prototipo que se quedan:** el orden de los avisos normales nuevos (C-P12) y la hora de las leídas (la del aviso; el prototipo pone la hora en que lo vio por primera vez).
+
+**Decisiones tomadas:** 136.
+
+**Dudas para Mixel o Eyder:** C-P11, C-P12, C-P13.
+
+**No comprobado:** la migración contra la base real y los avisos entre dos cuentas en vivo.
+
+**Siguiente paso:** esperar el visto bueno de Eyder al bloque 4; no publicar ni empezar el bloque 5 (Configuración, archivo, buscador y atajos, puntos 12 y 13) antes.
+
+---
+
 ## 2026-12-04 · Paquete 1 · bloque 3: Enviados y tarjetas (sin publicar)
 
 **Hecho** (misma rama `cambio/paquete-1-bloque-1`, encima del bloque 2; puntos 7 a 10):

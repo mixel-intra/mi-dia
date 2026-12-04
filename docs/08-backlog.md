@@ -145,7 +145,7 @@ Viene de `REQUERIMIENTOS-paquete-1.md`. Un bloque a la vez; no se avanza sin el 
 1. [x] **Cuadrante fuera y ficha a dieta** (puntos 15, 1, 2, 3, 4, 5). Construido el 4 dic, sin publicar.
 2. [x] **Repetir** (punto 6). Construido el 4 dic, sin publicar. La lista de reglas va en el bloque 5.
 3. [x] **Enviados y tarjetas** (puntos 7, 8, 9, 10). Construido el 4 dic, sin publicar.
-4. [ ] Avisos con historial (punto 11).
+4. [x] **Avisos con historial** (punto 11). Construido el 4 dic, sin publicar.
 5. [ ] Configuración, archivo, buscador y atajos (puntos 12, 13). Aquí se cambian color, icono y nombre de las etiquetas.
 6. [ ] Cierre del día (punto 14).
 

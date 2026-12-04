@@ -27,13 +27,30 @@ Una sola campana en el encabezado. Cada aviso es un atajo: lo tocas y te lleva a
 | `new` | El destinatario abre la ficha o la mueve de columna. |
 | `comment`, `reply` | Se abre la conversación. |
 | `status`, `done` | El remitente abre Enviados. |
-| Todos | "Marcar todo como visto" en la campana. |
+| Todos | "Marcar todo como leído" en la campana. |
 
 **Falta tu visto bueno (paquete 1, punto 7).** Si el remitente pidió su visto bueno, el aviso de terminado dice «Ana cerró un pendiente tuyo: falta tu visto bueno» (verde, con los terminados) y **no se da por visto**: se queda hasta que responda «Sí, quedó» o «Regresarlo» en Enviados, o hasta que la otra persona la reabra. Al tocarlo abre Enviados en «Hechos», en esa tarea. No es un tipo nuevo: es el aviso `done` con `falta_ok` (lo calcula `mis_avisos()`). Cuando el remitente regresa la ficha, no recibe aviso de su propio movimiento; a la otra persona le llega el del comentario.
 
+## Historial: lo leído no desaparece (paquete 1, punto 11)
+
+Antes, un aviso visto dejaba de salir. Ahora se conserva.
+
+- **Nuevo** = su condición sigue viva (no has abierto esa ficha, no has visto ese cambio). **Leído** = ya la viste (la tabla de arriba dice cuándo).
+- Arriba van los nuevos, en su orden: **punto azul a la izquierda** (rojo si es un toque) y título en negrita. Una línea fina separa cada aviso.
+- El botón dice **«Marcar todo como leído»** y solo sale si hay nuevos.
+- Debajo, separado por una línea y el rótulo **«Ya leídas»**: hasta 20, de la más reciente a la más vieja, sin punto, sin color, con iniciales, texto más tenue y su hora («hoy 8:37 a.m.», «ayer 6:05 p.m.», «29 nov»). La hora es la del aviso, en la zona de la persona.
+- Tocar una leída lleva al mismo lugar que cuando era nueva. Si el pendiente ya no está: «Ese pendiente ya no está en tu tablero.»
+- Sin nada nuevo: «Estás al día. Nada nuevo.» y debajo las leídas.
+- Un aviso leído no revive: si su condición vuelve (otro comentario en la misma ficha, otro cambio de columna), nace **otro aviso**, nuevo, y el anterior se queda en «Ya leídas».
+- Cada persona guarda 40 avisos a lo mucho: al llegar uno nuevo se borran los leídos más viejos (un aviso nuevo nunca se borra por el tope).
+- En concentración no se ve el historial: solo los toques.
+- En la base no cambió la tabla: es `notifications.read_at`. `mis_avisos()` regresa los nuevos y hasta 20 leídos, con la columna `leido`. El conector de Claude (`ver_avisos`) sigue dando solo los nuevos.
+
+Lo que se pierde del historial (decisión 136): retirar una enviada o eliminar la ficha borra sus avisos, también los leídos; y un aviso sin ver que es reemplazado por uno más nuevo del mismo pendiente (otro mensaje, otro cambio de columna) no pasa a «Ya leídas».
+
 ## Globo de la campana
 
-- Muestra el total sin ver.
+- Muestra el total de **nuevos**; los leídos no cuentan.
 - **Se pone rojo si hay al menos un toque.**
 - En modo concentración solo cuenta los toques; lo demás espera.
 
@@ -59,4 +76,8 @@ El prototipo calcula los avisos al vuelo, comparando el estado. En el producto c
 - Ana mueve un pendiente de Recibidos a Hoy → Eyder: "Ana pasó un pendiente tuyo a Hoy".
 - Un pendiente recién enviado que sigue en Recibidos no genera aviso `status`.
 - Tocar un aviso `done` abre Enviados en "Hechos".
-- "Marcar todo como visto" deja la campana en cero y muestra "Estás al día. Nada nuevo."
+- "Marcar todo como leído" deja la campana en cero y muestra "Estás al día. Nada nuevo."
+- Con 5 avisos nuevos, "Marcar todo como leído": la cuenta queda en 0 y los 5 aparecen bajo "Ya leídas".
+- Abrir un aviso por error y cerrar: sigue estando en "Ya leídas".
+- Tocar una leída de una ficha que ya eliminé: "Ese pendiente ya no está en tu tablero."
+- 45 avisos leídos de una persona: se guardan 40 y se muestran 20.

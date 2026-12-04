@@ -27,7 +27,7 @@ export interface RepositorioDelegar {
   toque(id: string): Promise<void>;
   /** El dueño abre una ficha recibida: deja de ser nueva y el toque queda visto. */
   abrir(id: string): Promise<void>;
-  /** Mis avisos sin ver (Fase 5). */
+  /** Mis avisos: los nuevos y los ya leídos (Fase 5; paquete 1, punto 11). */
   avisos(): Promise<Aviso[]>;
   /** «Marcar todo como visto». */
   marcarTodoVisto(): Promise<void>;
@@ -51,8 +51,9 @@ export function repositorioDelegarEnMemoria(
   avisosIniciales: readonly Aviso[] = [],
 ): RepositorioDelegar {
   let avisos = [...avisosIniciales];
+  // Lo visto no se borra: baja a «Ya leídas» (paquete 1, punto 11).
   const verAvisos = (cumple: (a: Aviso) => boolean) => {
-    avisos = avisos.filter((a) => !cumple(a));
+    avisos = avisos.map((a) => (!a.leido && cumple(a) ? { ...a, leido: true } : a));
   };
   const envios = new Map<string, Envio>(
     enviosIniciales.map((e) => [e.enviado.id, { ...e, mensajes: [...e.mensajes], toques: [] }]),
@@ -128,7 +129,8 @@ export function repositorioDelegarEnMemoria(
     },
     async eliminarEnviada(id) {
       if (!envios.delete(id)) throw new Error("No existe esa ficha");
-      verAvisos((a) => a.fichaId === id);
+      // La ficha se borra, y con ella sus avisos (en la base, en cascada).
+      avisos = avisos.filter((a) => a.fichaId !== id);
     },
     async retirar(id) {
       const e = envios.get(id);
@@ -197,7 +199,10 @@ export function repositorioDelegarEnMemoria(
     async avisos() {
       // «Falta tu visto bueno» se queda hasta responder, aunque ya se haya visto (como mis_avisos()).
       const esperan = [...envios.values()].filter((e) => esperaVistoBueno(e.enviado));
-      const vivos = avisos.map((a) => ({ ...a, faltaOk: a.tipo === "done" && esperan.some((e) => e.enviado.id === a.fichaId) }));
+      const vivos = avisos.map((a) => {
+        const faltaOk = a.tipo === "done" && esperan.some((e) => e.enviado.id === a.fichaId);
+        return { ...a, faltaOk, leido: a.leido === true && !faltaOk };
+      });
       const vistos = esperan
         .filter((e) => !vivos.some((a) => a.tipo === "done" && a.fichaId === e.enviado.id))
         .map((e): Aviso => ({
@@ -214,7 +219,7 @@ export function repositorioDelegarEnMemoria(
       return [...vivos, ...vistos];
     },
     async marcarTodoVisto() {
-      avisos = [];
+      verAvisos(() => true);
     },
     async alMover(id) {
       verAvisos((a) => a.fichaId === id && a.tipo === "new");

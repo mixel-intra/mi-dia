@@ -227,4 +227,18 @@ for (const lado of ["prototipo", "tablero"] as const) {
     await page.locator(lado === "prototipo" ? "#bellBtn" : ".btn-campana").click();
     await recorte(page, page.locator(".menu.notif:visible"), "23-campana-falta-visto-bueno", info.project.name);
   });
+
+  // Punto 11: avisos con historial.
+  test(`campana: lo nuevo con punto, «Ya leídas» abajo, y todo leído (${lado})`, async ({ page }, info) => {
+    await abrir(page, lado, info.project.name);
+    await page.locator(lado === "prototipo" ? "#bellBtn" : ".btn-campana").click();
+    const lista = page.locator(".menu.notif:visible");
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${CARPETA}/${info.project.name}-24-campana-historial-${lado}.jpg`, type: "jpeg", quality: 78, animations: "disabled" });
+    await recorte(page, lista, "24-campana-historial", info.project.name);
+    await lista.locator("button", { hasText: "Marcar todo como leído" }).click();
+    await page.waitForTimeout(500);
+    if (!(await lista.count())) await page.locator(lado === "prototipo" ? "#bellBtn" : ".btn-campana").click();
+    await recorte(page, page.locator(".menu.notif:visible"), "25-campana-todo-leido", info.project.name);
+  });
 }

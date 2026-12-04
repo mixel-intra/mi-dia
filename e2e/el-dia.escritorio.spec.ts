@@ -171,7 +171,7 @@ test("concentración: solo Hoy; la campana deja pasar el toque; se sale con Esc 
   await expect(campana.locator(".n")).toHaveText("1");
   await expect(campana.locator(".n")).toHaveClass(/hot/);
   await campana.click();
-  await expect(page.locator(".menu.notif .notif-item")).toHaveCount(1);
+  await expect(page.locator(".menu.notif .notif-item:not(.is-read)")).toHaveCount(1);
   await expect(page.locator(".menu.notif")).toContainText("4 avisos más te esperan al salir de concentración.");
   await page.keyboard.press("Escape"); // cierra la campana, no la concentración
   await expect(page.locator(".menu.notif")).toHaveCount(0);

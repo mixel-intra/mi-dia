@@ -11,7 +11,7 @@ const hoja = (page: Page) => page.locator("dialog.hoja[open]");
 const panel = (page: Page) => page.locator("dialog.drawer").first();
 const fila = (page: Page, titulo: string) => panel(page).locator(".sent-row", { hasText: titulo });
 const campana = (page: Page) => page.locator(".btn-campana");
-const avisos = (page: Page) => page.locator(".menu.notif .notif-item");
+const avisos = (page: Page) => page.locator(".menu.notif .notif-item:not(.is-read)");
 const vistoBueno = (page: Page) => hoja(page).locator("#fOkRow");
 
 async function abrirEnviados(page: Page) {
@@ -98,7 +98,7 @@ test("7 · cuando la cierran: aviso verde «Diego cerró un pendiente tuyo: falt
   await expect(falta).toHaveClass(/good/);
   await expect(falta.locator("b")).toHaveText("Diego cerró un pendiente tuyo: falta tu visto bueno");
   await expect(falta.locator(".nx")).toHaveText("Reporte de leads de la semana");
-  await page.getByRole("button", { name: "Marcar todo como visto" }).click();
+  await page.getByRole("button", { name: "Marcar todo como leído" }).click();
   await expect(avisos(page)).toHaveCount(1);
   await expect(avisos(page).locator("b")).toHaveText("Diego cerró un pendiente tuyo: falta tu visto bueno");
   await expect(campana(page).locator(".n")).toHaveText("1");

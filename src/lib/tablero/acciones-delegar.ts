@@ -83,7 +83,7 @@ export async function abrirRecibida(idFicha: string): Promise<void> {
   return nucleo.abrirRecibida(await sesion(), idFicha);
 }
 
-/** Mis avisos sin ver (public.mis_avisos()). */
+/** Mis avisos: los nuevos y los ya leídos (public.mis_avisos()). */
 export async function cargarAvisos(): Promise<Aviso[]> {
   return nucleo.cargarAvisos(await sesion());
 }
