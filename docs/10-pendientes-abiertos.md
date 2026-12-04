@@ -57,13 +57,16 @@ Están implementados en el prototipo; revísalos.
 | C-P4 | (4 dic, Repetir) Si se borra la ficha de una regla, la regla sigue y crea la siguiente cuando toque (como el prototipo). Hasta que exista la lista en Configuración, solo se quita desde esa siguiente ficha. | ¿Borrar la ficha debería preguntar si también deja de repetirse? |
 | C-P5 | (4 dic, Repetir) `crear_repetida` y las lecturas nuevas solo se probaron en el Postgres en memoria, no contra Supabase real. | Comprobar en `/` al publicar. |
 | C-P6 | (4 dic, visto bueno) El comentario de «Regresarlo»: el documento dice «Te lo regreso: todavía le falta.» y el prototipo agrega «Revisa mis comentarios.». | Quedó el del documento. Decide Eyder. |
-| C-P7 | (4 dic, Enviados) El panel del prototipo trae además un buscador («Buscar en enviados») y cada fila como tarjeta suelta. El buscador es del bloque 5 (punto 13); el cambio de aspecto de las filas no está en el documento. | No se tocó. Confirmar si el aspecto de las filas entra en el bloque 5. |
 | C-P8 | (4 dic, avance) Desde la hoja, el avance sigue sin «Deshacer» y deshacer el 100% regresa la ficha con 100%; desde la tarjeta ya regresa con el porcentaje anterior. | ¿Se iguala la hoja a la tarjeta? Decide Eyder. |
 | C-P9 | (4 dic, bloque 3) La migración `enviados_y_tarjetas` (funciones nuevas, `enviados()` y `mis_avisos()` con columnas nuevas, el aviso que se queda) solo se probó en el Postgres en memoria. Lo que ve la otra persona en vivo (la ficha que regresa o desaparece de su tablero) no se pudo probar con dos cuentas. | Comprobar con dos cuentas al publicar. |
 | C-P11 | (4 dic, avisos) Un aviso que nunca viste y que fue reemplazado por otro más nuevo del mismo pendiente (dos comentarios seguidos, dos cambios de columna) no queda en «Ya leídas»; en el prototipo sí. También se van del historial los avisos de una ficha retirada o eliminada. | ¿Se guardan también? Decide Eyder. |
 | C-P12 | (4 dic, avisos) Los avisos normales nuevos van del más reciente al más viejo (regla de `04` desde la Fase 5); el prototipo los pinta en el orden del tablero. | Se deja como está salvo que Eyder diga otra cosa. |
 | C-P13 | (4 dic, bloque 4) La migración `avisos_con_historial` (`mis_avisos()` con `leido`, el tope de 40) solo se probó en el Postgres en memoria. En la base real, los avisos que ya estaban vistos van a aparecer bajo «Ya leídas» al publicar. | Comprobar al publicar. |
 | C-P10 | (4 dic, visto bueno) El conector de Claude todavía no pide ni da visto bueno, ni elimina enviadas (las operaciones ya están en el núcleo). | Agregar herramientas si se quiere. |
+| C-P14 | (4 dic, buscador de Enviados) El punto 13 dice que busca también por **notas**. Hoy quien envía no puede leer las notas de la ficha enviada (ya es de la otra persona; `enviados()` no las regresa). Quedó por título, estatus, persona y mi etiqueta. | ¿El remitente debe poder ver y buscar las notas? Decide Eyder. |
+| C-P15 | (4 dic, archivo) Al regresar una ficha del archivo conserva su lugar en Hecho; el prototipo la pone hasta arriba. | Se deja así salvo que Eyder diga otra cosa. |
+| C-P16 | (4 dic, bloque 5) La migración `configuracion_y_archivo` (perfil, archivo, iconos, `enviados()` con `label_id`) solo se probó en el Postgres en memoria. Subir una foto real desde el teléfono no se pudo probar. | Comprobar al publicar. |
+| C-P17 | (4 dic, archivo) El buscador carga a lo mucho las 300 fichas archivadas más recientes. | Suficiente por ahora; si el archivo crece, buscar en la base. |
 
 ## D. Lo que el prototipo no resuelve
 

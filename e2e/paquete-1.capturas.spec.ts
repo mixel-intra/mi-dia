@@ -241,4 +241,51 @@ for (const lado of ["prototipo", "tablero"] as const) {
     if (!(await lista.count())) await page.locator(lado === "prototipo" ? "#bellBtn" : ".btn-campana").click();
     await recorte(page, page.locator(".menu.notif:visible"), "25-campana-todo-leido", info.project.name);
   });
+
+  // Puntos 12 y 13: Configuración, archivo, buscador y atajos.
+  test(`Configuración: Perfil, Etiquetas (con color e icono abiertos), Mi día y Atajos (${lado})`, async ({ page }, info) => {
+    const proyecto = info.project.name;
+    await abrir(page, lado, proyecto);
+    await page.locator("[aria-label='Mi perfil y configuración']").click();
+    if (proyecto === "telefono") {
+      await page.waitForTimeout(400);
+      await recorte(page, page.locator(".menu:visible").last(), "26-menu-perfil", proyecto);
+      await page.locator(".menu:visible button", { hasText: "Configuración" }).last().click();
+    }
+    const config = page.locator("dialog.settings[open]");
+    await expect(config).toBeVisible();
+    await page.waitForTimeout(600);
+    const tomar = async (nombre: string) => {
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${CARPETA}/${proyecto}-${nombre}-${lado}.jpg`, type: "jpeg", quality: 78, animations: "disabled" });
+    };
+    if (proyecto === "telefono") await tomar("27-config-secciones");
+    const ir = async (nombre: string) => {
+      if (proyecto === "telefono" && (await config.locator(".set-back").isVisible())) await config.locator(".set-back").click();
+      await config.locator(".set-nav button", { hasText: nombre }).click();
+    };
+    await ir("Perfil");
+    await tomar("28-config-perfil");
+    await ir("Etiquetas");
+    await config.locator(".pf-mark").first().click();
+    await tomar("29-config-etiquetas");
+    await ir("Mi día");
+    await tomar("30-config-mi-dia");
+    await ir("Atajos");
+    await tomar("31-config-atajos");
+  });
+
+  test(`buscador con texto, y el encabezado de Hecho con la caja (${lado})`, async ({ page }, info) => {
+    const proyecto = info.project.name;
+    await abrir(page, lado, proyecto);
+    if (proyecto !== "telefono") await recorte(page, page.locator("#col-done .col-head, #col-done header").first(), "32-hecho-encabezado", proyecto);
+    await page.locator("#col-done [aria-label='Archivar lo hecho']").click({ force: true }).catch(() => undefined);
+    await page.waitForTimeout(400);
+    await page.keyboard.press("f");
+    const buscador = page.locator("dialog.find[open]");
+    await expect(buscador).toBeVisible();
+    await buscador.locator("input").fill("de");
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${CARPETA}/${proyecto}-33-buscador-${lado}.jpg`, type: "jpeg", quality: 78, animations: "disabled" });
+  });
 }

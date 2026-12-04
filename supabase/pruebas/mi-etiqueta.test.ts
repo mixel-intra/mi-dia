@@ -75,7 +75,7 @@ describe("Paquete 1 · 5. Mi etiqueta en la base", () => {
 
   it("cambio el nombre, el color y el icono de la mía; la de otra persona no la toco ni la borro", async () => {
     const mia = await nuevaEtiqueta(eyder, "Producto");
-    expect(await escribirComo(db, eyder, "update public.labels set name = 'Producto 2', color = '#34c759', icon = 'caja' where id = $1", [mia])).toBe(1);
+    expect(await escribirComo(db, eyder, "update public.labels set name = 'Producto 2', color = '#34c759', icon = 'star' where id = $1", [mia])).toBe(1);
     expect(await escribirComo(db, ana, "update public.labels set name = 'Hackeada' where id = $1", [mia])).toBe(0);
     expect(await escribirComo(db, ana, "delete from public.labels where id = $1", [mia])).toBe(0);
     await expect(escribirComo(db, eyder, "update public.labels set owner_id = $2 where id = $1", [mia, ana])).rejects.toThrow(SIN_PERMISO);

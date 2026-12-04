@@ -6,6 +6,7 @@
 // de Claude (src/lib/mcp) llama al mismo núcleo con el token de quien conectó.
 
 import { crearClienteServidor } from "@/lib/supabase/server";
+import type { Perfil } from "./configuracion";
 import * as nucleo from "./nucleo";
 import type { Repeticion } from "./repetir";
 import type { Reacomodo } from "./repositorio";
@@ -76,6 +77,39 @@ export async function restaurarFichas(fichasPedidas: Ficha[], borrarPedidas: str
 /** Crea una etiqueta mía (paquete 1, punto 5). */
 export async function crearEtiqueta(etiqueta: Etiqueta): Promise<Etiqueta> {
   return nucleo.crearEtiqueta(await sesion(), etiqueta);
+}
+
+/** Cambia nombre, color o icono de una etiqueta mía (paquete 1, punto 12). */
+export async function editarEtiqueta(etiqueta: Etiqueta): Promise<Etiqueta> {
+  return nucleo.editarEtiqueta(await sesion(), etiqueta);
+}
+
+export async function eliminarEtiqueta(idEtiqueta: string): Promise<void> {
+  return nucleo.eliminarEtiqueta(await sesion(), idEtiqueta);
+}
+
+/** Guarda lo que venga de mi perfil: puesto, estado, foto o días de archivo. */
+export async function guardarPerfil(cambios: Partial<Perfil>): Promise<void> {
+  return nucleo.guardarPerfil(await sesion(), cambios);
+}
+
+/** Lo que tengo en el archivo (paquete 1, punto 13). */
+export async function cargarArchivo(): Promise<Ficha[]> {
+  return nucleo.cargarArchivo(await sesion());
+}
+
+/** Archiva lo hecho: «solas» (según mis días), «todo» (menos lo de hoy) o justo esos ids. */
+export async function archivarHechas(que: "solas" | "todo" | string[]): Promise<string[]> {
+  return nucleo.archivarHechas(await sesion(), que);
+}
+
+export async function desarchivar(ids: string[]): Promise<Ficha[]> {
+  return nucleo.desarchivar(await sesion(), ids);
+}
+
+/** Deja de repetir una regla mía (la lista de Configuración). */
+export async function dejarDeRepetir(idRegla: string): Promise<void> {
+  return nucleo.dejarDeRepetir(await sesion(), idRegla);
 }
 
 /** Guarda o quita (nulo) la regla de repetición de una ficha (paquete 1, punto 6). */

@@ -230,6 +230,7 @@ export function enviosDePrueba(hoy: string, vistoBueno = false): EnvioDePrueba[]
       toqueDia: null,
       toqueActivo: false,
       vistoCol: o.visto,
+      tagId: o.tag ?? null,
       pideOk: o.ok === true,
       okAt: null,
       progressFrom: null,

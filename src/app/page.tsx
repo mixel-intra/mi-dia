@@ -7,7 +7,8 @@ import { SIN_DIA } from "@/lib/tablero/dia";
 import { estadoDelDia } from "@/lib/tablero/dia-servidor";
 import { relojDe } from "@/lib/tablero/fechas";
 import { CAMPOS_FICHA, CAMPOS_REPETICION, filaAFicha, filaARepeticion, type FilaRepeticion, type FilaTarea } from "@/lib/tablero/filas";
-import { crearRepetidas } from "@/lib/tablero/nucleo";
+import { archivarHechas, cargarArchivo, crearRepetidas, miPerfil } from "@/lib/tablero/nucleo";
+import { PERFIL_INICIAL } from "@/lib/tablero/configuracion";
 import { esVista, type Etiqueta, type Persona } from "@/lib/tablero/tipos";
 import { minutosDelDia, ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 
@@ -24,10 +25,13 @@ export default async function Inicio() {
   // Repetir (paquete 1, punto 6): al abrir la app nacen en Hoy las fichas de las reglas que tocan
   // hoy. Si falla, el tablero se abre igual.
   if (yo) await crearRepetidas({ supabase, uid: yo }).catch((error) => console.error(error));
+  // Archivo (paquete 1, punto 13): al abrir la app, lo que lleva en Hecho los días de mi
+  // configuración pasa al archivo. Si falla, el tablero se abre igual.
+  if (yo) await archivarHechas({ supabase, uid: yo }, "solas").catch((error) => console.error(error));
   const [tareas, etiquetas, repeticiones, zona, personas] = await Promise.all([
-    supabase.from("tasks").select(CAMPOS_FICHA).order("position").returns<FilaTarea[]>(),
+    supabase.from("tasks").select(CAMPOS_FICHA).is("archived_at", null).order("position").returns<FilaTarea[]>(),
     // Mis etiquetas (paquete 1, punto 5): la RLS solo deja ver las mías.
-    supabase.from("labels").select("id,name,color").order("created_at").order("id").returns<Etiqueta[]>(),
+    supabase.from("labels").select("id,name,color,icon").order("created_at").order("id").returns<Etiqueta[]>(),
     supabase.from("recurrences").select(CAMPOS_REPETICION).order("created_at").order("id").returns<FilaRepeticion[]>(),
     supabase.rpc("zona_horaria"),
     supabase.from("users").select("id,name,view").order("name").returns<FilaPersona[]>(),
@@ -53,6 +57,10 @@ export default async function Inicio() {
   const [dia, enviados] = yo
     ? await Promise.all([estadoDelDia(supabase, yo, hoy).catch(() => SIN_DIA), cargarEnviados().catch(() => [])])
     : [SIN_DIA, []];
+  // Configuración y archivo (paquete 1, puntos 12 y 13).
+  const [perfil, archivo] = yo
+    ? await Promise.all([miPerfil({ supabase, uid: yo }).catch(() => PERFIL_INICIAL), cargarArchivo({ supabase, uid: yo }).catch(() => [])])
+    : [PERFIL_INICIAL, []];
   const cielo = cieloA(minutosDelDia(zonaDelUsuario, new Date()));
   return (
     <>
@@ -69,6 +77,8 @@ export default async function Inicio() {
         repeticiones={(repeticiones.data ?? []).map(filaARepeticion)}
         personas={equipo.map(({ id, name }) => ({ id, name }))}
         yo={yo}
+        perfil={perfil}
+        archivoInicial={archivo}
         vistaInicial={esVista(mia) ? mia : "full"}
         zona={zonaDelUsuario}
         hoyInicial={hoy}

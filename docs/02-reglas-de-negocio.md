@@ -461,3 +461,30 @@ Casos de prueba: 40 → 80 deja la marca en 40; un segundo cambio el mismo día 
 ### Títulos largos (punto 10)
 
 - En las tarjetas el título se corta a tres líneas con puntos suspensivos. Completo, al abrir la ficha. Aplica igual a las fichas creadas desde el conector de Claude.
+
+## 20. Paquete 1, bloque 5: Configuración, archivo, buscador y atajos
+
+Puntos 12 y 13 de `REQUERIMIENTOS-paquete-1.md`. Reglas puras en `src/lib/tablero/configuracion.ts`; lo de la base, en `supabase/migrations/*_configuracion_y_archivo.sql`.
+
+**Perfil.** Puesto (40 letras) y estado corto (60) son texto libre; la foto se recorta a un cuadro de 192 px en el navegador y se guarda como JPEG. Debajo del nombre va el estado, si no el puesto, si no «Mi perfil». El anillo de la foto es el avance del plan de hoy; con racha de 5 días o más es rojo y respira (sin animación con `prefers-reduced-motion`). El texto: «Hoy llevas 1 de 6 · racha de 3 días.»; sin plan, «Hoy todavía no empiezas tu día»; sin racha, «sin racha».
+
+**Etiquetas.** Son de cada persona. Se renombran en línea (un nombre vacío o repetido no se acepta: regresa el anterior), cambian de color (la paleta de siempre) y de icono (ninguno, moneda, persona, megáfono, engrane, estrella, rayo, corazón, bandera). «Nueva etiqueta» crea «Etiqueta N» con el siguiente número libre. Eliminar deja sin etiqueta las fichas que la traían, con «Deshacer» (5 s); se manda a la base cuando ya no se puede deshacer.
+
+**Archivo.**
+- Automático: al abrir la app, lo que lleva N días o más en Hecho pasa al archivo. N es 3, 7, 14, 30 o nunca; por defecto 7. Al cambiar N en Configuración se archiva en ese momento lo que ya cumple.
+- A mano: la caja del encabezado de Hecho archiva todo lo hecho menos lo cerrado hoy (es la cuenta del día), con «Deshacer». Si no hay nada: «Nada que archivar: lo que cerraste hoy se queda hasta mañana.»
+- Una ficha archivada no sale en el tablero ni cuenta en los anillos. Solo se archiva lo que está en Hecho y es mío; si una ficha archivada sale de Hecho, deja de estar archivada.
+- El buscador encuentra lo archivado; tocar un resultado lo regresa a Hecho, con «Deshacer».
+
+**Buscador (F o ⌘K).** Sin texto enseña lo que está en Hoy. Con texto busca, sin distinguir mayúsculas ni acentos, en mi tablero (título, notas, estatus, mi etiqueta, quién la envió), en lo enviado (título, estatus, persona, mi etiqueta) y en el archivo; 30 resultados a lo mucho, en ese orden. Esc limpia el texto y después cierra. Enviados tiene su propio buscador (título, estatus, persona, mi etiqueta); los totales de cada persona no cambian al buscar.
+
+**Atajos.** N nuevo pendiente · F buscar · E cambia de vista (Expandida y Compacta) · Mayús + flechas mueve la ficha · Esc cierra. No hay tecla Q. La línea de ayuda: «Teclado: N nuevo · F buscar · E cambia de vista · Mayús + flechas mueve.»
+
+**Casos de prueba** (`configuracion.test.ts`, `supabase/pruebas/configuracion-y-archivo.test.ts`, `e2e/paquete-1-config.escritorio.spec.ts`, `e2e/estatus-y-filtros.telefono.spec.ts`):
+- Con 7 días, una ficha hecha hace 7 días se archiva al abrir y una de hace 6 no; con «Nunca», ninguna.
+- La caja de Hecho con una ficha de hoy, una de ayer y una del viernes: se archivan 2 y queda la de hoy; «Deshacer» regresa las 2; otra vez con solo la de hoy: «Nada que archivar…».
+- No puedo archivar una ficha ajena ni una que no está en Hecho; mover una archivada fuera de Hecho la saca del archivo.
+- «salon» encuentra «salón» en mi tablero, en lo enviado y en el archivo, en ese orden.
+- En el buscador, Esc con texto lo limpia y deja la ventana abierta; Esc otra vez la cierra.
+- Un icono que no está en la lista o unos días que no son 3, 7, 14, 30 o 0 se rechazan en la base.
+- E pasa de Expandida a Compacta y de regreso; Q no hace nada.

@@ -116,6 +116,17 @@ Panel que entra desde la derecha (en teléfono, desde abajo).
 
 Ver `docs/04-notificaciones.md`.
 
+## Flujo: Configuración, archivo y buscador (paquete 1, puntos 12 y 13)
+
+- **Cómo se abre.** En escritorio el botón de la esquina es mi foto o mi inicial y abre Configuración directo. En teléfono son los tres puntos y abre un menú corto: mi nombre y puesto (abre Configuración), «Vista» (Expandida, Compacta) y «Configuración».
+- **La ventana.** Escritorio: 900 × 640 px a lo mucho, centrada; barra de 248 px con mi foto, nombre y puesto y la lista de secciones (la activa con fondo de acento suave); a la derecha el título, «Listo» y el contenido. Teléfono: hoja inferior al 92 %; primero la lista de secciones y, al tocar una, la sección con su flecha para volver.
+- **Secciones.** Perfil (foto con anillo, nombre, «Tu puesto», «¿En qué andas hoy?», «Hoy llevas 1 de 6 · racha de 3 días.»), Etiquetas («Son tuyas. Quien recibe una ficha usa las suyas.», renombrar, color e icono, eliminar con deshacer, «Nueva etiqueta»), Mi día (Archivo: «Lo hecho se guarda solo en el archivo después de:» 3, 7, 14, 30 días o Nunca y «Ver el archivo (N)»; Se repiten: «Ver las tareas que se repiten (N)» o «Todavía no se repite ninguna»; Jornada, solo texto) y Atajos. No hay Habilidades ni Pruebas.
+- **Tareas que se repiten.** Lista con título, la frase de la regla y la próxima fecha; el botón de cada una la deja de repetir, con «Deshacer». Las fichas ya creadas se quedan.
+- **Archivo.** La caja en el encabezado de Hecho («Archivar lo hecho»). Aviso: «Se archivaron 2. Búscalos con F.» con «Deshacer».
+- **Buscador.** F o ⌘K: barra grande arriba, «Buscar un pendiente», con «esc» a la derecha en escritorio. Grupos: «En tu día» (sin texto), «Mi tablero», «Enviados», «Archivo · toca para regresarlo a Hecho». Flechas y Enter eligen. Sin resultados: «Nada con «texto».». Desde «Ver el archivo» abre solo el archivo («Buscar en el archivo»; vacío: «El archivo está vacío.»).
+- **Enviados.** Arriba de los filtros, «Buscar en enviados». Cada pendiente es su propia tarjeta; la que tiene la conversación abierta lleva borde de acento.
+- **Etiqueta con icono.** En la tarjeta, la marca de la etiqueta es su icono en su color en lugar del punto.
+
 ## Pie de página
 
 - **Día sin empezar:** reloj + raya + "Empezar mi día".

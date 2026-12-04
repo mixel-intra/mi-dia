@@ -55,6 +55,8 @@ export interface Enviado {
   /** Punto de partida del avance y su día (paquete 1, punto 9). */
   progressFrom: number | null;
   progressFromOn: string | null;
+  /** Mi etiqueta en esta ficha (es mía aunque la ficha ya sea de otra persona); para buscar. */
+  tagId?: string | null;
 }
 
 /** La cerraron y falta mi respuesta: «Ana ya lo cerró. ¿Quedó bien?». */
@@ -140,6 +142,8 @@ export function agruparEnviados(
   lista: readonly Enviado[],
   personas: readonly string[],
   filtro: { personas: string[]; estado: FiltroEstadoEnviados },
+  /** El buscador de Enviados (paquete 1, punto 13): solo las filas que pasan; los totales no cambian. */
+  pasa: (e: Enviado) => boolean = () => true,
 ): GrupoEnviados[] {
   const orden = (c: ColumnaId) => COLUMNAS.findIndex((x) => x.id === c);
   const grupos: GrupoEnviados[] = [];
@@ -148,7 +152,7 @@ export function agruparEnviados(
     const suyos = lista.filter((e) => e.para === persona);
     if (!suyos.length) continue;
     const filas = suyos
-      .filter((e) => filtro.estado === "all" || (filtro.estado === "done") === (e.col === "done"))
+      .filter((e) => (filtro.estado === "all" || (filtro.estado === "done") === (e.col === "done")) && pasa(e))
       .sort((a, b) => orden(a.col) - orden(b.col));
     if (!filas.length) continue;
     grupos.push({ persona, total: suyos.length, hechos: suyos.filter((e) => e.col === "done").length, filas });

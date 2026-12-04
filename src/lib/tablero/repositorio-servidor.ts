@@ -4,7 +4,14 @@
 import {
   cambiarAvanceFicha,
   cambiarEstatusFicha,
+  archivarHechas,
   cambiarVista,
+  cargarArchivo,
+  dejarDeRepetir,
+  desarchivar,
+  editarEtiqueta,
+  eliminarEtiqueta,
+  guardarPerfil,
   cargarTablero,
   crearRepetidas,
   crearEtiqueta,
@@ -34,6 +41,15 @@ export const repositorioServidor: RepositorioTablero = conVersion({
   crearEtiqueta: async (etiqueta) => {
     await crearEtiqueta(etiqueta);
   },
+  editarEtiqueta: async (etiqueta) => {
+    await editarEtiqueta(etiqueta);
+  },
+  eliminarEtiqueta: (id) => eliminarEtiqueta(id),
+  perfil: (cambios) => guardarPerfil(cambios),
+  archivo: () => cargarArchivo(),
+  archivar: (que) => archivarHechas(que),
+  desarchivar: (ids) => desarchivar(ids),
+  dejarDeRepetir: (id) => dejarDeRepetir(id),
   repetir: (id, regla) => repetirFicha(id, regla),
   crearRepetidas: () => crearRepetidas(),
 });

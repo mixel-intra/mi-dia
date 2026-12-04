@@ -174,6 +174,14 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 
 La base real no lleva datos de ejemplo. El ejemplo del prototipo está traducido a estas tablas en `supabase/pruebas/datos-de-ejemplo.ts` y solo se carga en memoria (PGlite) para las pruebas.
 
+### Configuración y archivo (paquete 1, bloque 5)
+
+- `users.role` (≤ 40), `users.status` (≤ 60), `users.photo` (data URL JPEG, ≤ 120 000 letras; nula = iniciales) y `users.archive_days` (0, 3, 7, 14, 30; por defecto 7). Cada quien edita solo las suyas.
+- `tasks.archived_at`: nulo = a la vista. Solo puede tener valor en Hecho (`tasks_archivo_solo_hecho`); un trigger lo limpia si la ficha sale de Hecho.
+- `archivar_hechas(p_todo, p_ids)`: sin argumentos archiva lo mío que cumple mis días; con `p_todo`, todo lo hecho menos lo de hoy; con `p_ids`, esas fichas. `desarchivar(p_ids)` las regresa. Las dos solo tocan fichas mías y regresan los ids.
+- `labels.icon`: '' o uno de `coin, user, mega, gear, star, bolt, heart, flag`.
+- `enviados()` regresa además `label_id` (mi etiqueta en lo que envié). No regresa las notas (ver C-P14).
+
 ## Tiempo real
 
 Hace falta que le llegue al usuario conectado, sin recargar: fichas nuevas en Recibidos, cambios en sus enviados, mensajes, toques y avisos. El mecanismo depende del stack (ver pendientes abiertos).

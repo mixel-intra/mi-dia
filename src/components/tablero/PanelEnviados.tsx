@@ -21,12 +21,13 @@ import {
   type FiltroEstadoEnviados,
   type PendienteEnviado,
 } from "@/lib/tablero/delegar";
+import { coincideEnviado } from "@/lib/tablero/configuracion";
 import type { RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Persona } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
-import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus } from "./iconos";
+import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoLupa } from "./iconos";
 import { movimientoReducido } from "./useFlip";
 
 /** Mientras el panel está abierto, se vuelve a leer cada tanto: lo que mueve el otro no llega por tiempo real. */
@@ -56,6 +57,8 @@ interface Props {
   alRegresar: (e: Enviado) => void;
   /** El aviso inferior: va dentro del panel porque el diálogo queda encima de la página. */
   aviso?: ReactNode;
+  /** El nombre de mi etiqueta, por id: el buscador también busca por ella (paquete 1, punto 13). */
+  etiqueta?: (id: string) => string;
   alError: (texto: string) => void;
   /** Cambió lo leído o lo visto: el tablero actualiza el punto de novedades. */
   alCambiar: (lista: Enviado[]) => void;
@@ -71,7 +74,7 @@ export function iniciales(nombre: string): string {
     .toUpperCase();
 }
 
-export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, alError, alCambiar, alCerrar }: Props) {
+export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, etiqueta, alError, alCambiar, alCerrar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [lista, setLista] = useState<Enviado[] | null>(null);
   const [cambiaron, setCambiaron] = useState<Set<string>>(new Set());
@@ -79,6 +82,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     personas: persona ? [persona] : [],
     estado: estadoInicial,
   });
+  const [texto, setTexto] = useState("");
   const [abierta, setAbierta] = useState<string | null>(filaInicial);
   const [tocando, setTocando] = useState<string | null>(null);
   /** La fila que está preguntando «¿Eliminarlo del tablero de Ana?». */
@@ -193,6 +197,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     todos,
     personas.map((p) => p.id),
     filtro,
+    (e) => coincideEnviado(e, texto, nombre(e.para), e.tagId && etiqueta ? etiqueta(e.tagId) : ""),
   );
 
   return (
@@ -224,6 +229,17 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
           </button>
         </div>
         {todos.length ? <p className="sent-sum">{resumenEnviados(todos)}</p> : null}
+        <label className="f-search glass sent-search">
+          <IconoLupa />
+          <input
+            type="search"
+            value={texto}
+            placeholder="Buscar en enviados"
+            aria-label="Buscar en lo que enviaste"
+            autoComplete="off"
+            onChange={(ev) => setTexto(ev.target.value)}
+          />
+        </label>
         {conEnvios.length ? (
           <div className="chips" role="group" aria-label="Filtrar por persona">
             {conEnvios.map((p) => (

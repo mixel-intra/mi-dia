@@ -1,11 +1,12 @@
 "use client";
 
 // Vista expandida y compacta (docs/02, sección 15; docs/03, encabezado).
-// En escritorio, un icono junto a los tres puntos; al pasar el cursor dice a cuál cambia.
-// En el teléfono vive en el menú «···», que por ahora solo trae eso (decisión 85).
+// En escritorio, un icono junto al botón de mi perfil; al pasar el cursor dice a cuál cambia
+// (también con la tecla E). En el teléfono vive en el menú «···» (paquete 1, punto 12).
 
 import { useEffect, useRef, useState } from "react";
 import type { Vista } from "@/lib/tablero/tipos";
+import { Cara } from "./Configuracion";
 import { IconoMenu, IconoVistaCompacta, IconoVistaExpandida } from "./iconos";
 
 function siguiente(vista: Vista): string {
@@ -32,7 +33,25 @@ export function BotonVista({ vista, alAlternar }: { vista: Vista; alAlternar: ()
   );
 }
 
-export function MenuMas({ vista, alAlternar }: { vista: Vista; alAlternar: () => void }) {
+/** ¿Pantalla de teléfono? La misma regla que el CSS del tablero. */
+const TELEFONO = "(max-width: 759px), (max-height: 500px)";
+
+interface PropsMenu {
+  vista: Vista;
+  alVista: (vista: Vista) => void;
+  nombre: string;
+  /** Debajo del nombre: el estado, si no el puesto, si no «Mi perfil». */
+  subtitulo: string;
+  foto: string | null;
+  alConfiguracion: () => void;
+}
+
+/**
+ * El botón de la esquina (paquete 1, punto 12). En escritorio es mi foto o mi inicial y abre
+ * Configuración directo. En el teléfono son los tres puntos y abre un menú corto: mi nombre y
+ * puesto (abre Configuración), Vista (Expandida, Compacta) y Configuración.
+ */
+export function MenuPerfil({ vista, alVista, nombre, subtitulo, foto, alConfiguracion }: PropsMenu) {
   const [abierto, setAbierto] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
   const caja = useRef<HTMLDivElement>(null);
@@ -55,30 +74,61 @@ export function MenuMas({ vista, alAlternar }: { vista: Vista; alAlternar: () =>
     };
   }, [abierto]);
 
+  const configurar = () => {
+    setAbierto(false);
+    alConfiguracion();
+  };
+
   return (
     <div className="menu-wrap" ref={caja}>
       <button
         ref={boton}
-        className="icon-btn glass"
+        className="icon-btn glass btn-perfil"
         type="button"
-        aria-label="Más opciones"
+        aria-label="Mi perfil y configuración"
         aria-haspopup="true"
         aria-expanded={abierto}
-        onClick={() => setAbierto((a) => !a)}
+        onClick={() => {
+          if (window.matchMedia(TELEFONO).matches) setAbierto((a) => !a);
+          else configurar();
+        }}
       >
+        <Cara clase="menu-face" foto={foto} nombre={nombre} />
         <IconoMenu />
       </button>
       {abierto ? (
-        <div className="menu" role="menu">
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setAbierto(false);
-              alAlternar();
-            }}
-          >
-            {siguiente(vista)}
+        <div className="menu glass menu-perfil">
+          <button type="button" className="me-row" onClick={configurar}>
+            <Cara clase="me-av" foto={foto} nombre={nombre} />
+            <span className="me-txt">
+              <b>{nombre}</b>
+              <small>{subtitulo}</small>
+            </span>
+          </button>
+          <hr />
+          <p className="menu-label" id="viewItemsLabel">
+            Vista
+          </p>
+          <div role="group" aria-labelledby="viewItemsLabel" style={{ display: "contents" }}>
+            {(["full", "compact"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                className="view-opt"
+                aria-pressed={v === vista}
+                onClick={() => {
+                  setAbierto(false);
+                  if (v !== vista) alVista(v);
+                }}
+              >
+                {v === "full" ? <IconoVistaExpandida /> : <IconoVistaCompacta />}
+                <span>{v === "full" ? "Expandida" : "Compacta"}</span>
+              </button>
+            ))}
+          </div>
+          <hr />
+          <button type="button" onClick={configurar}>
+            Configuración
           </button>
         </div>
       ) : null}

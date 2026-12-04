@@ -35,19 +35,51 @@ test("filtros desde el encabezado: la barra aparece con pastillas solo mientras 
   await expect(page.locator(".btn-filtros .badge")).toHaveCount(0);
 });
 
-test("la vista se cambia desde el menú «···»", async ({ page }) => {
-  await page.getByRole("button", { name: "Más opciones" }).click();
-  await page.getByRole("menuitem", { name: "Cambiar a vista compacta" }).click();
-  await expect(page.getByRole("menu")).toHaveCount(0);
+test("el menú «···»: mi nombre y puesto, Vista (Expandida, Compacta) y Configuración (paquete 1, punto 12)", async ({ page }) => {
+  const boton = page.getByRole("button", { name: "Mi perfil y configuración" });
+  await expect(boton.locator(".menu-face")).toBeHidden();
+  await boton.click();
+  const menu = page.locator(".menu-perfil");
+  await expect(menu.locator(".me-row b")).toHaveText("Eyder");
+  await expect(menu.locator(".me-row small")).toHaveText("Dirección General");
+  await expect(menu.locator(".menu-label")).toHaveText("Vista");
+  await expect(menu.getByRole("button", { name: "Expandida" })).toHaveAttribute("aria-pressed", "true");
+
+  await menu.getByRole("button", { name: "Compacta" }).click();
+  await expect(menu).toHaveCount(0);
   await expect(page.locator("#board")).toHaveClass(/compact/);
   await page.locator("nav.segments button", { hasText: "Hoy" }).click();
   await expect(ficha(page, "Recibir el pago de la factura de noviembre").locator(".last")).toBeHidden();
 
-  await page.getByRole("button", { name: "Más opciones" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText("Cambiar a vista expandida");
+  await boton.click();
+  await expect(menu.getByRole("button", { name: "Compacta" })).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Más opciones" })).toBeFocused();
+  await expect(menu).toHaveCount(0);
+  await expect(boton).toBeFocused();
+});
+
+test("Configuración en el teléfono: hoja inferior al 92%, primero la lista de secciones y cada una con su flecha para volver", async ({ page }) => {
+  await page.getByRole("button", { name: "Mi perfil y configuración" }).click();
+  await page.locator(".menu-perfil").getByRole("button", { name: "Configuración" }).click();
+  const config = page.locator("dialog.settings[open]");
+  const medidas = await config.evaluate((d: HTMLElement) => ({ alto: d.offsetHeight / window.innerHeight, ancho: d.offsetWidth, vista: window.innerWidth }));
+  expect(medidas.ancho).toBe(medidas.vista);
+  expect(medidas.alto).toBeCloseTo(0.92, 1);
+
+  await expect(config.locator(".set-nav button")).toHaveText(["Perfil", "Etiquetas", "Mi día", "Atajos"]);
+  await expect(config.locator(".set-main")).toBeHidden();
+  await config.locator(".set-nav").getByRole("button", { name: "Mi día" }).click();
+  await expect(config.locator(".set-side")).toBeHidden();
+  await expect(config.locator("h2")).toHaveText("Mi día");
+  await expect(config.getByRole("radio", { name: "7 días" })).toHaveAttribute("aria-checked", "true");
+  // Los cinco botones de días caben en el ancho de la hoja.
+  const seg = (await config.locator(".pf-seg").boundingBox())!;
+  expect(seg.x + seg.width).toBeLessThanOrEqual(medidas.vista);
+
+  await config.getByRole("button", { name: "Volver a las secciones" }).click();
+  await expect(config.locator(".set-nav")).toBeVisible();
+  await config.locator(".set-nav").getByRole("button", { name: "Perfil" }).click();
+  await expect(config.getByLabel("Puesto")).toHaveValue("Dirección General");
 });
 
 test("la hoja: estatus y avance también en el teléfono", async ({ page }) => {

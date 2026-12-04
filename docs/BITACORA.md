@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-04 · Paquete 1, bloque 5 · Configuración, archivo, buscador y atajos
+
+**Hecho:** puntos 12 y 13. Configuración (`Configuracion.tsx`): Perfil, Etiquetas, Mi día y Atajos; en escritorio se abre desde mi inicial, en teléfono desde el menú corto (`MenuPerfil` en `Vista.tsx`). Etiquetas con nombre, color e icono (`MarcaEtiqueta.tsx`). Archivo: automático al abrir y a mano desde la caja de Hecho, con deshacer. Buscador con F o ⌘K (`Buscador.tsx`) en tablero, enviados y archivo; buscador propio en Enviados y cada enviada como tarjeta. Lista de tareas que se repiten (`ListaRepetidas.tsx`). Migración `20261204184303_configuracion_y_archivo.sql`. Pruebas: 272 unitarias, 180 de base, e2e de escritorio (12 nuevas), teléfono (2) y accesibilidad. Capturas 26 a 33 en `docs/capturas/paquete-1/` contra el prototipo a 1440×900 y 390×800: iguales salvo la sección «Pruebas» y el icono «IA», que no se construyen.
+
+**Falta de esta fase:** nada del documento. Sin publicar.
+
+**Decisiones tomadas:** 137 a 141 en `09-decisiones.md`.
+
+**Dudas para Mixel o Eyder:** C-P14 (notas en el buscador de Enviados), C-P15, C-P16 y C-P17 en `10-pendientes-abiertos.md`. C-P7 quedó resuelto (buscador y tarjetas en Enviados).
+
+**Siguiente paso:** bloque 6 (punto 14, cierre del día y cuenta).
+
+---
+
 ## 2026-12-04 · Paquete 1, bloque 4 · Avisos con historial (punto 11)
 
 **Hecho:** lo leído ya no desaparece de la campana. Arriba los nuevos, con punto azul (rojo si es toque), título en negrita y una línea fina entre uno y otro; el botón dice «Marcar todo como leído»; abajo, tras el rótulo «Ya leídas», hasta 20 leídos de la más reciente a la más vieja, sin punto, tenues y con su hora. Tocar una leída lleva al mismo lugar; si la ficha ya no está, «Ese pendiente ya no está en tu tablero.». El número rojo cuenta solo los nuevos y en concentración no hay historial. Base: migración `20261204182954_avisos_con_historial.sql` (`mis_avisos()` con `leido`, índice, trigger que deja 40 por persona). Código: `avisos.ts` (`separarAvisos`, `marcarLeidos`), `Campana.tsx`, `Tablero.tsx`, repositorio en memoria (lo visto baja a leído en vez de borrarse), `paquete1.css`. `/prueba` trae 3 leídas de inicio, como el prototipo.

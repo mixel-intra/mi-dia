@@ -121,6 +121,8 @@ export interface Etiqueta {
   name: string;
   /** Hex, p. ej. #0a84ff. Solo pinta un punto junto al nombre. */
   color: string;
+  /** Icono de línea en lugar del punto (paquete 1, punto 12); vacío o sin valor = el punto. */
+  icon?: string;
 }
 
 /** Lo que se puede cambiar de una ficha desde su hoja. */

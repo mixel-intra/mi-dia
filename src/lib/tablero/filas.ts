@@ -1,6 +1,7 @@
 // Traducción entre una fila de public.tasks (snake_case) y una Ficha (camelCase),
 // y la validación de lo que llega del navegador antes de escribirlo en la base.
 
+import { esDiasArchivo, esIconoEtiqueta, MAX_ESTADO, MAX_PUESTO, type Perfil } from "./configuracion";
 import {
   esColumna,
   esVista,
@@ -183,7 +184,31 @@ export function validarEtiqueta(valor: unknown): Etiqueta {
   const name = typeof e.name === "string" ? e.name.replace(/\s+/g, " ").trim() : "";
   if (!name || name.length > MAX_ETIQUETA) falla("nombre de la etiqueta");
   if (typeof e.color !== "string" || !COLOR.test(e.color)) falla("color de la etiqueta");
-  return { id: validarId(e.id), name, color: e.color };
+  const icon = e.icon === undefined || e.icon === null ? "" : e.icon;
+  if (!esIconoEtiqueta(icon)) falla("icono de la etiqueta");
+  return { id: validarId(e.id), name, color: e.color, icon };
+}
+
+/** Lo que cada quien cambia de su perfil (paquete 1, punto 12): solo lo que venga. */
+export function validarPerfil(valor: unknown): Partial<Perfil> {
+  if (!valor || typeof valor !== "object") falla("perfil");
+  const p = valor as Record<string, unknown>;
+  const cambios: Partial<Perfil> = {};
+  const texto = (v: unknown, max: number, que: string) => {
+    if (typeof v !== "string") falla(que);
+    return (v as string).replace(/\s+/g, " ").trim().slice(0, max);
+  };
+  if (p.role !== undefined) cambios.role = texto(p.role, MAX_PUESTO, "puesto");
+  if (p.status !== undefined) cambios.status = texto(p.status, MAX_ESTADO, "estado");
+  if (p.photo !== undefined) {
+    if (p.photo !== null && (typeof p.photo !== "string" || !p.photo.startsWith("data:image/jpeg;base64,") || p.photo.length > 120000)) falla("foto");
+    cambios.photo = p.photo as string | null;
+  }
+  if (p.archiveDays !== undefined) {
+    if (!esDiasArchivo(p.archiveDays)) falla("días de archivo");
+    cambios.archiveDays = p.archiveDays as number;
+  }
+  return cambios;
 }
 
 export interface FilaRepeticion {

@@ -14,6 +14,7 @@ import {
   recibidasDePrueba,
   type ModoDiaDePrueba,
 } from "@/lib/tablero/datos-de-prueba";
+import { PERFIL_INICIAL, porArchivarSolas } from "@/lib/tablero/configuracion";
 import { SIN_DIA } from "@/lib/tablero/dia";
 import { relojDe } from "@/lib/tablero/fechas";
 import type { Vista } from "@/lib/tablero/tipos";
@@ -31,10 +32,14 @@ export default function TableroDePrueba() {
     const vista: Vista = parametros.get("vista") === "compact" ? "compact" : "full";
     const modoDia = parametros.get("dia");
     const dia = (["nuevo", "empezado", "cerrado"].includes(modoDia ?? "") ? modoDia : "abierto") as ModoDiaDePrueba;
+    // Como al abrir la app: lo que lleva 7 días o más en Hecho ya está en el archivo.
+    const todas = vacio ? [] : fichasDePrueba(hoy);
+    const archivo = porArchivarSolas(todas, hoy, PERFIL_INICIAL.archiveDays);
     return {
       hoy,
       vista,
-      fichas: vacio ? [] : fichasDePrueba(hoy),
+      archivo,
+      fichas: todas.filter((f) => !archivo.includes(f)),
       historial: vacio ? {} : historialDePrueba(hoy),
       envios: vacio ? [] : enviosDePrueba(hoy, parametros.has("visto")),
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
@@ -49,6 +54,8 @@ export default function TableroDePrueba() {
       etiquetas={ETIQUETAS_DE_PRUEBA}
       personas={PERSONAS_DE_PRUEBA}
       yo={YO_DE_PRUEBA}
+      perfil={{ ...PERFIL_INICIAL, role: "Dirección General" }}
+      archivoInicial={inicio.archivo}
       vistaInicial={inicio.vista}
       historialInicial={inicio.historial}
       enviosIniciales={inicio.envios}

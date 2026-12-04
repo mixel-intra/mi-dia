@@ -14,6 +14,7 @@ import { vencimiento } from "@/lib/tiempo/tiempo";
 import type { Conversacion } from "@/lib/tablero/delegar";
 import { avanceEnBarra, partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
+import { MarcaEtiqueta } from "./MarcaEtiqueta";
 import { IconoBurbuja, IconoCalendario, IconoCampana, IconoEstatus, IconoPalomita, IconoRepetir, IconoSol } from "./iconos";
 
 function iniciales(nombre: string): string {
@@ -125,7 +126,7 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
             {de ? <span className="from-txt">De {de}</span> : null}
             {etiqueta ? (
               <span className="tag">
-                <i />
+                <MarcaEtiqueta color={etiqueta.color} icono={etiqueta.icon} />
                 {etiqueta.name}
               </span>
             ) : null}
