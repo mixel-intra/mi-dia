@@ -23,6 +23,7 @@ import {
   validarCambios,
   validarColumna,
   validarEstatus,
+  validarEtiqueta,
   validarFicha,
   validarId,
   validarPosicion,
@@ -32,7 +33,7 @@ import {
 } from "./filas";
 import { colocar, crear, limpiarTitulo } from "./reglas";
 import type { Reacomodo } from "./repositorio";
-import type { CambiosFicha, ColumnaId, EntradaHistorial, Ficha, Reloj, Vista } from "./tipos";
+import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Reloj, Vista } from "./tipos";
 
 export type Supabase = SupabaseClient;
 
@@ -55,6 +56,38 @@ function revisar<T>(respuesta: { data: T | null; error: { message: string } | nu
   return respuesta.data;
 }
 
+// ── Mi etiqueta (paquete 1, punto 5): las etiquetas son de cada persona ──
+
+/** Mis etiquetas, en el orden en que las creé. */
+export async function misEtiquetas({ supabase }: Sesion): Promise<Etiqueta[]> {
+  const filas = revisar(
+    await supabase.from("labels").select("id,name,color").order("created_at").order("id").returns<Etiqueta[]>(),
+    "leer tus etiquetas",
+  );
+  return filas;
+}
+
+/** Crea una etiqueta mía. El id lo trae quien llama, para pintarla antes de guardar. */
+export async function crearEtiqueta({ supabase, uid }: Sesion, entrada: Etiqueta): Promise<Etiqueta> {
+  const etiqueta = validarEtiqueta(entrada);
+  return revisar(
+    await supabase
+      .from("labels")
+      .insert({ id: etiqueta.id, owner_id: uid, name: etiqueta.name, color: etiqueta.color })
+      .select("id,name,color")
+      .single<Etiqueta>(),
+    "crear la etiqueta",
+  );
+}
+
+/** Pone, cambia o quita (nulo) mi etiqueta de una ficha. La de otra persona no se toca. */
+async function ponerEtiqueta({ supabase, uid }: Sesion, idFicha: string, idEtiqueta: string | null): Promise<void> {
+  const { error } = idEtiqueta
+    ? await supabase.from("task_labels").upsert({ task_id: idFicha, user_id: uid, label_id: idEtiqueta }, { onConflict: "task_id,user_id" })
+    : await supabase.from("task_labels").delete().eq("task_id", idFicha).eq("user_id", uid);
+  if (error) throw new Error(`No se pudo guardar la etiqueta: ${error.message}`);
+}
+
 export async function leerFicha({ supabase }: Sesion, idFicha: string): Promise<Ficha> {
   const fila = revisar(
     await supabase.from("tasks").select(CAMPOS_FICHA).eq("id", validarId(idFicha)).maybeSingle<FilaTarea>(),
@@ -73,7 +106,8 @@ export async function cargarTablero({ supabase }: Sesion): Promise<Ficha[]> {
 }
 
 /** Crea una ficha en el tablero de quien entra (arriba de su columna; nunca en Recibidos). */
-export async function crearFicha({ supabase, uid }: Sesion, entrada: Ficha): Promise<Ficha[]> {
+export async function crearFicha(sesion: Sesion, entrada: Ficha): Promise<Ficha[]> {
+  const { supabase, uid } = sesion;
   const id = validarId(entrada?.id);
   const col = validarColumna(entrada?.col);
   const position = validarPosicion(entrada?.position);
@@ -81,7 +115,6 @@ export async function crearFicha({ supabase, uid }: Sesion, entrada: Ficha): Pro
     title: entrada?.title,
     notes: entrada?.notes ?? "",
     tagId: entrada?.tagId ?? null,
-    priority: entrada?.priority ?? "media",
     dueOn: entrada?.dueOn ?? null,
   });
   const reloj = await relojDelUsuario(supabase);
@@ -101,7 +134,9 @@ export async function crearFicha({ supabase, uid }: Sesion, entrada: Ficha): Pro
       .single<FilaTarea>(),
     "crear la ficha",
   );
-  return [filaAFicha(fila)];
+  if (!ficha.tagId) return [filaAFicha(fila)];
+  await ponerEtiqueta(sesion, id, ficha.tagId);
+  return [{ ...filaAFicha(fila), tagId: ficha.tagId }];
 }
 
 /**
@@ -152,8 +187,9 @@ export async function moverFicha(
   return guardadas;
 }
 
-/** Título, notas, etiqueta, prioridad o fecha. */
-export async function editarFicha({ supabase }: Sesion, idFicha: string, cambiosPedidos: CambiosFicha): Promise<Ficha[]> {
+/** Título, notas, mi etiqueta o fecha. */
+export async function editarFicha(sesion: Sesion, idFicha: string, cambiosPedidos: CambiosFicha): Promise<Ficha[]> {
+  const { supabase } = sesion;
   const id = validarId(idFicha);
   const cambios = validarCambios(cambiosPedidos);
   const fila: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -162,8 +198,8 @@ export async function editarFicha({ supabase }: Sesion, idFicha: string, cambios
     if (titulo) fila.title = titulo;
   }
   if (cambios.notes !== undefined) fila.notes = cambios.notes.trim();
-  if (cambios.tagId !== undefined) fila.tag_id = cambios.tagId;
-  if (cambios.priority !== undefined) fila.priority = cambios.priority;
+  // Mi etiqueta va primero y aparte (task_labels): la lectura de abajo ya la trae.
+  if (cambios.tagId !== undefined) await ponerEtiqueta(sesion, id, cambios.tagId);
   if (cambios.dueOn !== undefined) fila.due_on = cambios.dueOn;
   const guardada = revisar(
     await supabase.from("tasks").update(fila).eq("id", id).select(CAMPOS_FICHA).single<FilaTarea>(),
@@ -238,7 +274,8 @@ export async function cambiarVista({ supabase, uid }: Sesion, valor: Vista): Pro
 }
 
 /** Deshacer: deja cada ficha exactamente como estaba y borra las que la operación creó. */
-export async function restaurarFichas({ supabase }: Sesion, fichasPedidas: Ficha[], borrarPedidas: string[]): Promise<Ficha[]> {
+export async function restaurarFichas(sesion: Sesion, fichasPedidas: Ficha[], borrarPedidas: string[]): Promise<Ficha[]> {
+  const { supabase } = sesion;
   if (!Array.isArray(fichasPedidas) || !Array.isArray(borrarPedidas)) throw new Error("Dato inválido");
   if (fichasPedidas.length + borrarPedidas.length > 1000) throw new Error("Dato inválido: demasiadas fichas");
   const fichas = fichasPedidas.map(validarFicha);
@@ -259,7 +296,13 @@ export async function restaurarFichas({ supabase }: Sesion, fichasPedidas: Ficha
         .single<FilaTarea>(),
       "deshacer",
     );
-    guardadas.push(filaAFicha(fila));
+    const guardada = filaAFicha(fila);
+    // Mi etiqueta también regresa a como estaba (casi nunca cambia: solo se escribe si difiere).
+    if (guardada.tagId !== f.tagId) {
+      await ponerEtiqueta(sesion, f.id, f.tagId);
+      guardada.tagId = f.tagId;
+    }
+    guardadas.push(guardada);
   }
   return guardadas;
 }

@@ -53,12 +53,12 @@ Nombres internos de las columnas: `inbox` (Recibidos), `todo` (Por hacer), `doin
 Dos caminos:
 
 - **Rápido:** el "+" del encabezado de una columna abre un campo ahí mismo. Enter guarda, Esc cancela, salir del campo guarda si hay texto. La ficha queda arriba de esa columna.
-- **Con detalle:** el botón "Nuevo" abre la ficha completa (título, estatus, notas, para quién, estado, prioridad, fecha, etiqueta). Por defecto va a Por hacer.
+- **Con detalle:** el botón "Nuevo" abre la ficha completa (paquete 1: título, «Para» y «Más detalles» cerrado; ver §17). Por defecto va a Por hacer.
 
 Reglas:
 - El título es obligatorio; se limpian espacios repetidos.
-- Prioridad por defecto: media.
-- Una ficha nueva hereda los filtros activos cuando son únicos (una etiqueta, una prioridad, fecha de hoy), para que no desaparezca al crearse. Si aun así el filtro la oculta, el aviso lo dice y ofrece "Ver todo".
+- No hay prioridad (paquete 1, punto 15): la prioridad es el orden de las fichas dentro de su columna.
+- Una ficha nueva hereda los filtros activos cuando son únicos (una etiqueta, fecha de hoy), para que no desaparezca al crearse. Si aun así el filtro la oculta, el aviso lo dice y ofrece "Ver todo".
 - Crear directamente en Hecho le pone fecha de terminado de hoy.
 
 **Casos de prueba**
@@ -196,7 +196,6 @@ Reglas:
 | 70 | Está en Recibidos | "Te lo envió Ana ayer" |
 | 60 | Lleva 4 días o más en Hoy o En revisión | "Lleva 5 días en Hoy sin cerrarse" / "4 días en En revisión" |
 | 55 | Lleva 7 días o más en Por hacer | "8 días sin moverse" |
-| 40 | Prioridad alta | "Prioridad alta" |
 | 30 | Vence mañana | "Vence mañana" |
 | 0 | Nada de lo anterior | nombre de la columna |
 
@@ -332,7 +331,7 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
 ## 14. Búsqueda y filtros
 
 - Búsqueda por texto en título, notas, etiqueta y nombre del remitente; ignora acentos y mayúsculas.
-- Grupos: **Enviado por** (cada persona y "Propios"), **Fecha** (Mi plan de hoy, Vencidos, Hoy, Próximos 7 días, Sin fecha), **Etiqueta**, **Prioridad**.
+- Grupos: **Enviado por** (cada persona y "Propios"), **Fecha** (Mi plan de hoy, Vencidos, Hoy, Próximos 7 días, Sin fecha), **Etiqueta** (las mías; el grupo no sale si no tengo ninguna).
 - Varios valores en un grupo: cualquiera de ellos. Entre grupos: todos deben cumplirse.
 - Cada valor elegido se vuelve una pastilla que se quita con un toque. "Limpiar" quita todo. Se muestra cuántas fichas quedan.
 - Los filtros no afectan los anillos ni los conteos del día.
@@ -340,7 +339,7 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
 
 **Casos de prueba**
 - Etiqueta "Ventas" + "Marketing" → fichas de cualquiera de las dos.
-- Etiqueta "Ventas" + Prioridad "Alta" → solo las que cumplen ambas.
+- Etiqueta "Ventas" + Fecha "Vencidos" → solo las que cumplen ambas.
 - Buscar "facturacion" encuentra "Facturación".
 
 ---
@@ -349,8 +348,8 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
 
 - Un icono junto a los tres puntos alterna; al pasar el cursor dice a cuál cambia. En teléfono vive en el menú.
 - Se guarda como preferencia del usuario.
-- **Expandida:** título, último estatus, etiqueta, fecha, prioridad, remitente, mensajes, avance.
-- **Compacta:** título y solo lo que pide actuar: de quién viene (en Recibidos), "Urge", vence hoy o ya venció, la bandera de prioridad alta sin texto, mensajes sin leer, y la barra de avance. Una ficha sin nada de eso queda en puro título.
+- **Expandida:** título, último estatus, etiqueta, fecha, remitente, mensajes, avance.
+- **Compacta:** título y solo lo que pide actuar: de quién viene (en Recibidos), "Urge", vence hoy o ya venció, mensajes sin leer, y la barra de avance. Una ficha sin nada de eso queda en puro título.
 
 ---
 
@@ -360,3 +359,33 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
 - Posición en el día: `f = (minutos − 360) / 780`, entre 0 y 1.
 - El color del sol y del fondo dependen de `f`. Tablas en `design/sky.json`; el detalle está en `docs/06-diseno.md`.
 - Se actualiza cada 30 segundos.
+
+---
+
+## 17. Paquete 1, bloque 1: la ficha a dieta y «Mi etiqueta»
+
+Viene de `REQUERIMIENTOS-paquete-1.md` y `prototipo-paquete-1.html` (puntos 15, 1, 2, 3, 4 y 5), que para estos puntos mandan sobre `prototype/index.html` (decisión 123).
+
+**La ficha (punto 1).** Encabezado con el nombre de la columna y «Listo»; «De Ana Ríos · ayer» si te la enviaron; título; **Estatus**; conversación si es enviada o recibida; «Más detalles», cerrado. Dentro, en orden: Notas, **Entrega deseada** y **Mi etiqueta** lado a lado, **Enviar a** (no sale si te la enviaron), «Agregar avance (%)» si no tiene, Historial plegado («Historial (N)») y «Eliminar pendiente». Ya no hay renglón Estado ni prioridad. «Más detalles» e Historial abren creciendo (340 ms) y cierran encogiéndose (220 ms), curva `cubic-bezier(.2,.8,.2,1)`; con «reducir movimiento», de golpe.
+
+**La columna se cambia desde el nombre (punto 2).** El nombre es un botón: abre debajo el selector de columna. Al elegir, cambian nombre y color y el selector se esconde solo 160 ms después. Se aplica al dar «Listo». Si elegiste enviar la ficha, el botón se desactiva y pierde la flechita.
+
+**Ficha nueva (punto 3).** «Cancelar», «Nuevo en Por hacer», «Agregar»; Título; **Para** (por defecto «Mí»), fuera de «Más detalles»; sin Estatus. Si «Para» es otra persona, el botón dice «Enviar». «Nuevo» y la tecla N crean en Por hacer; el «+» de cada columna crea ahí mismo, con el renglón rápido de siempre.
+
+**Entrega deseada (punto 4).** Solo cambia el nombre del campo de la ficha. En tarjetas, filtros y avisos sigue «Vence hoy», «Venció ayer».
+
+**Mi etiqueta (punto 5).** Las etiquetas son de cada persona: nadie ve las de otro y al enviar una ficha la etiqueta no viaja (quien la recibe pone la suya). Campo de texto con sugerencias que abre hacia arriba; si lo escrito no existe, «Crear «texto»». Enter elige (no cierra la ficha). Lo que quede escrito al cerrar también se guarda. Una «×» la quita. Nombre de 24 letras a lo mucho, sin repetir (sin importar mayúsculas ni acentos). La nueva recibe el siguiente color de la paleta de 6. Todos empiezan sin etiquetas (decisión 125).
+
+**Sin prioridad (punto 15).** Fuera de la ficha, la tarjeta, el filtro, las sugerencias de «Empezar mi día» y el conector de Claude. El dato se queda en la base, sin uso.
+
+Casos de prueba (en `e2e/paquete-1.escritorio.spec.ts`, `etiquetas.test.ts` y `supabase/pruebas/mi-etiqueta.test.ts`):
+- Abrir cualquier ficha: no se ve Estado, ni prioridad, ni notas hasta tocar «Más detalles».
+- Tocar «Más detalles»: se despliega con animación; con «reducir movimiento», sin ella.
+- Tocar el nombre de la columna, elegir «Hoy»: el encabezado dice «Hoy», el selector se esconde y al dar «Listo» la ficha está en Hoy.
+- Elegir a alguien en «Enviar a»: el botón de la columna queda desactivado.
+- «Nuevo»: Título, Para y «Más detalles» cerrado; sin Estatus. Con «Para» = Ana, el botón dice «Enviar».
+- Escribir «Clientes» en Mi etiqueta sin tenerla: sale «Crear «Clientes»»; Enter la crea y la pone. Escribir «clientes» después: propone la misma, no otra.
+- Escribir una etiqueta y dar «Listo» sin confirmar: queda guardada.
+- La «×» quita la etiqueta de la ficha; la etiqueta sigue en mi lista.
+- Ana le pone «Ventas» a una ficha y me la envía: yo la veo sin etiqueta; la mía no la ve Ana.
+- Nadie puede leer, usar ni cambiar etiquetas de otra persona (base).

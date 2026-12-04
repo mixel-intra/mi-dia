@@ -30,7 +30,7 @@ test("estatus «A» → «B»: la ficha muestra «B»; historial B, A; vacío no
   await expect(ficha(page, titulo).locator(".last")).toHaveText("A");
 
   await abrir(page, titulo);
-  await expect(hoja(page).locator(".cur")).toContainText("Último estatus");
+  await expect(hoja(page).locator(".cur .f-label")).toHaveText("Estatus");
   await expect(hoja(page).locator(".cur p")).toHaveText("A");
   await expect(hoja(page).locator(".cur small")).toHaveText("hoy 10:00 a.m.");
   await hoja(page).getByLabel("Actualizar estatus").fill("B");
@@ -91,7 +91,7 @@ test("avance: agregar, soltar en 37 → 35, en 38 → 40; la ficha muestra la ba
   await expect(hoja(page).locator(".hist-row span:first-child")).toHaveText(["Avance 45%", "Avance 35%"]);
 
   // «Quitar» elimina el avance.
-  await hoja(page).getByRole("button", { name: "Quitar" }).click();
+  await hoja(page).getByRole("button", { name: "Quitar", exact: true }).click();
   await expect(hoja(page).getByRole("button", { name: "Agregar avance (%)" })).toBeFocused();
   await listo(page);
   await expect(ficha(page, titulo).locator(".pbar")).toHaveCount(0);
@@ -111,7 +111,7 @@ test("100% → la ficha pasa a Hecho; Deshacer la regresa a Hoy con su avance", 
   await expect(ficha(page, titulo).locator(".pbar span")).toHaveText("100%");
 });
 
-test("filtros: Ventas + Marketing → cualquiera; Ventas + Alta → ambas; pastillas, conteo y Limpiar", async ({ page }) => {
+test("filtros: Ventas + Marketing → cualquiera; Ventas + Vencidos → ambas; sin grupo Prioridad; pastillas, conteo y Limpiar", async ({ page }) => {
   await page.locator(".filters").getByRole("button", { name: "Filtros" }).click();
   const hojaFiltros = page.locator("dialog.hoja-filtros[open]");
   await hojaFiltros.locator("label.chip", { hasText: "Ventas" }).click();
@@ -125,13 +125,15 @@ test("filtros: Ventas + Marketing → cualquiera; Ventas + Alta → ambas; pasti
   await expect(columna(page, "doing").locator(".count")).toHaveText("1/4");
   await expect.poll(() => titulos(page, "doing")).toEqual(["Creativos de la campaña de diciembre"]);
 
-  // Quitar Marketing con su pastilla y agregar Prioridad alta: solo las que cumplen ambas.
+  // Quitar Marketing con su pastilla y agregar «Próximos 7 días»: solo las que cumplen ambas.
+  // Ya no hay grupo Prioridad (paquete 1, punto 15): los grupos son Enviado por, Fecha y Etiqueta.
   await page.getByRole("button", { name: "Quitar filtro: Marketing" }).click();
   await page.locator(".filters").getByRole("button", { name: "Filtros" }).click();
-  await hojaFiltros.locator("label.chip", { hasText: "Alta" }).click();
+  await expect(hojaFiltros.locator(".fs-groups legend")).toHaveText(["Enviado por", "Fecha", "Etiqueta"]);
+  await expect(hojaFiltros.locator("label.chip", { hasText: /^(Alta|Media|Baja)$/ })).toHaveCount(0);
+  await hojaFiltros.locator("label.chip", { hasText: "Próximos 7 días" }).click();
   await page.keyboard.press("Escape");
-  await expect(page.locator(".filters .pill")).toHaveText(["Ventas", "Prioridad alta"]);
-  await expect(page.locator(".filters .f-count")).toHaveText("2 de 15");
+  await expect(page.locator(".filters .pill")).toHaveText(["Próximos 7 días", "Ventas"]);
   await expect.poll(() => titulos(page, "inbox")).toEqual(["Revisar la propuesta del hotel boutique antes de mandarla"]);
   await expect.poll(() => titulos(page, "todo")).toEqual(["Armar caso de éxito para la propuesta"]);
   await expect(columna(page, "doing").locator(".empty")).toHaveText("Nada con este filtro.");

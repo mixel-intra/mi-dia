@@ -6,7 +6,7 @@ import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
 import type { Aviso } from "./avisos";
 import type { EstadoDia } from "./dia";
 import type { Enviado, Mensaje } from "./delegar";
-import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona, Prioridad } from "./tipos";
+import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona } from "./tipos";
 
 export const ETIQUETAS_DE_PRUEBA: Etiqueta[] = [
   { id: "etq-ventas", name: "Ventas", color: "#0a84ff" },
@@ -49,7 +49,6 @@ interface Semilla {
   title: string;
   col: ColumnaId;
   tag?: string;
-  prio?: Prioridad;
   due?: number;
   since?: number;
   done?: string;
@@ -64,13 +63,13 @@ interface Semilla {
 
 function semillas(hoy: string): Semilla[] {
   return [
-    { col: "inbox", title: "Revisar la propuesta del hotel boutique antes de mandarla", from: "ana", since: -1, tag: "etq-ventas", prio: "alta", due: 1, isNew: true },
+    { col: "inbox", title: "Revisar la propuesta del hotel boutique antes de mandarla", from: "ana", since: -1, tag: "etq-ventas", due: 1, isNew: true },
     { col: "inbox", title: "Aprobar el presupuesto de pauta de diciembre", from: "diego", since: -2, tag: "etq-marketing", due: 0 },
-    { col: "todo", title: "Armar caso de éxito para la propuesta", tag: "etq-ventas", prio: "alta", due: 1, since: -1, notes: "Incluir resultados y garantía." },
+    { col: "todo", title: "Armar caso de éxito para la propuesta", tag: "etq-ventas", due: 1, since: -1, notes: "Incluir resultados y garantía." },
     { col: "todo", title: "Definir oferta de enero: garantía y bonos", tag: "etq-marketing", due: 4, since: -3 },
-    { col: "todo", title: "Cotizar licencias de CRM para 2027", tag: "etq-finanzas", prio: "baja", due: 9, since: -8 },
-    { col: "todo", title: "Agendar sesión de fotos del equipo", tag: "etq-operacion", prio: "baja", since: -2 },
-    { col: "doing", title: "Flujo de WhatsApp para recuperar leads fríos", tag: "etq-producto", prio: "alta", due: 0, since: -2, notes: "Tres mensajes: recordatorio, prueba social y última llamada." },
+    { col: "todo", title: "Cotizar licencias de CRM para 2027", tag: "etq-finanzas", due: 9, since: -8 },
+    { col: "todo", title: "Agendar sesión de fotos del equipo", tag: "etq-operacion", since: -2 },
+    { col: "doing", title: "Flujo de WhatsApp para recuperar leads fríos", tag: "etq-producto", due: 0, since: -2, notes: "Tres mensajes: recordatorio, prueba social y última llamada." },
     {
       col: "doing",
       title: "Recibir el pago de la factura de noviembre",
@@ -92,7 +91,7 @@ function semillas(hoy: string): Semilla[] {
       since: -6,
       status: "Falta el acceso al Business Manager del cliente",
     },
-    { col: "review", title: "Reporte mensual de pauta de noviembre", tag: "etq-marketing", prio: "alta", due: 1, since: -1 },
+    { col: "review", title: "Reporte mensual de pauta de noviembre", tag: "etq-marketing", due: 1, since: -1 },
     {
       col: "review",
       title: "Contrato de iguala: revisión legal",
@@ -107,7 +106,7 @@ function semillas(hoy: string): Semilla[] {
     },
     { col: "done", title: "Conciliar pagos de noviembre", tag: "etq-finanzas", done: habilAtras(hoy, 0) },
     { col: "done", title: "Actualizar deck de ventas", tag: "etq-ventas", done: habilAtras(hoy, 1) },
-    { col: "done", title: "Conectar API de conversiones", tag: "etq-producto", prio: "alta", done: habilAtras(hoy, 2) },
+    { col: "done", title: "Conectar API de conversiones", tag: "etq-producto", done: habilAtras(hoy, 2) },
   ];
 }
 
@@ -149,7 +148,6 @@ export function fichasDePrueba(hoy: string): Ficha[] {
       title: s.title,
       notes: s.notes ?? "",
       tagId: s.tag ?? null,
-      priority: s.prio ?? "media",
       dueOn: s.due === undefined ? null : sumarDias(hoy, s.due),
       prevCol: s.done ? "doing" : null,
       doneAt: s.done ? `${s.done}T18:00:00.000Z` : null,
@@ -236,7 +234,6 @@ export function enviosDePrueba(hoy: string): EnvioDePrueba[] {
       title,
       notes: "",
       tagId: o.tag ?? null,
-      priority: "media",
       dueOn: o.due === undefined ? null : sumarDias(hoy, o.due),
       prevCol: null,
       doneAt: doneOn ? `${doneOn}T18:00:00.000Z` : null,

@@ -8,7 +8,7 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import * as nucleo from "./nucleo";
 import type { Reacomodo } from "./repositorio";
-import type { CambiosFicha, ColumnaId, EntradaHistorial, Ficha, Vista } from "./tipos";
+import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Vista } from "./tipos";
 
 async function sesion(): Promise<nucleo.Sesion> {
   const supabase = await crearClienteServidor();
@@ -38,7 +38,7 @@ export async function moverFicha(
   return nucleo.moverFicha(await sesion(), idFicha, colDestino, posicion, reacomodo);
 }
 
-/** Título, notas, etiqueta, prioridad o fecha. */
+/** Título, notas, mi etiqueta o fecha. */
 export async function editarFicha(idFicha: string, cambiosPedidos: CambiosFicha): Promise<Ficha[]> {
   return nucleo.editarFicha(await sesion(), idFicha, cambiosPedidos);
 }
@@ -70,4 +70,9 @@ export async function cambiarVista(valor: Vista): Promise<void> {
 /** Deshacer: deja cada ficha exactamente como estaba y borra las que la operación creó. */
 export async function restaurarFichas(fichasPedidas: Ficha[], borrarPedidas: string[]): Promise<Ficha[]> {
   return nucleo.restaurarFichas(await sesion(), fichasPedidas, borrarPedidas);
+}
+
+/** Crea una etiqueta mía (paquete 1, punto 5). */
+export async function crearEtiqueta(etiqueta: Etiqueta): Promise<Etiqueta> {
+  return nucleo.crearEtiqueta(await sesion(), etiqueta);
 }

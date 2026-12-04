@@ -2,7 +2,7 @@
 
 // La ficha en el tablero (docs/03, «La ficha en el tablero»): palomita, título, último estatus
 // (solo en la vista expandida), la fila de datos y la barra de avance (fuera de Hecho).
-// Fila de datos: «De Ana» en Recibidos, etiqueta, «Urge» (toque activo), fecha, prioridad alta,
+// Fila de datos: «De Ana» en Recibidos, mi etiqueta, «Urge» (toque activo), fecha,
 // globo de mensajes (resaltado si hay sin leer) e iniciales del remitente fuera de Recibidos.
 // La marca «Hoy» del plan llega en la Fase 6.
 // La vista compacta la resuelve el CSS (.board.compact, fase3.css).
@@ -11,7 +11,7 @@ import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from "r
 import { vencimiento } from "@/lib/tiempo/tiempo";
 import type { Conversacion } from "@/lib/tablero/delegar";
 import { columna, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
-import { IconoBandera, IconoBurbuja, IconoCalendario, IconoCampana, IconoEstatus, IconoPalomita, IconoSol } from "./iconos";
+import { IconoBurbuja, IconoCalendario, IconoCampana, IconoEstatus, IconoPalomita, IconoSol } from "./iconos";
 
 function iniciales(nombre: string): string {
   return nombre
@@ -43,14 +43,13 @@ interface Props {
 function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alTecla }: Props) {
   const hecha = ficha.col === "done";
   const vence = ficha.dueOn ? vencimiento(ficha.dueOn, hoy, hecha) : null;
-  const alta = ficha.priority === "alta" && !hecha;
   const de = ficha.col === "inbox" && remitente ? remitente.split(" ")[0] : "";
   const urge = Boolean(conversacion?.urgePor) && !hecha;
   const mensajes = conversacion?.total ?? 0;
   const noLeidos = conversacion?.noLeidos ?? 0;
   const avatar = ficha.sentBy && ficha.col !== "inbox" && remitente ? iniciales(remitente) : "";
   const marcaPlan = enPlan && !hecha && ficha.col !== "doing";
-  const conDatos = Boolean(de || etiqueta || vence || alta || urge || marcaPlan || mensajes || avatar);
+  const conDatos = Boolean(de || etiqueta || vence || urge || marcaPlan || mensajes || avatar);
   const avance = ficha.progress !== null && !hecha ? ficha.progress : null;
 
   const palomear = (e: MouseEvent<HTMLButtonElement>) => {
@@ -109,12 +108,6 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
               <span className={`due${vence.vencida ? " is-late" : ""}${vence.esHoy ? " is-today" : ""}`}>
                 <IconoCalendario />
                 {vence.texto}
-              </span>
-            ) : null}
-            {alta ? (
-              <span className="prio">
-                <IconoBandera />
-                Alta
               </span>
             ) : null}
             {marcaPlan ? (

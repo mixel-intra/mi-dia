@@ -31,7 +31,6 @@ function ficha(id: string, col: Ficha["col"], position: number, title: string, e
     title,
     notes: "",
     tagId: null,
-    priority: "media",
     dueOn: null,
     prevCol: null,
     doneAt: col === "done" ? RELOJ.ahora : null,
@@ -55,7 +54,7 @@ const F3 = "aaaaaaaa-0000-4000-8000-000000000003";
 class TableroEnMemoria implements Puertos {
   yo = { id: YO, correo: "mixel@intralabs.ai" };
   fichas: Ficha[] = [
-    ficha(F1, "todo", 0, "Revisar la landing de CEFEMEX", { priority: "alta", dueOn: "2026-12-05" }),
+    ficha(F1, "todo", 0, "Revisar la landing de CEFEMEX", { dueOn: "2026-12-05" }),
     ficha(F2, "doing", 0, "Llamar a Kenia", { statusText: "Esperando respuesta", progress: 40 }),
     ficha(F3, "inbox", 0, "Rooftop 107", { sentBy: LARRY, sentAt: RELOJ.ahora, isNew: true }),
   ];
@@ -186,7 +185,7 @@ describe("Conector de Claude: herramientas", () => {
     expect(error).toBe(false);
     expect(texto).toContain("Tablero de Mixel Ortiz. Hoy es 2026-12-02.");
     expect(texto).toContain("Por hacer [por_hacer] (1)");
-    expect(texto).toContain(`«Revisar la landing de CEFEMEX» (id: ${F1}) · prioridad alta · vence 2026-12-05`);
+    expect(texto).toContain(`«Revisar la landing de CEFEMEX» (id: ${F1}) · vence 2026-12-05`);
     expect(texto).toContain("estatus: «Esperando respuesta» · avance 40%");
     expect(texto).toContain("te la envió Larry · nueva, sin abrir");
     expect(texto).toContain("Hecho [hecho] (0)\n- (vacía)");
@@ -199,11 +198,11 @@ describe("Conector de Claude: herramientas", () => {
   });
 
   it("crear_ficha la pone arriba de Por hacer, con su etiqueta", async () => {
-    const { texto, error } = await llamar("crear_ficha", { titulo: "  Cotizar a GOES  ", etiqueta: "clientes", prioridad: "alta" });
+    const { texto, error } = await llamar("crear_ficha", { titulo: "  Cotizar a GOES  ", etiqueta: "clientes" });
     expect(error).toBe(false);
     expect(texto).toMatch(/^Listo, creé «Cotizar a GOES» en Por hacer \(id: [0-9a-f-]{36}\)\.$/);
     const nueva = tablero.fichas.find((f) => f.title === "Cotizar a GOES")!;
-    expect(nueva).toMatchObject({ col: "todo", priority: "alta", tagId: ETIQUETAS[0].id, sinceOn: HOY });
+    expect(nueva).toMatchObject({ col: "todo", tagId: ETIQUETAS[0].id, sinceOn: HOY });
     expect(nueva.position).toBeLessThan(tablero.fichas.find((f) => f.id === F1)!.position);
   });
 
@@ -229,7 +228,7 @@ describe("Conector de Claude: herramientas", () => {
 
   it("editar_ficha cambia solo lo que se pide y null quita el vencimiento", async () => {
     await llamar("editar_ficha", { id: F1, vence: null, notas: "Ver el formulario" });
-    expect(tablero.fichas.find((f) => f.id === F1)).toMatchObject({ dueOn: null, notes: "Ver el formulario", priority: "alta" });
+    expect(tablero.fichas.find((f) => f.id === F1)).toMatchObject({ dueOn: null, notes: "Ver el formulario" });
     const nada = await llamar("editar_ficha", { id: F1 });
     expect(nada).toEqual({ error: true, texto: "No dijiste qué cambiar." });
   });

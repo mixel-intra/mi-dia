@@ -138,6 +138,21 @@ Orden pensado para que cada fase deje algo usable y la siguiente se apoye en ell
 
 ---
 
+## Paquete 1 (dic 2026)
+
+Viene de `REQUERIMIENTOS-paquete-1.md`. Un bloque a la vez; no se avanza sin el visto bueno de Eyder.
+
+1. [x] **Cuadrante fuera y ficha a dieta** (puntos 15, 1, 2, 3, 4, 5). Construido el 4 dic, sin publicar.
+2. [ ] Repetir (punto 6).
+3. [ ] Enviados y tarjetas (puntos 7, 8, 9, 10).
+4. [ ] Avisos con historial (punto 11).
+5. [ ] Configuración, archivo, buscador y atajos (puntos 12, 13). Aquí se cambian color, icono y nombre de las etiquetas.
+6. [ ] Cierre del día (punto 14).
+
+Pendiente aparte: borrar `tasks.priority`, `tasks.tag_id` y `tags` en una migración posterior, ya publicado el bloque 1.
+
+---
+
 ## Después (no construir ahora)
 
 Ideas que salieron y se dejaron fuera a propósito:

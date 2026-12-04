@@ -36,7 +36,6 @@ function f(col: ColumnaId, o: Partial<Ficha> = {}): Ficha {
     title: `Ficha ${n}`,
     notes: "",
     tagId: null,
-    priority: "media",
     dueOn: null,
     prevCol: null,
     doneAt: col === "done" ? `${HOY}T15:00:00Z` : null,
@@ -66,7 +65,7 @@ const plan = (fichas: string[], o: Partial<PlanDelDia> = {}): PlanDelDia => ({
 
 describe("02 · 8. Empezar el día", () => {
   it("4 fichas en Hoy, n = 3 → 4 marcadas, 0 sugerencias premarcadas, «Empezar mi día con 4»", () => {
-    const tablero = [f("doing"), f("doing"), f("doing"), f("doing"), f("todo", { priority: "alta" }), f("todo", { dueOn: HOY })];
+    const tablero = [f("doing"), f("doing"), f("doing"), f("doing"), f("todo"), f("todo", { dueOn: HOY })];
     const p = proponerDia(tablero, ctx, null);
     expect(p.n).toBe(3);
     expect(p.enHoy).toHaveLength(4);
@@ -82,15 +81,15 @@ describe("02 · 8. Empezar el día", () => {
   });
 
   it("1 ficha en Hoy, n = 3 → se premarcan las 2 sugerencias de mayor puntaje", () => {
-    const alta = f("todo", { priority: "alta" });
     const vencida = f("todo", { dueOn: "2026-11-30" });
     const venceHoy = f("todo", { dueOn: HOY });
-    const tablero = [f("doing"), alta, vencida, venceHoy, f("todo")];
+    const estancada = f("todo", { sinceOn: "2026-11-20" });
+    const tablero = [f("doing"), estancada, vencida, venceHoy, f("todo")];
     const p = proponerDia(tablero, ctx, null);
     expect(p.sugeridas.map((s) => [s.ficha.id, s.puntaje, s.motivo])).toEqual([
       [vencida.id, 90, "Venció ayer"],
       [venceHoy.id, 80, "Vence hoy"],
-      [alta.id, 40, "Prioridad alta"],
+      [estancada.id, 55, "11 días sin moverse"],
     ]);
     expect([...p.marcadas].sort()).toEqual([tablero[0].id, vencida.id, venceHoy.id].sort());
     expect(p.otras.map((o) => o.motivo)).toEqual(["Por hacer"]);

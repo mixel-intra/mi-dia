@@ -15,6 +15,24 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-04 · Paquete 1 · bloque 1: cuadrante fuera y ficha a dieta (sin publicar)
+
+**Hecho** (rama `cambio/paquete-1-bloque-1`, desde `main`; puntos 15, 1, 2, 3, 4 y 5 de `REQUERIMIENTOS-paquete-1.md`):
+- La ficha: Estatus arriba y todo lo demás en «Más detalles», que abre y cierra con animación (`useDespliegue.ts`). La columna se cambia desde su nombre. Ficha nueva con Título, Para y «Más detalles». «Entrega deseada».
+- «Mi etiqueta»: tablas `labels` y `task_labels` con RLS (`20261204172032_mi_etiqueta.sql`), reglas en `etiquetas.ts`, campo con sugerencias en `CampoEtiqueta.tsx`. Estilos en `paquete1.css`.
+- La prioridad salió de la ficha, la tarjeta, el filtro, «Empezar mi día» y el conector de Claude.
+- Pruebas: `pnpm revisar` en verde (196 unitarias, 136 de base), `pnpm e2e` 121 en verde (15 nuevas en `e2e/paquete-1.escritorio.spec.ts`). Capturas contra el prototipo del paquete a 1440×900 y 390×800 en `docs/capturas/paquete-1/` (`CAPTURAS=1 pnpm exec playwright test paquete-1.capturas`; el prototipo vive fuera del repo, en `../mi-dia-paquete-1/`).
+
+**Falta de este bloque:** nada. Las diferencias que quedan con el prototipo son de otros bloques (Repetir, «Pedir mi visto bueno») o de los datos de ejemplo.
+
+**Decisiones tomadas:** 123 a 127.
+
+**Dudas para Mixel o Eyder:** C-P1 y C-P2 en `10`. No se pudo probar contra Supabase real.
+
+**Siguiente paso:** esperar el visto bueno de Eyder al bloque 1; no publicar ni empezar el bloque 2 (Repetir) antes. La rama `cambio/cuadrante` (Fase 10, commit local) y los PR 19 y 20 siguen sin publicar y no son la base.
+
+---
+
 ## 2026-12-02 · Ícono para la pantalla de inicio (iPhone y Android)
 
 **Hecho:**

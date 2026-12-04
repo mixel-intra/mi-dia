@@ -12,7 +12,6 @@ import {
   type Ficha,
   type FiltroFecha,
   type Filtros,
-  type Prioridad,
   type Reloj,
   type Resultado,
 } from "./tipos";
@@ -142,7 +141,6 @@ export interface NuevaFicha {
   title: string;
   notes?: string;
   tagId?: string | null;
-  priority?: Prioridad;
   dueOn?: string | null;
 }
 
@@ -163,7 +161,6 @@ export function crear(fichas: readonly Ficha[], nueva: NuevaFicha, reloj: Reloj)
     title,
     notes: (nueva.notes ?? "").trim(),
     tagId: nueva.tagId ?? null,
-    priority: nueva.priority ?? "media",
     dueOn: nueva.dueOn || null,
     prevCol: null,
     doneAt: hecha ? reloj.ahora : null,
@@ -190,14 +187,12 @@ export function editar(fichas: readonly Ficha[], id: string, cambios: CambiosFic
     title: titulo,
     notes: cambios.notes === undefined ? ficha.notes : cambios.notes.trim(),
     tagId: cambios.tagId === undefined ? ficha.tagId : cambios.tagId || null,
-    priority: cambios.priority ?? ficha.priority,
     dueOn: cambios.dueOn === undefined ? ficha.dueOn : cambios.dueOn || null,
   };
   const igual =
     nueva.title === ficha.title &&
     nueva.notes === ficha.notes &&
     nueva.tagId === ficha.tagId &&
-    nueva.priority === ficha.priority &&
     nueva.dueOn === ficha.dueOn;
   if (igual) return null;
   return { fichas: reemplazar(fichas, [nueva]), antes: [ficha], despues: [nueva], borradas: [] };
@@ -281,7 +276,6 @@ export function destinoConTeclado(
 /** Filtros activos que importan al crear (un subconjunto de `Filtros`). */
 export interface FiltrosActivos {
   etiquetas: string[];
-  prioridades: Prioridad[];
   /** 'plan' | 'late' | 'today' | 'week' | 'none' */
   fechas: string[];
 }
@@ -293,11 +287,10 @@ export interface FiltrosActivos {
 export function valoresPorFiltro(
   filtros: FiltrosActivos,
   hoy: string,
-): { tagId: string | null; priority: Prioridad; dueOn: string | null } {
+): { tagId: string | null; dueOn: string | null } {
   const f = filtros.fechas;
   return {
     tagId: filtros.etiquetas.length === 1 ? filtros.etiquetas[0] : null,
-    priority: filtros.prioridades.length === 1 ? filtros.prioridades[0] : "media",
     dueOn: f.length && !f.includes("none") && (f.includes("today") || f.includes("week")) ? hoy : null,
   };
 }
@@ -394,7 +387,7 @@ export interface ContextoFiltros {
 
 /** Cuántos valores hay elegidos en los grupos (sin contar la búsqueda). */
 export function valoresElegidos(f: Filtros): number {
-  return f.enviadoPor.length + f.fechas.length + f.etiquetas.length + f.prioridades.length;
+  return f.enviadoPor.length + f.fechas.length + f.etiquetas.length;
 }
 
 export function hayFiltros(f: Filtros): boolean {
@@ -419,7 +412,6 @@ export function coincideFecha(ficha: Ficha, clave: FiltroFecha, ctx: ContextoFil
 export function coincide(ficha: Ficha, f: Filtros, ctx: ContextoFiltros): boolean {
   if (f.enviadoPor.length && !f.enviadoPor.includes(ficha.sentBy ?? PROPIOS)) return false;
   if (f.etiquetas.length && !(ficha.tagId && f.etiquetas.includes(ficha.tagId))) return false;
-  if (f.prioridades.length && !f.prioridades.includes(ficha.priority)) return false;
   if (f.fechas.length && !f.fechas.some((k) => coincideFecha(ficha, k, ctx))) return false;
   const q = plegar(f.texto.trim());
   if (q) {

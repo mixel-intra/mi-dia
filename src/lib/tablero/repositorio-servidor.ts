@@ -6,6 +6,7 @@ import {
   cambiarEstatusFicha,
   cambiarVista,
   cargarTablero,
+  crearEtiqueta,
   crearFicha,
   editarFicha,
   eliminarFicha,
@@ -28,4 +29,7 @@ export const repositorioServidor: RepositorioTablero = conVersion({
   avance: (id, valor) => cambiarAvanceFicha(id, valor),
   historial: (id) => historialDe(id),
   vista: (vista) => cambiarVista(vista),
+  crearEtiqueta: async (etiqueta) => {
+    await crearEtiqueta(etiqueta);
+  },
 });

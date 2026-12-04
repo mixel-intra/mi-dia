@@ -20,7 +20,8 @@ export default async function Inicio() {
   const supabase = await crearClienteServidor();
   const [tareas, etiquetas, zona, personas, sesion] = await Promise.all([
     supabase.from("tasks").select(CAMPOS_FICHA).order("position").returns<FilaTarea[]>(),
-    supabase.from("tags").select("id,name,color").order("name").returns<Etiqueta[]>(),
+    // Mis etiquetas (paquete 1, punto 5): la RLS solo deja ver las mías.
+    supabase.from("labels").select("id,name,color").order("created_at").order("id").returns<Etiqueta[]>(),
     supabase.rpc("zona_horaria"),
     supabase.from("users").select("id,name,view").order("name").returns<FilaPersona[]>(),
     supabase.auth.getClaims(),

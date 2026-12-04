@@ -22,8 +22,7 @@ const fila: FilaTarea = {
   position: 2.5,
   title: "Conciliar pagos",
   notes: "",
-  tag_id: null,
-  priority: "alta",
+  task_labels: [],
   due_on: "2026-12-03",
   prev_col: "doing",
   done_at: "2026-12-01T16:00:00+00:00",
@@ -47,8 +46,6 @@ describe("Filas de public.tasks", () => {
       position: 2.5,
       title: "Conciliar pagos",
       notes: "",
-      tag_id: null,
-      priority: "alta",
       due_on: "2026-12-03",
       prev_col: "doing",
       done_at: "2026-12-01T16:00:00+00:00",
@@ -80,9 +77,8 @@ describe("Filas de public.tasks", () => {
 });
 
 describe("Validación de lo que manda el navegador", () => {
-  it("rechaza ids, columnas, fechas y prioridades raras", () => {
+  it("rechaza ids, columnas y fechas raras", () => {
     expect(() => validarId("1; drop table tasks")).toThrow(DatoInvalido);
-    expect(() => validarCambios({ priority: "urgente" })).toThrow(DatoInvalido);
     expect(() => validarCambios({ dueOn: "mañana" })).toThrow(DatoInvalido);
     expect(() => validarCambios({ title: "x".repeat(501) })).toThrow(DatoInvalido);
     expect(validarCambios({ dueOn: "", tagId: null })).toEqual({ dueOn: null, tagId: null });

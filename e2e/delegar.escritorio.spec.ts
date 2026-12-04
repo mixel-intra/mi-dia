@@ -64,7 +64,8 @@ test("enviar con «Enviar a»: deja mi tablero, «Enviado a Ana Ríos» con «Ve
   await hoja(page).locator("summary", { hasText: "Más detalles" }).click();
   await hoja(page).getByLabel("Enviar a").selectOption({ label: "Ana Ríos" });
   await expect(hoja(page).getByRole("button", { name: "Enviar" })).toBeVisible();
-  await expect(hoja(page).locator("fieldset", { hasText: "Estado" })).toBeHidden();
+  // Paquete 1, punto 2: al enviar, la columna ya no se puede cambiar (entra a Recibidos de Ana).
+  await expect(hoja(page).locator(".kicker")).toBeDisabled();
   await hoja(page).getByRole("button", { name: "Enviar" }).click();
 
   await expect(ficha(page, titulo)).toHaveCount(0);

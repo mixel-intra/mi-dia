@@ -1,0 +1,106 @@
+// Capturas del paquete 1, bloque 1 (la ficha a dieta) contra prototipo-paquete-1.html, a la misma
+// hora simulada y el mismo tamaño: 1440×900 («escritorio») y 390×800 («telefono»).
+// Van en docs/capturas/paquete-1/ (JPEG). Solo corren con `pnpm capturas`.
+// El prototipo del paquete vive fuera del repo: su ruta va en PROTOTIPO_PAQUETE_1 (por defecto,
+// la carpeta hermana ../mi-dia-paquete-1).
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { existsSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+
+const RUTA = process.env.PROTOTIPO_PAQUETE_1 ?? resolve(__dirname, "../../mi-dia-paquete-1/mi-dia-paquete-1/prototipo-paquete-1.html");
+test.skip(!process.env.CAPTURAS || !existsSync(RUTA), "Solo con `pnpm capturas` y con el prototipo del paquete 1 a la mano");
+
+const CARPETA = resolve(__dirname, "../docs/capturas/paquete-1");
+const AHORA = new Date("2026-12-01T10:00:00-06:00");
+
+type Lado = "prototipo" | "tablero";
+
+/** Lo que cambia entre el prototipo y la app: cómo se llega y cómo se llama cada cosa. */
+const LADOS: Record<Lado, { hoja: string; nuevo: string }> = {
+  prototipo: { hoja: "dialog#sheet[open]", nuevo: "#newBtn" },
+  tablero: { hoja: "dialog.hoja[open]", nuevo: "button[aria-label='Nuevo pendiente']" },
+};
+
+async function abrir(page: Page, lado: Lado, proyecto: string) {
+  await page.setViewportSize(proyecto === "telefono" ? { width: 390, height: 800 } : { width: 1440, height: 900 });
+  await page.clock.setFixedTime(AHORA);
+  if (lado === "prototipo") {
+    await page.goto(pathToFileURL(RUTA).href);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.waitForTimeout(1500);
+    // «Empezar mi día» se abre solo; en el paquete 1 no es referencia: se cierra.
+    for (let i = 0; i < 2 && (await page.locator("dialog[open]").count()); i++) await page.keyboard.press("Escape");
+  } else {
+    await page.goto("/prueba");
+    await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+  }
+  await expect(page.locator(".card").first()).toBeVisible();
+  await page.waitForTimeout(1200);
+}
+
+async function foto(page: Page, hoja: Locator, nombre: string, proyecto: string, lado: Lado) {
+  await page.waitForTimeout(700);
+  const base = `${CARPETA}/${proyecto}-${nombre}-${lado}`;
+  await page.screenshot({ path: `${base}.jpg`, type: "jpeg", quality: 78, animations: "disabled" });
+  await hoja.locator(".sheet").first().screenshot({ path: `${base}-hoja.jpg`, type: "jpeg", quality: 85, animations: "disabled" });
+}
+
+const tarjeta = (page: Page, titulo: string) => page.locator(".card", { hasText: titulo }).first();
+
+for (const lado of ["prototipo", "tablero"] as const) {
+  const { hoja: selectorHoja, nuevo } = LADOS[lado];
+
+  test(`ficha propia: cerrada, con el selector de columna y con «Más detalles» (${lado})`, async ({ page }, info) => {
+    await abrir(page, lado, info.project.name);
+    await tarjeta(page, "Cotizar licencias de CRM").click();
+    const hoja = page.locator(selectorHoja);
+    await expect(hoja).toBeVisible();
+    await foto(page, hoja, "1-ficha", info.project.name, lado);
+
+    await hoja.locator(".sheet-head .kicker").click();
+    await foto(page, hoja, "2-columna", info.project.name, lado);
+    await hoja.locator(".sheet-head .kicker").click();
+
+    await hoja.locator("details.more > summary").click();
+    await foto(page, hoja, "3-mas-detalles", info.project.name, lado);
+
+    await hoja.locator("#fTagIn").fill("");
+    await hoja.locator("#fTagIn").focus();
+    await foto(page, hoja, "4-etiqueta-sugerencias", info.project.name, lado);
+    await hoja.locator("#fTagIn").fill("Clientes");
+    await foto(page, hoja, "5-etiqueta-crear", info.project.name, lado);
+  });
+
+  test(`ficha con estatus e historial, y ficha recibida (${lado})`, async ({ page }, info) => {
+    await abrir(page, lado, info.project.name);
+    await tarjeta(page, "Recibir el pago de la factura").click();
+    let hoja = page.locator(selectorHoja);
+    await hoja.locator("details.more > summary").click();
+    await page.waitForTimeout(500);
+    await hoja.locator("details.hist > summary").click();
+    await foto(page, hoja, "6-estatus-historial", info.project.name, lado);
+    await hoja.locator("button[type='submit']").click();
+
+    await tarjeta(page, "Revisar la propuesta del hotel").click();
+    hoja = page.locator(selectorHoja);
+    await foto(page, hoja, "7-recibida", info.project.name, lado);
+    await hoja.locator("details.more > summary").click();
+    await foto(page, hoja, "8-recibida-mas-detalles", info.project.name, lado);
+  });
+
+  test(`ficha nueva: cerrada, con «Más detalles» y con «Para» otra persona (${lado})`, async ({ page }, info) => {
+    await abrir(page, lado, info.project.name);
+    if (info.project.name === "telefono" && lado === "tablero") await page.keyboard.press("n");
+    else if (await page.locator(nuevo).first().isVisible()) await page.locator(nuevo).first().click();
+    else await page.keyboard.press("n");
+    const hoja = page.locator(selectorHoja);
+    await expect(hoja).toBeVisible();
+    await foto(page, hoja, "9-nueva", info.project.name, lado);
+    await hoja.locator("details.more > summary").click();
+    await foto(page, hoja, "10-nueva-mas-detalles", info.project.name, lado);
+    await hoja.locator("#fTo").selectOption({ index: 1 });
+    await foto(page, hoja, "11-nueva-para-otra-persona", info.project.name, lado);
+  });
+}

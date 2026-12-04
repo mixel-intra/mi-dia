@@ -1,0 +1,224 @@
+/* Paquete 1 (4 dic 2026), bloque 1: la ficha a dieta. Portado de prototipo-paquete-1.html
+   (capa «v35: the diet» y el campo de etiqueta). Usa los tokens que ya tiene la app. */
+
+/* ── El nombre de la columna es el selector de columna (punto 2) ── */
+.sheet-head button.kicker {
+  border: 0;
+  background: none;
+  padding: 4px 8px 4px 0;
+  margin: -4px 0;
+  border-radius: 10px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.sheet-head button.kicker::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 1px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.55;
+  transition: transform 0.2s var(--ease);
+}
+.sheet-head button.kicker[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+  margin-top: 3px;
+}
+.sheet-head button.kicker:disabled {
+  cursor: default;
+}
+.sheet-head button.kicker:disabled::after {
+  display: none;
+}
+.sheet-head button.kicker:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.col-pick {
+  margin: -6px 0 0;
+  padding: 0;
+  border: 0;
+  animation: rise 0.24s var(--ease);
+}
+.col-pick[hidden] {
+  display: none;
+}
+
+/* ── El estatus, compacto: el último en un renglón con su hora, sin caja, y debajo el campo
+   para escribir el nuevo (su nombre queda solo para lectores de pantalla) ── */
+.cur {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+  margin-bottom: -8px;
+}
+.cur .f-label {
+  flex: 1 0 100%;
+}
+.cur p {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.cur + .field > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── «Más detalles» y el historial crecen y se encogen (useDespliegue), ya no brincan ── */
+.more[open] > .more-body {
+  animation: none;
+}
+.hist > div {
+  overflow: hidden;
+}
+.to-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.to-wrap [hidden],
+.sheet .field[hidden] {
+  display: none;
+}
+
+/* ── La aclaración chica junto al nombre de un campo: «Mi etiqueta · solo tú la ves» ── */
+.field label small {
+  font-weight: 500;
+  color: var(--ink-3);
+  margin-left: 4px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ── Mi etiqueta: campo de texto con sugerencias que abren hacia arriba (punto 5) ── */
+.tagbox {
+  position: relative;
+}
+.combo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px 0 14px;
+  border-radius: 14px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  transition: box-shadow 0.16s;
+}
+.combo:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.field .combo input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 16px;
+}
+.combo-dot {
+  flex: none;
+  width: 0;
+  height: 8px;
+  border-radius: 50%;
+  transition: width 0.2s var(--ease);
+}
+.combo-dot.on {
+  width: 8px;
+}
+.combo-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.combo-x[hidden] {
+  display: none;
+}
+.combo-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 50px;
+  z-index: 6;
+  max-height: 218px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow:
+    inset 0 0 0 1px var(--edge-soft),
+    var(--shadow-lift);
+  animation: menu-in 0.16s var(--ease);
+}
+.combo-list[hidden] {
+  display: none;
+}
+.combo-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+.combo-opt i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.combo-opt[aria-selected="true"],
+.combo-opt:hover {
+  background: var(--hover);
+}
+.combo-opt.new {
+  color: var(--accent);
+  font-weight: 600;
+}
+.combo-opt .plus {
+  display: grid;
+  place-items: center;
+  width: 8px;
+}
+.combo-opt .plus svg {
+  width: 10px;
+  height: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .col-pick,
+  .combo-list {
+    animation: none;
+  }
+  .combo-dot,
+  .sheet-head button.kicker::after {
+    transition: none;
+  }
+}

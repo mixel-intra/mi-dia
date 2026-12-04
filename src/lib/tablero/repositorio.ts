@@ -4,7 +4,7 @@
 
 import { cambiarAvance, cambiarEstatus, colocar, crear, estatusYAvance, type LineaHistorial } from "./reglas";
 import { relojDe } from "./fechas";
-import type { CambiosFicha, ColumnaId, EntradaHistorial, Ficha, Vista } from "./tipos";
+import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Vista } from "./tipos";
 
 export interface Reacomodo {
   id: string;
@@ -27,6 +27,8 @@ export interface RepositorioTablero {
   historial(id: string): Promise<EntradaHistorial[]>;
   /** Guarda la vista preferida (expandida o compacta). */
   vista(vista: Vista): Promise<void>;
+  /** Crea una etiqueta mía (el id ya viene puesto, para pintarla antes de guardar). */
+  crearEtiqueta(etiqueta: Etiqueta): Promise<void>;
 }
 
 /**
@@ -119,6 +121,9 @@ export function repositorioEnMemoria(
     },
     async vista() {
       // En memoria la vista vive en la pantalla.
+    },
+    async crearEtiqueta() {
+      // En memoria las etiquetas viven en la pantalla.
     },
   };
 }

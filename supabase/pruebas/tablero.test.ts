@@ -23,7 +23,7 @@ beforeAll(async () => {
   eyder = await crearCuenta(db, { correo: "eyder@intralabs.ai", nombre: "Eyder" });
 });
 
-const LEER = `select id, col, position, title, notes, tag_id, priority, due_on::text as due_on, prev_col,
+const LEER = `select id, col, position, title, notes, due_on::text as due_on, prev_col,
   done_at, done_on::text as done_on, since_on::text as since_on, sent_by, sent_at, is_new
   from public.tasks where id = $1`;
 
@@ -53,7 +53,7 @@ async function actualizar(uid: string, ficha: Ficha) {
 }
 
 describe("el tablero guarda con los permisos de la Fase 1", () => {
-  it("lee la zona del usuario y las cinco etiquetas del equipo", async () => {
+  it("lee la zona del usuario; las cinco etiquetas viejas del equipo siguen en la base, sin usarse", async () => {
     const [{ zona }] = await consultarComo<{ zona: string }>(db, mixel, "select public.zona_horaria() as zona");
     expect(zona).toBe("America/Merida");
     const etiquetas = await consultarComo<{ name: string }>(db, mixel, "select name from public.tags order by name");
@@ -62,13 +62,12 @@ describe("el tablero guarda con los permisos de la Fase 1", () => {
 
   it("crear, mover a Hecho, deshacer y borrar: solo en su propio tablero", async () => {
     const reloj = relojDe("America/Merida", new Date("2026-12-01T16:00:00Z"));
-    const [ventas] = await consultarComo<{ id: string }>(db, mixel, "select id from public.tags where name = 'Ventas'");
-    const creada = crear([], { id: randomUUID(), col: "doing", title: "Llamar al banco", tagId: ventas.id, dueOn: "2026-12-03" }, reloj)!;
+    const creada = crear([], { id: randomUUID(), col: "doing", title: "Llamar al banco", dueOn: "2026-12-03" }, reloj)!;
     const ficha = creada.despues[0];
 
     expect(await insertar(mixel, ficha)).toBe(1);
     const [guardada] = await consultarComo<Record<string, unknown>>(db, mixel, LEER, [ficha.id]);
-    expect(guardada).toMatchObject({ col: "doing", title: "Llamar al banco", tag_id: ventas.id, since_on: "2026-12-01", due_on: "2026-12-03", is_new: false });
+    expect(guardada).toMatchObject({ col: "doing", title: "Llamar al banco", since_on: "2026-12-01", due_on: "2026-12-03", is_new: false });
 
     // Mover a Hecho: las fechas que pone la regla pasan la restricción (col = done) = (done_at no nulo).
     const hecha = colocar(ficha, "done", -1, reloj);

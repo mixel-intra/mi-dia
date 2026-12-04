@@ -3,20 +3,20 @@
 
 import {
   esColumna,
-  esPrioridad,
   esVista,
   type CambiosFicha,
   type ColumnaId,
   type EntradaHistorial,
+  type Etiqueta,
   type Ficha,
-  type Prioridad,
   type Vista,
 } from "./tipos";
+import { MAX_ETIQUETA } from "./etiquetas";
 
 /** Las columnas de public.tasks que usa el tablero. */
 export const CAMPOS_FICHA =
-  "id,col,position,title,notes,tag_id,priority,due_on,prev_col,done_at,done_on,since_on,sent_by,sent_at,is_new," +
-  "status_text,status_at,progress,progress_on";
+  "id,col,position,title,notes,due_on,prev_col,done_at,done_on,since_on,sent_by,sent_at,is_new," +
+  "status_text,status_at,progress,progress_on,task_labels(label_id)";
 
 /** Las columnas de public.task_log que muestra el historial. */
 export const CAMPOS_HISTORIAL = "id,kind,text,progress,col,created_at";
@@ -27,8 +27,8 @@ export interface FilaTarea {
   position: number;
   title: string;
   notes: string;
-  tag_id: string | null;
-  priority: Prioridad;
+  /** Mi etiqueta: la RLS de task_labels solo deja ver la mía, así que llega una o ninguna. */
+  task_labels?: { label_id: string }[] | null;
   due_on: string | null;
   prev_col: ColumnaId | null;
   done_at: string | null;
@@ -59,8 +59,7 @@ export function filaAFicha(f: FilaTarea): Ficha {
     position: Number(f.position),
     title: f.title,
     notes: f.notes ?? "",
-    tagId: f.tag_id,
-    priority: f.priority,
+    tagId: f.task_labels?.[0]?.label_id ?? null,
     dueOn: f.due_on,
     prevCol: f.prev_col,
     doneAt: f.done_at,
@@ -98,8 +97,6 @@ export function filaEditable(f: Ficha) {
     position: f.position,
     title: f.title,
     notes: f.notes,
-    tag_id: f.tagId,
-    priority: f.priority,
     due_on: f.dueOn,
     prev_col: f.prevCol,
     done_at: f.doneAt,
@@ -162,12 +159,20 @@ export function validarCambios(valor: unknown): CambiosFicha {
   if (c.title !== undefined) cambios.title = validarTexto(c.title, MAX_TITULO, "título");
   if (c.notes !== undefined) cambios.notes = validarTexto(c.notes, MAX_NOTAS, "notas");
   if (c.tagId !== undefined) cambios.tagId = c.tagId === null ? null : validarId(c.tagId);
-  if (c.priority !== undefined) {
-    if (!esPrioridad(c.priority)) falla("prioridad");
-    cambios.priority = c.priority;
-  }
   if (c.dueOn !== undefined) cambios.dueOn = validarFechaOpcional(c.dueOn, "fecha");
   return cambios;
+}
+
+const COLOR = /^#[0-9a-f]{6}$/;
+
+/** Una etiqueta nueva: id, nombre de 1 a 24 letras (sin espacios de más) y color en hex. */
+export function validarEtiqueta(valor: unknown): Etiqueta {
+  if (!valor || typeof valor !== "object") falla("etiqueta");
+  const e = valor as Record<string, unknown>;
+  const name = typeof e.name === "string" ? e.name.replace(/\s+/g, " ").trim() : "";
+  if (!name || name.length > MAX_ETIQUETA) falla("nombre de la etiqueta");
+  if (typeof e.color !== "string" || !COLOR.test(e.color)) falla("color de la etiqueta");
+  return { id: validarId(e.id), name, color: e.color };
 }
 
 export function validarEstatus(valor: unknown): string {
@@ -198,7 +203,6 @@ export function validarFicha(valor: unknown): Ficha {
     title: validarTexto(f.title, MAX_TITULO, "título"),
     notes: validarTexto(f.notes, MAX_NOTAS, "notas"),
     tagId: f.tagId === null ? null : validarId(f.tagId),
-    priority: esPrioridad(f.priority) ? f.priority : falla("prioridad"),
     dueOn: validarFechaOpcional(f.dueOn, "fecha"),
     prevCol: f.prevCol === null ? null : validarColumna(f.prevCol),
     doneAt: validarInstanteOpcional(f.doneAt, "terminado"),

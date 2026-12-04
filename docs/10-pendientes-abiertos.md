@@ -51,6 +51,8 @@ Están implementados en el prototipo; revísalos.
 | C13 | Los filtros y la búsqueda no se guardan entre sesiones. |
 | C14 | Textos que no estaban en `03`: si la base rechaza un cambio, el aviso dice «No se pudo guardar. Revisa tu conexión.» y el tablero se recarga desde la base; si el tablero no carga, «No se pudo cargar tu tablero.» con «Intentar de nuevo». Sin red (Fase 8): «Sin conexión. Lo que cambies se guarda en cuanto vuelva.» arriba, y al volver «Volvió la conexión. Ya se guardó lo pendiente.». |
 | C15 | El campo «Etiqueta» las ordena alfabéticamente, porque `tags` no guarda un orden. El prototipo usaba Ventas, Marketing, Producto, Finanzas, Operación. |
+| C-P1 | (4 dic, paquete 1) La lectura `task_labels(label_id)` y la migración `mi_etiqueta` solo se probaron en el Postgres en memoria, no contra Supabase real. | Comprobar en `/` al publicar: poner, cambiar y quitar una etiqueta. |
+| C-P2 | (4 dic, paquete 1) El icono de la etiqueta (`labels.icon`) existe en la base pero no se pinta: llega con Configuración → Etiquetas (bloque 5). | Punto de color por ahora. |
 
 ## D. Lo que el prototipo no resuelve
 

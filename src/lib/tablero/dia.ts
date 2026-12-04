@@ -75,7 +75,6 @@ export function puntuar(f: Ficha, c: Contexto): Candidato {
     return r(60, f.col === "doing" ? `Lleva ${edad} días en Hoy sin cerrarse` : `${edad} días en ${columna(f.col).nombre}`);
   }
   if (f.col === "todo" && edad >= 7) return r(55, `${edad} días sin moverse`);
-  if (f.priority === "alta") return r(40, "Prioridad alta");
   if (dias === 1) return r(30, "Vence mañana");
   return r(0, columna(f.col).nombre);
 }

@@ -105,6 +105,8 @@ import "./fase4.css";
 import "./fase5.css";
 import "./fase6.css";
 import "./fase8.css";
+import "./paquete1.css";
+import { nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { Campana } from "./Campana";
 import { destinoAviso, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { diaLocal, haceCuanto, saludo } from "@/lib/tiempo/tiempo";
@@ -197,7 +199,7 @@ interface BorradoPendiente {
 export function Tablero({
   modo,
   fichasIniciales,
-  etiquetas,
+  etiquetas: etiquetasIniciales,
   personas,
   yo,
   vistaInicial,
@@ -212,6 +214,9 @@ export function Tablero({
   enviadosIniciales,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
+  // Mis etiquetas (paquete 1, punto 5): son mías y se crean desde la ficha, al escribirlas.
+  const [etiquetas, setEtiquetas] = useState<Etiqueta[]>(etiquetasIniciales);
+  const etiquetasRef = useRef(etiquetas);
   const fichasRef = useRef(fichas);
   const [hoy, setHoy] = useState(hoyInicial);
   const [hoja, setHoja] = useState<Hoja | null>(null);
@@ -628,6 +633,19 @@ export function Tablero({
     [suprimirClic, palomear],
   );
 
+  // ── Mi etiqueta ──
+  /** Crea una etiqueta mía (o regresa la que ya tengo con ese nombre). Se pinta antes de guardarse. */
+  function crearEtiqueta(nombre: string): Etiqueta {
+    const r = nuevaEtiqueta(etiquetasRef.current, nombre, nuevoId());
+    if (!r) throw new Error("La etiqueta necesita un nombre");
+    if (!r.creada) return r.etiqueta;
+    etiquetasRef.current = [...etiquetasRef.current, r.etiqueta];
+    setEtiquetas(etiquetasRef.current);
+    // En la misma fila de guardado: llega a la base antes que la ficha que la usa.
+    guardar([], () => repo.current!.crearEtiqueta(r.etiqueta));
+    return r.etiqueta;
+  }
+
   // ── Crear ──
   // Lo nuevo hereda los filtros activos cuando son únicos (docs/02, sección 2); si aun así el
   // filtro lo oculta, el aviso lo dice y ofrece «Ver todo».
@@ -710,7 +728,7 @@ export function Tablero({
   /** Enviar una ficha que ya está en mi tablero: deja mi tablero y llega al Recibidos del otro. */
   function enviarExistente(ficha: Ficha, v: ValoresHoja) {
     const id = ficha.id;
-    const e = editar(fichasRef.current, id, { title: v.title, notes: v.notes, tagId: v.tagId, priority: v.priority, dueOn: v.dueOn });
+    const e = editar(fichasRef.current, id, { title: v.title, notes: v.notes, tagId: v.tagId, dueOn: v.dueOn });
     const nueva = e ? e.despues[0] : ficha;
     const estatus = v.estatus.replace(/\s+/g, " ").trim();
     prepararFlip(280, true);
@@ -720,7 +738,7 @@ export function Tablero({
     if (p?.fichas.includes(id)) ponerPlan({ ...p, fichas: p.fichas.filter((x) => x !== id) });
     guardar([id], async () => {
       if (e) {
-        await repo.current!.editar(id, { title: nueva.title, notes: nueva.notes, tagId: nueva.tagId, priority: nueva.priority, dueOn: nueva.dueOn });
+        await repo.current!.editar(id, { title: nueva.title, notes: nueva.notes, tagId: nueva.tagId, dueOn: nueva.dueOn });
       }
       if (estatus && estatus !== ficha.statusText) await repo.current!.estatus(id, estatus);
       await repoDelegar.enviar(nueva, v.para);
@@ -731,13 +749,12 @@ export function Tablero({
   /** Crear con «Para»: se crea y se envía; nunca aparece en mi tablero. */
   function enviarNueva(v: ValoresHoja) {
     const ahora = reloj();
-    const r = crear([], { id: nuevoId(), col: "todo", title: v.title, notes: v.notes, tagId: v.tagId, priority: v.priority, dueOn: v.dueOn }, ahora);
+    // Mi etiqueta se queda conmigo (para encontrarla en Enviados); a la otra persona no le llega.
+    const r = crear([], { id: nuevoId(), col: "todo", title: v.title, notes: v.notes, tagId: v.tagId, dueOn: v.dueOn }, ahora);
     if (!r) return;
     const nueva = r.despues[0];
-    const estatus = v.estatus.replace(/\s+/g, " ").trim();
     guardar([nueva.id], async () => {
       await repo.current!.crear(nueva);
-      if (estatus) await repo.current!.estatus(nueva.id, estatus);
       await repoDelegar.enviar(nueva, v.para);
     });
     avisarEnviado(v.para, nueva.title);
@@ -867,7 +884,6 @@ export function Tablero({
       title: v.title,
       notes: v.notes,
       tagId: v.tagId,
-      priority: v.priority,
       dueOn: v.dueOn,
     });
     const base = e ? e.fichas : conEstatusOAvance;
@@ -898,7 +914,6 @@ export function Tablero({
           title: nueva.title,
           notes: nueva.notes,
           tagId: nueva.tagId,
-          priority: nueva.priority,
           dueOn: nueva.dueOn,
         }),
       );
@@ -1288,7 +1303,6 @@ export function Tablero({
             title: fichaAbierta.title,
             notes: fichaAbierta.notes,
             col: fichaAbierta.col,
-            priority: fichaAbierta.priority,
             dueOn: fichaAbierta.dueOn,
             tagId: fichaAbierta.tagId,
             estatus: "",
@@ -1500,6 +1514,7 @@ export function Tablero({
           ficha={hoja.tipo === "editar" ? fichaAbierta : null}
           inicial={valoresHoja}
           etiquetas={etiquetas}
+          alCrearEtiqueta={crearEtiqueta}
           zona={zona}
           hoy={hoy}
           cargarHistorial={hoja.tipo === "editar" ? cargarHistorial : undefined}

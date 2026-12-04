@@ -283,6 +283,12 @@ describe("sin sesión, o con una cuenta de fuera, no se ve nada", () => {
     expect(await consultarComo(db, deFuera, `select * from public.${tabla}`)).toEqual([]);
   });
 
+  // Mi etiqueta (paquete 1): sin sesión ni siquiera hay permiso de leer la tabla.
+  it.each(["labels", "task_labels"])("%s", async (tabla) => {
+    await expect(consultarComo(db, null, `select * from public.${tabla}`)).rejects.toThrow(/permission denied/);
+    expect(await consultarComo(db, deFuera, `select * from public.${tabla}`)).toEqual([]);
+  });
+
   it("la cuenta de fuera no crea fichas y no tiene enviados", async () => {
     await expect(
       escribirComo(

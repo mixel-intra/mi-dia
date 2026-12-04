@@ -46,7 +46,9 @@ El orden dentro de la columna es el orden del arreglo.
 | --- | --- | --- |
 | `workspaces` | El equipo. Zona horaria y hora de cierre por defecto. `email_domain`: el dominio de correo que entra a ese equipo. Hay uno solo: intra / intralabs.ai (decisión 70). | — |
 | `users` | Personas. Nombre, correo, zona horaria, vista preferida. Su `id` es el de la cuenta en Supabase Auth desde que la persona entra por primera vez con Google (trigger, decisión 69). Las seis del equipo se dieron de alta antes, por migración, con un id provisional que el trigger reemplaza al entrar; el cambio llega a todas sus filas (decisión 74). | `PEOPLE`, `state.view` |
-| `tags` | Etiquetas con color, por equipo. | `TAGS` |
+| `tags` | Etiquetas por equipo. **Sin uso desde el paquete 1** (se quedan en la base). | `TAGS` |
+| `labels` | Mis etiquetas: `owner_id`, nombre (1 a 24, sin repetir por persona), color, icono. | `labels[persona]` |
+| `task_labels` | La etiqueta que cada persona le puso a una ficha: (`task_id`, `user_id`) → `label_id`. No viaja al enviar. | `tags = {persona: labelId}` |
 | `tasks` | Las fichas. | `task` |
 | `task_log` | Historial de estatus y de avance. | `task.log` |
 | `comments` | Mensajes y líneas de toque. | `task.comments` |
@@ -71,7 +73,7 @@ El orden dentro de la columna es el orden del arreglo.
 | `title` | texto | Obligatorio. |
 | `notes` | texto | |
 | `tag_id` | uuid, nulo | |
-| `priority` | enum | `baja`, `media` (defecto), `alta` |
+| `priority` | enum | **Sin uso desde el paquete 1** (punto 15); igual `tag_id`. Se quedan en la base. |
 | `due_on` | fecha, nulo | Vencimiento. |
 | `prev_col` | enum, nulo | De dónde venía al marcarse hecha. |
 | `done_at` | instante, nulo | |
@@ -108,7 +110,7 @@ Cada una es una transacción. La columna "Efectos" es lo que debe pasar además 
 | Operación | Quién | Efectos |
 | --- | --- | --- |
 | `createTask(col, title, …)` | dueño | Posición arriba de la columna. `since_on` = hoy. No se puede crear en `inbox`. |
-| `updateTask(id, campos)` | dueño | Título, notas, etiqueta, prioridad, fecha. |
+| `updateTask(id, campos)` | dueño | Título, notas, fecha. Mi etiqueta va aparte, en `task_labels`. |
 | `moveTask(id, col, antesDe)` | dueño | Reglas de la sección 1. Si cambia de columna: `since_on`, `is_new` = falso, limpia el toque. A `done`: `prev_col`, `done_at`, `done_on`, registra actividad del día. Si tiene remitente: aviso `status` o `done`. No se puede mover a `inbox`. |
 | `toggleDone(id)` | dueño | Atajo de lo anterior. |
 | `deleteTask(id)` | dueño | |
@@ -141,6 +143,7 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 
 | Tabla | Lee | Escribe directo |
 | --- | --- | --- |
+| `labels`, `task_labels` | solo lo mío; en `task_labels`, además, la ficha tiene que ser mía o enviada por mí (`*_mi_etiqueta.sql`) | lo mismo |
 | `workspaces`, `tags` | lo de mi equipo (las cinco etiquetas vienen en la migración, decisión 75) | — |
 | `users` | a mi equipo (para «Para» y los nombres) | solo mi `view` |
 | `tasks` | **solo las de mi tablero** | crear, editar y borrar las mías; nunca `owner_id`, `sent_by`, `sent_at`, `created_by` ni `workspace_id` |

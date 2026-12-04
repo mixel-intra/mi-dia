@@ -5,7 +5,6 @@ import "server-only";
 
 import * as tablero from "@/lib/tablero/nucleo";
 import * as delegar from "@/lib/tablero/nucleo-delegar";
-import type { Etiqueta } from "@/lib/tablero/tipos";
 import type { Integrante, Puertos } from "./puertos";
 
 export function puertosDeSupabase(sesion: tablero.Sesion, correo: string): Puertos {
@@ -19,11 +18,7 @@ export function puertosDeSupabase(sesion: tablero.Sesion, correo: string): Puert
         (u): Integrante => ({ id: u.id, nombre: u.name, correo: u.email }),
       );
     },
-    async etiquetas() {
-      const { data, error } = await supabase.from("tags").select("id,name,color").order("name").returns<Etiqueta[]>();
-      if (error) throw new Error(`No se pudieron leer las etiquetas: ${error.message}`);
-      return data ?? [];
-    },
+    etiquetas: () => tablero.misEtiquetas(sesion),
     reloj: () => tablero.relojDelUsuario(supabase),
     tablero: () => tablero.cargarTablero(sesion),
     crear: (ficha) => tablero.crearFicha(sesion, ficha),
