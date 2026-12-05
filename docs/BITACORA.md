@@ -15,6 +15,16 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-05 · Paquete 2 · Bienvenida, foto, teléfono, Enviados y ficha
+
+**Hecho:** todo `CAMBIOS-paquete-2.md` de un jalón, sin cambios en la base. Bienvenida al abrir (`Bienvenida.tsx`, reglas en `bienvenida.ts`), foto de fondo por día y por hora (`Fondo.tsx`, `public/fondos/`), entrada animada y estilo nuevo del tablero con fondo de columna regulable (`paquete2.css`, Configuración › Mi día), teléfono con título que cambia de columna, «+» flotante y menú con el día y «Buscar y filtrar» (`TituloColumna.tsx`), Enviados con resumen, «Te toca» y secciones por persona (`PanelEnviados.tsx`), y la ficha como panel lateral con tres datos y «Marcar como hecho» (`HojaFicha.tsx`). Pruebas: `pnpm revisar` y `pnpm e2e`; capturas en `docs/capturas/paquete-2/` (`pnpm capturas`).
+
+**Falta de esta fase:** nada del documento. La ficha en escritorio no tiene animación al cerrar.
+
+**Decisiones tomadas:** 154 a 162.
+
+**Siguiente paso:** que Eyder revise el PR; se publica cuando lo pida.
+
 ## 2026-12-04 · Enviados · La fila abierta (decisión 153)
 
 **Hecho:** la fila abierta de Enviados enseña el detalle de la ficha (notas, entrega, mi etiqueta), la conversación en su caja solo si hay mensajes o se toca el icono, e iconos que preguntan antes de actuar (toque, retirar, eliminar). Migración `enviados_con_detalle`: `enviados()` regresa `notes` y `due_on`. De paso: el conteo de «Hecho» ya no queda al centro junto al botón de archivar, y la lista de personas de Enviados va alineada a la izquierda y con fondo sólido. Pruebas: `pnpm revisar` y `pnpm e2e`.

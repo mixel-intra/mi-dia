@@ -173,7 +173,7 @@ test("punto 3: el «+» de cada columna crea ahí; al editar una ficha propia, �
 
 test("punto 3: si la ficha te la enviaron, «Enviar a» no aparece", async ({ page }) => {
   await ficha(page, "Revisar la propuesta del hotel").click();
-  await expect(hoja(page).locator(".from-note")).toContainText("De Ana Ríos");
+  await expect(hoja(page).locator(".facts .fact").nth(2)).toHaveText(/De\s*Ana/);
   await masDetalles(page).click();
   await expect(hoja(page).getByLabel("Notas")).toBeVisible();
   await expect(hoja(page).locator("#fTo")).toHaveCount(0);

@@ -102,7 +102,9 @@ for (const tema of ["light", "dark"] as const) {
     });
 
     test("empezar y cerrar el día", async ({ page }) => {
-      await abrir(page, "09:00", "?dia=nuevo");
+      await abrir(page, "09:00", "?home&dia=nuevo");
+      await revisar(page, "bienvenida", ".daystart");
+      await page.locator(".daystart").getByRole("button", { name: "Empezar mi día" }).click();
       await expect(page.locator("dialog.ritual-dlg[open]")).toBeVisible();
       await revisar(page, "empezar el día", "dialog.ritual-dlg[open]");
       await page.locator("dialog.ritual-dlg[open] .btn-wide").click();

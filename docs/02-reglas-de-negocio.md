@@ -522,3 +522,37 @@ Punto 14 de `REQUERIMIENTOS-paquete-1.md`. Sustituye lo que decían las seccione
 - A las 12:10 con 0 de 5: «Corte de mediodía: llevas 0 de 5. Vas atrás.»; al recargar no se repite; a las 15:05 sale el de las 3.
 - Plan cumplido a las 11:00 → «Plan cumplido · adelantar algo»; agregar una → 5/6 y el reloj queda solo; a las 17:00 → «Cerrar mi día».
 - `adelantar_dia` sin día empezado, con el día cerrado, vacío o con una ficha ajena: no se puede.
+
+---
+
+## 22. Paquete 2: bienvenida, foto de fondo, teléfono, Enviados y ficha
+
+Viene de `CAMBIOS-paquete-2.md` (fuera del repo, en `../mi-dia-paquete-2/`), que manda sobre lo anterior en lo que toca (decisión 154). Reglas en `src/lib/tablero/bienvenida.ts` y `delegar.ts`; no hay cambios en la base.
+
+**La foto.** El fondo es una fotografía; ya no hay cielo dibujado (el reloj del pie sigue en escritorio). Tres lugares que se turnan en orden: silla, nube, ramas. Una por día: la de hoy es la que sigue a la del último día que se abrió en ese equipo. «Cambiar el fondo» pasa a la siguiente y esa se queda por hoy. Cada lugar tiene tres horas: mañana de 6:00 a 11:59, tarde de 12:00 a 18:59 y noche de 19:00 a 5:59; con el tema oscuro siempre va la de noche. En teléfono la silla usa su corte vertical. Se recuerda por equipo (`localStorage`), no en la cuenta.
+
+**La bienvenida.** Sale cada vez que se abre Mi día. Arriba la fecha («Sábado 5 de diciembre»), luego el saludo por la hora con el primer nombre; si hoy ya se había entrado (el plan de hoy ya está abierto o empezado en la base), «Qué bueno que regresas, Eyder». Debajo, hasta tres líneas y solo las que no están en cero, en este orden: «N esperan tu visto bueno» (la única que se toca: entra y abre Enviados en «Abiertos» con «Te toca» desplegada), «N recibidos nuevos», «N para hoy». Sin nada: «Nada pendiente.»
+
+**El botón.** «Empezar mi día» entra al tablero y abre el ritual de siempre (el ritual ya no se abre solo: decisión 156). Desde las 17:00, o si el día ya se empezó o no hay nada que planear, dice «Ver mi tablero» y solo entra. En escritorio hay además «Solo ver el tablero»; Esc hace lo mismo y Enter oprime el botón. Con el dedo no hay enlace: se desliza hacia arriba (o se toca la flecha).
+
+**Deslizar.** Mientras el dedo sube, el saludo sube el 60 % y se apaga, la foto se desenfoca en proporción (completa a los 240 px) y la flecha se va en el primer tercio. Al soltar entra si subió más de 96 px, o más de 36 px en menos de 260 ms; si no, todo regresa.
+
+**Fondo de columna.** En Configuración › Mi día › Tablero, un control de 0 a 100 en pasos de 5 dice cuánto se nota la columna detrás de las fichas; de fábrica, 35 %. Se guarda por equipo.
+
+**Teléfono.** En pantalla quedan el título, la campana, el menú, las fichas y un «+». El título grande es la columna a la vista con su cuenta; al tocarlo sale la lista de columnas y «Enviados» (con «1/6»); cinco puntitos dicen dónde vas. Se quitan: las pestañas de columnas, el botón de filtros y el «+» del encabezado, la tira de anillos, la ayuda de arrastrar, el reloj y el botón del pie, y el encabezado dentro de cada columna (en Hecho queda solo archivar). El «+» flotante crea en la columna a la vista. El menú «···» gana, bajo el nombre: «N hoy · racha de N días», el botón del día y «Buscar y filtrar». La concentración no tiene entrada en teléfono.
+
+**Enviados.** Arriba, «N de M resueltos» con su barra. «Te toca» junta lo que espera mi visto bueno y lo que trae respuestas sin leer, con cualquier filtro de avance, y no se repite abajo en su persona; va plegada (decisión 155) con su punto verde que late y el número, y se abre sola cuando se llega desde la bienvenida, un aviso o una persona. Una fila que se abre estando en «Te toca» se queda ahí mientras siga abierta. Abajo, una sección por persona, plegable: nombre, lo que importa de sus filas («2 sin acomodar» en rojo si llevan 2 días o más en Recibidos; si no, «1 recién enviado», «3 en marcha» o «2 hechos») y «X de Y». Cada fila dice en su segunda línea: «Sin acomodar · enviado hace 3 días» (rojo), «Enviado hoy», «Hoy · desde ayer», «Hecho ayer» o «Ya lo cerró: falta tu visto bueno». La fila abierta sigue como en la decisión 153, y el toque, retirar, eliminar y «Regresarlo» siguen preguntando (decisión 155).
+
+**La ficha.** En escritorio entra como panel lateral derecho; en teléfono sigue siendo hoja inferior. Bajo el título, tres datos que se tocan para cambiarlos: «Entrega» (en rojo si venció), «Etiqueta» (con su icono si tiene, punto si no) y «Para» («Mí» o la persona; en una recibida, «De» y quién la mandó). Abajo, «Marcar como hecho» (no en una ficha nueva ni en una ya hecha): la pasa a Hecho con las reglas de siempre y cierra.
+
+**Casos de prueba** (`bienvenida.test.ts`, `delegar.test.ts`, `e2e/paquete-2.*.spec.ts`):
+- 5:59 → noche; 6:00 → mañana; 12:00 → tarde; 19:00 → noche.
+- Lunes sin nada guardado → silla; martes → nube; miércoles → ramas; jueves → silla. El mismo día, la misma. «Cambiar el fondo» el lunes → nube por hoy, y el martes sigue ramas.
+- Lo guardado ilegible cuenta como nunca abierto. Solo la silla tiene corte vertical.
+- «sábado, 5 de diciembre» → «Sábado 5 de diciembre». Primera vez → «Buenos días, Eyder»; si ya entró hoy → «Qué bueno que regresas, Eyder».
+- 2 de visto bueno, 1 recibido, 5 para hoy → tres líneas en ese orden; todo en cero → ninguna («Nada pendiente.»).
+- 9:00 sin empezar → «Empezar mi día»; 17:00 o día ya empezado → «Ver mi tablero».
+- Subir 97 px → entra; 96 px lento → no; 40 px en 200 ms → entra; 40 px en 260 ms → no. A 120 px la foto va al 50 % de desenfoque y la flecha ya no se ve.
+- Fondo 37 → 35; 38 → 40; vacío o ilegible → 35.
+- 1 hecho de 6 → «1 de 6 resueltos». Con una respuesta sin leer y una por aprobar → «Te toca 2», y ninguna de las dos aparece en su persona.
+- Recibida hace 3 días → «Sin acomodar · enviado hace 3 días» (rojo); de hoy → «Enviado hoy».

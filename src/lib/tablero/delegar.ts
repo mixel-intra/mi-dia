@@ -131,6 +131,49 @@ export function resumenEnviados(lista: readonly Enviado[]): string {
   return `${lista.length} ${lista.length === 1 ? "enviado" : "enviados"} · ${hechos} ${hechos === 1 ? "hecho" : "hechos"} · ${sinAcomodar} sin acomodar`;
 }
 
+// ── Enviados rediseñado (paquete 2, punto 6; docs/02 §18) ──
+
+/** «1 de 16 resueltos» y qué tanto se llena la barra verde (hechos entre enviados). */
+export function avanceDeEnviados(lista: readonly Pick<Enviado, "col">[]): { texto: string; fraccion: number } {
+  const hechos = lista.filter((e) => e.col === "done").length;
+  const total = lista.length;
+  return { texto: `${hechos} de ${total} ${total === 1 ? "resuelto" : "resueltos"}`, fraccion: total ? hechos / total : 0 };
+}
+
+/** «Te toca»: lo que ya cerraron y falta mi visto bueno, o trae respuestas que no he leído. */
+export function meToca(e: Pick<Enviado, "pideOk" | "okAt" | "col" | "noLeidos">): boolean {
+  return esperaVistoBueno(e) || e.noLeidos > 0;
+}
+
+/**
+ * La segunda línea de una fila: «Sin acomodar · enviado hace 3 días» (atorada, en rojo: 2 días o
+ * más en Recibidos), «Enviado hoy», «Hoy · desde ayer», «Hecho ayer», o que falta mi visto bueno.
+ */
+export function lineaDeEnviado(e: Enviado, hoy: string, zona: string): { texto: string; atorada: boolean } {
+  if (esperaVistoBueno(e)) return { texto: "Ya lo cerró: falta tu visto bueno", atorada: false };
+  const estado = estadoEnviado(e, hoy, zona);
+  if (e.col === "inbox") {
+    const enviado = haceCuanto(diaLocal(zona, new Date(e.sentAt)), hoy);
+    return estado.rezagado ? { texto: `Sin acomodar · enviado ${enviado}`, atorada: true } : { texto: `Enviado ${enviado}`, atorada: false };
+  }
+  if (e.col === "done") return { texto: `Hecho ${haceCuanto(e.doneOn ?? hoy, hoy)}`, atorada: false };
+  return { texto: `${columna(e.col).nombre} · desde ${haceCuanto(e.sinceOn, hoy)}`, atorada: false };
+}
+
+/**
+ * Bajo el nombre de cada persona, lo que importa de sus filas a la vista: «2 sin acomodar» (en
+ * rojo) si hay atoradas; si no, «1 recién enviado», «3 en marcha» o «2 hechos».
+ */
+export function resumenDePersona(filas: readonly Enviado[], hoy: string, zona: string): { texto: string; atorada: boolean } {
+  const recibidas = filas.filter((e) => e.col === "inbox");
+  const atoradas = recibidas.filter((e) => estadoEnviado(e, hoy, zona).rezagado).length;
+  if (atoradas) return { texto: `${atoradas} sin acomodar`, atorada: true };
+  if (recibidas.length) return { texto: `${recibidas.length} ${recibidas.length === 1 ? "recién enviado" : "recién enviados"}`, atorada: false };
+  const abiertas = filas.filter((e) => e.col !== "done").length;
+  if (abiertas) return { texto: `${abiertas} en marcha`, atorada: false };
+  return { texto: `${filas.length} ${filas.length === 1 ? "hecho" : "hechos"}`, atorada: false };
+}
+
 export type FiltroEstadoEnviados = "open" | "done" | "all";
 
 export interface GrupoEnviados {

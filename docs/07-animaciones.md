@@ -102,6 +102,15 @@ En la ilustración:
 | Estrellas | Brillan del 20% al 95% y regresan, cada una a su ritmo | 5 a 12 s |
 | Estrella fugaz | Cruza en diagonal dejando estela | 1.15 s, cada 35 a 90 s |
 
+## Bienvenida y entrada al tablero (paquete 2)
+
+- **Saludo:** entra subiendo 22 px en 1.1 s. Al salir se levanta 26 px y se apaga en 0.36 s.
+- **Foto:** al entrar al tablero, la capa desenfocada aparece en 1.1 s. Al cambiar de foto, fundido de 0.32 s.
+- **Entrada al tablero:** el encabezado baja, las columnas suben una tras otra y las fichas a la vista vuelan a su lugar con un pequeño retraso entre ellas; las que quedan fuera de la pantalla no se animan. Todo termina en 1.3 s.
+- **«Te toca»:** el punto verde late cada 2.2 s (un halo que crece y se desvanece).
+- **Ficha en escritorio:** entra desde la derecha en 0.36 s; al cerrar no se anima.
+- Con `prefers-reduced-motion` nada de esto se mueve: se entra de golpe y el punto queda quieto.
+
 ## Lo que se decidió NO animar
 
 - Nada parpadea para llamar la atención, salvo el pulso único al cambiar de estado.

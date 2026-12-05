@@ -12,7 +12,6 @@ import {
   celebracion,
   consejos,
   contarDia,
-  debeAbrirseSolo,
   avisoDeCorte,
   corteQueToca,
   cuentaParaElDia,
@@ -137,11 +136,8 @@ describe("02 · 8. Empezar el día", () => {
     expect(botonEmpezar(6).aviso).toBe("Más de 5 suele ser demasiado para un solo día.");
   });
 
-  it("se abre solo una vez al día, solo si hay pendientes; «Ahora no» ya cuenta como abierto", () => {
-    expect(debeAbrirseSolo(null, HOY, 3)).toBe(true);
-    expect(debeAbrirseSolo(null, HOY, 0)).toBe(false);
-    expect(debeAbrirseSolo(plan([], { empezado: false, abierto: true }), HOY, 3)).toBe(false);
-    expect(debeAbrirseSolo(plan([], { dia: "2026-11-30" }), HOY, 3)).toBe(true);
+  // «Empezar mi día» ya no se abre solo: lo abre el botón del home (paquete 2, §18).
+  it("el aviso de plan listo", () => {
     expect(avisoPlanListo(4, 1)).toBe("Plan listo: 4 para hoy · 1 regresó a Por hacer");
   });
 });

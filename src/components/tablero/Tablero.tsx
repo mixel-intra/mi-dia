@@ -22,8 +22,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type KeyboardEvent,
-} from "react";
+  type KeyboardEvent, type CSSProperties } from "react";
 import {
   PERFIL_INICIAL,
   TEXTO_NADA_QUE_ARCHIVAR,
@@ -89,7 +88,6 @@ import {
   consejos,
   contarDia,
   corteQueToca,
-  debeAbrirseSolo,
   estadoDelPie,
   planAlAdelantar,
   proponerDia,
@@ -97,6 +95,7 @@ import {
   resumenParaEmpezar,
   ritmo,
   SIN_DIA,
+  textoRacha,
   TITULO_ADELANTAR,
   type Conteo,
   type DiaCerrado,
@@ -121,6 +120,22 @@ import { Buscador } from "./Buscador";
 import { Configuracion, type SeccionConfig } from "./Configuracion";
 import { ListaRepetidas } from "./ListaRepetidas";
 import { BotonVista, MenuPerfil } from "./Vista";
+import { Bienvenida, type ComoEntrar } from "./Bienvenida";
+import { Fondo } from "./Fondo";
+import { TituloColumna } from "./TituloColumna";
+import { guardar as guardarEnEquipo, leerGuardado, useGuardado } from "./useGuardado";
+import {
+  acomodarFondo,
+  botonDeBienvenida,
+  fechaDeBienvenida,
+  fotoDeHoy,
+  leerFondo,
+  leerFoto,
+  lineasDeBienvenida,
+  parteDelDia,
+  siguienteFoto,
+  tituloDeBienvenida,
+} from "@/lib/tablero/bienvenida";
 import "./tablero.css";
 import "./fase3.css";
 import "./fase4.css";
@@ -128,13 +143,14 @@ import "./fase5.css";
 import "./fase6.css";
 import "./fase8.css";
 import "./paquete1.css";
+import "./paquete2.css";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
 import { destinoAviso, marcarLeidos, separarAvisos, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
-import { diaLocal, haceCuanto, saludo } from "@/lib/tiempo/tiempo";
+import { saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { regresarRetirada, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
+import { esperaVistoBueno, regresarRetirada, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
@@ -232,7 +248,13 @@ export interface PropsTablero {
   perfil?: Perfil;
   /** Lo que tengo en el archivo (paquete 1, punto 13). */
   archivoInicial?: Ficha[];
+  /** Abre con el home de bienvenida (paquete 2). En `/prueba`, solo con `?home`. */
+  bienvenida?: boolean;
 }
+
+/** En este equipo, no en la cuenta: la foto del día y cuánto se nota la columna (paquete 2). */
+const CLAVE_FOTO = "mi-dia:fondo";
+const CLAVE_FONDO = "mi-dia:fondo-columna";
 
 type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId };
 
@@ -266,6 +288,7 @@ export function Tablero({
   enviadosIniciales,
   perfil: perfilInicial,
   archivoInicial,
+  bienvenida: conBienvenida = false,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   // Configuración, archivo y buscador (paquete 1, puntos 12 y 13).
@@ -330,6 +353,29 @@ export function Tablero({
   }, []);
   const minutos = useMinutos(zona);
 
+  // ── La bienvenida y el fondo (paquete 2) ──
+  const [enHome, setEnHome] = useState(conBienvenida);
+  const enHomeRef = useRef(conBienvenida);
+  /** Las fichas están volando a su lugar (1.3 s después de salir del home). */
+  const [entrando, setEntrando] = useState(false);
+  /** Hoy ya había entrado cuando abrió la página: «Qué bueno que regresas». */
+  const [yaEntroHoy] = useState(() => {
+    const p = (diaInicial ?? SIN_DIA).plan;
+    return Boolean(p && p.dia === hoyInicial && (p.abierto || p.empezado));
+  });
+  // Una foto por día; la que se elige a mano se queda por hoy. Se guarda leyendo el equipo
+  // directo: al hidratar, lo guardado todavía no llega al render.
+  const [fotoGuardada] = useGuardado(CLAVE_FOTO);
+  const foto = fotoDeHoy(leerFoto(fotoGuardada), hoy);
+  useEffect(() => {
+    guardarEnEquipo(CLAVE_FOTO, JSON.stringify(fotoDeHoy(leerFoto(leerGuardado(CLAVE_FOTO)), hoy)));
+  }, [hoy]);
+  const cambiarFoto = useCallback(() => {
+    guardarEnEquipo(CLAVE_FOTO, JSON.stringify(siguienteFoto(fotoDeHoy(leerFoto(leerGuardado(CLAVE_FOTO)), hoy))));
+  }, [hoy]);
+  const [fondoGuardado, guardarFondo] = useGuardado(CLAVE_FONDO);
+  const fondoColumna = leerFondo(fondoGuardado);
+
   // ── Delegar (Fase 4) ──
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
     modo === "base"
@@ -342,6 +388,8 @@ export function Tablero({
     persona: string | null;
     estado?: "open" | "done";
     fila?: string | null;
+    /** Desde el home: «Te toca» abre desplegada. */
+    teToca?: boolean;
   }>({ abierto: false, persona: null });
   // ── La campana (Fase 5) ──
   const [avisos, setAvisos] = useState<AvisoCampana[]>(avisosIniciales ?? []);
@@ -1488,25 +1536,50 @@ export function Tablero({
     [anunciar],
   );
 
-  // La primera vez que entras en el día, sin plan y con pendientes, «Empezar mi día» se abre
-  // solo, una vez (queda guardado aunque digas «Ahora no»).
-  useEffect(() => {
+  // Salir del home (paquete 2): queda anotado que hoy ya entraste, el tablero llega con su
+  // animación y, según por dónde se entró, se abre «Empezar mi día» o Enviados. «Empezar mi
+  // día» ya no se abre solo: lo abre el botón del home.
+  function entrarAlTablero(como: ComoEntrar) {
+    enHomeRef.current = false;
+    setEnHome(false);
     const dia = relojDe(zona).hoy;
-    const pendientes = fichasRef.current.filter((f) => f.col !== "done").length;
-    if (!debeAbrirseSolo(planRef.current, dia, pendientes)) return;
-    const t = window.setTimeout(() => {
-      const p = planRef.current;
+    const p = planRef.current;
+    if (!(p && p.dia === dia && (p.abierto || p.empezado))) {
       ponerPlan(
         p && p.dia === dia
           ? { ...p, abierto: true }
           : { dia, abierto: true, empezado: false, cerrado: false, fichas: [], planeadas: null, cerradas: null },
       );
       void repoDia.posponer().catch(() => undefined);
-      if (!document.querySelector("dialog[open]")) abrirEmpezar();
-    }, 650);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    }
+    const quieto = movimientoReducido();
+    if (!quieto) {
+      // Las fichas que quedan debajo del borde de su columna no vuelan: aparecen al final.
+      const fuera: HTMLElement[] = [];
+      tablero.current?.querySelectorAll<HTMLElement>(".list").forEach((lista) => {
+        const limite = lista.scrollTop + lista.clientHeight;
+        lista.querySelectorAll<HTMLElement>(".card").forEach((c) => {
+          if (c.offsetTop + c.offsetHeight > limite + 2) {
+            c.classList.add("off");
+            fuera.push(c);
+          }
+        });
+      });
+      setEntrando(true);
+      window.setTimeout(() => {
+        setEntrando(false);
+        fuera.forEach((c) => {
+          c.classList.remove("off");
+          c.classList.add("late");
+        });
+        window.setTimeout(() => fuera.forEach((c) => c.classList.remove("late")), 500);
+      }, 1300);
+    }
+    if (como === "planear") window.setTimeout(abrirEmpezar, quieto ? 0 : 900);
+    if (como === "enviados") {
+      window.setTimeout(() => setPanelEnviados({ abierto: true, persona: null, estado: "open", teToca: true }), quieto ? 0 : 700);
+    }
+  }
 
   // Concentración: solo la columna Hoy (CSS en html.focus). Esc sale si no hay nada abierto.
   useEffect(() => {
@@ -1720,6 +1793,8 @@ export function Tablero({
   });
   useEffect(() => {
     const alTeclear = (e: globalThis.KeyboardEvent) => {
+      // Con el home encima, el tablero no escucha atajos.
+      if (enHomeRef.current) return;
       const k = (e.key || "").toLowerCase();
       const hayDialogo = () => document.querySelector("dialog[open]") !== null;
       if ((e.metaKey || e.ctrlKey) && k === "k" && !e.altKey && !e.shiftKey) {
@@ -1826,14 +1901,43 @@ export function Tablero({
   return (
     <>
       <Cielo zona={zona} />
-      <div className="app">
+      <Fondo indice={foto.indice} parte={minutos === null ? null : parteDelDia(minutos)} nitida={enHome} />
+      {enHome ? (
+        <Bienvenida
+          fecha={fechaDeBienvenida(fechaLarga(hoy))}
+          titulo={minutos === null ? "" : tituloDeBienvenida(saludo(zona, new Date()), primerNombre, yaEntroHoy)}
+          lineas={lineasDeBienvenida({
+            vistoBueno: enviados.filter(esperaVistoBueno).length,
+            recibidos: fichas.filter((f) => f.col === "inbox").length,
+            paraHoy: fichas.filter((f) => f.col === "doing").length,
+          })}
+          boton={botonDeBienvenida(minutos ?? 0, pie.tipo === "empezar")}
+          alEntrar={entrarAlTablero}
+          alCambiarFondo={cambiarFoto}
+        />
+      ) : null}
+      <div
+        className={`app${enHome ? " tras-home" : ""}${entrando ? " rise" : ""}`}
+        inert={enHome}
+        style={{ "--colfill": fondoColumna / 100 } as CSSProperties}
+      >
         <header className="top">
           <div>
             <p className="eyebrow">
               <span className="fecha-larga">{fechaLarga(hoy)}</span>
-              <span className="fecha-corta">{fechaCorta(hoy)}</span>
+              <span className="fecha-corta">Mi día · {fechaCorta(hoy)}</span>
             </p>
             <h1>Mi día</h1>
+            <TituloColumna
+              columnas={(concentrado ? visibles.filter((c) => c.id === "doing") : visibles).map((c) => ({
+                ...c,
+                n: columnasVistas.find((x) => x.c.id === c.id)!.lista.length,
+              }))}
+              actual={colActual}
+              enviados={{ texto: `${anilloEnviados.resueltos}/${anilloEnviados.total}`, novedades: anilloEnviados.novedades > 0 }}
+              alIr={irAColumna}
+              alEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
+            />
           </div>
           <div className="top-actions">
             <button
@@ -1874,6 +1978,17 @@ export function Tablero({
               subtitulo={subtituloPerfil(perfil)}
               foto={perfil.photo}
               alConfiguracion={() => setConfig({})}
+              resumen={`${anillo.valor} hoy · racha de ${textoRacha(racha.dias)}`}
+              dia={
+                pie.tipo === "empezar"
+                  ? { texto: "Empezar mi día", alAbrir: abrirEmpezar }
+                  : pie.tipo === "adelantar"
+                    ? { texto: "Plan cumplido · adelantar algo", alAbrir: abrirAdelantar }
+                    : pie.tipo === "cerrar"
+                      ? { texto: "Cerrar mi día", alAbrir: abrirCerrar }
+                      : null
+              }
+              alBuscar={() => setHojaFiltros(true)}
             />
             <button
               className="btn-primary"
@@ -1909,22 +2024,6 @@ export function Tablero({
           alLimpiar={limpiarFiltros}
           alAbrir={() => setHojaFiltros(true)}
         />
-
-        <nav className="segments glass" aria-label="Ir a un estado">
-          {visibles.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={`tone-${c.tono}`}
-              aria-current={colActual === c.id ? "true" : undefined}
-              onClick={() => irAColumna(c.id)}
-            >
-              <i />
-              <span>{c.corto}</span>
-              <span className="n">{columnasVistas.find((x) => x.c.id === c.id)!.lista.length}</span>
-            </button>
-          ))}
-        </nav>
 
         <main
           className={`board${vista === "compact" ? " compact" : ""}`}
@@ -1975,6 +2074,19 @@ export function Tablero({
           ))}
         </main>
 
+        {/* Teléfono: un solo «+» flotante. Crea en Hoy si estás viendo Hoy; si no, en Por hacer. */}
+        <button
+          className="btn-primary fab"
+          type="button"
+          aria-label="Nuevo pendiente"
+          onClick={() => {
+            setCompositor(null);
+            setHoja({ tipo: "crear", col: colActual === "doing" ? "doing" : "todo" });
+          }}
+        >
+          <IconoMas tam={18} grosor={1.8} />
+        </button>
+
         <footer className="foot">
           <p className="hint" hidden={!pista}>
             <span className="mouse">Arrastra una ficha para cambiarla de estado. {TEXTO_TECLADO}</span>
@@ -2023,11 +2135,7 @@ export function Tablero({
           hoy={hoy}
           cargarHistorial={hoja.tipo === "editar" ? cargarHistorial : undefined}
           destinatarios={destinatarios}
-          deQuien={
-            fichaAbierta?.sentBy
-              ? `De ${nombre(fichaAbierta.sentBy)}${fichaAbierta.sentAt ? ` · ${haceCuanto(diaLocal(zona, new Date(fichaAbierta.sentAt)), hoy)}` : ""}`
-              : undefined
-          }
+          remitente={fichaAbierta?.sentBy ? nombre(fichaAbierta.sentBy) : undefined}
           urgePor={
             fichaAbierta?.sentBy && conversaciones[fichaAbierta.id]?.urgePor
               ? nombre(conversaciones[fichaAbierta.id].urgePor!).split(" ")[0]
@@ -2061,6 +2169,7 @@ export function Tablero({
         <PanelEnviados
           persona={panelEnviados.persona}
           estadoInicial={panelEnviados.estado}
+          teTocaAbierta={panelEnviados.teToca}
           filaInicial={panelEnviados.fila ?? null}
           personas={destinatarios}
           yo={yo}
@@ -2126,6 +2235,8 @@ export function Tablero({
           alEditarEtiqueta={editarEtiqueta}
           alEliminarEtiqueta={eliminarEtiqueta}
           alNuevaEtiqueta={() => crearEtiqueta(nombreEtiquetaNueva(etiquetasRef.current)).id}
+          fondo={fondoColumna}
+          alFondo={(v) => guardarFondo(String(acomodarFondo(v)))}
           enArchivo={archivo.length}
           alVerArchivo={() => {
             setConfig(null);

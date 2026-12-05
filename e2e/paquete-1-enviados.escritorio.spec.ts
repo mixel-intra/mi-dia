@@ -19,6 +19,13 @@ async function abrirEnviados(page: Page) {
   await expect(panel(page).locator(".sent-sum")).toBeVisible();
 }
 
+/** Paquete 2: «Te toca» (visto bueno pendiente o respuestas sin leer) va arriba y plegada. */
+const teToca = (page: Page) => panel(page).getByRole("region", { name: "Te toca" });
+async function abrirTeToca(page: Page) {
+  await teToca(page).locator(".sx-turn-h").click();
+  await expect(teToca(page).locator(".sent-row").first()).toBeVisible();
+}
+
 /** Arrastra la barra de avance de una tarjeta hasta ese porcentaje y suelta. */
 async function arrastrarBarra(page: Page, tarjeta: Locator, porcentaje: number) {
   const riel = (await tarjeta.locator(".pbar i").boundingBox())!;
@@ -87,7 +94,7 @@ test("7 · enviar con visto bueno: llega a Enviados; todavía no hay nada que re
   await expect(aviso(page)).toContainText("Enviado a Ana Ríos");
   await aviso(page).getByRole("button", { name: "Ver" }).click();
   await fila(page, "Cotizar licencias de CRM").locator(".s-top").click();
-  await expect(fila(page, "Cotizar licencias de CRM").locator(".status")).toHaveText("Recibido");
+  await expect(fila(page, "Cotizar licencias de CRM").locator(".s-meta")).toHaveText("Enviado hoy");
   await expect(fila(page, "Cotizar licencias de CRM").locator(".s-ok")).toHaveCount(0);
 });
 
@@ -116,7 +123,7 @@ test("7 · al tocar el aviso se abre Enviados en esa tarea con «Diego ya lo cer
   await leads.getByRole("button", { name: "Sí, quedó" }).click();
   await expect(aviso(page)).toContainText("Visto bueno dado");
   await expect(leads.locator(".s-ok")).toHaveCount(0);
-  await expect(leads.locator(".status")).toHaveText("Hecho");
+  await expect(leads.locator(".s-meta")).toContainText("Hecho ayer");
   await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
   await campana(page).click();
   await expect(avisos(page).filter({ hasText: "falta tu visto bueno" })).toHaveCount(0);
@@ -134,7 +141,7 @@ test("7 · al tocar el aviso se abre Enviados en esa tarea con «Diego ya lo cer
 test("7 · «Sí, quedó» se puede deshacer: la pregunta y el aviso regresan", async ({ page }) => {
   await abrirTablero(page, "?visto");
   await abrirEnviados(page);
-  await panel(page).locator("label", { hasText: "Hechos" }).click();
+  await abrirTeToca(page);
   const leads = fila(page, "Reporte de leads de la semana");
   await leads.locator(".s-top").click();
   await leads.getByRole("button", { name: "Sí, quedó" }).click();
@@ -149,6 +156,7 @@ test("7 · «Regresarlo» obliga a decir qué le falta: vuelve a Hoy de Diego co
   await abrirTablero(page, "?visto");
   await abrirEnviados(page);
   await panel(page).locator("label", { hasText: "Todos" }).click();
+  await abrirTeToca(page);
   const leads = fila(page, "Reporte de leads de la semana");
   await leads.locator(".s-top").click();
   await leads.getByRole("button", { name: "Regresarlo" }).click();
@@ -160,37 +168,42 @@ test("7 · «Regresarlo» obliga a decir qué le falta: vuelve a Hoy de Diego co
   await leads.getByRole("button", { name: "Regresar", exact: true }).click();
   await expect(aviso(page)).toContainText("Regresó a Hoy de Diego");
   await expect(aviso(page).getByRole("button", { name: "Deshacer" })).toBeVisible();
-  await expect(leads.locator(".status")).toHaveText("Hoy");
+  await expect(leads.locator(".s-meta")).toContainText("Hoy · desde hoy");
   await expect(leads.locator(".s-ok")).toHaveCount(0);
-  await expect(panel(page).locator(".sent-head", { hasText: "Diego Lara" })).toContainText("0 de 2 hechos");
+  await expect(panel(page).locator(".sx-person", { hasText: "Diego Lara" }).locator(".sx-of")).toHaveText("0 de 2");
   // Al pasar el aviso se guarda: el comentario queda en la conversación.
   await expect(leads.locator(".msg.mine").last()).toContainText("Falta el corte por canal.", { timeout: 9000 });
-  await expect(leads.locator(".status")).toHaveText("Hoy");
+  await expect(leads.locator(".s-meta")).toContainText("Hoy · desde hoy");
   await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
   await campana(page).click();
   await expect(avisos(page).filter({ hasText: "falta tu visto bueno" })).toHaveCount(0);
 });
 
-test("7 · en Enviados, arriba de «Abiertos», están las que esperan mi visto bueno; ahí mismo se responde; «Cancelar» regresa a la pregunta", async ({ page }) => {
+test("7 · en Enviados, arriba, «Te toca» trae las que esperan mi visto bueno; ahí mismo se responde sin abrir la fila; «Cancelar» regresa a los botones", async ({ page }) => {
   await abrirTablero(page, "?visto");
   await abrirEnviados(page);
-  const esperan = panel(page).getByRole("region", { name: "Esperan tu visto bueno" });
-  // Va plegada, con su punto verde; se abre al tocarla.
-  await expect(esperan.locator(".sw-row")).toHaveCount(0);
-  await esperan.getByRole("button", { name: "1 espera tu visto bueno" }).click();
-  await expect(esperan.locator(".sw-row")).toHaveCount(1);
-  await expect(esperan.locator(".sw-row")).toContainText("Reporte de leads de la semana");
-  await expect(esperan.locator(".s-ok span")).toHaveText("Diego ya lo cerró. ¿Quedó bien?");
-  await esperan.getByRole("button", { name: "Regresarlo" }).click();
-  await esperan.getByRole("button", { name: "Cancelar" }).click();
-  await expect(esperan.locator(".s-ok button")).toHaveText(["Regresarlo", "Sí, quedó"]);
-  // En «Hechos» no se repite la sección: ahí está la fila.
+  // Va plegada, con su punto verde y el número; se abre al tocarla.
+  await expect(teToca(page).locator(".sx-turn-h")).toHaveText(/Te toca\s*2/);
+  await expect(teToca(page).locator(".sx-turn-h .live")).toBeVisible();
+  await expect(teToca(page).locator(".sent-row")).toHaveCount(0);
+  await abrirTeToca(page);
+  await expect(teToca(page).locator(".sent-row")).toHaveCount(2);
+  const leads = teToca(page).locator(".sent-row", { hasText: "Reporte de leads de la semana" });
+  await expect(leads.locator(".s-meta")).toHaveText("Diego · Ya lo cerró: falta tu visto bueno");
+  await expect(leads.locator(".sx-ok button")).toHaveText(["Sí, quedó", "Regresarlo"]);
+  // «Regresarlo» sigue pidiendo qué le falta (decisión 131).
+  await leads.getByRole("button", { name: "Regresarlo" }).click();
+  await expect(leads.getByRole("button", { name: "Regresar", exact: true })).toBeDisabled();
+  await leads.getByRole("button", { name: "Cancelar" }).click();
+  await expect(leads.locator(".sx-ok button")).toHaveText(["Sí, quedó", "Regresarlo"]);
+  // Lo que me toca no se repite abajo, en su persona, con ningún filtro.
   await panel(page).locator("label", { hasText: "Hechos" }).click();
-  await expect(esperan).toHaveCount(0);
+  await expect(panel(page).locator(".sx-grp .sent-row", { hasText: "Reporte de leads" })).toHaveCount(0);
+  await expect(leads).toBeVisible();
   await panel(page).locator("label", { hasText: "Abiertos" }).click();
-  await esperan.getByRole("button", { name: "Sí, quedó" }).click();
+  await leads.getByRole("button", { name: "Sí, quedó" }).click();
   await expect(aviso(page).getByRole("button", { name: "Deshacer" })).toBeVisible();
-  await expect(esperan).toHaveCount(0);
+  await expect(teToca(page).locator(".sent-row")).toHaveCount(1);
 });
 
 // ── La fila abierta (decisión 153): detalle primero, conversación solo si hay ──
@@ -205,8 +218,9 @@ test("fila abierta: notas, entrega y mi etiqueta; sin mensajes no hay conversaci
   await expect(llamada.locator(".s-chat")).toHaveCount(0);
   await llamada.getByRole("button", { name: "Escribirle a Ana" }).click();
   await expect(llamada.getByPlaceholder("Escríbele a Ana…")).toBeVisible();
-  await expect(llamada.getByRole("button", { name: "Escribirle a Ana" })).toHaveCount(0);
+  await expect(llamada.getByRole("button", { name: "Escribirle a Ana" })).toHaveAttribute("aria-pressed", "true");
   // Con mensajes, la conversación sale sola.
+  await abrirTeToca(page);
   const accesos = fila(page, "Enviar accesos del pixel");
   await accesos.locator(".s-top").click();
   await expect(accesos.locator(".s-chat .msg")).toHaveCount(2);
@@ -217,6 +231,7 @@ test("fila abierta: notas, entrega y mi etiqueta; sin mensajes no hay conversaci
 test("8 · basurero rojo sin texto; pregunta «¿Eliminarlo del tablero de Ana?» con «Cancelar» y «Eliminar»", async ({ page }) => {
   await abrirTablero(page);
   await abrirEnviados(page);
+  await abrirTeToca(page);
   const accesos = fila(page, "Enviar accesos del pixel");
   await accesos.locator(".s-top").click();
   const basurero = accesos.getByRole("button", { name: "Eliminar este pendiente" });
@@ -235,23 +250,24 @@ test("8 · basurero rojo sin texto; pregunta «¿Eliminarlo del tablero de Ana?�
   await pregunta.getByRole("button", { name: "Cancelar" }).click();
   await expect(pregunta).toHaveCount(0);
   await expect(basurero).toBeVisible();
-  await expect(panel(page).locator(".sent-sum")).toHaveText("6 enviados · 1 hecho · 2 sin acomodar");
+  await expect(panel(page).locator(".sent-sum")).toHaveText("1 de 6 resueltos");
 });
 
 test("8 · «Eliminar» la quita y el aviso «Eliminado del tablero de Ana» trae «Deshacer», que la regresa", async ({ page }) => {
   await abrirTablero(page);
   await abrirEnviados(page);
+  await abrirTeToca(page);
   const accesos = fila(page, "Enviar accesos del pixel");
   await accesos.locator(".s-top").click();
   await accesos.getByRole("button", { name: "Eliminar este pendiente" }).click();
   await accesos.getByRole("button", { name: "Eliminar", exact: true }).click();
   await expect(aviso(page)).toContainText("Eliminado del tablero de Ana");
   await expect(accesos).toHaveCount(0);
-  await expect(panel(page).locator(".sent-sum")).toHaveText("5 enviados · 1 hecho · 2 sin acomodar");
+  await expect(panel(page).locator(".sent-sum")).toHaveText("1 de 5 resueltos");
 
   await aviso(page).getByRole("button", { name: "Deshacer" }).click();
   await expect(accesos).toHaveCount(1);
-  await expect(panel(page).locator(".sent-sum")).toHaveText("6 enviados · 1 hecho · 2 sin acomodar");
+  await expect(panel(page).locator(".sent-sum")).toHaveText("1 de 6 resueltos");
   // Y sigue ahí cuando ya pasó el tiempo del aviso.
   await page.waitForTimeout(5300);
   await expect(accesos).toHaveCount(1);
@@ -268,8 +284,9 @@ test("8 · sin deshacer, queda eliminada (también una que ya está en Hecho) y 
   await expect(aviso(page)).toContainText("Eliminado del tablero de Diego");
   await page.waitForTimeout(5300);
   await panel(page).locator("label", { hasText: "Todos" }).click();
+  await abrirTeToca(page);
   await expect(panel(page).locator(".sent-row")).toHaveCount(5);
-  await expect(panel(page).locator(".sent-sum")).toHaveText("5 enviados · 0 hechos · 2 sin acomodar");
+  await expect(panel(page).locator(".sent-sum")).toHaveText("0 de 5 resueltos");
   await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
   await campana(page).click();
   await expect(avisos(page).filter({ hasText: "terminó un pendiente tuyo" })).toHaveCount(0);
@@ -283,6 +300,7 @@ test("8 · «Retirar y regresarlo a mi tablero» solo mientras sigue en Recibido
   // Sin mensajes: icono para escribirle, toque, retirar y, a la derecha, el basurero. Sin texto.
   await expect(enRecibidos.locator(".s-acts button")).toHaveText(["", "", "", ""]);
   await expect(enRecibidos.getByRole("button", { name: "Retirar y regresarlo a mi tablero" })).toBeVisible();
+  await abrirTeToca(page);
   const enHoy = fila(page, "Enviar accesos del pixel");
   await enHoy.locator(".s-top").click();
   await expect(enHoy.getByRole("button", { name: /Retirar/ })).toHaveCount(0);

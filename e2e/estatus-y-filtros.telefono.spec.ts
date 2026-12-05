@@ -1,19 +1,33 @@
-// Fase 3 en el teléfono (390 px): los filtros se abren desde el encabezado y la barra solo
-// aparece mientras hay algo filtrado; la vista se cambia desde el menú «···».
+// Fase 3 en el teléfono (390 px): los filtros se abren desde el menú «···» («Buscar y filtrar»,
+// paquete 2) y la barra solo aparece mientras hay algo filtrado; la vista se cambia ahí mismo.
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { abrirTablero, ficha } from "./ayudas";
 
 test.beforeEach(async ({ page }) => {
   await abrirTablero(page);
 });
 
-test("filtros desde el encabezado: la barra aparece con pastillas solo mientras hay algo filtrado", async ({ page }) => {
+/** En teléfono el título es la columna: se toca y se elige otra de la lista (paquete 2, punto 5). */
+async function irA(page: Page, nombre: string) {
+  await page.locator(".col-switch").click();
+  await page.locator(".col-menu button", { hasText: nombre }).click();
+  await expect(page.locator(".col-switch span").first()).toHaveText(nombre);
+  await page.waitForTimeout(600);
+}
+
+async function abrirFiltros(page: Page) {
+  await page.getByRole("button", { name: "Mi perfil y configuración" }).click();
+  await page.locator(".menu-perfil").getByRole("button", { name: "Buscar y filtrar" }).click();
+}
+
+test("filtros desde el menú: la barra aparece con pastillas solo mientras hay algo filtrado", async ({ page }) => {
   const barra = page.locator(".filters");
   await expect(barra).toBeHidden();
   await expect(page.locator(".btn-vista")).toBeHidden();
+  await expect(page.locator(".btn-filtros")).toBeHidden(); // sin filtros, el botón del encabezado no sale
 
-  await page.getByRole("button", { name: "Filtros", exact: true }).click();
+  await abrirFiltros(page);
   const hoja = page.locator("dialog.hoja-filtros[open]");
   await expect(hoja.getByRole("searchbox", { name: "Buscar pendientes" })).toBeVisible();
   await hoja.locator("label.chip", { hasText: "Vencidos" }).click();
@@ -22,10 +36,12 @@ test("filtros desde el encabezado: la barra aparece con pastillas solo mientras 
   await expect(barra).toBeVisible();
   await expect(barra.locator(".pill")).toHaveText(["Vencidos"]);
   await expect(page.locator(".btn-filtros .badge")).toBeVisible();
-  await expect(page.locator("nav.segments button", { hasText: "Hoy" }).locator(".n")).toHaveText("1");
+  await page.locator(".col-switch").click();
+  await expect(page.locator(".col-menu button", { hasText: "Hoy" }).locator(".n")).toHaveText("1");
+  await page.keyboard.press("Escape");
 
-  // La búsqueda de la hoja también se vuelve pastilla.
-  await page.getByRole("button", { name: "Filtros", exact: true }).click();
+  // Con algo filtrado, el botón del encabezado regresa. La búsqueda de la hoja también se vuelve pastilla.
+  await page.locator(".btn-filtros").click();
   await hoja.getByRole("searchbox", { name: "Buscar pendientes" }).fill("pixel");
   await hoja.getByRole("button", { name: "Ver 1 de 15" }).click();
   await expect(barra.locator(".pill")).toHaveText(["“pixel”", "Vencidos"]);
@@ -48,7 +64,7 @@ test("el menú «···»: mi nombre y puesto, Vista (Expandida, Compacta) y Con
   await menu.getByRole("button", { name: "Compacta" }).click();
   await expect(menu).toHaveCount(0);
   await expect(page.locator("#board")).toHaveClass(/compact/);
-  await page.locator("nav.segments button", { hasText: "Hoy" }).click();
+  await irA(page, "Hoy");
   await expect(ficha(page, "Recibir el pago de la factura de noviembre").locator(".last")).toBeHidden();
 
   await boton.click();
@@ -83,7 +99,7 @@ test("Configuración en el teléfono: hoja inferior al 92%, primero la lista de 
 });
 
 test("la hoja: estatus y avance también en el teléfono", async ({ page }) => {
-  await page.locator("nav.segments button", { hasText: "Hoy" }).click();
+  await irA(page, "Hoy");
   const titulo = "Creativos de la campaña de diciembre";
   await ficha(page, titulo).click();
   const hoja = page.locator("dialog.hoja[open]");

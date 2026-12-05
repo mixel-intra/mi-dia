@@ -82,6 +82,7 @@ export default async function Inicio() {
         vistaInicial={esVista(mia) ? mia : "full"}
         zona={zonaDelUsuario}
         hoyInicial={hoy}
+        bienvenida
       />
     </>
   );

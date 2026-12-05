@@ -151,6 +151,18 @@ Viene de `REQUERIMIENTOS-paquete-1.md`. Un bloque a la vez. Los bloques 5 y 6 se
 
 Pendiente aparte: borrar `tasks.priority`, `tasks.tag_id` y `tags` en una migración posterior, ya publicado el bloque 1.
 
+## Paquete 2 (dic 2026)
+
+Viene de `CAMBIOS-paquete-2.md`. Se construyó de un jalón porque Eyder lo pidió (5 dic).
+
+1. [x] **Bienvenida y foto de fondo** (puntos 1 y 2). Construido el 5 dic, sin publicar.
+2. [x] **Entrada al tablero y estilo nuevo, con fondo de columna regulable** (puntos 3 y 4). Construido el 5 dic, sin publicar.
+3. [x] **Teléfono: título que cambia de columna, «+» flotante y menú** (punto 5). Construido el 5 dic, sin publicar.
+4. [x] **Enviados rediseñado, con «Te toca»** (punto 6). Construido el 5 dic, sin publicar.
+5. [x] **Ficha como página de detalle** (punto 7). Construido el 5 dic, sin publicar.
+
+No se construye (punto 8 del documento): planear sobre el tablero, vista de calendario, «Lo hago el», concentración nueva, IA, cuadrante, «N juntas hoy», video, botón «Ver bienvenida», simulador de hora y datos de ejemplo.
+
 ---
 
 ## Después (no construir ahora)

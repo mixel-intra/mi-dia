@@ -133,12 +133,6 @@ export function botonEmpezar(marcadas: number, adelantar = false): { texto: stri
   };
 }
 
-/** Se abre solo la primera vez que entras en el día, si no hay plan y hay pendientes. */
-export function debeAbrirseSolo(plan: PlanDelDia | null, hoy: string, pendientes: number): boolean {
-  if (pendientes === 0) return false;
-  return !(plan && plan.dia === hoy && (plan.abierto || plan.empezado));
-}
-
 /** «Plan listo: 4 para hoy · 1 regresó a Por hacer». */
 export function avisoPlanListo(planeadas: number, regresaron: number): string {
   return `Plan listo: ${planeadas} para hoy${regresaron ? ` · ${regresaron} ${regresaron === 1 ? "regresó" : "regresaron"} a Por hacer` : ""}`;

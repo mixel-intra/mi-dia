@@ -136,6 +136,16 @@ Ver `docs/04-notificaciones.md`.
 - **Cerrar mi día.** El párrafo bajo el título es el veredicto y la racha (ver `02`, sección 21). Lo demás del diálogo no cambia.
 - **Plan cumplido antes de las 17:00.** En el pie, «Plan cumplido · adelantar algo» con el sol; abre el diálogo de empezar con el título «Plan cumplido», sin nada nuevo premarcado y el botón «Agregar a mi día».
 
+## Paquete 2: bienvenida, teléfono, Enviados y ficha
+
+Reglas y textos en `02` §22; capturas en `docs/capturas/paquete-2/`.
+
+- **Bienvenida** (`Bienvenida.tsx`): pantalla completa sobre la foto, con fecha, saludo, hasta tres líneas, el botón principal y, en escritorio, «Solo ver el tablero». Abajo a la derecha, «Cambiar el fondo». En teléfono, «Desliza hacia arriba». Mientras está, el tablero queda detrás y no recibe foco.
+- **Tablero** (`paquete2.css`): la foto desenfocada de fondo; las columnas son una capa suave que se regula en Configuración; el contador de cada columna es un número sin pastilla; las fichas con radio 20 y vidrio más claro; la etiqueta sin pastilla. El pie ya no trae la ayuda de arrastrar (los atajos están en Configuración › Atajos).
+- **Teléfono** (`TituloColumna.tsx`): título de la columna a la vista, que abre la lista de columnas y Enviados; puntitos; «+» flotante; menú «···» con el resumen, el día y «Buscar y filtrar».
+- **Enviados** (`PanelEnviados.tsx`): resumen con barra, «Te toca» plegable arriba y una sección plegable por persona; cada tarea es una ficha suave.
+- **Ficha** (`HojaFicha.tsx`): panel lateral en escritorio; tres datos bajo el título y «Marcar como hecho» abajo.
+
 ## Pie de página
 
 - **Día sin empezar:** reloj + raya + "Empezar mi día".

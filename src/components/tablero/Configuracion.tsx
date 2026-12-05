@@ -3,8 +3,9 @@
 // Configuración (paquete 1, punto 12; prototipo, #profile). Escritorio: ventana de 900 × 640 con
 // la barra de secciones a la izquierda. Teléfono: hoja inferior; primero la lista de secciones y,
 // al tocar una, esa sección con una flecha para volver.
-// Secciones: Perfil, Etiquetas, Mi día (archivo, lo que se repite, jornada) y Atajos.
+// Secciones: Perfil, Etiquetas, Mi día (tablero, archivo, lo que se repite, jornada) y Atajos.
 
+import { textoDeFondo } from "@/lib/tablero/bienvenida";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   ATAJOS,
@@ -116,6 +117,9 @@ interface Props {
   alEliminarEtiqueta: (id: string) => void;
   /** Crea «Etiqueta N» y regresa su id, para abrirla y dejar el cursor en su nombre. */
   alNuevaEtiqueta: () => string | null;
+  /** Qué tanto se nota la columna detrás de las fichas, de 0 a 100 (paquete 2, punto 4). Se guarda en este equipo. */
+  fondo: number;
+  alFondo: (valor: number) => void;
   enArchivo: number;
   alVerArchivo: () => void;
   repetidas: number;
@@ -137,6 +141,8 @@ export function Configuracion({
   alEditarEtiqueta,
   alEliminarEtiqueta,
   alNuevaEtiqueta,
+  fondo,
+  alFondo,
   enArchivo,
   alVerArchivo,
   repetidas,
@@ -400,6 +406,23 @@ export function Configuracion({
 
             {seccion === "day" ? (
               <div className="pane">
+                <h4 className="pf-h">Tablero</h4>
+                <p className="pf-note">Qué tanto se nota la columna detrás de las fichas.</p>
+                <label className="pf-range" htmlFor="skinFill">
+                  <span>Sin fondo</span>
+                  <input
+                    type="range"
+                    id="skinFill"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={fondo}
+                    aria-label="Qué tanto se nota la columna detrás de las fichas"
+                    aria-valuetext={textoDeFondo(fondo)}
+                    onChange={(e) => alFondo(Number(e.target.value))}
+                  />
+                  <output htmlFor="skinFill">{textoDeFondo(fondo)}</output>
+                </label>
                 <h4 className="pf-h">Archivo</h4>
                 <p className="pf-note">Lo hecho se guarda solo en el archivo después de:</p>
                 <div className="pf-seg" role="radiogroup" aria-label="Archivar lo hecho después de">

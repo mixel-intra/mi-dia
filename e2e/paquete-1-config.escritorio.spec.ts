@@ -212,14 +212,16 @@ test("13 · Enviados tiene su buscador: por título, estatus, persona y mi etiqu
   const filas = panel(page).locator(".sent-row");
   const todas = await filas.count();
   expect(todas).toBeGreaterThan(2);
-  const cabezas = await panel(page).locator(".sent-head").allTextContents();
+  // Nombre y «X de Y» de cada persona (paquete 2: ya no hay «hechos» en el encabezado).
+  const cabeza = (els: Element[]) => els.map((el) => `${el.querySelector("b")?.textContent} ${el.querySelector(".sx-of")?.textContent}`);
+  const cabezas = await panel(page).locator(".sx-person").evaluateAll(cabeza);
 
   await campo.fill("diego");
   const deDiego = await filas.count();
   expect(deDiego).toBeGreaterThan(0);
   expect(deDiego).toBeLessThan(todas);
-  await expect(panel(page).locator(".sent-head")).toHaveCount(1);
-  expect(cabezas).toContain(await panel(page).locator(".sent-head").first().textContent());
+  await expect(panel(page).locator(".sx-person")).toHaveCount(1);
+  expect(cabezas).toContain((await panel(page).locator(".sx-person").evaluateAll(cabeza))[0]);
 
   await campo.fill("zzzz");
   await expect(filas).toHaveCount(0);

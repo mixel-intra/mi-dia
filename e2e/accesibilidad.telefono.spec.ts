@@ -21,16 +21,28 @@ async function revisar(page: Page, donde: string, dentro?: string) {
 }
 
 for (const tema of ["light", "dark"] as const) {
-  test(`tablero, hoja, Enviados y empezar el día (${tema})`, async ({ page }) => {
+  test(`bienvenida, empezar el día, tablero, menús, hoja y Enviados (${tema})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: tema });
-    await abrir(page, "09:00", "?dia=nuevo");
+    await abrir(page, "09:00", "?home&dia=nuevo");
+    await revisar(page, "bienvenida", ".daystart");
+    await page.locator(".daystart .lq").click();
+    await expect(page.locator("dialog.ritual-dlg[open]")).toBeVisible();
     await revisar(page, "empezar el día", "dialog.ritual-dlg[open]");
     await page.getByRole("button", { name: "Ahora no" }).click();
     await revisar(page, "tablero");
+    await page.locator(".col-switch").click();
+    await revisar(page, "lista de columnas", ".colsw");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Mi perfil y configuración" }).click();
+    await revisar(page, "menú del perfil", ".menu-perfil");
+    await page.keyboard.press("Escape");
     await page.locator(".card", { hasText: "Revisar la propuesta" }).click();
     await revisar(page, "hoja", "dialog.hoja[open]");
     await page.locator("dialog.hoja[open]").getByRole("button", { name: "Listo" }).click();
-    await page.locator("#stSent").click();
+    await page.locator(".col-switch").click();
+    await page.locator(".col-menu button", { hasText: "Enviados" }).click();
     await revisar(page, "Enviados", "dialog.drawer[open]");
+    await page.locator("dialog.drawer[open] .sx-turn-h").click();
+    await revisar(page, "Enviados con «Te toca» abierto", "dialog.drawer[open]");
   });
 }
