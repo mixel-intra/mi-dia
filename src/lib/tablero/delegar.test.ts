@@ -5,7 +5,7 @@ import {
   agruparEnviados,
   aplicarPendiente,
   esperaVistoBueno,
-  TEXTO_REGRESAR,
+  motivoDeRegreso,
   contarNoLeidos,
   estadoEnviado,
   novedadesEnviados,
@@ -166,15 +166,16 @@ describe("Paquete 1 · 7. Visto bueno", () => {
     await expect(r.vistoBueno(e.id)).rejects.toThrow("no espera tu visto bueno");
   });
 
-  it("«Regresarlo»: vuelve a Hoy de la otra persona con el comentario «Te lo regreso: todavía le falta.»", async () => {
+  it("«Regresarlo»: vuelve a Hoy de la otra persona con el porqué como comentario; sin porqué no se puede", async () => {
     const r = repo();
     const e = await leads(r);
-    await r.regresar(e.id);
+    await r.regresar(e.id, "  Falta el   anexo. ");
     const despues = await leads(r);
     // «Desde» es el día de hoy de quien la regresa (el reloj real de la zona).
     expect(despues).toMatchObject({ col: "doing", sinceOn: relojDe(ZONA).hoy, doneOn: null, pideOk: true, okAt: null, noLeidos: 0 });
-    expect((await r.conversacion(e.id)).at(-1)).toMatchObject({ autor: "eyder", tipo: "message", texto: TEXTO_REGRESAR });
-    expect(TEXTO_REGRESAR).toBe("Te lo regreso: todavía le falta.");
+    expect((await r.conversacion(e.id)).at(-1)).toMatchObject({ autor: "eyder", tipo: "message", texto: "Falta el anexo." });
+    expect(motivoDeRegreso("   ")).toBe("");
+    await expect(r.regresar(e.id, "  ")).rejects.toThrow();
     expect((await r.avisos()).filter((a) => a.fichaId === e.id)).toEqual([]);
   });
 
@@ -182,7 +183,7 @@ describe("Paquete 1 · 7. Visto bueno", () => {
     const r = repositorioDelegarEnMemoria("eyder", ZONA, enviosDePrueba(HOY), {}, []);
     const e = await leads(r);
     await expect(r.vistoBueno(e.id)).rejects.toThrow("no espera tu visto bueno");
-    await expect(r.regresar(e.id)).rejects.toThrow("no espera tu visto bueno");
+    await expect(r.regresar(e.id, "Falta algo")).rejects.toThrow("no espera tu visto bueno");
   });
 
   it("mientras el aviso se puede deshacer, la lista ya se ve con la respuesta aplicada", () => {

@@ -1663,3 +1663,44 @@ button.rp-row {
     transition: none;
   }
 }
+
+/* ── Visto bueno: lo que espera mi respuesta, arriba de Enviados; y el porqué al regresar ── */
+.sent-wait {
+  margin: 0 0 18px;
+}
+.sent-wait h3 {
+  margin: 0 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.sw-row {
+  margin: 0 0 8px;
+  padding: 13px 14px 12px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    inset 0 0 0 1px var(--edge-soft),
+    var(--shadow-card);
+}
+.s-why input {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+}
+.s-why input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+.s-ok button:disabled {
+  opacity: 0.45;
+}

@@ -1197,7 +1197,8 @@ export function Tablero({
     [aplazarEnviada, repoDelegar],
   );
   const regresarEnviada = useCallback(
-    (e: Enviado) => aplazarEnviada({ id: e.id, tipo: "regresar" }, `Regresó a Hoy de ${primerNombreDe(e.para)}`, () => repoDelegar.regresar(e.id)),
+    (e: Enviado, motivo: string) =>
+      aplazarEnviada({ id: e.id, tipo: "regresar", motivo }, `Regresó a Hoy de ${primerNombreDe(e.para)}`, () => repoDelegar.regresar(e.id, motivo)),
     [aplazarEnviada, primerNombreDe, repoDelegar],
   );
   /** El panel volvió a leer la lista: si lo aplazado ya se guardó, la lista ya lo trae. */

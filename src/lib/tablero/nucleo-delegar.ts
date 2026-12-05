@@ -7,7 +7,7 @@ import "server-only";
 
 import { conversacionDe, conversacionesRecibidas, enviadosDe, filaAMensaje } from "./conversaciones-servidor";
 import { esTipoAviso, type Aviso } from "./avisos";
-import type { Conversacion, Enviado, Mensaje } from "./delegar";
+import { motivoDeRegreso, type Conversacion, type Enviado, type Mensaje } from "./delegar";
 import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } from "./filas";
 import type { Sesion } from "./nucleo";
 import type { ColumnaId, Ficha } from "./tipos";
@@ -33,9 +33,11 @@ export async function darVistoBueno({ supabase }: Sesion, idFicha: string): Prom
   falla("dar el visto bueno", error);
 }
 
-/** «Regresarlo»: vuelve al Hoy de la otra persona con el comentario «Te lo regreso…». */
-export async function regresarFicha({ supabase }: Sesion, idFicha: string): Promise<void> {
-  const { error } = await supabase.rpc("regresar_ficha", { p_tarea: validarId(idFicha) });
+/** «Regresarlo»: vuelve al Hoy de la otra persona con el porqué (obligatorio) como comentario. */
+export async function regresarFicha({ supabase }: Sesion, idFicha: string, motivo: string): Promise<void> {
+  const texto = motivoDeRegreso(motivo);
+  if (!texto) throw new Error("Di qué le falta");
+  const { error } = await supabase.rpc("regresar_ficha", { p_tarea: validarId(idFicha), p_motivo: texto });
   falla("regresarlo", error);
 }
 

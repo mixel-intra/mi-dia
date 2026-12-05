@@ -13,6 +13,8 @@ import {
   agruparEnviados,
   aplicarPendiente,
   esperaVistoBueno,
+  MAX_MOTIVO,
+  motivoDeRegreso,
   estadoEnviado,
   puedoDarToque,
   resumenEnviados,
@@ -54,7 +56,8 @@ interface Props {
   pendiente: PendienteEnviado | null;
   alEliminar: (e: Enviado) => void;
   alVistoBueno: (e: Enviado) => void;
-  alRegresar: (e: Enviado) => void;
+  /** «Regresarlo» pide decir qué le falta: ese texto llega como comentario. */
+  alRegresar: (e: Enviado, motivo: string) => void;
   /** El aviso inferior: va dentro del panel porque el diálogo queda encima de la página. */
   aviso?: ReactNode;
   /** El nombre de mi etiqueta, por id: el buscador también busca por ella (paquete 1, punto 13). */
@@ -72,6 +75,61 @@ export function iniciales(nombre: string): string {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+}
+
+/**
+ * «¿Quedó bien?»: «Sí, quedó» lo aprueba. «Regresarlo» abre un renglón para decir qué le falta;
+ * sin ese texto no se puede regresar.
+ */
+function PreguntaVistoBueno({ texto, alAprobar, alRegresar }: { texto: string; alAprobar: () => void; alRegresar: (motivo: string) => void }) {
+  const [explicando, setExplicando] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const limpio = motivoDeRegreso(motivo);
+  if (!explicando) {
+    return (
+      <div className="s-ok">
+        <span>{texto}</span>
+        <button className="ask-no" type="button" onClick={() => setExplicando(true)}>
+          Regresarlo
+        </button>
+        <button className="ok-yes" type="button" onClick={alAprobar}>
+          Sí, quedó
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="s-ok s-why"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        if (limpio) alRegresar(limpio);
+      }}
+    >
+      <input
+        type="text"
+        value={motivo}
+        maxLength={MAX_MOTIVO}
+        placeholder="¿Qué le falta?"
+        aria-label="Qué le falta"
+        autoComplete="off"
+        autoFocus
+        onChange={(ev) => setMotivo(ev.target.value)}
+        onKeyDown={(ev) => {
+          if (ev.key === "Escape") {
+            ev.stopPropagation();
+            setExplicando(false);
+          }
+        }}
+      />
+      <button className="ask-no" type="button" onClick={() => setExplicando(false)}>
+        Cancelar
+      </button>
+      <button className="ok-yes" type="submit" disabled={!limpio}>
+        Regresar
+      </button>
+    </form>
+  );
 }
 
 export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, etiqueta, alError, alCambiar, alCerrar }: Props) {
@@ -191,6 +249,8 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
   };
 
   const todos = useMemo(() => aplicarPendiente(lista ?? [], pendiente, hoy, new Date().toISOString()), [lista, pendiente, hoy]);
+  // Lo que ya cerraron y espera mi respuesta va arriba de «Abiertos»: para mí sigue abierto.
+  const porConfirmar = todos.filter((e) => esperaVistoBueno(e) && (!filtro.personas.length || filtro.personas.includes(e.para)));
   const primerNombre = (id: string) => nombre(id).split(" ")[0] ?? "";
   const conEnvios = personas.filter((p) => todos.some((e) => e.para === p.id));
   const grupos = agruparEnviados(
@@ -283,6 +343,21 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
         ) : null}
 
         <div className="sent-body">
+          {filtro.estado === "open" && porConfirmar.length ? (
+            <section className="sent-wait" aria-label="Esperan tu visto bueno">
+              <h3>Esperan tu visto bueno</h3>
+              {porConfirmar.map((e) => (
+                <div className="sw-row" key={e.id}>
+                  <span className="s-title">{e.title}</span>
+                  <PreguntaVistoBueno
+                    texto={`${primerNombre(e.para)} ya lo cerró. ¿Quedó bien?`}
+                    alAprobar={() => alVistoBueno(e)}
+                    alRegresar={(motivo) => alRegresar(e, motivo)}
+                  />
+                </div>
+              ))}
+            </section>
+          ) : null}
           {lista && !todos.length ? (
             <p className="sent-empty">Aún no envías nada. Crea un pendiente con el botón Nuevo y elige a quién va en &quot;Para&quot;.</p>
           ) : null}
@@ -426,15 +501,11 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                           )}
                         </div>
                         {esperaVistoBueno(e) ? (
-                          <div className="s-ok">
-                            <span>{primerNombre(e.para)} ya lo cerró. ¿Quedó bien?</span>
-                            <button className="ask-no" type="button" onClick={() => alRegresar(e)}>
-                              Regresarlo
-                            </button>
-                            <button className="ok-yes" type="button" onClick={() => alVistoBueno(e)}>
-                              Sí, quedó
-                            </button>
-                          </div>
+                          <PreguntaVistoBueno
+                            texto={`${primerNombre(e.para)} ya lo cerró. ¿Quedó bien?`}
+                            alAprobar={() => alVistoBueno(e)}
+                            alRegresar={(motivo) => alRegresar(e, motivo)}
+                          />
                         ) : null}
                       </div>
                     ) : null}

@@ -23,7 +23,9 @@ Formato de cada entrada:
 
 **Después, el mismo día:** Repetir pasó a lista agrupada estilo iOS; Mensual es una vez al mes con cuadrícula del 1 al 31 (decisión 149).
 
-**Decisiones tomadas:** 145 a 149.
+También: visto bueno con sección «Esperan tu visto bueno» en Enviados y porqué obligatorio al regresar (decisión 150).
+
+**Decisiones tomadas:** 145 a 150.
 
 Después: la racha cuenta solo los días cerrados (decisión 149).
 

@@ -203,9 +203,10 @@ begin
 end;
 $$;
 
--- «Regresarlo»: vuelve arriba del Hoy de la otra persona, con el comentario. El visto bueno
--- sigue pedido: cuando la cierre otra vez, se pregunta de nuevo.
-create function public.regresar_ficha(p_tarea uuid)
+-- «Regresarlo»: vuelve arriba del Hoy de la otra persona, con el porqué como comentario (es
+-- obligatorio decir qué le falta). El visto bueno sigue pedido: cuando la cierre otra vez, se
+-- pregunta de nuevo.
+create function public.regresar_ficha(p_tarea uuid, p_motivo text)
 returns void
 language plpgsql security definer set search_path = ''
 as $$
@@ -213,7 +214,11 @@ declare
   v_yo    uuid := (select auth.uid());
   v_tarea public.tasks := privado.ficha_por_confirmar(p_tarea);
   v_pos   double precision;
+  v_motivo text := btrim(coalesce(p_motivo, ''));
 begin
+  if v_motivo = '' or length(v_motivo) > 500 then
+    raise exception 'Di qué le falta (hasta 500 letras)' using errcode = '22023';
+  end if;
   select coalesce(min(position), 0) - 1 into v_pos
     from public.tasks where owner_id = v_tarea.owner_id and col = 'doing';
   update public.tasks
@@ -221,7 +226,7 @@ begin
          since_on = public.hoy(), updated_at = now()
    where id = p_tarea;
   insert into public.comments (task_id, author_id, kind, body)
-  values (p_tarea, v_yo, 'message', 'Te lo regreso: todavía le falta.');
+  values (p_tarea, v_yo, 'message', v_motivo);
 end;
 $$;
 
@@ -246,9 +251,9 @@ end;
 $$;
 
 revoke all on function public.enviar_ficha(uuid, uuid, boolean), public.dar_visto_bueno(uuid),
-  public.regresar_ficha(uuid), public.eliminar_enviada(uuid) from public, anon;
+  public.regresar_ficha(uuid, text), public.eliminar_enviada(uuid) from public, anon;
 grant execute on function public.enviar_ficha(uuid, uuid, boolean), public.dar_visto_bueno(uuid),
-  public.regresar_ficha(uuid), public.eliminar_enviada(uuid) to authenticated, service_role;
+  public.regresar_ficha(uuid, text), public.eliminar_enviada(uuid) to authenticated, service_role;
 
 -- ── 6. La campana ──────────────────────────────────────────────────
 -- Igual que antes (20261202015418) con un cambio: si quien mueve la ficha es el remitente

@@ -3,7 +3,7 @@
 
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
-import { contarNoLeidos, esperaVistoBueno, TEXTO_REGRESAR, type Conversacion, type Enviado, type Mensaje } from "./delegar";
+import { contarNoLeidos, esperaVistoBueno, motivoDeRegreso, type Conversacion, type Enviado, type Mensaje } from "./delegar";
 import { relojDe } from "./fechas";
 import type { ColumnaId, Ficha } from "./tipos";
 
@@ -13,7 +13,7 @@ export interface RepositorioDelegar {
   /** «Sí, quedó»: mi visto bueno a algo que envié y ya cerraron. */
   vistoBueno(id: string): Promise<void>;
   /** «Regresarlo»: vuelve arriba del Hoy de la otra persona, con el comentario. */
-  regresar(id: string): Promise<void>;
+  regresar(id: string, motivo: string): Promise<void>;
   /** Eliminar algo que envié del tablero de la otra persona. */
   eliminarEnviada(id: string): Promise<void>;
   /** La regresa a mi Por hacer (solo mientras siga en Recibidos del otro). */
@@ -118,12 +118,14 @@ export function repositorioDelegarEnMemoria(
       e.enviado = { ...e.enviado, okAt: ahora() };
       verAvisos((a) => a.fichaId === id && a.tipo === "done");
     },
-    async regresar(id) {
+    async regresar(id, motivo) {
       const e = porConfirmar(id);
+      const texto = motivoDeRegreso(motivo);
+      if (!texto) throw new Error("Di qué le falta");
       const { hoy } = relojDe(zona);
       e.enviado = { ...e.enviado, col: "doing", sinceOn: hoy, doneOn: null };
       e.ficha = { ...e.ficha, col: "doing", sinceOn: hoy, doneAt: null, doneOn: null, prevCol: null };
-      e.mensajes.push({ id: `m-${++siguiente}`, autor: yo, tipo: "message", texto: TEXTO_REGRESAR, at: ahora() });
+      e.mensajes.push({ id: `m-${++siguiente}`, autor: yo, tipo: "message", texto, at: ahora() });
       e.leidoHasta = ahora();
       verAvisos((a) => a.fichaId === id && (a.tipo === "done" || a.tipo === "status"));
     },

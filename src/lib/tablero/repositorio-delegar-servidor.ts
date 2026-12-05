@@ -23,7 +23,7 @@ import { conVersion } from "./version";
 export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
   enviar: (ficha, para, vistoBueno) => enviarFicha(ficha.id, para, vistoBueno === true),
   vistoBueno: (id) => darVistoBueno(id),
-  regresar: (id) => regresarFicha(id),
+  regresar: (id, motivo) => regresarFicha(id, motivo),
   eliminarEnviada: (id) => eliminarEnviada(id),
   retirar: (id) => retirarFicha(id),
   enviados: () => cargarEnviados(),

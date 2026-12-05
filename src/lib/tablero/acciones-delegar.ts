@@ -30,8 +30,8 @@ export async function darVistoBueno(idFicha: string): Promise<void> {
 }
 
 /** «Regresarlo»: vuelve al Hoy de la otra persona con el comentario. */
-export async function regresarFicha(idFicha: string): Promise<void> {
-  return nucleo.regresarFicha(await sesion(), idFicha);
+export async function regresarFicha(idFicha: string, motivo: string): Promise<void> {
+  return nucleo.regresarFicha(await sesion(), idFicha, motivo);
 }
 
 /** Eliminar algo que envié del tablero de la otra persona (paquete 1, punto 8). */

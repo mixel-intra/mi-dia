@@ -119,7 +119,9 @@ describe("Paquete 1 · 7. Visto bueno", () => {
     const otra = await nuevaFicha(ana, "Ya en Hoy", "doing");
     const id = await enviada("Regresar");
     await mover(ana, id, "done");
-    await consultarComo(db, eyder, "select public.regresar_ficha($1)", [id]);
+    // Sin decir qué le falta no se regresa.
+    await expect(consultarComo(db, eyder, "select public.regresar_ficha($1, $2)", [id, "   "])).rejects.toThrow(/Di qué le falta/);
+    await consultarComo(db, eyder, "select public.regresar_ficha($1, $2)", [id, "Falta el anexo."]);
     const f = await fichaDe(ana, id);
     expect(f.col).toBe("doing");
     expect(f.done_on).toBeNull();
@@ -127,7 +129,7 @@ describe("Paquete 1 · 7. Visto bueno", () => {
     expect(f.ok_at).toBeNull();
     expect(f.position).toBeLessThan((await fichaDe(ana, otra)).position);
     const mensajes = await consultarComo<{ author_id: string; body: string }>(db, ana, "select author_id, body from public.comments where task_id = $1", [id]);
-    expect(mensajes).toEqual([{ author_id: eyder, body: "Te lo regreso: todavía le falta." }]);
+    expect(mensajes).toEqual([{ author_id: eyder, body: "Falta el anexo." }]);
     expect(await avisos(eyder, id)).toEqual([]);
     expect((await avisos(ana, id)).map((a) => a.kind)).toContain("comment");
     // Ana la cierra otra vez: se vuelve a preguntar.
@@ -138,11 +140,12 @@ describe("Paquete 1 · 7. Visto bueno", () => {
   it("solo el remitente responde, solo si lo pidió y solo con la ficha en Hecho", async () => {
     const id = await enviada("Permisos del visto bueno");
     await expect(consultarComo(db, eyder, "select public.dar_visto_bueno($1)", [id])).rejects.toThrow(/no espera tu visto bueno/);
-    await expect(consultarComo(db, eyder, "select public.regresar_ficha($1)", [id])).rejects.toThrow(/no espera tu visto bueno/);
+    await expect(consultarComo(db, eyder, "select public.regresar_ficha($1, $2)", [id, "Falta el anexo."])).rejects.toThrow(/no espera tu visto bueno/);
+
     await mover(ana, id, "done");
     for (const uid of [ana, lou]) {
       await expect(consultarComo(db, uid, "select public.dar_visto_bueno($1)", [id])).rejects.toThrow(/No existe esa ficha/);
-      await expect(consultarComo(db, uid, "select public.regresar_ficha($1)", [id])).rejects.toThrow(/No existe esa ficha/);
+      await expect(consultarComo(db, uid, "select public.regresar_ficha($1, $2)", [id, "Falta el anexo."])).rejects.toThrow(/No existe esa ficha/);
     }
     const sin = await enviada("Sin pedirlo", false);
     await mover(ana, sin, "done");

@@ -64,11 +64,16 @@ export function esperaVistoBueno(e: Pick<Enviado, "pideOk" | "okAt" | "col">): b
   return e.pideOk && e.col === "done" && e.okAt === null;
 }
 
-/** El comentario que acompaña a «Regresarlo». */
-export const TEXTO_REGRESAR = "Te lo regreso: todavía le falta.";
+/** Al regresar algo hay que decir qué le falta: ese texto llega como comentario. */
+export const MAX_MOTIVO = 500;
+
+/** El porqué de «Regresarlo», limpio; vacío si no dice nada. */
+export function motivoDeRegreso(texto: string): string {
+  return texto.replace(/\s+/g, " ").trim().slice(0, MAX_MOTIVO);
+}
 
 /** Lo que pasa con una enviada mientras su aviso todavía se puede deshacer. */
-export type PendienteEnviado = { id: string; tipo: "eliminar" | "ok" | "regresar" };
+export type PendienteEnviado = { id: string; tipo: "eliminar" | "ok" | "regresar"; motivo?: string };
 
 /** La lista de Enviados como se ve con esa operación ya aplicada. */
 export function aplicarPendiente(lista: readonly Enviado[], p: PendienteEnviado | null, hoy: string, ahora: string): Enviado[] {

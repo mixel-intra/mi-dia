@@ -145,24 +145,49 @@ test("7 · «Sí, quedó» se puede deshacer: la pregunta y el aviso regresan", 
   await expect(avisos(page).filter({ hasText: "falta tu visto bueno" })).toHaveCount(1);
 });
 
-test("7 · «Regresarlo»: vuelve a Hoy de Diego con el comentario «Te lo regreso: todavía le falta.»", async ({ page }) => {
+test("7 · «Regresarlo» obliga a decir qué le falta: vuelve a Hoy de Diego con ese comentario", async ({ page }) => {
   await abrirTablero(page, "?visto");
   await abrirEnviados(page);
   await panel(page).locator("label", { hasText: "Todos" }).click();
   const leads = fila(page, "Reporte de leads de la semana");
   await leads.locator(".s-top").click();
   await leads.getByRole("button", { name: "Regresarlo" }).click();
+  // Sin decir por qué no se puede regresar.
+  await expect(leads.getByRole("button", { name: "Regresar", exact: true })).toBeDisabled();
+  await leads.getByLabel("Qué le falta").fill("   ");
+  await expect(leads.getByRole("button", { name: "Regresar", exact: true })).toBeDisabled();
+  await leads.getByLabel("Qué le falta").fill("Falta el corte por canal.");
+  await leads.getByRole("button", { name: "Regresar", exact: true }).click();
   await expect(aviso(page)).toContainText("Regresó a Hoy de Diego");
   await expect(aviso(page).getByRole("button", { name: "Deshacer" })).toBeVisible();
   await expect(leads.locator(".status")).toHaveText("Hoy");
   await expect(leads.locator(".s-ok")).toHaveCount(0);
   await expect(panel(page).locator(".sent-head", { hasText: "Diego Lara" })).toContainText("0 de 2 hechos");
   // Al pasar el aviso se guarda: el comentario queda en la conversación.
-  await expect(leads.locator(".msg.mine").last()).toContainText("Te lo regreso: todavía le falta.", { timeout: 9000 });
+  await expect(leads.locator(".msg.mine").last()).toContainText("Falta el corte por canal.", { timeout: 9000 });
   await expect(leads.locator(".status")).toHaveText("Hoy");
   await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
   await campana(page).click();
   await expect(avisos(page).filter({ hasText: "falta tu visto bueno" })).toHaveCount(0);
+});
+
+test("7 · en Enviados, arriba de «Abiertos», están las que esperan mi visto bueno; ahí mismo se responde; «Cancelar» regresa a la pregunta", async ({ page }) => {
+  await abrirTablero(page, "?visto");
+  await abrirEnviados(page);
+  const esperan = panel(page).getByRole("region", { name: "Esperan tu visto bueno" });
+  await expect(esperan.locator(".sw-row")).toHaveCount(1);
+  await expect(esperan.locator(".sw-row")).toContainText("Reporte de leads de la semana");
+  await expect(esperan.locator(".s-ok span")).toHaveText("Diego ya lo cerró. ¿Quedó bien?");
+  await esperan.getByRole("button", { name: "Regresarlo" }).click();
+  await esperan.getByRole("button", { name: "Cancelar" }).click();
+  await expect(esperan.locator(".s-ok button")).toHaveText(["Regresarlo", "Sí, quedó"]);
+  // En «Hechos» no se repite la sección: ahí está la fila.
+  await panel(page).locator("label", { hasText: "Hechos" }).click();
+  await expect(esperan).toHaveCount(0);
+  await panel(page).locator("label", { hasText: "Abiertos" }).click();
+  await esperan.getByRole("button", { name: "Sí, quedó" }).click();
+  await expect(aviso(page).getByRole("button", { name: "Deshacer" })).toBeVisible();
+  await expect(esperan).toHaveCount(0);
 });
 
 // ── 8. Eliminar una enviada ──
