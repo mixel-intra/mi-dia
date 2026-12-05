@@ -113,11 +113,12 @@ for (const lado of ["prototipo", "tablero"] as const) {
     // Repetir ya no sigue al prototipo (revisión del paquete, decisión 146): solo se retrata la app.
     if (lado !== "tablero") return;
     await hoja.locator("#fRec").selectOption("week");
-    await hoja.locator("#fRecN").fill("2");
+    await hoja.getByRole("button", { name: "Más" }).click();
     await hoja.locator("#fRecDays [data-dow='1']").click();
     await foto(page, hoja, "13-repetir-semanal", info.project.name, lado);
     await hoja.locator("#fRec").selectOption("month");
-    await hoja.locator("#fRecDom").selectOption("1");
+    await hoja.locator("#fRecDom").click();
+    await hoja.getByRole("button", { name: "Día 1", exact: true }).click();
     await hoja.locator("#fRecLunes").check();
     await foto(page, hoja, "14-repetir-mensual", info.project.name, lado);
     await hoja.locator("#fRec").selectOption("day");

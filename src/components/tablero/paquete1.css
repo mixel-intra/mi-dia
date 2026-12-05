@@ -1519,3 +1519,147 @@ button.find-row:hover {
   height: 40px;
   background: var(--card);
 }
+
+/* ── Repetir como lista agrupada, al estilo de iOS (decisión 149) ── */
+.field.rp {
+  gap: 8px;
+}
+.rp-group {
+  border-radius: 14px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  overflow: hidden;
+}
+.rp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  text-align: left;
+}
+button.rp-row {
+  cursor: pointer;
+}
+.rp-row + .rp-row,
+.rp-row + .rp-grid,
+.rp-grid + .rp-row {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.rp-val {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.rp-val[data-on="true"] {
+  color: var(--accent);
+}
+.field .rp-val select {
+  width: auto;
+  height: 44px;
+  padding: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-2);
+  text-align: right;
+  text-align-last: right;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.rp-val svg {
+  flex: none;
+  pointer-events: none;
+}
+.rp-step {
+  display: flex;
+  margin-left: 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.rp-step button {
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+}
+.rp-step button + button {
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.rp-step button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+.rp-days,
+.rp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 6px 8px;
+}
+.rp-days button,
+.rp-grid button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.rp-grid button {
+  height: 40px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-days button span,
+.rp-grid button span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.rp-days button[aria-pressed="true"] span,
+.rp-grid button[aria-pressed="true"] span {
+  background: var(--ink);
+  color: var(--sheet);
+  font-weight: 600;
+}
+.rp .rec-sum {
+  margin: 0 14px 6px;
+}
+.rp-row:focus-visible,
+.rp-step button:focus-visible,
+.rp-days button:focus-visible,
+.rp-grid button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-days button span,
+  .rp-grid button span {
+    transition: none;
+  }
+}
