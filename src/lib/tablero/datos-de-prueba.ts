@@ -205,7 +205,7 @@ export function enviosDePrueba(hoy: string, vistoBueno = false): EnvioDePrueba[]
     n: number,
     para: string,
     title: string,
-    o: { sent: number; col: ColumnaId; since?: number; done?: number; status?: string; prog?: number; visto: ColumnaId; tag?: string; due?: number; ok?: boolean },
+    o: { sent: number; col: ColumnaId; since?: number; done?: number; status?: string; prog?: number; visto: ColumnaId; tag?: string; due?: number; ok?: boolean; notes?: string },
     mensajes: Mensaje[] = [],
     leidoHasta: string | null = null,
   ): EnvioDePrueba => {
@@ -235,13 +235,15 @@ export function enviosDePrueba(hoy: string, vistoBueno = false): EnvioDePrueba[]
       okAt: null,
       progressFrom: null,
       progressFromOn: null,
+      notes: o.notes ?? "",
+      dueOn: o.due === undefined ? null : sumarDias(hoy, o.due),
     };
     const ficha: Ficha = {
       id,
       col: o.col,
       position: 0,
       title,
-      notes: "",
+      notes: o.notes ?? "",
       tagId: o.tag ?? null,
       recId: null,
       dueOn: o.due === undefined ? null : sumarDias(hoy, o.due),
@@ -263,7 +265,7 @@ export function enviosDePrueba(hoy: string, vistoBueno = false): EnvioDePrueba[]
   };
   const ayer = sumarDias(hoy, -1);
   return [
-    envio(1, "ana", "Agendar llamada de seguimiento con el hotel", { sent: -3, col: "inbox", visto: "inbox", tag: "etq-ventas" }),
+    envio(1, "ana", "Agendar llamada de seguimiento con el hotel", { sent: -3, col: "inbox", visto: "inbox", tag: "etq-ventas", due: 3, notes: "Confirmar con el hotel la fecha de la llamada y quién asiste de su lado." }),
     envio(
       2,
       "ana",

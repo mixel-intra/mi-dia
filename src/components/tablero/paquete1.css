@@ -777,8 +777,9 @@
 }
 
 /* Hecho: «Archivar lo hecho». */
+/* El conteo ya empuja a la derecha: el botón de archivar va pegado a él, no al centro. */
 .col-arch {
-  margin-left: auto;
+  margin-right: 0;
 }
 .col-arch + .col-add {
   margin-left: 0;
@@ -1846,6 +1847,9 @@ button.rp-row {
   min-width: 200px;
   padding: 6px;
   border-radius: 16px;
+  background: var(--sheet);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
+  backdrop-filter: blur(34px) saturate(180%);
   display: flex;
   flex-direction: column;
   animation: rise 0.18s var(--ease);
@@ -1853,7 +1857,9 @@ button.rp-row {
 .who-menu button {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 10px;
+  width: 100%;
   min-height: 44px;
   padding: 0 10px;
   border: 0;
@@ -1883,4 +1889,91 @@ button.rp-row {
   .who-menu {
     animation: none;
   }
+}
+
+/* ── Enviados: la fila abierta (decisión 153): detalle, conversación en su caja e iconos ── */
+.s-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.s-info p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: calc(1.45em * 6);
+  overflow-y: auto;
+}
+.s-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.s-chat {
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.s-chat .thread {
+  max-height: 200px;
+}
+.s-thread .s-acts {
+  justify-content: flex-start;
+  gap: 2px;
+  margin: 0 -8px -8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--edge-soft);
+}
+.s-thread .s-ask {
+  min-height: 44px;
+  padding-top: 4px;
+  border-top: 1px solid var(--edge-soft);
+}
+.s-act {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+  transition: background-color 0.18s;
+}
+.s-act svg {
+  width: 17px;
+  height: 17px;
+}
+.s-act:hover {
+  background: var(--field);
+}
+.s-act:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.s-act.s-urge {
+  color: var(--danger);
+}
+.s-act:disabled {
+  color: var(--ink-3);
+  cursor: default;
+  background: none;
+}
+.s-act.s-trash {
+  margin-left: auto;
+  color: var(--danger);
+  background: none;
+}
+.s-act.s-trash:hover {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.ask-go {
+  background: var(--ink);
+  color: var(--card);
 }

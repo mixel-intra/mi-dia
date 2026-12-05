@@ -131,13 +131,14 @@ describe("el remitente solo lee lo que envió", () => {
     expect(porClave.reporteLeads).toMatchObject({ owner_id: diego, col: "done" });
   });
 
-  it("solo con título, columna, fechas, estatus, avance y mi etiqueta: sin notas, prioridad ni vencimiento", async () => {
+  it("con título, columna, fechas, estatus, avance, mi etiqueta y el detalle (notas y entrega, decisión 153): nada más", async () => {
     const [fila] = await consultarComo(db, eyder, "select * from public.enviados() where title like 'Enviar accesos%'");
     expect(Object.keys(fila).sort()).toEqual(
       // Paquete 1, bloque 3: además, el visto bueno y el punto de partida del avance de hoy.
-      ["col", "done_on", "id", "owner_id", "progress", "sent_at", "since_on", "status_at", "status_text", "title", "needs_ok", "ok_at", "progress_from", "progress_from_on", "label_id"].sort(),
+      ["col", "done_on", "id", "owner_id", "progress", "sent_at", "since_on", "status_at", "status_text", "title", "needs_ok", "ok_at", "progress_from", "progress_from_on", "label_id", "notes", "due_on"].sort(),
     );
     expect(fila).toMatchObject({ progress: 60 });
+    expect(typeof (fila as { notes: unknown }).notes).toBe("string");
   });
 
   it("no los lee de la tabla de fichas, no los mueve ni los borra", async () => {

@@ -89,6 +89,8 @@ interface FilaEnviado {
   progress_from?: number | null;
   progress_from_on?: string | null;
   label_id?: string | null;
+  notes?: string | null;
+  due_on?: string | null;
 }
 
 /** Todo lo que envié, dondequiera que lo tengan (public.enviados()), con su conversación. */
@@ -140,6 +142,8 @@ export async function enviadosDe(supabase: Supabase, uid: string): Promise<Envia
       progressFrom: f.progress_from ?? null,
       progressFromOn: f.progress_from_on ?? null,
       tagId: f.label_id ?? null,
+      notes: f.notes ?? "",
+      dueOn: f.due_on ?? null,
     };
   });
 }

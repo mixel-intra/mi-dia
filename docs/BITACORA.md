@@ -15,6 +15,16 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-04 · Enviados · La fila abierta (decisión 153)
+
+**Hecho:** la fila abierta de Enviados enseña el detalle de la ficha (notas, entrega, mi etiqueta), la conversación en su caja solo si hay mensajes o se toca el icono, e iconos que preguntan antes de actuar (toque, retirar, eliminar). Migración `enviados_con_detalle`: `enviados()` regresa `notes` y `due_on`. De paso: el conteo de «Hecho» ya no queda al centro junto al botón de archivar, y la lista de personas de Enviados va alineada a la izquierda y con fondo sólido. Pruebas: `pnpm revisar` y `pnpm e2e`.
+
+**Falta de esta fase:** nada.
+
+**Decisiones tomadas:** 153 (cierra C-P14).
+
+**Siguiente paso:** lo que pida Eyder.
+
 ## 2026-12-04 · Paquete 1 · Ajustes tras la revisión de Eyder
 
 **Hecho:** Repetir rehecho (decisión 146: frecuencia y, por mes, el día que se elija, con «pasarlo al lunes»); título de la ficha con límite de 250 y caja de hasta cinco renglones (147); el color y el icono de una etiqueta se recogen al picar fuera; icono «IA» que centellea (148); «adelantar algo», «Vas atrás» y los cortes apagados (145). `pnpm test` 294, `pnpm db:probar` 185, `pnpm e2e` en verde con las pruebas de lo apagado en `fixme`.
