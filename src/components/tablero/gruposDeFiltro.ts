@@ -1,8 +1,8 @@
 // Los grupos de filtros (docs/02, sección 14) y el texto de cada pastilla, como en el prototipo.
 
-import { PRIORIDADES, PROPIOS, type Etiqueta, type Filtros, type Persona } from "@/lib/tablero/tipos";
+import { PROPIOS, type Etiqueta, type Filtros, type Persona } from "@/lib/tablero/tipos";
 
-export type ClaveGrupo = "enviadoPor" | "fechas" | "etiquetas" | "prioridades";
+export type ClaveGrupo = "enviadoPor" | "fechas" | "etiquetas";
 
 export interface OpcionFiltro {
   valor: string;
@@ -18,7 +18,7 @@ export interface GrupoFiltro {
 }
 
 /**
- * Enviado por (cada persona del equipo menos tú, y «Propios»), Fecha, Etiqueta y Prioridad.
+ * Enviado por (cada persona del equipo menos tú, y «Propios»), Fecha y Etiqueta (las mías).
  * «Mi plan de hoy» (Fase 6) va primero en Fecha, como en el prototipo.
  */
 export function gruposDeFiltro(personas: readonly Persona[], yo: string, etiquetas: readonly Etiqueta[]): GrupoFiltro[] {
@@ -47,18 +47,13 @@ export function gruposDeFiltro(personas: readonly Persona[], yo: string, etiquet
       titulo: "Etiqueta",
       opciones: etiquetas.map((t) => ({ valor: t.id, texto: t.name, color: t.color })),
     },
-    {
-      clave: "prioridades",
-      titulo: "Prioridad",
-      opciones: [...PRIORIDADES].reverse().map((p) => ({ valor: p.id, texto: p.nombre })),
-    },
-  ];
+    // Quien todavía no tiene etiquetas no ve un grupo vacío.
+  ].filter((g) => g.opciones.length > 0) as GrupoFiltro[];
 }
 
-/** Lo que dice la pastilla: «De Ana Ríos», «Propios», «Vencidos», «Ventas», «Prioridad alta». */
+/** Lo que dice la pastilla: «De Ana Ríos», «Propios», «Vencidos», «Ventas». */
 export function textoDePastilla(grupo: GrupoFiltro, valor: string): string {
   const texto = grupo.opciones.find((o) => o.valor === valor)?.texto ?? valor;
-  if (grupo.clave === "prioridades") return `Prioridad ${texto.toLowerCase()}`;
   if (grupo.clave === "enviadoPor" && valor !== PROPIOS) return `De ${texto}`;
   return texto;
 }

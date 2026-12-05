@@ -54,11 +54,13 @@ interface Props {
   racha: Racha;
   enviados: { resueltos: number; total: number; novedades: number };
   concentrado: boolean;
+  /** Llevas menos de lo que toca a esta hora: la etiqueta dice «Vas atrás» (paquete 1, punto 14). */
+  atras?: boolean;
   alConcentrar: () => void;
   alAbrirEnviados: () => void;
 }
 
-export function Anillos({ hoy, racha, enviados, concentrado, alConcentrar, alAbrirEnviados }: Props) {
+export function Anillos({ hoy, racha, enviados, concentrado, atras = false, alConcentrar, alAbrirEnviados }: Props) {
   const hoyRef = useBrinco<HTMLButtonElement>(hoy.valor);
   const rachaRef = useBrinco<HTMLDivElement>(String(racha.dias));
   const enviadosRef = useBrinco<HTMLButtonElement>(`${enviados.resueltos}/${enviados.total}`);
@@ -67,7 +69,7 @@ export function Anillos({ hoy, racha, enviados, concentrado, alConcentrar, alAbr
     <aside className="dock glass" aria-label="Resumen de avance">
       <button
         ref={hoyRef}
-        className="stat stat-btn"
+        className={`stat stat-btn${atras ? " behind" : ""}`}
         id="stDay"
         type="button"
         aria-pressed={concentrado}
@@ -82,11 +84,11 @@ export function Anillos({ hoy, racha, enviados, concentrado, alConcentrar, alAbr
         </svg>
         <span className="txt">
           <b>{hoy.valor}</b>
-          <span className="lbl">Hoy</span>
+          <span className="lbl">{atras ? "Vas atrás" : "Hoy"}</span>
         </span>
       </button>
       <span className="sr-only" id="stDayDesc">
-        {hoy.etiqueta}. {concentrado ? "Sal de concentración" : "Modo concentración: ver solo tu día"}
+        {hoy.etiqueta}. {atras ? "Vas atrás para la hora que es. " : ""}{concentrado ? "Sal de concentración" : "Modo concentración: ver solo tu día"}
       </span>
       <div
         ref={rachaRef}

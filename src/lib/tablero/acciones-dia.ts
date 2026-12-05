@@ -1,7 +1,7 @@
 "use server";
 
-// Acciones de servidor del día (docs/02, secciones 8 y 10): empezar, «Ahora no» y cerrar. Son
-// funciones de la base (migración 20261202020608_el_dia.sql) con el día y la hora del usuario.
+// Acciones de servidor del día (docs/02, secciones 8, 10 y 21): empezar, adelantar, «Ahora no» y
+// cerrar. Son funciones de la base (migraciones *_el_dia.sql y *_cierre_y_cuenta.sql) con el día y la hora del usuario.
 
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { validarId } from "./filas";
@@ -22,6 +22,14 @@ export async function empezarDia(elegidas: string[]): Promise<{ planeadas: numbe
   const supabase = await sesion();
   const { data, error } = await supabase.rpc("empezar_dia", { p_fichas: ids(elegidas) });
   if (error) throw new Error(`No se pudo empezar el día: ${error.message}`);
+  return data as { planeadas: number; a_hoy: number; regresaron: number };
+}
+
+/** «Plan cumplido · adelantar algo»: vuelve a armar el plan de un día ya empezado. */
+export async function adelantarDia(elegidas: string[]): Promise<{ planeadas: number; a_hoy: number; regresaron: number }> {
+  const supabase = await sesion();
+  const { data, error } = await supabase.rpc("adelantar_dia", { p_fichas: ids(elegidas) });
+  if (error) throw new Error(`No se pudo agregar a tu día: ${error.message}`);
   return data as { planeadas: number; a_hoy: number; regresaron: number };
 }
 

@@ -140,22 +140,26 @@ test("«Nuevo» crea con detalle; Deshacer lo quita", async ({ page }) => {
   const hoja = page.locator("dialog.hoja");
   await expect(hoja.getByRole("button", { name: "Agregar" })).toBeVisible();
   await expect(hoja.getByRole("button", { name: "Cancelar" })).toBeVisible();
-  await expect(hoja.locator("summary")).toBeHidden(); // todo a la vista
-  await expect(hoja.getByLabel("Por hacer")).toBeChecked(); // por defecto va a Por hacer
-  await expect(hoja.getByLabel("Media")).toBeChecked(); // prioridad por defecto
+  // Paquete 1, punto 3: título, «Para» y «Más detalles» cerrado; por defecto va a Por hacer.
+  await expect(hoja.locator(".kicker")).toHaveText("Nuevo en Por hacer");
+  await expect(hoja.getByLabel("Para")).toHaveValue("");
+  await expect(hoja.getByLabel("Notas")).toBeHidden();
 
   await hoja.getByLabel("Título").fill("Preparar la junta del lunes");
+  await hoja.locator(".kicker").click();
+  await hoja.locator(".col-pick label", { hasText: "Hoy" }).click();
+  await expect(hoja.locator(".kicker")).toHaveText("Nuevo en Hoy");
+  await hoja.locator("summary", { hasText: "Más detalles" }).click();
   await hoja.getByLabel("Notas").fill("Llevar números de noviembre");
-  await hoja.locator("label", { hasText: "Hoy" }).click();
-  await hoja.locator("label", { hasText: "Alta" }).click();
-  await hoja.getByLabel("Etiqueta").selectOption({ label: "Ventas" });
+  await hoja.locator("#fTagIn").fill("ventas");
+  await hoja.locator("#fTagIn").press("Enter");
+  await expect(hoja.locator("#fTagIn")).toHaveValue("Ventas");
   await hoja.getByRole("button", { name: "Agregar" }).click();
 
   await expect(hoja).toHaveCount(0);
   expect((await titulos(page, "doing"))[0]).toBe("Preparar la junta del lunes");
   const nueva = ficha(page, "Preparar la junta del lunes");
   await expect(nueva.locator(".tag")).toHaveText("Ventas");
-  await expect(nueva.locator(".prio")).toHaveText("Alta");
   await expect(aviso(page)).toContainText("Agregado a Hoy");
   await aviso(page).getByRole("button", { name: "Deshacer" }).click();
   await expect(ficha(page, "Preparar la junta del lunes")).toHaveCount(0);
@@ -203,7 +207,7 @@ test("«Nuevo»: sin título no se crea; Esc pregunta antes de perder lo escrito
   await expect(ficha(page, "Cotizar el salón")).toHaveCount(0);
 });
 
-test("hoja de la ficha: vista limpia, Más detalles, cambiar título y estado", async ({ page }) => {
+test("hoja de la ficha: vista limpia, Más detalles, cambiar título y columna desde su nombre", async ({ page }) => {
   await ficha(page, "Cotizar licencias de CRM").click();
   const hoja = page.locator("dialog.hoja");
   await expect(hoja.locator(".kicker")).toHaveText("Por hacer");
@@ -214,7 +218,9 @@ test("hoja de la ficha: vista limpia, Más detalles, cambiar título y estado", 
   await expect(hoja.getByRole("button", { name: "Eliminar pendiente" })).toBeVisible();
 
   await hoja.getByLabel("Título").fill("Cotizar licencias de CRM y de correo");
-  await hoja.locator("label", { hasText: "Revisión" }).click();
+  await hoja.locator(".kicker").click();
+  await hoja.locator(".col-pick label", { hasText: "Revisión" }).click();
+  await expect(hoja.locator(".kicker")).toHaveText("En revisión");
   await hoja.getByRole("button", { name: "Listo" }).click();
   await expect(hoja).toHaveCount(0);
   expect((await titulos(page, "review"))[0]).toBe("Cotizar licencias de CRM y de correo");

@@ -8,7 +8,7 @@ import { Fragment, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode }
 import type { Conversacion } from "@/lib/tablero/delegar";
 import type { Columna as DatosColumna, Etiqueta, Ficha } from "@/lib/tablero/tipos";
 import { FichaTarjeta } from "./FichaTarjeta";
-import { IconoMas } from "./iconos";
+import { IconoCaja, IconoMas } from "./iconos";
 import type { EstadoArrastre } from "./useArrastre";
 import { movimientoReducido } from "./useFlip";
 
@@ -28,9 +28,12 @@ interface Props {
   hoy: string;
   arrastre: EstadoArrastre | null;
   compositor: ReactNode;
+  /** Solo en Hecho: la caja que archiva lo hecho (paquete 1, punto 13). */
+  alArchivar?: () => void;
   alAgregar: () => void;
   alAbrir: (id: string) => void;
   alPalomear: (id: string, origen: { x: number; y: number }) => void;
+  alAvanzar: (id: string, valor: number, origen: { x: number; y: number }) => void;
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
 }
 
@@ -46,9 +49,11 @@ export function Columna({
   hoy,
   arrastre,
   compositor,
+  alArchivar,
   alAgregar,
   alAbrir,
   alPalomear,
+  alAvanzar,
   alTecla,
 }: Props) {
   const conteo = useRef<HTMLSpanElement>(null);
@@ -90,6 +95,11 @@ export function Columna({
         >
           {texto}
         </span>
+        {alArchivar ? (
+          <button className="col-add col-arch" type="button" aria-label="Archivar lo hecho" title="Archivar lo hecho" onClick={alArchivar}>
+            <IconoCaja />
+          </button>
+        ) : null}
         {col.id === "inbox" ? null : (
           <button
             className="col-add"
@@ -120,6 +130,7 @@ export function Columna({
               enPlan={enPlan?.has(f.id) ?? false}
               alAbrir={alAbrir}
               alPalomear={alPalomear}
+              alAvanzar={alAvanzar}
               alTecla={alTecla}
             />
           </Fragment>

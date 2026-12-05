@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Aviso } from "./avisos";
 import {
+  ADELANTAR_ACTIVO,
   anilloHoy,
   aplicarPlan,
   avisosEnConcentracion,
@@ -12,8 +13,15 @@ import {
   consejos,
   contarDia,
   debeAbrirseSolo,
+  avisoDeCorte,
+  corteQueToca,
+  cuentaParaElDia,
   estadoDelPie,
   lineaDeCierre,
+  planAlAdelantar,
+  rachaAlCerrar,
+  ritmo,
+  veredictoDeCierre,
   marcadorDeCierre,
   numeroObjetivo,
   proponerDia,
@@ -36,7 +44,7 @@ function f(col: ColumnaId, o: Partial<Ficha> = {}): Ficha {
     title: `Ficha ${n}`,
     notes: "",
     tagId: null,
-    priority: "media",
+    recId: null,
     dueOn: null,
     prevCol: null,
     doneAt: col === "done" ? `${HOY}T15:00:00Z` : null,
@@ -49,6 +57,8 @@ function f(col: ColumnaId, o: Partial<Ficha> = {}): Ficha {
     statusAt: null,
     progress: null,
     progressOn: null,
+    progressFrom: null,
+    progressFromOn: null,
     ...o,
   };
 }
@@ -66,7 +76,7 @@ const plan = (fichas: string[], o: Partial<PlanDelDia> = {}): PlanDelDia => ({
 
 describe("02 · 8. Empezar el día", () => {
   it("4 fichas en Hoy, n = 3 → 4 marcadas, 0 sugerencias premarcadas, «Empezar mi día con 4»", () => {
-    const tablero = [f("doing"), f("doing"), f("doing"), f("doing"), f("todo", { priority: "alta" }), f("todo", { dueOn: HOY })];
+    const tablero = [f("doing"), f("doing"), f("doing"), f("doing"), f("todo"), f("todo", { dueOn: HOY })];
     const p = proponerDia(tablero, ctx, null);
     expect(p.n).toBe(3);
     expect(p.enHoy).toHaveLength(4);
@@ -82,15 +92,15 @@ describe("02 · 8. Empezar el día", () => {
   });
 
   it("1 ficha en Hoy, n = 3 → se premarcan las 2 sugerencias de mayor puntaje", () => {
-    const alta = f("todo", { priority: "alta" });
     const vencida = f("todo", { dueOn: "2026-11-30" });
     const venceHoy = f("todo", { dueOn: HOY });
-    const tablero = [f("doing"), alta, vencida, venceHoy, f("todo")];
+    const estancada = f("todo", { sinceOn: "2026-11-20" });
+    const tablero = [f("doing"), estancada, vencida, venceHoy, f("todo")];
     const p = proponerDia(tablero, ctx, null);
     expect(p.sugeridas.map((s) => [s.ficha.id, s.puntaje, s.motivo])).toEqual([
       [vencida.id, 90, "Venció ayer"],
       [venceHoy.id, 80, "Vence hoy"],
-      [alta.id, 40, "Prioridad alta"],
+      [estancada.id, 55, "11 días sin moverse"],
     ]);
     expect([...p.marcadas].sort()).toEqual([tablero[0].id, vencida.id, venceHoy.id].sort());
     expect(p.otras.map((o) => o.motivo)).toEqual(["Por hacer"]);
@@ -182,7 +192,7 @@ describe("02 · 10. Cerrar el día y pie de página", () => {
   it("plan de 4, cerró 1 → «Planeaste 4 y cerraste 1. Mañana elige 2…»; marcador y línea", () => {
     const fichas = [f("done"), f("doing"), f("doing"), f("doing")];
     const c = contarDia(fichas, plan(fichas.map((x) => x.id)), HOY);
-    expect(lineaDeCierre(c)).toBe("Avanzaste. Veamos qué quedó y qué haces con ello.");
+    expect(lineaDeCierre(c)).toBe("Día a medias: 1 de 4. Mañana planea menos o arranca por lo rápido.");
     expect(marcadorDeCierre(c)).toEqual({ numero: "1 de 4", detalle: "de tu plan" });
     expect(consejos(fichas, c, { hoy: HOY, zona: ZONA, racha: 0, enviados: [], nombre })[0]).toBe(
       "Planeaste 4 y cerraste 1. Mañana elige 2: pesa más cerrar todo lo planeado que planear mucho.",
@@ -284,5 +294,122 @@ describe("02 · 8. Al confirmar el plan", () => {
     expect(por.get(h2.id)).toMatchObject({ col: "todo" });
     expect(por.get(h2.id)!.position).toBeLessThan(por.get(t1.id)!.position);
     expect(por.get(v1.id)!.col).toBe("review");
+  });
+});
+
+// Paquete 1, punto 14 (docs/02, sección 21).
+describe("02 · 21. Cierre del día y cuenta (paquete 1, punto 14)", () => {
+  const AYER = "2026-11-30";
+  const conteo = (planeadas: number, cerradas: number) => ({ conPlan: planeadas > 0, planeadas, cerradas });
+
+  it("una ficha del plan cuenta si está en Hecho, si su avance subió hoy o si hoy pasó a En revisión", () => {
+    expect(cuentaParaElDia(f("done"), HOY)).toBe(true);
+    expect(cuentaParaElDia(f("doing", { progress: 40, progressOn: HOY }), HOY)).toBe(true);
+    expect(cuentaParaElDia(f("review", { sinceOn: HOY }), HOY)).toBe(true);
+    expect(cuentaParaElDia(f("review", { sinceOn: AYER }), HOY)).toBe(false);
+    expect(cuentaParaElDia(f("doing", { progress: 40, progressOn: AYER }), HOY)).toBe(false);
+    expect(cuentaParaElDia(f("doing", { sinceOn: HOY }), HOY)).toBe(false);
+    expect(cuentaParaElDia(f("todo"), HOY)).toBe(false);
+  });
+
+  it("el anillo cuenta lo que hoy pasó a En revisión: plan de 4 con una hecha, una avanzada y una a revisión → 3/4", () => {
+    const fichas = [
+      f("done", { id: "a" }),
+      f("doing", { id: "b", progress: 50, progressOn: HOY }),
+      f("review", { id: "c", sinceOn: HOY }),
+      f("doing", { id: "d" }),
+      f("review", { id: "e", sinceOn: AYER }),
+    ];
+    const c = contarDia(fichas, plan(["a", "b", "c", "d"]), HOY);
+    expect(c.cerradas).toBe(3);
+    expect(c.planeadas).toBe(4);
+    expect(contarDia(fichas, plan(["d", "e"]), HOY).cerradas).toBe(0);
+  });
+
+  it("el veredicto: todo, 60 % o más, algo, nada", () => {
+    expect(veredictoDeCierre(conteo(4, 4))).toBe("Día redondo: cerraste todo lo que te propusiste.");
+    expect(veredictoDeCierre(conteo(5, 3))).toBe("Buen día: 3 de 5. Decide abajo qué haces con lo que faltó.");
+    expect(veredictoDeCierre(conteo(4, 3))).toBe("Buen día: 3 de 4. Decide abajo qué haces con lo que faltó.");
+    expect(veredictoDeCierre(conteo(4, 2))).toBe("Día a medias: 2 de 4. Mañana planea menos o arranca por lo rápido.");
+    expect(veredictoDeCierre(conteo(5, 1))).toBe("Día a medias: 1 de 5. Mañana planea menos o arranca por lo rápido.");
+    expect(veredictoDeCierre(conteo(3, 0))).toBe("Hoy no salió nada del plan. Un día pasa; que no se vuelva costumbre.");
+  });
+
+  it("la racha al cerrar: nada con menos de 3; 3 y 4 dicen cuánto falta; 5 y 6, en rojo; 7 o más, en llamas", () => {
+    expect(rachaAlCerrar(0)).toBe("");
+    expect(rachaAlCerrar(2)).toBe("");
+    expect(rachaAlCerrar(3)).toBe("Te faltan 2 días para la racha de 5.");
+    expect(rachaAlCerrar(4)).toBe("Te falta 1 día para la racha de 5.");
+    expect(rachaAlCerrar(5)).toBe("Racha de 5 días: ya estás en rojo, no la sueltes.");
+    expect(rachaAlCerrar(6)).toBe("Racha de 6 días: ya estás en rojo, no la sueltes.");
+    expect(rachaAlCerrar(7)).toBe("Llevas 7 días seguidos: estás en llamas.");
+    expect(rachaAlCerrar(12)).toBe("Llevas 12 días seguidos: estás en llamas.");
+  });
+
+  it("el mensaje completo: veredicto y racha juntos", () => {
+    expect(lineaDeCierre(conteo(4, 4), 5)).toBe("Día redondo: cerraste todo lo que te propusiste. Racha de 5 días: ya estás en rojo, no la sueltes.");
+    expect(lineaDeCierre(conteo(4, 0), 1)).toBe("Hoy no salió nada del plan. Un día pasa; que no se vuelva costumbre.");
+  });
+
+  it("ritmo: plan de 4, a las 13:00 tocan 2; con 1 vas atrás, con 2 no", () => {
+    expect(ritmo(conteo(4, 1), false, 13 * 60)).toEqual({ atras: true });
+    expect(ritmo(conteo(4, 2), false, 13 * 60)).toEqual({ atras: false });
+    // A las 10:59 todavía no toca ninguna (4 × 119/480 = 0.99).
+    expect(ritmo(conteo(4, 0), false, 10 * 60 + 59)).toEqual({ atras: false });
+    expect(ritmo(conteo(4, 0), false, 11 * 60)).toEqual({ atras: true });
+  });
+
+  it("ritmo: no se dice nada sin plan, con el día cerrado, antes de las 9:00, desde las 17:00 o con el plan cumplido", () => {
+    expect(ritmo(conteo(0, 0), false, 13 * 60)).toBeNull();
+    expect(ritmo(conteo(4, 1), true, 13 * 60)).toBeNull();
+    expect(ritmo(conteo(4, 0), false, 8 * 60 + 59)).toBeNull();
+    expect(ritmo(conteo(4, 0), false, 17 * 60)).toBeNull();
+    expect(ritmo(conteo(4, 4), false, 13 * 60)).toBeNull();
+  });
+
+  it("los cortes: a las 12:00 y a las 15:00, durante la hora que sigue, una vez cada uno", () => {
+    expect(corteQueToca(11 * 60 + 59, [])).toBeNull();
+    expect(corteQueToca(12 * 60, [])).toEqual({ minuto: 720, nombre: "mediodía" });
+    expect(corteQueToca(12 * 60 + 59, [])).toEqual({ minuto: 720, nombre: "mediodía" });
+    expect(corteQueToca(13 * 60, [])).toBeNull();
+    expect(corteQueToca(12 * 60 + 5, [720])).toBeNull();
+    expect(corteQueToca(15 * 60 + 10, [720])).toEqual({ minuto: 900, nombre: "las 3" });
+    expect(corteQueToca(15 * 60 + 10, [720, 900])).toBeNull();
+  });
+
+  it("el aviso del corte: ir atrás dice solo «Vas atrás.»; con el plan cumplido, nada", () => {
+    expect(avisoDeCorte("mediodía", conteo(4, 0), false, 12 * 60)).toBe("Corte de mediodía: llevas 0 de 4. Vas atrás.");
+    expect(avisoDeCorte("mediodía", conteo(4, 2), false, 12 * 60)).toBe("Corte de mediodía: llevas 2 de 4. Vas bien.");
+    expect(avisoDeCorte("las 3", conteo(4, 2), false, 15 * 60)).toBe("Corte de las 3: llevas 2 de 4. Vas atrás.");
+    expect(avisoDeCorte("las 3", conteo(4, 4), false, 15 * 60)).toBeNull();
+    expect(avisoDeCorte("las 3", conteo(0, 0), false, 15 * 60)).toBeNull();
+  });
+
+  // «Adelantar algo» está apagado (decisión 145): con el plan cumplido, el pie se queda en el reloj.
+  it("el pie: con el plan cumplido antes de las 17:00, solo el reloj; a las 17:00, «cerrar»", () => {
+    const hechas = [f("done", { id: "a" }), f("review", { id: "b", sinceOn: HOY }), f("todo", { id: "z" })];
+    const p = plan(["a", "b"]);
+    const c = contarDia(hechas, p, HOY);
+    const antes = { tipo: ADELANTAR_ACTIVO ? "adelantar" : "reloj" };
+    expect(estadoDelPie(p, HOY, c, 11 * 60)).toEqual(antes);
+    expect(estadoDelPie(p, HOY, c, 16 * 60 + 59)).toEqual(antes);
+    expect(estadoDelPie(p, HOY, c, 17 * 60)).toEqual({ tipo: "cerrar" });
+    const falta = [f("done", { id: "a" }), f("doing", { id: "b" })];
+    expect(estadoDelPie(p, HOY, contarDia(falta, p, HOY), 11 * 60)).toEqual({ tipo: "reloj" });
+  });
+
+  it("al adelantar: lo elegido, más lo del plan que ya se cerró o está en revisión; lo de Hoy desmarcado sale", () => {
+    const fichas = [f("done", { id: "a" }), f("review", { id: "b" }), f("doing", { id: "c" }), f("doing", { id: "d" }), f("todo", { id: "n" })];
+    expect(planAlAdelantar(["a", "b", "c", "d"], ["c", "n"], fichas)).toEqual(["c", "n", "a", "b"]);
+  });
+
+  it("la propuesta al adelantar no premarca nada nuevo: solo lo que ya está en Hoy", () => {
+    const fichas = [f("doing", { id: "h" }), f("todo", { id: "t", dueOn: HOY }), f("inbox", { id: "r", sentBy: "ana" })];
+    const normal = proponerDia(fichas, ctx, null);
+    const adelantar = proponerDia(fichas, ctx, null, true);
+    expect(normal.marcadas.size).toBeGreaterThan(1);
+    expect([...adelantar.marcadas]).toEqual(["h"]);
+    expect(botonEmpezar(2, true).texto).toBe("Agregar a mi día");
+    expect(botonEmpezar(0, true).texto).toBe("Elige al menos uno");
   });
 });

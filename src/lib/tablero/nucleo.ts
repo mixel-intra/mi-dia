@@ -16,23 +16,32 @@ import { relojDe } from "./fechas";
 import {
   CAMPOS_FICHA,
   CAMPOS_HISTORIAL,
+  CAMPOS_REPETICION,
   filaAFicha,
   filaAHistorial,
+  filaARepeticion,
+  filaDeRepeticion,
   filaEditable,
   validarAvance,
   validarCambios,
   validarColumna,
   validarEstatus,
+  validarEtiqueta,
   validarFicha,
   validarId,
+  validarPerfil,
   validarPosicion,
+  validarRepeticion,
   validarVista,
   type FilaHistorial,
+  type FilaRepeticion,
   type FilaTarea,
 } from "./filas";
+import type { Perfil } from "./configuracion";
 import { colocar, crear, limpiarTitulo } from "./reglas";
+import { textoCreadaSola, toca, type Repeticion } from "./repetir";
 import type { Reacomodo } from "./repositorio";
-import type { CambiosFicha, ColumnaId, EntradaHistorial, Ficha, Reloj, Vista } from "./tipos";
+import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Reloj, Vista } from "./tipos";
 
 export type Supabase = SupabaseClient;
 
@@ -55,6 +64,202 @@ function revisar<T>(respuesta: { data: T | null; error: { message: string } | nu
   return respuesta.data;
 }
 
+// ── Mi etiqueta (paquete 1, punto 5): las etiquetas son de cada persona ──
+
+/** Mis etiquetas, en el orden en que las creé. */
+export async function misEtiquetas({ supabase }: Sesion): Promise<Etiqueta[]> {
+  const filas = revisar(
+    await supabase.from("labels").select("id,name,color,icon").order("created_at").order("id").returns<Etiqueta[]>(),
+    "leer tus etiquetas",
+  );
+  return filas;
+}
+
+/** Crea una etiqueta mía. El id lo trae quien llama, para pintarla antes de guardar. */
+export async function crearEtiqueta({ supabase, uid }: Sesion, entrada: Etiqueta): Promise<Etiqueta> {
+  const etiqueta = validarEtiqueta(entrada);
+  return revisar(
+    await supabase
+      .from("labels")
+      .insert({ id: etiqueta.id, owner_id: uid, name: etiqueta.name, color: etiqueta.color, icon: etiqueta.icon ?? "" })
+      .select("id,name,color,icon")
+      .single<Etiqueta>(),
+    "crear la etiqueta",
+  );
+}
+
+/** Cambia el nombre, el color o el icono de una etiqueta mía (Configuración, punto 12). */
+export async function editarEtiqueta({ supabase }: Sesion, entrada: Etiqueta): Promise<Etiqueta> {
+  const etiqueta = validarEtiqueta(entrada);
+  return revisar(
+    await supabase
+      .from("labels")
+      .update({ name: etiqueta.name, color: etiqueta.color, icon: etiqueta.icon ?? "" })
+      .eq("id", etiqueta.id)
+      .select("id,name,color,icon")
+      .single<Etiqueta>(),
+    "guardar la etiqueta",
+  );
+}
+
+/** Elimina una etiqueta mía; las fichas que la traían se quedan sin etiqueta. */
+export async function eliminarEtiqueta({ supabase }: Sesion, idEtiqueta: string): Promise<void> {
+  const { error } = await supabase.from("labels").delete().eq("id", validarId(idEtiqueta));
+  if (error) throw new Error(`No se pudo eliminar la etiqueta: ${error.message}`);
+}
+
+// ── Perfil (paquete 1, punto 12) ──
+
+interface FilaPerfil {
+  role: string | null;
+  status: string | null;
+  photo: string | null;
+  archive_days: number | null;
+}
+
+export function filaAPerfil(f: FilaPerfil | null | undefined): Perfil {
+  return { role: f?.role ?? "", status: f?.status ?? "", photo: f?.photo ?? null, archiveDays: f?.archive_days ?? 7 };
+}
+
+/** Mi puesto, estado, foto y días de archivo. */
+export async function miPerfil({ supabase, uid }: Sesion): Promise<Perfil> {
+  const fila = revisar(await supabase.from("users").select("role,status,photo,archive_days").eq("id", uid).maybeSingle<FilaPerfil>(), "leer tu perfil");
+  return filaAPerfil(fila);
+}
+
+/** Guarda lo que venga de mi perfil (puesto, estado, foto, días de archivo). */
+export async function guardarPerfil({ supabase, uid }: Sesion, entrada: Partial<Perfil>): Promise<void> {
+  const c = validarPerfil(entrada);
+  const fila: Record<string, unknown> = {};
+  if (c.role !== undefined) fila.role = c.role;
+  if (c.status !== undefined) fila.status = c.status;
+  if (c.photo !== undefined) fila.photo = c.photo;
+  if (c.archiveDays !== undefined) fila.archive_days = c.archiveDays;
+  if (!Object.keys(fila).length) return;
+  const { error } = await supabase.from("users").update(fila).eq("id", uid);
+  if (error) throw new Error(`No se pudo guardar tu perfil: ${error.message}`);
+}
+
+// ── Archivo (paquete 1, punto 13) ──
+
+/** Lo que tengo en el archivo, lo último que se archivó primero (300 a lo mucho). */
+export async function cargarArchivo({ supabase, uid }: Sesion): Promise<Ficha[]> {
+  const filas = revisar(
+    await supabase
+      .from("tasks")
+      .select(CAMPOS_FICHA)
+      .eq("owner_id", uid)
+      .not("archived_at", "is", null)
+      .order("archived_at", { ascending: false })
+      .limit(300)
+      .returns<FilaTarea[]>(),
+    "leer el archivo",
+  );
+  return filas.map(filaAFicha);
+}
+
+/**
+ * Archiva lo hecho y regresa los ids. `"solas"`: lo que lleva los días de mi configuración
+ * (al abrir la app). `"todo"`: todo menos lo cerrado hoy (a mano). Una lista: justo esas.
+ * Las fechas las decide la base (public.hoy()).
+ */
+export async function archivarHechas({ supabase }: Sesion, que: "solas" | "todo" | string[]): Promise<string[]> {
+  const ids = Array.isArray(que) ? que.map(validarId) : null;
+  if (ids && ids.length > 2000) throw new Error("Dato inválido");
+  const { data, error } = await supabase.rpc("archivar_hechas", { p_todo: que === "todo", p_ids: ids });
+  if (error) throw new Error(`No se pudo archivar: ${error.message}`);
+  return ((data ?? []) as unknown[]).filter((x): x is string => typeof x === "string");
+}
+
+/** Regresa fichas mías del archivo a Hecho; las devuelve como quedaron. */
+export async function desarchivar({ supabase }: Sesion, idsPedidos: string[]): Promise<Ficha[]> {
+  if (!Array.isArray(idsPedidos) || idsPedidos.length > 2000) throw new Error("Dato inválido");
+  const ids = idsPedidos.map(validarId);
+  if (!ids.length) return [];
+  const { error } = await supabase.rpc("desarchivar", { p_ids: ids });
+  if (error) throw new Error(`No se pudo regresar del archivo: ${error.message}`);
+  const filas = revisar(await supabase.from("tasks").select(CAMPOS_FICHA).in("id", ids).returns<FilaTarea[]>(), "leer las fichas");
+  return filas.map(filaAFicha);
+}
+
+/** Pone, cambia o quita (nulo) mi etiqueta de una ficha. La de otra persona no se toca. */
+async function ponerEtiqueta({ supabase, uid }: Sesion, idFicha: string, idEtiqueta: string | null): Promise<void> {
+  const { error } = idEtiqueta
+    ? await supabase.from("task_labels").upsert({ task_id: idFicha, user_id: uid, label_id: idEtiqueta }, { onConflict: "task_id,user_id" })
+    : await supabase.from("task_labels").delete().eq("task_id", idFicha).eq("user_id", uid);
+  if (error) throw new Error(`No se pudo guardar la etiqueta: ${error.message}`);
+}
+
+// ── Repetir (paquete 1, punto 6): las reglas son de cada persona ──
+
+/** Mis reglas de repetición, en el orden en que las creé. */
+export async function misRepeticiones({ supabase }: Sesion): Promise<Repeticion[]> {
+  const filas = revisar(
+    await supabase.from("recurrences").select(CAMPOS_REPETICION).order("created_at").order("id").returns<FilaRepeticion[]>(),
+    "leer lo que se repite",
+  );
+  return filas.map(filaARepeticion);
+}
+
+/**
+ * Guarda la regla de una ficha (la crea o la actualiza, con el título, las notas y la etiqueta
+ * que trae) y liga la ficha a ella. Nulo = «No se repite»: borra la regla; las fichas se quedan.
+ */
+export async function repetirFicha({ supabase, uid }: Sesion, idFicha: string, entrada: Repeticion | null): Promise<void> {
+  const id = validarId(idFicha);
+  if (entrada === null) {
+    const liga = revisar(
+      await supabase.from("task_recurrences").select("recurrence_id").eq("task_id", id).eq("user_id", uid).returns<{ recurrence_id: string }[]>(),
+      "leer la repetición",
+    );
+    if (!liga.length) return;
+    const { error } = await supabase.from("recurrences").delete().eq("id", liga[0].recurrence_id);
+    if (error) throw new Error(`No se pudo dejar de repetir: ${error.message}`);
+    return;
+  }
+  const regla = validarRepeticion(entrada);
+  const fila = filaDeRepeticion(regla);
+  // Actualizar y, si no existía, crear: `last_on` nace en «hoy» (la de hoy ya es esta ficha).
+  const cambiadas = revisar(await supabase.from("recurrences").update(fila).eq("id", regla.id).select("id").returns<{ id: string }[]>(), "guardar la repetición");
+  if (!cambiadas.length) {
+    const { error } = await supabase.from("recurrences").insert({ id: regla.id, owner_id: uid, ...fila });
+    if (error) throw new Error(`No se pudo guardar la repetición: ${error.message}`);
+  }
+  const { error } = await supabase
+    .from("task_recurrences")
+    .upsert({ task_id: id, user_id: uid, recurrence_id: regla.id }, { onConflict: "task_id,user_id" });
+  if (error) throw new Error(`No se pudo guardar la repetición: ${error.message}`);
+}
+
+/** Deja de repetir una regla mía (la lista de Configuración): la regla se borra; las fichas se quedan. */
+export async function dejarDeRepetir({ supabase }: Sesion, idRegla: string): Promise<void> {
+  const { error } = await supabase.from("recurrences").delete().eq("id", validarId(idRegla));
+  if (error) throw new Error(`No se pudo dejar de repetir: ${error.message}`);
+}
+
+/**
+ * Al abrir la app o al cambiar de día: por cada regla mía que toca hoy y no se ha revisado hoy,
+ * public.crear_repetida crea su ficha arriba de Hoy (si la anterior ya no está abierta).
+ * Regresa las fichas que nacieron. Una regla que falla no detiene a las demás.
+ */
+export async function crearRepetidas(sesion: Sesion): Promise<Ficha[]> {
+  const { supabase } = sesion;
+  const reglas = await misRepeticiones(sesion);
+  if (!reglas.length) return [];
+  const { hoy } = await relojDelUsuario(supabase);
+  const creadas: Ficha[] = [];
+  for (const r of reglas) {
+    if (r.lastOn === hoy || !toca(r, hoy)) continue;
+    const { data, error } = await supabase
+      .rpc("crear_repetida", { p_regla: r.id, p_ficha: crypto.randomUUID(), p_texto: textoCreadaSola(r) })
+      .select(CAMPOS_FICHA)
+      .returns<FilaTarea[]>();
+    if (error) console.error(`No se pudo crear la ficha que se repite: ${error.message}`);
+    else creadas.push(...(data ?? []).map(filaAFicha));
+  }
+  return creadas;
+}
+
 export async function leerFicha({ supabase }: Sesion, idFicha: string): Promise<Ficha> {
   const fila = revisar(
     await supabase.from("tasks").select(CAMPOS_FICHA).eq("id", validarId(idFicha)).maybeSingle<FilaTarea>(),
@@ -63,17 +268,18 @@ export async function leerFicha({ supabase }: Sesion, idFicha: string): Promise<
   return filaAFicha(fila);
 }
 
-/** Todas las fichas del tablero de quien entra. */
+/** Todas las fichas del tablero de quien entra (lo archivado no está en el tablero). */
 export async function cargarTablero({ supabase }: Sesion): Promise<Ficha[]> {
   const filas = revisar(
-    await supabase.from("tasks").select(CAMPOS_FICHA).order("position").returns<FilaTarea[]>(),
+    await supabase.from("tasks").select(CAMPOS_FICHA).is("archived_at", null).order("position").returns<FilaTarea[]>(),
     "cargar el tablero",
   );
   return filas.map(filaAFicha);
 }
 
 /** Crea una ficha en el tablero de quien entra (arriba de su columna; nunca en Recibidos). */
-export async function crearFicha({ supabase, uid }: Sesion, entrada: Ficha): Promise<Ficha[]> {
+export async function crearFicha(sesion: Sesion, entrada: Ficha): Promise<Ficha[]> {
+  const { supabase, uid } = sesion;
   const id = validarId(entrada?.id);
   const col = validarColumna(entrada?.col);
   const position = validarPosicion(entrada?.position);
@@ -81,7 +287,6 @@ export async function crearFicha({ supabase, uid }: Sesion, entrada: Ficha): Pro
     title: entrada?.title,
     notes: entrada?.notes ?? "",
     tagId: entrada?.tagId ?? null,
-    priority: entrada?.priority ?? "media",
     dueOn: entrada?.dueOn ?? null,
   });
   const reloj = await relojDelUsuario(supabase);
@@ -101,7 +306,9 @@ export async function crearFicha({ supabase, uid }: Sesion, entrada: Ficha): Pro
       .single<FilaTarea>(),
     "crear la ficha",
   );
-  return [filaAFicha(fila)];
+  if (!ficha.tagId) return [filaAFicha(fila)];
+  await ponerEtiqueta(sesion, id, ficha.tagId);
+  return [{ ...filaAFicha(fila), tagId: ficha.tagId }];
 }
 
 /**
@@ -152,8 +359,9 @@ export async function moverFicha(
   return guardadas;
 }
 
-/** Título, notas, etiqueta, prioridad o fecha. */
-export async function editarFicha({ supabase }: Sesion, idFicha: string, cambiosPedidos: CambiosFicha): Promise<Ficha[]> {
+/** Título, notas, mi etiqueta o fecha. */
+export async function editarFicha(sesion: Sesion, idFicha: string, cambiosPedidos: CambiosFicha): Promise<Ficha[]> {
+  const { supabase } = sesion;
   const id = validarId(idFicha);
   const cambios = validarCambios(cambiosPedidos);
   const fila: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -162,8 +370,8 @@ export async function editarFicha({ supabase }: Sesion, idFicha: string, cambios
     if (titulo) fila.title = titulo;
   }
   if (cambios.notes !== undefined) fila.notes = cambios.notes.trim();
-  if (cambios.tagId !== undefined) fila.tag_id = cambios.tagId;
-  if (cambios.priority !== undefined) fila.priority = cambios.priority;
+  // Mi etiqueta va primero y aparte (task_labels): la lectura de abajo ya la trae.
+  if (cambios.tagId !== undefined) await ponerEtiqueta(sesion, id, cambios.tagId);
   if (cambios.dueOn !== undefined) fila.due_on = cambios.dueOn;
   const guardada = revisar(
     await supabase.from("tasks").update(fila).eq("id", id).select(CAMPOS_FICHA).single<FilaTarea>(),
@@ -238,7 +446,8 @@ export async function cambiarVista({ supabase, uid }: Sesion, valor: Vista): Pro
 }
 
 /** Deshacer: deja cada ficha exactamente como estaba y borra las que la operación creó. */
-export async function restaurarFichas({ supabase }: Sesion, fichasPedidas: Ficha[], borrarPedidas: string[]): Promise<Ficha[]> {
+export async function restaurarFichas(sesion: Sesion, fichasPedidas: Ficha[], borrarPedidas: string[]): Promise<Ficha[]> {
+  const { supabase } = sesion;
   if (!Array.isArray(fichasPedidas) || !Array.isArray(borrarPedidas)) throw new Error("Dato inválido");
   if (fichasPedidas.length + borrarPedidas.length > 1000) throw new Error("Dato inválido: demasiadas fichas");
   const fichas = fichasPedidas.map(validarFicha);
@@ -259,7 +468,13 @@ export async function restaurarFichas({ supabase }: Sesion, fichasPedidas: Ficha
         .single<FilaTarea>(),
       "deshacer",
     );
-    guardadas.push(filaAFicha(fila));
+    const guardada = filaAFicha(fila);
+    // Mi etiqueta también regresa a como estaba (casi nunca cambia: solo se escribe si difiere).
+    if (guardada.tagId !== f.tagId) {
+      await ponerEtiqueta(sesion, f.id, f.tagId);
+      guardada.tagId = f.tagId;
+    }
+    guardadas.push(guardada);
   }
   return guardadas;
 }

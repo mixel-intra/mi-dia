@@ -2,16 +2,20 @@
 
 // La ficha en el tablero (docs/03, «La ficha en el tablero»): palomita, título, último estatus
 // (solo en la vista expandida), la fila de datos y la barra de avance (fuera de Hecho).
-// Fila de datos: «De Ana» en Recibidos, etiqueta, «Urge» (toque activo), fecha, prioridad alta,
+// Fila de datos: «De Ana» en Recibidos, mi etiqueta, «Urge» (toque activo), fecha,
 // globo de mensajes (resaltado si hay sin leer) e iniciales del remitente fuera de Recibidos.
 // La marca «Hoy» del plan llega en la Fase 6.
+// La barra de avance se arrastra sin abrir la ficha, en saltos de 5 (paquete 1, punto 9): al
+// pasar el cursor sale una perilla; una marca fina dice dónde empezó hoy.
 // La vista compacta la resuelve el CSS (.board.compact, fase3.css).
 
-import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { memo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { vencimiento } from "@/lib/tiempo/tiempo";
 import type { Conversacion } from "@/lib/tablero/delegar";
+import { avanceEnBarra, partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
-import { IconoBandera, IconoBurbuja, IconoCalendario, IconoCampana, IconoEstatus, IconoPalomita, IconoSol } from "./iconos";
+import { MarcaEtiqueta } from "./MarcaEtiqueta";
+import { IconoBurbuja, IconoCalendario, IconoCampana, IconoEstatus, IconoPalomita, IconoRepetir, IconoSol } from "./iconos";
 
 function iniciales(nombre: string): string {
   return nombre
@@ -38,20 +42,47 @@ interface Props {
   alAbrir: (id: string) => void;
   alPalomear: (id: string, origen: { x: number; y: number }) => void;
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
+  /** Soltó la barra de avance en `valor`, con el cursor o el dedo en `origen`. */
+  alAvanzar: (id: string, valor: number, origen: { x: number; y: number }) => void;
 }
 
-function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alTecla }: Props) {
+function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alTecla, alAvanzar }: Props) {
   const hecha = ficha.col === "done";
   const vence = ficha.dueOn ? vencimiento(ficha.dueOn, hoy, hecha) : null;
-  const alta = ficha.priority === "alta" && !hecha;
   const de = ficha.col === "inbox" && remitente ? remitente.split(" ")[0] : "";
   const urge = Boolean(conversacion?.urgePor) && !hecha;
   const mensajes = conversacion?.total ?? 0;
   const noLeidos = conversacion?.noLeidos ?? 0;
   const avatar = ficha.sentBy && ficha.col !== "inbox" && remitente ? iniciales(remitente) : "";
   const marcaPlan = enPlan && !hecha && ficha.col !== "doing";
-  const conDatos = Boolean(de || etiqueta || vence || alta || urge || marcaPlan || mensajes || avatar);
+  const seRepite = Boolean(ficha.recId) && !hecha;
+  const conDatos = Boolean(de || etiqueta || seRepite || vence || urge || marcaPlan || mensajes || avatar);
   const avance = ficha.progress !== null && !hecha ? ficha.progress : null;
+  const partida = partidaDeHoy(ficha, hoy);
+
+  // Arrastrar la barra: mientras se arrastra se ve el valor bajo el cursor; se guarda al soltar.
+  const riel = useRef<HTMLElement>(null);
+  const [arrastrado, setArrastrado] = useState<number | null>(null);
+  const medir = (x: number) => {
+    const r = riel.current?.getBoundingClientRect();
+    return r ? avanceEnBarra(x, r.left, r.width) : 0;
+  };
+  const alPresionarBarra = (e: PointerEvent<HTMLDivElement>) => {
+    if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    // Ni arrastra la ficha ni la abre.
+    e.stopPropagation();
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setArrastrado(medir(e.clientX));
+  };
+  const alSoltarBarra = (e: PointerEvent<HTMLDivElement>) => {
+    if (arrastrado === null) return;
+    const valor = medir(e.clientX);
+    setArrastrado(null);
+    alAvanzar(ficha.id, valor, { x: e.clientX, y: e.clientY });
+  };
+  const aLaVista = arrastrado ?? avance ?? 0;
+  const textos = textosDeAvance(aLaVista, arrastrado === null ? partida : null);
 
   const palomear = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -95,8 +126,13 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
             {de ? <span className="from-txt">De {de}</span> : null}
             {etiqueta ? (
               <span className="tag">
-                <i />
+                <MarcaEtiqueta color={etiqueta.color} icono={etiqueta.icon} />
                 {etiqueta.name}
+              </span>
+            ) : null}
+            {seRepite ? (
+              <span className="rec-chip" role="img" title="Se repite" aria-label="Se repite">
+                <IconoRepetir />
               </span>
             ) : null}
             {urge ? (
@@ -109,12 +145,6 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
               <span className={`due${vence.vencida ? " is-late" : ""}${vence.esHoy ? " is-today" : ""}`}>
                 <IconoCalendario />
                 {vence.texto}
-              </span>
-            ) : null}
-            {alta ? (
-              <span className="prio">
-                <IconoBandera />
-                Alta
               </span>
             ) : null}
             {marcaPlan ? (
@@ -140,11 +170,25 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
           </div>
         ) : null}
         {avance !== null ? (
-          <div className="pbar" role="img" aria-label={`Avance ${avance}%`} style={{ "--p": `${avance}%` } as CSSProperties}>
-            <i>
+          <div
+            className={`pbar${arrastrado !== null ? " dragging" : ""}`}
+            role="img"
+            aria-label={textos.nombre}
+            title={textos.pista}
+            style={{ "--p": `${aLaVista}%` } as CSSProperties}
+            onPointerDown={alPresionarBarra}
+            onPointerMove={(e) => {
+              if (arrastrado !== null) setArrastrado(medir(e.clientX));
+            }}
+            onPointerUp={alSoltarBarra}
+            onPointerCancel={() => setArrastrado(null)}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <i ref={riel}>
               <b />
+              {partida !== null && arrastrado === null ? <u style={{ left: `${partida}%` }} /> : null}
             </i>
-            <span>{avance}%</span>
+            <span>{aLaVista}%</span>
           </div>
         ) : null}
       </div>

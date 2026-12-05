@@ -4,13 +4,23 @@
 import {
   cambiarAvanceFicha,
   cambiarEstatusFicha,
+  archivarHechas,
   cambiarVista,
+  cargarArchivo,
+  dejarDeRepetir,
+  desarchivar,
+  editarEtiqueta,
+  eliminarEtiqueta,
+  guardarPerfil,
   cargarTablero,
+  crearRepetidas,
+  crearEtiqueta,
   crearFicha,
   editarFicha,
   eliminarFicha,
   historialDe,
   moverFicha,
+  repetirFicha,
   restaurarFichas,
 } from "./acciones";
 import type { RepositorioTablero } from "./repositorio";
@@ -28,4 +38,18 @@ export const repositorioServidor: RepositorioTablero = conVersion({
   avance: (id, valor) => cambiarAvanceFicha(id, valor),
   historial: (id) => historialDe(id),
   vista: (vista) => cambiarVista(vista),
+  crearEtiqueta: async (etiqueta) => {
+    await crearEtiqueta(etiqueta);
+  },
+  editarEtiqueta: async (etiqueta) => {
+    await editarEtiqueta(etiqueta);
+  },
+  eliminarEtiqueta: (id) => eliminarEtiqueta(id),
+  perfil: (cambios) => guardarPerfil(cambios),
+  archivo: () => cargarArchivo(),
+  archivar: (que) => archivarHechas(que),
+  desarchivar: (ids) => desarchivar(ids),
+  dejarDeRepetir: (id) => dejarDeRepetir(id),
+  repetir: (id, regla) => repetirFicha(id, regla),
+  crearRepetidas: () => crearRepetidas(),
 });

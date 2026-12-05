@@ -31,7 +31,7 @@ Luego, dentro de Claude Code, escribe `/mcp`, elige `midia` y conéctalo (abre l
 | `ver_tablero` | Tu tablero por columna (Recibidos, Por hacer, Hoy, En revisión, Hecho) |
 | `ver_ficha` | Una ficha completa: notas, estatus, avance, historial y conversación |
 | `crear_ficha` | Crea un pendiente (por defecto en Por hacer) |
-| `editar_ficha` | Título, notas, prioridad, vencimiento, etiqueta |
+| `editar_ficha` | Título, notas, vencimiento, etiqueta (una de las tuyas) |
 | `mover_ficha` | Lo pasa de columna; a Hecho para terminarlo |
 | `cambiar_estatus` / `cambiar_avance` | El último estatus y el avance (0–100) |
 | `enviar_ficha` / `retirar_ficha` | Delegar a alguien del equipo, y retirarlo mientras siga en sus Recibidos |

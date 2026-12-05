@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import { enviosDePrueba, recibidasDePrueba } from "./datos-de-prueba";
 import {
   agruparEnviados,
+  aplicarPendiente,
+  esperaVistoBueno,
+  motivoDeRegreso,
   contarNoLeidos,
   estadoEnviado,
   novedadesEnviados,
@@ -13,6 +16,7 @@ import {
   type Enviado,
   type Mensaje,
 } from "./delegar";
+import { relojDe } from "./fechas";
 import { repositorioDelegarEnMemoria } from "./repositorio-delegar";
 import type { Ficha } from "./tipos";
 
@@ -118,5 +122,89 @@ describe("Repositorio en memoria", () => {
     await repo.abrir(id);
     await repo.leer(id);
     expect((await repo.conversaciones([id]))[id]).toEqual({ total: 1, noLeidos: 0, urgePor: "diego", urgeSinVer: false });
+  });
+});
+
+describe("Paquete 1 · 7. Visto bueno", () => {
+  const conVisto = () => enviosDePrueba(HOY, true);
+  const repo = () => repositorioDelegarEnMemoria("eyder", ZONA, conVisto(), {}, []);
+  const leads = async (r: ReturnType<typeof repo>) => (await r.enviados()).find((e) => e.title.startsWith("Reporte de leads"))!;
+
+  it("espera mi respuesta solo si lo pedí, ya la cerraron y no he respondido", () => {
+    expect(esperaVistoBueno({ pideOk: true, col: "done", okAt: null })).toBe(true);
+    expect(esperaVistoBueno({ pideOk: false, col: "done", okAt: null })).toBe(false);
+    expect(esperaVistoBueno({ pideOk: true, col: "review", okAt: null })).toBe(false);
+    expect(esperaVistoBueno({ pideOk: true, col: "done", okAt: "2026-12-01T16:00:00.000Z" })).toBe(false);
+  });
+
+  it("enviar con «Pedir mi visto bueno» lo deja pedido; sin marcarlo, no", async () => {
+    const r = repositorioDelegarEnMemoria("eyder", ZONA);
+    const ficha = conVisto()[0].ficha;
+    await r.enviar({ ...ficha, id: "a", sentBy: null, sentAt: null }, "ana", true);
+    await r.enviar({ ...ficha, id: "b", sentBy: null, sentAt: null }, "ana");
+    const lista = await r.enviados();
+    expect(lista.find((e) => e.id === "a")?.pideOk).toBe(true);
+    expect(lista.find((e) => e.id === "b")?.pideOk).toBe(false);
+  });
+
+  it("el aviso se queda hasta que responda: ni «Marcar todo como visto» ni abrir Enviados lo quitan", async () => {
+    const r = repo();
+    const e = await leads(r);
+    expect((await r.avisos()).filter((a) => a.fichaId === e.id)).toMatchObject([{ tipo: "done", actor: "diego", faltaOk: true }]);
+    await r.marcarTodoVisto();
+    await r.marcarVistos([{ id: e.id, col: e.col }]);
+    expect((await r.avisos()).filter((a) => a.fichaId === e.id)).toMatchObject([{ tipo: "done", faltaOk: true }]);
+  });
+
+  it("«Sí, quedó»: se marca y el aviso se va", async () => {
+    const r = repo();
+    const e = await leads(r);
+    await r.vistoBueno(e.id);
+    expect((await leads(r)).okAt).not.toBeNull();
+    expect(esperaVistoBueno(await leads(r))).toBe(false);
+    expect((await r.avisos()).filter((a) => a.fichaId === e.id)).toEqual([]);
+    await expect(r.vistoBueno(e.id)).rejects.toThrow("no espera tu visto bueno");
+  });
+
+  it("«Regresarlo»: vuelve a Hoy de la otra persona con el porqué como comentario; sin porqué no se puede", async () => {
+    const r = repo();
+    const e = await leads(r);
+    await r.regresar(e.id, "  Falta el   anexo. ");
+    const despues = await leads(r);
+    // «Desde» es el día de hoy de quien la regresa (el reloj real de la zona).
+    expect(despues).toMatchObject({ col: "doing", sinceOn: relojDe(ZONA).hoy, doneOn: null, pideOk: true, okAt: null, noLeidos: 0 });
+    expect((await r.conversacion(e.id)).at(-1)).toMatchObject({ autor: "eyder", tipo: "message", texto: "Falta el anexo." });
+    expect(motivoDeRegreso("   ")).toBe("");
+    await expect(r.regresar(e.id, "  ")).rejects.toThrow();
+    expect((await r.avisos()).filter((a) => a.fichaId === e.id)).toEqual([]);
+  });
+
+  it("sin pedirlo no hay nada que responder", async () => {
+    const r = repositorioDelegarEnMemoria("eyder", ZONA, enviosDePrueba(HOY), {}, []);
+    const e = await leads(r);
+    await expect(r.vistoBueno(e.id)).rejects.toThrow("no espera tu visto bueno");
+    await expect(r.regresar(e.id, "Falta algo")).rejects.toThrow("no espera tu visto bueno");
+  });
+
+  it("mientras el aviso se puede deshacer, la lista ya se ve con la respuesta aplicada", () => {
+    const lista = conVisto().map((x) => x.enviado);
+    const e = lista.find((x) => x.title.startsWith("Reporte de leads"))!;
+    const ahora = "2026-12-01T16:00:00.000Z";
+    expect(aplicarPendiente(lista, null, HOY, ahora)).toEqual(lista);
+    expect(aplicarPendiente(lista, { id: e.id, tipo: "ok" }, HOY, ahora).find((x) => x.id === e.id)?.okAt).toBe(ahora);
+    expect(aplicarPendiente(lista, { id: e.id, tipo: "regresar" }, HOY, ahora).find((x) => x.id === e.id)).toMatchObject({ col: "doing", sinceOn: HOY, doneOn: null });
+    expect(aplicarPendiente(lista, { id: e.id, tipo: "eliminar" }, HOY, ahora).map((x) => x.id)).not.toContain(e.id);
+  });
+});
+
+describe("Paquete 1 · 8. Eliminar una enviada", () => {
+  it("desaparece de Enviados con sus avisos, esté en la columna que esté", async () => {
+    const r = repositorioDelegarEnMemoria("eyder", ZONA, enviosDePrueba(HOY), {}, [
+      { id: "a1", tipo: "reply", fichaId: "enviado-2", actor: "ana", texto: "Hoy queda.", aCol: null, at: "2026-12-01T13:40:00.000Z", titulo: "Enviar accesos" },
+    ]);
+    await r.eliminarEnviada("enviado-2");
+    expect((await r.enviados()).map((e) => e.id)).not.toContain("enviado-2");
+    expect(await r.avisos()).toEqual([]);
+    await expect(r.eliminarEnviada("enviado-2")).rejects.toThrow("No existe esa ficha");
   });
 });

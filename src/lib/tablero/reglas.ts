@@ -12,7 +12,6 @@ import {
   type Ficha,
   type FiltroFecha,
   type Filtros,
-  type Prioridad,
   type Reloj,
   type Resultado,
 } from "./tipos";
@@ -142,7 +141,6 @@ export interface NuevaFicha {
   title: string;
   notes?: string;
   tagId?: string | null;
-  priority?: Prioridad;
   dueOn?: string | null;
 }
 
@@ -163,7 +161,7 @@ export function crear(fichas: readonly Ficha[], nueva: NuevaFicha, reloj: Reloj)
     title,
     notes: (nueva.notes ?? "").trim(),
     tagId: nueva.tagId ?? null,
-    priority: nueva.priority ?? "media",
+    recId: null,
     dueOn: nueva.dueOn || null,
     prevCol: null,
     doneAt: hecha ? reloj.ahora : null,
@@ -176,6 +174,8 @@ export function crear(fichas: readonly Ficha[], nueva: NuevaFicha, reloj: Reloj)
     statusAt: null,
     progress: null,
     progressOn: null,
+    progressFrom: null,
+    progressFromOn: null,
   };
   return { fichas: [...fichas, ficha], antes: [], despues: [ficha], borradas: [] };
 }
@@ -190,14 +190,12 @@ export function editar(fichas: readonly Ficha[], id: string, cambios: CambiosFic
     title: titulo,
     notes: cambios.notes === undefined ? ficha.notes : cambios.notes.trim(),
     tagId: cambios.tagId === undefined ? ficha.tagId : cambios.tagId || null,
-    priority: cambios.priority ?? ficha.priority,
     dueOn: cambios.dueOn === undefined ? ficha.dueOn : cambios.dueOn || null,
   };
   const igual =
     nueva.title === ficha.title &&
     nueva.notes === ficha.notes &&
     nueva.tagId === ficha.tagId &&
-    nueva.priority === ficha.priority &&
     nueva.dueOn === ficha.dueOn;
   if (igual) return null;
   return { fichas: reemplazar(fichas, [nueva]), antes: [ficha], despues: [nueva], borradas: [] };
@@ -240,8 +238,15 @@ export function deshacer(fichas: readonly Ficha[], resultado: Resultado): Ficha[
 }
 
 /** Los campos de una ficha que solo cambian con su propia operación (y quedan en el historial). */
-export function estatusYAvance(f: Ficha): Pick<Ficha, "statusText" | "statusAt" | "progress" | "progressOn"> {
-  return { statusText: f.statusText, statusAt: f.statusAt, progress: f.progress, progressOn: f.progressOn };
+export function estatusYAvance(f: Ficha): Pick<Ficha, "statusText" | "statusAt" | "progress" | "progressOn" | "progressFrom" | "progressFromOn"> {
+  return {
+    statusText: f.statusText,
+    statusAt: f.statusAt,
+    progress: f.progress,
+    progressOn: f.progressOn,
+    progressFrom: f.progressFrom,
+    progressFromOn: f.progressFromOn,
+  };
 }
 
 /** Las fichas que una operación creó (deshacerla las borra). */
@@ -281,7 +286,6 @@ export function destinoConTeclado(
 /** Filtros activos que importan al crear (un subconjunto de `Filtros`). */
 export interface FiltrosActivos {
   etiquetas: string[];
-  prioridades: Prioridad[];
   /** 'plan' | 'late' | 'today' | 'week' | 'none' */
   fechas: string[];
 }
@@ -293,11 +297,10 @@ export interface FiltrosActivos {
 export function valoresPorFiltro(
   filtros: FiltrosActivos,
   hoy: string,
-): { tagId: string | null; priority: Prioridad; dueOn: string | null } {
+): { tagId: string | null; dueOn: string | null } {
   const f = filtros.fechas;
   return {
     tagId: filtros.etiquetas.length === 1 ? filtros.etiquetas[0] : null,
-    priority: filtros.prioridades.length === 1 ? filtros.prioridades[0] : "media",
     dueOn: f.length && !f.includes("none") && (f.includes("today") || f.includes("week")) ? hoy : null,
   };
 }
@@ -360,13 +363,40 @@ export function cambiarAvance(ficha: Ficha, valor: number | null, reloj: Reloj):
   if (nuevo === ficha.progress) return null;
   const subio = subioElAvance(ficha.progress, nuevo);
   const progressOn = nuevo === null ? null : subio ? reloj.hoy : ficha.progressOn;
+  // El primer cambio del día guarda dónde estaba (paquete 1, punto 9): de ahí sale la marca.
+  const progressFrom = ficha.progressFromOn === reloj.hoy ? ficha.progressFrom : (ficha.progress ?? 0);
   return {
-    ficha: { ...ficha, progress: nuevo, progressOn },
+    ficha: { ...ficha, progress: nuevo, progressOn, progressFrom, progressFromOn: reloj.hoy },
     linea:
       nuevo === null ? null : { kind: "progress", text: `Avance ${nuevo}%`, progress: nuevo, col: ficha.col, at: reloj.ahora },
     subio,
     aHecho: nuevo === 100 && ficha.col !== "done",
   };
+}
+
+/**
+ * Dónde empezó hoy el avance, para la marca fina de la barra (paquete 1, punto 9): solo si el
+ * punto de partida es de hoy, es mayor que 0 y quedó por debajo del avance actual.
+ */
+export function partidaDeHoy(
+  f: { progress: number | null; progressFrom: number | null; progressFromOn: string | null },
+  hoy: string,
+): number | null {
+  if (f.progress === null || f.progressFrom === null || f.progressFromOn !== hoy) return null;
+  return f.progressFrom > 0 && f.progressFrom < f.progress ? f.progressFrom : null;
+}
+
+/** Lo que dice la barra de avance: «Avance 80%, hoy empezaste en 40%» y «Hoy: de 40% a 80%». */
+export function textosDeAvance(avance: number, partida: number | null): { nombre: string; pista: string | undefined } {
+  return partida === null
+    ? { nombre: `Avance ${avance}%`, pista: undefined }
+    : { nombre: `Avance ${avance}%, hoy empezaste en ${partida}%`, pista: `Hoy: de ${partida}% a ${avance}%` };
+}
+
+/** El avance que marca el cursor o el dedo sobre la barra: de 0 a 100, en saltos de 5. */
+export function avanceEnBarra(x: number, izquierda: number, ancho: number): number {
+  if (!(ancho > 0)) return 0;
+  return Math.max(0, Math.min(100, Math.round(((x - izquierda) / ancho) * 20) * 5));
 }
 
 /** «Avanzó hoy»: tiene avance y subió hoy (docs/05). */
@@ -394,7 +424,7 @@ export interface ContextoFiltros {
 
 /** Cuántos valores hay elegidos en los grupos (sin contar la búsqueda). */
 export function valoresElegidos(f: Filtros): number {
-  return f.enviadoPor.length + f.fechas.length + f.etiquetas.length + f.prioridades.length;
+  return f.enviadoPor.length + f.fechas.length + f.etiquetas.length;
 }
 
 export function hayFiltros(f: Filtros): boolean {
@@ -419,7 +449,6 @@ export function coincideFecha(ficha: Ficha, clave: FiltroFecha, ctx: ContextoFil
 export function coincide(ficha: Ficha, f: Filtros, ctx: ContextoFiltros): boolean {
   if (f.enviadoPor.length && !f.enviadoPor.includes(ficha.sentBy ?? PROPIOS)) return false;
   if (f.etiquetas.length && !(ficha.tagId && f.etiquetas.includes(ficha.tagId))) return false;
-  if (f.prioridades.length && !f.prioridades.includes(ficha.priority)) return false;
   if (f.fechas.length && !f.fechas.some((k) => coincideFecha(ficha, k, ctx))) return false;
   const q = plegar(f.texto.trim());
   if (q) {

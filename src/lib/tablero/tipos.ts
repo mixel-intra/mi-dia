@@ -2,13 +2,12 @@
 // Una ficha tiene los mismos datos que una fila de public.tasks, en camelCase.
 
 export type ColumnaId = "inbox" | "todo" | "doing" | "review" | "done";
-export type Prioridad = "baja" | "media" | "alta";
 export type Tono = "inbox" | "idle" | "accent" | "warn" | "ok";
 
 export interface Columna {
   id: ColumnaId;
   nombre: string;
-  /** Nombre corto: selector del teléfono y campo «Estado». */
+  /** Nombre corto: selector del teléfono y selector de columna de la ficha. */
   corto: string;
   tono: Tono;
 }
@@ -24,22 +23,12 @@ export const COLUMNAS: readonly Columna[] = [
 /** Las columnas a las que se puede pasar una ficha a mano (Recibidos solo recibe por envío). */
 export const ETAPAS: readonly Columna[] = COLUMNAS.slice(1);
 
-export const PRIORIDADES: readonly { id: Prioridad; nombre: string }[] = [
-  { id: "baja", nombre: "Baja" },
-  { id: "media", nombre: "Media" },
-  { id: "alta", nombre: "Alta" },
-];
-
 export function columna(id: ColumnaId): Columna {
   return COLUMNAS.find((c) => c.id === id) ?? COLUMNAS[1];
 }
 
 export function esColumna(valor: unknown): valor is ColumnaId {
   return typeof valor === "string" && COLUMNAS.some((c) => c.id === valor);
-}
-
-export function esPrioridad(valor: unknown): valor is Prioridad {
-  return valor === "baja" || valor === "media" || valor === "alta";
 }
 
 export interface Ficha {
@@ -49,8 +38,10 @@ export interface Ficha {
   position: number;
   title: string;
   notes: string;
+  /** Mi etiqueta para esta ficha (cada quien tiene las suyas; no viaja al enviarla). */
   tagId: string | null;
-  priority: Prioridad;
+  /** Mi regla de repetición para esta ficha (paquete 1, punto 6); nulo si no se repite. */
+  recId: string | null;
   /** Fecha de vencimiento, 'AAAA-MM-DD'. */
   dueOn: string | null;
   /** De qué columna venía al marcarse hecha. */
@@ -74,6 +65,10 @@ export interface Ficha {
   progress: number | null;
   /** Último día local en que el avance subió. */
   progressOn: string | null;
+  /** Dónde estaba el avance antes del primer cambio de ese día (paquete 1, punto 9). */
+  progressFrom: number | null;
+  /** El día local de ese punto de partida. */
+  progressFromOn: string | null;
 }
 
 /** Una línea del historial de la ficha (public.task_log): un estatus o un avance. */
@@ -117,16 +112,17 @@ export interface Filtros {
   enviadoPor: string[];
   fechas: FiltroFecha[];
   etiquetas: string[];
-  prioridades: Prioridad[];
 }
 
-export const SIN_FILTROS: Filtros = { texto: "", enviadoPor: [], fechas: [], etiquetas: [], prioridades: [] };
+export const SIN_FILTROS: Filtros = { texto: "", enviadoPor: [], fechas: [], etiquetas: [] };
 
 export interface Etiqueta {
   id: string;
   name: string;
   /** Hex, p. ej. #0a84ff. Solo pinta un punto junto al nombre. */
   color: string;
+  /** Icono de línea en lugar del punto (paquete 1, punto 12); vacío o sin valor = el punto. */
+  icon?: string;
 }
 
 /** Lo que se puede cambiar de una ficha desde su hoja. */
@@ -134,7 +130,6 @@ export interface CambiosFicha {
   title?: string;
   notes?: string;
   tagId?: string | null;
-  priority?: Prioridad;
   dueOn?: string | null;
 }
 

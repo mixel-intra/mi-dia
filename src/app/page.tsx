@@ -6,7 +6,9 @@ import { conversacionesRecibidas } from "@/lib/tablero/conversaciones-servidor";
 import { SIN_DIA } from "@/lib/tablero/dia";
 import { estadoDelDia } from "@/lib/tablero/dia-servidor";
 import { relojDe } from "@/lib/tablero/fechas";
-import { CAMPOS_FICHA, filaAFicha, type FilaTarea } from "@/lib/tablero/filas";
+import { CAMPOS_FICHA, CAMPOS_REPETICION, filaAFicha, filaARepeticion, type FilaRepeticion, type FilaTarea } from "@/lib/tablero/filas";
+import { archivarHechas, cargarArchivo, crearRepetidas, miPerfil } from "@/lib/tablero/nucleo";
+import { PERFIL_INICIAL } from "@/lib/tablero/configuracion";
 import { esVista, type Etiqueta, type Persona } from "@/lib/tablero/tipos";
 import { minutosDelDia, ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 
@@ -18,17 +20,25 @@ type FilaPersona = Persona & { view: string };
 
 export default async function Inicio() {
   const supabase = await crearClienteServidor();
-  const [tareas, etiquetas, zona, personas, sesion] = await Promise.all([
-    supabase.from("tasks").select(CAMPOS_FICHA).order("position").returns<FilaTarea[]>(),
-    supabase.from("tags").select("id,name,color").order("name").returns<Etiqueta[]>(),
+  const sesion = await supabase.auth.getClaims();
+  const yo = typeof sesion.data?.claims?.sub === "string" ? sesion.data.claims.sub : "";
+  // Repetir (paquete 1, punto 6): al abrir la app nacen en Hoy las fichas de las reglas que tocan
+  // hoy. Si falla, el tablero se abre igual.
+  if (yo) await crearRepetidas({ supabase, uid: yo }).catch((error) => console.error(error));
+  // Archivo (paquete 1, punto 13): al abrir la app, lo que lleva en Hecho los días de mi
+  // configuración pasa al archivo. Si falla, el tablero se abre igual.
+  if (yo) await archivarHechas({ supabase, uid: yo }, "solas").catch((error) => console.error(error));
+  const [tareas, etiquetas, repeticiones, zona, personas] = await Promise.all([
+    supabase.from("tasks").select(CAMPOS_FICHA).is("archived_at", null).order("position").returns<FilaTarea[]>(),
+    // Mis etiquetas (paquete 1, punto 5): la RLS solo deja ver las mías.
+    supabase.from("labels").select("id,name,color,icon").order("created_at").order("id").returns<Etiqueta[]>(),
+    supabase.from("recurrences").select(CAMPOS_REPETICION).order("created_at").order("id").returns<FilaRepeticion[]>(),
     supabase.rpc("zona_horaria"),
     supabase.from("users").select("id,name,view").order("name").returns<FilaPersona[]>(),
-    supabase.auth.getClaims(),
   ]);
   if (tareas.error) throw new Error(`No se pudo cargar el tablero: ${tareas.error.message}`);
 
   const zonaDelUsuario = typeof zona.data === "string" && zona.data ? zona.data : ZONA_DEL_EQUIPO;
-  const yo = typeof sesion.data?.claims?.sub === "string" ? sesion.data.claims.sub : "";
   const equipo = personas.data ?? [];
   const mia = equipo.find((p) => p.id === yo)?.view;
   const fichas = (tareas.data ?? []).map(filaAFicha);
@@ -47,6 +57,10 @@ export default async function Inicio() {
   const [dia, enviados] = yo
     ? await Promise.all([estadoDelDia(supabase, yo, hoy).catch(() => SIN_DIA), cargarEnviados().catch(() => [])])
     : [SIN_DIA, []];
+  // Configuración y archivo (paquete 1, puntos 12 y 13).
+  const [perfil, archivo] = yo
+    ? await Promise.all([miPerfil({ supabase, uid: yo }).catch(() => PERFIL_INICIAL), cargarArchivo({ supabase, uid: yo }).catch(() => [])])
+    : [PERFIL_INICIAL, []];
   const cielo = cieloA(minutosDelDia(zonaDelUsuario, new Date()));
   return (
     <>
@@ -60,8 +74,11 @@ export default async function Inicio() {
         diaInicial={dia}
         enviadosIniciales={enviados}
         etiquetas={etiquetas.data ?? []}
+        repeticiones={(repeticiones.data ?? []).map(filaARepeticion)}
         personas={equipo.map(({ id, name }) => ({ id, name }))}
         yo={yo}
+        perfil={perfil}
+        archivoInicial={archivo}
         vistaInicial={esVista(mia) ? mia : "full"}
         zona={zonaDelUsuario}
         hoyInicial={hoy}

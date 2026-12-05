@@ -74,6 +74,27 @@ for (const tema of ["light", "dark"] as const) {
       await revisar(page, "Enviados", "dialog.drawer[open]");
     });
 
+    test("Configuración, sección por sección, y el buscador", async ({ page }) => {
+      await abrir(page, "10:00");
+      await page.getByRole("button", { name: "Mi perfil y configuración" }).click();
+      await revisar(page, "Configuración: Perfil", "dialog.settings[open]");
+      for (const s of ["Etiquetas", "Mi día", "Atajos"]) {
+        await page.locator("dialog.settings[open] .set-nav").getByRole("button", { name: s, exact: true }).click();
+        if (s === "Etiquetas") await page.locator("dialog.settings[open] .pf-mark").first().click();
+        await revisar(page, `Configuración: ${s}`, "dialog.settings[open]");
+      }
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("f");
+      await page.locator("dialog.find[open] input").fill("de");
+      await revisar(page, "buscador", "dialog.find[open]");
+    });
+
+    test.fixme("ritmo: «Vas atrás» bajo el anillo", async ({ page }) => {
+      await abrir(page, "13:30", "?dia=empezado");
+      await expect(page.locator("#stDay .lbl")).toHaveText("Vas atrás");
+      await revisar(page, "Vas atrás", ".dock");
+    });
+
     test("campana", async ({ page }) => {
       await abrir(page, "10:00");
       await page.locator(".btn-campana").click();

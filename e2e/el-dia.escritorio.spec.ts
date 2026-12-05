@@ -70,7 +70,7 @@ test("empezar: lo desmarcado de Hoy regresa arriba de Por hacer; lo de Recibidos
   await expect(ficha(page, "Revisar la propuesta del hotel")).not.toHaveClass(/is-new/);
   await expect(anilloHoy(page).locator("b")).toHaveText("0/4");
   await expect(anilloHoy(page)).toHaveAccessibleName("0/4 Hoy");
-  await expect(anilloHoy(page)).toHaveAccessibleDescription(/^Plan de hoy: 0 de 4 hechos o con avance\./);
+  await expect(anilloHoy(page)).toHaveAccessibleDescription(/^Plan de hoy: 0 de 4 hechos, con avance o ya en manos de alguien más\./);
   // Empezado antes de las 17:00: el reloj queda solo.
   await expect(page.locator(".dp-extra")).not.toHaveClass(/on/);
 });
@@ -129,7 +129,9 @@ test("cerrar el día: marcador, Mañana o Después, consejos; queda «Día cerra
   await abrir(page, "18:00", "?dia=empezado");
   await botonDelDia(page).click();
   await expect(cerrar(page).locator(".ritual-title")).toHaveText("Así te fue hoy, Eyder");
-  await expect(cerrar(page).locator(".ritual-sub")).toHaveText("Hoy no salió, y pasa. Lo que cuenta es cómo acomodas mañana.");
+  await expect(cerrar(page).locator(".ritual-sub")).toHaveText(
+    "Hoy no salió nada del plan. Un día pasa; que no se vuelva costumbre. Te falta 1 día para la racha de 5.",
+  );
   await expect(cerrar(page).locator(".score b")).toHaveText("0 de 5");
   await expect(cerrar(page).locator(".score span")).toHaveText("de tu plan · y 1 más fuera del plan");
   await expect(cerrar(page).locator(".rev-row")).toHaveCount(5);
@@ -171,7 +173,7 @@ test("concentración: solo Hoy; la campana deja pasar el toque; se sale con Esc 
   await expect(campana.locator(".n")).toHaveText("1");
   await expect(campana.locator(".n")).toHaveClass(/hot/);
   await campana.click();
-  await expect(page.locator(".menu.notif .notif-item")).toHaveCount(1);
+  await expect(page.locator(".menu.notif .notif-item:not(.is-read)")).toHaveCount(1);
   await expect(page.locator(".menu.notif")).toContainText("4 avisos más te esperan al salir de concentración.");
   await page.keyboard.press("Escape"); // cierra la campana, no la concentración
   await expect(page.locator(".menu.notif")).toHaveCount(0);
@@ -192,7 +194,7 @@ test("racha y Enviados: 3 días con los puntitos de la semana; Enviados abre el 
   await expect(racha.locator("b")).toHaveText("3 días");
   await expect(racha).not.toHaveClass(/hot/);
   await expect(racha.locator(".week i")).toHaveCount(5);
-  await expect(racha.locator(".week i.on")).toHaveCount(2); // lunes y martes
+  await expect(racha.locator(".week i.on")).toHaveCount(1); // el lunes: hoy cuenta hasta que cierro el día (decisión 149)
   await expect(racha.locator(".week i.now")).toHaveCount(1);
   const enviados = page.locator("#stSent");
   await expect(enviados.locator("b")).toHaveText("1/6");

@@ -49,7 +49,7 @@ Una raya separa Racha de Enviados: arriba lo tuyo, abajo lo que depende de otros
 De arriba a abajo:
 - Palomita (marcar hecho) y título.
 - Último estatus, con un icono de flecha (solo en vista expandida).
-- Fila de datos: "De Ana" (en Recibidos), etiqueta con punto de color, "Urge", fecha de vencimiento, prioridad alta, marca "Hoy" (si está en el plan pero fuera de la columna Hoy), globo de mensajes, iniciales del remitente (fuera de Recibidos).
+- Fila de datos: "De Ana" (en Recibidos), etiqueta con punto de color, "Urge", fecha de vencimiento, marca "Hoy" (si está en el plan pero fuera de la columna Hoy), globo de mensajes, iniciales del remitente (fuera de Recibidos).
 - Barra de avance con porcentaje, si lo tiene.
 
 ## Flujo: abrir una ficha existente
@@ -63,7 +63,7 @@ Se abre una hoja. De arriba a abajo:
 5. **Último estatus** (texto con su hora) y debajo el campo **"Actualizar estatus"**. Si no hay estatus, un solo campo "Estatus" con el ejemplo "Ej. Ya se facturó; en espera del pago".
 6. Barra de **Avance**, solo si la ficha ya tiene avance.
 7. **Conversación**, solo si te la mandaron.
-8. **"Más detalles"** (cerrado por defecto): Agregar avance (%), Notas, Historial, Para, Estado, Prioridad, Fecha, Etiqueta, "Eliminar pendiente".
+8. **"Más detalles"** (cerrado por defecto), en este orden: Notas, Entrega deseada y Mi etiqueta, Repetir (`02` §18), Enviar a, Agregar avance (%), Historial, "Eliminar pendiente". La columna se cambia desde su nombre en el encabezado. Detalle en `02` §17 (paquete 1).
 
 Se guarda al tocar "Listo", al dar Enter en el estatus o al cerrar. No hay botón Guardar.
 
@@ -110,9 +110,29 @@ Panel que entra desde la derecha (en teléfono, desde abajo).
 - Vacío: "Aún no envías nada. Crea un pendiente con el botón Nuevo y elige a quién va en "Para"."
 - Con filtro Abiertos y nada abierto: "Nada abierto: todo lo que enviaste ya está hecho."
 
+**Paquete 1, bloque 3** (`02` §19). Dentro de la fila abierta, abajo: a la izquierda «Retirar y regresarlo a mi tablero» (solo en Recibidos) y a la derecha un basurero rojo sin texto, que al tocarlo cambia por «¿Eliminarlo del tablero de Ana?» con «Cancelar» y «Eliminar». Si pedí mi visto bueno y ya la cerraron, debajo va una franja verde: «Ana ya lo cerró. ¿Quedó bien?» con «Regresarlo» y «Sí, quedó». Con Enviados abierto, el aviso inferior se pinta dentro del panel. En la hoja, «Pedir mi visto bueno» va justo debajo de «Para» / «Enviar a» cuando hay otra persona elegida. En la tarjeta, la barra de avance se arrastra y el título se corta a tres líneas.
+
 ## Flujo: notificaciones
 
 Ver `docs/04-notificaciones.md`.
+
+## Flujo: Configuración, archivo y buscador (paquete 1, puntos 12 y 13)
+
+- **Cómo se abre.** En escritorio el botón de la esquina es mi foto o mi inicial y abre Configuración directo. En teléfono son los tres puntos y abre un menú corto: mi nombre y puesto (abre Configuración), «Vista» (Expandida, Compacta) y «Configuración».
+- **La ventana.** Escritorio: 900 × 640 px a lo mucho, centrada; barra de 248 px con mi foto, nombre y puesto y la lista de secciones (la activa con fondo de acento suave); a la derecha el título, «Listo» y el contenido. Teléfono: hoja inferior al 92 %; primero la lista de secciones y, al tocar una, la sección con su flecha para volver.
+- **Secciones.** Perfil (foto con anillo, nombre, «Tu puesto», «¿En qué andas hoy?», «Hoy llevas 1 de 6 · racha de 3 días.»), Etiquetas («Son tuyas. Quien recibe una ficha usa las suyas.», renombrar, color e icono, eliminar con deshacer, «Nueva etiqueta»), Mi día (Archivo: «Lo hecho se guarda solo en el archivo después de:» 3, 7, 14, 30 días o Nunca y «Ver el archivo (N)»; Se repiten: «Ver las tareas que se repiten (N)» o «Todavía no se repite ninguna»; Jornada, solo texto) y Atajos. No hay Habilidades ni Pruebas.
+- **Tareas que se repiten.** Lista con título, la frase de la regla y la próxima fecha; el botón de cada una la deja de repetir, con «Deshacer». Las fichas ya creadas se quedan.
+- **Archivo.** La caja en el encabezado de Hecho («Archivar lo hecho»). Aviso: «Se archivaron 2. Búscalos con F.» con «Deshacer».
+- **Buscador.** F o ⌘K: barra grande arriba, «Buscar un pendiente», con «esc» a la derecha en escritorio. Grupos: «En tu día» (sin texto), «Mi tablero», «Enviados», «Archivo · toca para regresarlo a Hecho». Flechas y Enter eligen. Sin resultados: «Nada con «texto».». Desde «Ver el archivo» abre solo el archivo («Buscar en el archivo»; vacío: «El archivo está vacío.»).
+- **Enviados.** Arriba de los filtros, «Buscar en enviados». Cada pendiente es su propia tarjeta; la que tiene la conversación abierta lleva borde de acento.
+- **Etiqueta con icono.** En la tarjeta, la marca de la etiqueta es su icono en su color en lugar del punto.
+
+## Cierre del día y cuenta (paquete 1, punto 14)
+
+- **Anillo de Hoy.** La etiqueta dice «Hoy» o, si vas atrás para la hora, «Vas atrás» en naranja.
+- **Cortes.** Aviso inferior a las 12:00 y a las 15:00: «Corte de mediodía: llevas 1 de 4. Vas atrás.» / «Vas bien.». Sin botón.
+- **Cerrar mi día.** El párrafo bajo el título es el veredicto y la racha (ver `02`, sección 21). Lo demás del diálogo no cambia.
+- **Plan cumplido antes de las 17:00.** En el pie, «Plan cumplido · adelantar algo» con el sol; abre el diálogo de empezar con el título «Plan cumplido», sin nada nuevo premarcado y el botón «Agregar a mi día».
 
 ## Pie de página
 
@@ -133,13 +153,16 @@ Ver `docs/04-notificaciones.md`.
 | Plan listo | "Plan listo: 4 para hoy · 1 regresó a Por hacer" |
 | Avance guardado | "Avance: 55%" |
 | Retirar un enviado | "Regresó a tu Por hacer" |
-| Campana vacía | "Estás al día. Nada nuevo." |
+| Campana vacía | "Estás al día. Nada nuevo." (debajo, «Ya leídas» si las hay) |
+| Campana, botón | "Marcar todo como leído" |
+| Campana, rótulo del historial | "Ya leídas" |
+| Aviso leído de un pendiente que ya no está | "Ese pendiente ya no está en tu tablero." |
 | Campana en concentración | "En concentración solo pasan los toques. 3 avisos te esperan al salir." |
 
 ## Accesibilidad
 
 - Todo se puede hacer con teclado: Tab para llegar, Enter o Espacio para abrir, Mayús + flechas para mover, Esc para cerrar.
 - Cada movimiento se anuncia a lectores de pantalla ("Título: Hoy, posición 2 de 4").
-- Los anillos y el reloj tienen descripción en texto ("Plan de hoy: 2 de 4 hechos o con avance", "Son las 10:00 a.m. Va el 31% del día.").
+- Los anillos y el reloj tienen descripción en texto ("Plan de hoy: 2 de 4 hechos, con avance o ya en manos de alguien más", "Son las 10:00 a.m. Va el 31% del día.").
 - El color nunca es la única señal: "Urge" lleva texto e icono; lo vencido dice "Venció".
 - Con `prefers-reduced-motion` se apagan animaciones y confeti.

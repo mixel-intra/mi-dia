@@ -6,7 +6,7 @@ import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
 import type { Aviso } from "./avisos";
 import type { EstadoDia } from "./dia";
 import type { Enviado, Mensaje } from "./delegar";
-import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona, Prioridad } from "./tipos";
+import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona } from "./tipos";
 
 export const ETIQUETAS_DE_PRUEBA: Etiqueta[] = [
   { id: "etq-ventas", name: "Ventas", color: "#0a84ff" },
@@ -49,7 +49,6 @@ interface Semilla {
   title: string;
   col: ColumnaId;
   tag?: string;
-  prio?: Prioridad;
   due?: number;
   since?: number;
   done?: string;
@@ -64,13 +63,13 @@ interface Semilla {
 
 function semillas(hoy: string): Semilla[] {
   return [
-    { col: "inbox", title: "Revisar la propuesta del hotel boutique antes de mandarla", from: "ana", since: -1, tag: "etq-ventas", prio: "alta", due: 1, isNew: true },
+    { col: "inbox", title: "Revisar la propuesta del hotel boutique antes de mandarla", from: "ana", since: -1, tag: "etq-ventas", due: 1, isNew: true },
     { col: "inbox", title: "Aprobar el presupuesto de pauta de diciembre", from: "diego", since: -2, tag: "etq-marketing", due: 0 },
-    { col: "todo", title: "Armar caso de éxito para la propuesta", tag: "etq-ventas", prio: "alta", due: 1, since: -1, notes: "Incluir resultados y garantía." },
+    { col: "todo", title: "Armar caso de éxito para la propuesta", tag: "etq-ventas", due: 1, since: -1, notes: "Incluir resultados y garantía." },
     { col: "todo", title: "Definir oferta de enero: garantía y bonos", tag: "etq-marketing", due: 4, since: -3 },
-    { col: "todo", title: "Cotizar licencias de CRM para 2027", tag: "etq-finanzas", prio: "baja", due: 9, since: -8 },
-    { col: "todo", title: "Agendar sesión de fotos del equipo", tag: "etq-operacion", prio: "baja", since: -2 },
-    { col: "doing", title: "Flujo de WhatsApp para recuperar leads fríos", tag: "etq-producto", prio: "alta", due: 0, since: -2, notes: "Tres mensajes: recordatorio, prueba social y última llamada." },
+    { col: "todo", title: "Cotizar licencias de CRM para 2027", tag: "etq-finanzas", due: 9, since: -8 },
+    { col: "todo", title: "Agendar sesión de fotos del equipo", tag: "etq-operacion", since: -2 },
+    { col: "doing", title: "Flujo de WhatsApp para recuperar leads fríos", tag: "etq-producto", due: 0, since: -2, notes: "Tres mensajes: recordatorio, prueba social y última llamada." },
     {
       col: "doing",
       title: "Recibir el pago de la factura de noviembre",
@@ -92,7 +91,7 @@ function semillas(hoy: string): Semilla[] {
       since: -6,
       status: "Falta el acceso al Business Manager del cliente",
     },
-    { col: "review", title: "Reporte mensual de pauta de noviembre", tag: "etq-marketing", prio: "alta", due: 1, since: -1 },
+    { col: "review", title: "Reporte mensual de pauta de noviembre", tag: "etq-marketing", due: 1, since: -1 },
     {
       col: "review",
       title: "Contrato de iguala: revisión legal",
@@ -107,7 +106,7 @@ function semillas(hoy: string): Semilla[] {
     },
     { col: "done", title: "Conciliar pagos de noviembre", tag: "etq-finanzas", done: habilAtras(hoy, 0) },
     { col: "done", title: "Actualizar deck de ventas", tag: "etq-ventas", done: habilAtras(hoy, 1) },
-    { col: "done", title: "Conectar API de conversiones", tag: "etq-producto", prio: "alta", done: habilAtras(hoy, 2) },
+    { col: "done", title: "Conectar API de conversiones", tag: "etq-producto", done: habilAtras(hoy, 2) },
   ];
 }
 
@@ -149,7 +148,7 @@ export function fichasDePrueba(hoy: string): Ficha[] {
       title: s.title,
       notes: s.notes ?? "",
       tagId: s.tag ?? null,
-      priority: s.prio ?? "media",
+      recId: null,
       dueOn: s.due === undefined ? null : sumarDias(hoy, s.due),
       prevCol: s.done ? "doing" : null,
       doneAt: s.done ? `${s.done}T18:00:00.000Z` : null,
@@ -162,6 +161,8 @@ export function fichasDePrueba(hoy: string): Ficha[] {
       statusAt: s.status ? historialDe(s, hoy, idDe(i)).at(-1)!.at : null,
       progress: s.prog ?? null,
       progressOn: s.prog === undefined ? null : sumarDias(hoy, -1),
+      progressFrom: null,
+      progressFromOn: null,
     };
   });
 }
@@ -198,12 +199,13 @@ export function recibidasDePrueba(hoy: string): Record<string, RecibidaDePrueba>
   };
 }
 
-export function enviosDePrueba(hoy: string): EnvioDePrueba[] {
+/** `vistoBueno`: el «Reporte de leads» que Diego ya cerró espera mi visto bueno (/prueba?visto). */
+export function enviosDePrueba(hoy: string, vistoBueno = false): EnvioDePrueba[] {
   const envio = (
     n: number,
     para: string,
     title: string,
-    o: { sent: number; col: ColumnaId; since?: number; done?: number; status?: string; prog?: number; visto: ColumnaId; tag?: string; due?: number },
+    o: { sent: number; col: ColumnaId; since?: number; done?: number; status?: string; prog?: number; visto: ColumnaId; tag?: string; due?: number; ok?: boolean },
     mensajes: Mensaje[] = [],
     leidoHasta: string | null = null,
   ): EnvioDePrueba => {
@@ -228,6 +230,11 @@ export function enviosDePrueba(hoy: string): EnvioDePrueba[] {
       toqueDia: null,
       toqueActivo: false,
       vistoCol: o.visto,
+      tagId: o.tag ?? null,
+      pideOk: o.ok === true,
+      okAt: null,
+      progressFrom: null,
+      progressFromOn: null,
     };
     const ficha: Ficha = {
       id,
@@ -236,7 +243,7 @@ export function enviosDePrueba(hoy: string): EnvioDePrueba[] {
       title,
       notes: "",
       tagId: o.tag ?? null,
-      priority: "media",
+      recId: null,
       dueOn: o.due === undefined ? null : sumarDias(hoy, o.due),
       prevCol: null,
       doneAt: doneOn ? `${doneOn}T18:00:00.000Z` : null,
@@ -249,6 +256,8 @@ export function enviosDePrueba(hoy: string): EnvioDePrueba[] {
       statusAt,
       progress: o.prog ?? null,
       progressOn: null,
+      progressFrom: null,
+      progressFromOn: null,
     };
     return { enviado, ficha, mensajes, leidoHasta };
   };
@@ -275,21 +284,39 @@ export function enviosDePrueba(hoy: string): EnvioDePrueba[] {
       tag: "etq-marketing",
       due: 1,
     }),
-    envio(4, "diego", "Reporte de leads de la semana", { sent: -5, col: "done", since: -1, done: -1, visto: "review", tag: "etq-marketing" }),
+    envio(4, "diego", "Reporte de leads de la semana", { sent: -5, col: "done", since: -1, done: -1, visto: "review", tag: "etq-marketing", ok: vistoBueno }),
     envio(5, "sofia", "Probar el flujo de recuperación en WhatsApp", { sent: -1, col: "todo", since: 0, visto: "todo", tag: "etq-producto", due: 2 }),
     envio(6, "luis", "Fotos del equipo: confirmar fecha y lugar", { sent: 0, col: "inbox", visto: "inbox", tag: "etq-operacion" }),
   ];
 }
 
 // ── Fase 5: los avisos de la campana, como los calcula el prototipo para Eyder ──
-export function avisosDePrueba(hoy: string): Aviso[] {
+/** `vistoBueno`: el terminado de Diego es «falta tu visto bueno» (/prueba?visto). */
+export function avisosDePrueba(hoy: string, vistoBueno = false): Aviso[] {
   const ayer = sumarDias(hoy, -1);
   return [
     { id: "aviso-1", tipo: "nudge", fichaId: idDe(1), actor: "diego", texto: null, aCol: null, at: aLas(hoy, "08:50"), titulo: "Aprobar el presupuesto de pauta de diciembre" },
     { id: "aviso-2", tipo: "new", fichaId: idDe(0), actor: "ana", texto: null, aCol: null, at: aLas(ayer, "10:00"), titulo: "Revisar la propuesta del hotel boutique antes de mandarla" },
     { id: "aviso-3", tipo: "comment", fichaId: idDe(1), actor: "diego", texto: "Es para arrancar el lunes. ¿Me confirmas hoy?", aCol: null, at: aLas(ayer, "18:05"), titulo: "Aprobar el presupuesto de pauta de diciembre" },
     { id: "aviso-4", tipo: "reply", fichaId: "enviado-2", actor: "ana", texto: "Hoy queda. Me faltaba el acceso al Business Manager.", aCol: null, at: aLas(hoy, "07:40"), titulo: "Enviar accesos del pixel al cliente nuevo" },
-    { id: "aviso-5", tipo: "done", fichaId: "enviado-4", actor: "diego", texto: null, aCol: null, at: aLas(ayer, "18:00"), titulo: "Reporte de leads de la semana" },
+    { id: "aviso-5", tipo: "done", fichaId: "enviado-4", actor: "diego", texto: null, aCol: null, at: aLas(ayer, "18:00"), titulo: "Reporte de leads de la semana", faltaOk: vistoBueno },
+    // Ya leídas (paquete 1, punto 11): los cambios de columna que ya vi en Enviados, como los
+    // siembra el prototipo la primera vez (syncFeed).
+    ...enviosDePrueba(hoy, vistoBueno)
+      .filter((e) => e.enviado.col !== "inbox" && e.enviado.col !== "done" && e.enviado.vistoCol === e.enviado.col)
+      .map(
+        (e): Aviso => ({
+          id: `leido-${e.enviado.id}`,
+          tipo: "status",
+          fichaId: e.enviado.id,
+          actor: e.enviado.para,
+          texto: null,
+          aCol: e.enviado.col,
+          at: e.enviado.sentAt,
+          titulo: e.enviado.title,
+          leido: true,
+        }),
+      ),
   ];
 }
 
@@ -319,6 +346,7 @@ export function diaDePrueba(hoy: string, modo: ModoDiaDePrueba = "abierto"): Est
   return {
     plan,
     anterior: { dia: sumarDias(hoy, -1), planeadas: 3, cerradas: 2, dejadas: [onboarding.id] },
-    actividad: [habilAtras(hoy, 0), habilAtras(hoy, 1), habilAtras(hoy, 2)],
+    // Días cerrados (la racha, decisión 149): los tres hábiles anteriores y hoy, si ya se cerró.
+    actividad: [habilAtras(hoy, 1), habilAtras(hoy, 2), habilAtras(hoy, 3), ...(modo === "cerrado" ? [habilAtras(hoy, 0)] : [])],
   };
 }

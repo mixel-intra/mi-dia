@@ -15,6 +15,126 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-04 · Paquete 1 · Ajustes tras la revisión de Eyder
+
+**Hecho:** Repetir rehecho (decisión 146: frecuencia y, por mes, el día que se elija, con «pasarlo al lunes»); título de la ficha con límite de 250 y caja de hasta cinco renglones (147); el color y el icono de una etiqueta se recogen al picar fuera; icono «IA» que centellea (148); «adelantar algo», «Vas atrás» y los cortes apagados (145). `pnpm test` 294, `pnpm db:probar` 185, `pnpm e2e` en verde con las pruebas de lo apagado en `fixme`.
+
+**Falta de esta fase:** nada. Sin publicar.
+
+**Después, el mismo día:** Repetir pasó a lista agrupada estilo iOS; Mensual es una vez al mes con cuadrícula del 1 al 31 (decisión 150).
+
+También: visto bueno con sección «Esperan tu visto bueno» en Enviados y porqué obligatorio al regresar (decisión 151).
+
+Y Enviados más limpio: personas detrás de un icono y visto bueno plegado (decisión 152).
+
+**Decisiones tomadas:** 145 a 152.
+
+Después: la racha cuenta solo los días cerrados (decisión 149).
+
+**Dudas para Mixel o Eyder:** cuándo pasa la racha a «solo si cumpliste tu plan» (C-P21).
+
+**Siguiente paso:** que Eyder revise y diga «publícalo».
+
+---
+
+## 2026-12-04 · Paquete 1, bloque 6 · Cierre del día y cuenta
+
+**Hecho:** punto 14. Cuenta para el día lo que hoy pasó a En revisión (`cuentaParaElDia`, y `cerrar_dia` en la base). Veredicto y racha al cerrar (`veredictoDeCierre`, `rachaAlCerrar`). Ritmo: «Vas atrás» bajo el anillo (`ritmo`) y cortes a las 12:00 y 15:00 una vez cada uno (`corteQueToca`, `avisoDeCorte`). «Plan cumplido · adelantar algo» antes de las 17:00 (`estadoDelPie`, `planAlAdelantar`, función `adelantar_dia`). Migración `20261204190733_cierre_y_cuenta.sql`. Pruebas: 284 unitarias, 185 de base, 8 e2e nuevas en `paquete-1-cierre.escritorio.spec.ts`. Capturas 34 a 37 contra el prototipo: iguales.
+
+**Falta de esta fase:** nada del documento. Con esto el paquete 1 quedó construido completo (bloques 1 a 6), sin publicar.
+
+**Decisiones tomadas:** 142 a 144 en `09-decisiones.md`.
+
+**Dudas para Mixel o Eyder:** C-P18, C-P19 y C-P20 en `10-pendientes-abiertos.md`, más las de bloques anteriores (C-P6, C-P8 a C-P17).
+
+**Siguiente paso:** que Eyder lo revise en `/prueba` y diga «publícalo»: PR de `cambio/paquete-1-bloque-1`, y al publicar comprobar las cinco migraciones nuevas en la base real con dos cuentas.
+
+---
+
+## 2026-12-04 · Paquete 1, bloque 5 · Configuración, archivo, buscador y atajos
+
+**Hecho:** puntos 12 y 13. Configuración (`Configuracion.tsx`): Perfil, Etiquetas, Mi día y Atajos; en escritorio se abre desde mi inicial, en teléfono desde el menú corto (`MenuPerfil` en `Vista.tsx`). Etiquetas con nombre, color e icono (`MarcaEtiqueta.tsx`). Archivo: automático al abrir y a mano desde la caja de Hecho, con deshacer. Buscador con F o ⌘K (`Buscador.tsx`) en tablero, enviados y archivo; buscador propio en Enviados y cada enviada como tarjeta. Lista de tareas que se repiten (`ListaRepetidas.tsx`). Migración `20261204184303_configuracion_y_archivo.sql`. Pruebas: 272 unitarias, 180 de base, e2e de escritorio (12 nuevas), teléfono (2) y accesibilidad. Capturas 26 a 33 en `docs/capturas/paquete-1/` contra el prototipo a 1440×900 y 390×800: iguales salvo la sección «Pruebas» y el icono «IA», que no se construyen.
+
+**Falta de esta fase:** nada del documento. Sin publicar.
+
+**Decisiones tomadas:** 137 a 141 en `09-decisiones.md`.
+
+**Dudas para Mixel o Eyder:** C-P14 (notas en el buscador de Enviados), C-P15, C-P16 y C-P17 en `10-pendientes-abiertos.md`. C-P7 quedó resuelto (buscador y tarjetas en Enviados).
+
+**Siguiente paso:** bloque 6 (punto 14, cierre del día y cuenta).
+
+---
+
+## 2026-12-04 · Paquete 1, bloque 4 · Avisos con historial (punto 11)
+
+**Hecho:** lo leído ya no desaparece de la campana. Arriba los nuevos, con punto azul (rojo si es toque), título en negrita y una línea fina entre uno y otro; el botón dice «Marcar todo como leído»; abajo, tras el rótulo «Ya leídas», hasta 20 leídos de la más reciente a la más vieja, sin punto, tenues y con su hora. Tocar una leída lleva al mismo lugar; si la ficha ya no está, «Ese pendiente ya no está en tu tablero.». El número rojo cuenta solo los nuevos y en concentración no hay historial. Base: migración `20261204182954_avisos_con_historial.sql` (`mis_avisos()` con `leido`, índice, trigger que deja 40 por persona). Código: `avisos.ts` (`separarAvisos`, `marcarLeidos`), `Campana.tsx`, `Tablero.tsx`, repositorio en memoria (lo visto baja a leído en vez de borrarse), `paquete1.css`. `/prueba` trae 3 leídas de inicio, como el prototipo.
+
+**Cómo se comprobó:** `pnpm revisar` en 0 (250 unitarias, 170 de base, build). `pnpm e2e`: 152 pasan; 6 pruebas nuevas en `e2e/campana.escritorio.spec.ts` con los dos casos del punto 11. Capturas 24 y 25 (campana con historial y todo leído) a 1440×900 y 390×800 contra el prototipo, en `docs/capturas/paquete-1/`.
+
+**Diferencias con el prototipo que se quedan:** el orden de los avisos normales nuevos (C-P12) y la hora de las leídas (la del aviso; el prototipo pone la hora en que lo vio por primera vez).
+
+**Decisiones tomadas:** 136.
+
+**Dudas para Mixel o Eyder:** C-P11, C-P12, C-P13.
+
+**No comprobado:** la migración contra la base real y los avisos entre dos cuentas en vivo.
+
+**Siguiente paso:** esperar el visto bueno de Eyder al bloque 4; no publicar ni empezar el bloque 5 (Configuración, archivo, buscador y atajos, puntos 12 y 13) antes.
+
+---
+
+## 2026-12-04 · Paquete 1 · bloque 3: Enviados y tarjetas (sin publicar)
+
+**Hecho** (misma rama `cambio/paquete-1-bloque-1`, encima del bloque 2; puntos 7 a 10):
+- Base (`*_enviados_y_tarjetas.sql`): `tasks.needs_ok`, `ok_at`, `progress_from`, `progress_from_on`; `enviar_ficha` con visto bueno; `dar_visto_bueno`, `regresar_ficha`, `eliminar_enviada`; `cambiar_avance` guarda el punto de partida; `enviados()` y `mis_avisos()` con columnas nuevas. 14 pruebas en `supabase/pruebas/enviados-y-tarjetas.test.ts`.
+- Núcleo y repositorios: `darVistoBueno`, `regresarFicha`, `eliminarEnviada` (`nucleo-delegar.ts`), en memoria para `/prueba` (`/prueba?visto` trae algo esperando mi visto bueno).
+- Interfaz: interruptor en `HojaFicha.tsx`; basurero, pregunta y franja de visto bueno en `PanelEnviados.tsx`; barra arrastrable con marca en `FichaTarjeta.tsx`; título a tres líneas; estilos en `paquete1.css`.
+- Pruebas: `pnpm revisar` en verde (244 unitarias, 164 de base), `pnpm e2e` en verde (18 nuevas en `e2e/paquete-1-enviados.*.spec.ts`, 3 de ellas en teléfono con eventos táctiles). Capturas 16 a 23 contra el prototipo en `docs/capturas/paquete-1/`.
+
+**Diferencias con el prototipo que se quedan:** el buscador de Enviados y las filas como tarjetas sueltas (C-P7), y la lista de avisos con «Ya leídas» (bloque 4).
+
+**Decisiones tomadas:** 131 a 135.
+
+**Dudas para Mixel o Eyder:** C-P6 a C-P10 en `10`.
+
+**Siguiente paso:** esperar el visto bueno de Eyder al bloque 3; no publicar ni empezar el bloque 4 (Avisos con historial, punto 11) antes.
+
+---
+
+## 2026-12-04 · Paquete 1 · bloque 2: Repetir (sin publicar)
+
+**Hecho** (misma rama `cambio/paquete-1-bloque-1`, encima del bloque 1; punto 6):
+- Reglas puras en `src/lib/tablero/repetir.ts` (cuándo toca, la regla en palabras, la frase, las opciones del campo) con 32 pruebas.
+- Base: `recurrences`, `task_recurrences` y `public.crear_repetida` con RLS (`*_repetir.sql`), 11 pruebas en `supabase/pruebas/repetir.test.ts`.
+- Núcleo: `misRepeticiones`, `repetirFicha`, `crearRepetidas` (`nucleo.ts`); `page.tsx` crea las de hoy al abrir y el tablero al cambiar de día.
+- Interfaz: `SelectorRepetir.tsx` dentro de «Más detalles», icono de repetir en la tarjeta, estilos en `paquete1.css`.
+- Pruebas: `pnpm revisar` en verde (228 unitarias, 150 de base), `pnpm e2e` 129 en verde (8 nuevas en `e2e/paquete-1-repetir.escritorio.spec.ts`). Capturas 12 a 15 contra el prototipo en `docs/capturas/paquete-1/`.
+
+**Falta de este bloque:** la lista «Ver las tareas que se repiten» (va con Configuración, bloque 5) y repetir desde el conector de Claude.
+
+**Decisiones tomadas:** 128 a 130.
+
+**Dudas para Mixel o Eyder:** C-P3, C-P4 y C-P5 en `10`.
+
+**Siguiente paso:** esperar el visto bueno de Eyder al bloque 2; no publicar ni empezar el bloque 3 (Enviados y tarjetas: puntos 7 a 10) antes.
+
+---
+
+## 2026-12-04 · Paquete 1 · bloque 1: cuadrante fuera y ficha a dieta (sin publicar)
+
+**Hecho** (rama `cambio/paquete-1-bloque-1`, desde `main`; puntos 15, 1, 2, 3, 4 y 5 de `REQUERIMIENTOS-paquete-1.md`):
+- La ficha: Estatus arriba y todo lo demás en «Más detalles», que abre y cierra con animación (`useDespliegue.ts`). La columna se cambia desde su nombre. Ficha nueva con Título, Para y «Más detalles». «Entrega deseada».
+- «Mi etiqueta»: tablas `labels` y `task_labels` con RLS (`20261204172032_mi_etiqueta.sql`), reglas en `etiquetas.ts`, campo con sugerencias en `CampoEtiqueta.tsx`. Estilos en `paquete1.css`.
+- La prioridad salió de la ficha, la tarjeta, el filtro, «Empezar mi día» y el conector de Claude.
+- Pruebas: `pnpm revisar` en verde (196 unitarias, 136 de base), `pnpm e2e` 121 en verde (15 nuevas en `e2e/paquete-1.escritorio.spec.ts`). Capturas contra el prototipo del paquete a 1440×900 y 390×800 en `docs/capturas/paquete-1/` (`CAPTURAS=1 pnpm exec playwright test paquete-1.capturas`; el prototipo vive fuera del repo, en `../mi-dia-paquete-1/`).
+
+**Falta de este bloque:** nada. Las diferencias que quedan con el prototipo son de otros bloques (Repetir, «Pedir mi visto bueno») o de los datos de ejemplo.
+
+**Decisiones tomadas:** 123 a 127.
+
+**Dudas para Mixel o Eyder:** C-P1 y C-P2 en `10`. No se pudo probar contra Supabase real.
+
+**Siguiente paso:** esperar el visto bueno de Eyder al bloque 1; no publicar ni empezar el bloque 2 (Repetir) antes. La rama `cambio/cuadrante` (Fase 10, commit local) y los PR 19 y 20 siguen sin publicar y no son la base.
 ## 2026-12-04 · Pantalla en blanco al abrir Mi día en el iPhone
 
 **Hecho:**

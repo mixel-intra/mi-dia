@@ -75,7 +75,6 @@ export function puntuar(f: Ficha, c: Contexto): Candidato {
     return r(60, f.col === "doing" ? `Lleva ${edad} días en Hoy sin cerrarse` : `${edad} días en ${columna(f.col).nombre}`);
   }
   if (f.col === "todo" && edad >= 7) return r(55, `${edad} días sin moverse`);
-  if (f.priority === "alta") return r(40, "Prioridad alta");
   if (dias === 1) return r(30, "Vence mañana");
   return r(0, columna(f.col).nombre);
 }
@@ -97,7 +96,7 @@ export interface Propuesta {
  * mayor a 0 hasta max(3, 6 − las de Hoy), y se premarcan solo las que completan n.
  * Las de Hecho no participan.
  */
-export function proponerDia(fichas: readonly Ficha[], c: Contexto, anterior: DiaCerrado | null): Propuesta {
+export function proponerDia(fichas: readonly Ficha[], c: Contexto, anterior: DiaCerrado | null, adelantar = false): Propuesta {
   const orden = (f: Ficha) => COLUMNAS.findIndex((x) => x.id === f.col) * 1e9 + f.position;
   const todas = fichas
     .filter((f) => f.col !== "done")
@@ -109,7 +108,8 @@ export function proponerDia(fichas: readonly Ficha[], c: Contexto, anterior: Dia
   const sugeridas = resto.filter((x) => x.puntaje > 0).slice(0, Math.max(3, 6 - enHoy.length));
   const otras = resto.filter((x) => !sugeridas.includes(x));
   const n = numeroObjetivo(anterior);
-  const agregar = Math.min(sugeridas.length, Math.max(0, n - enHoy.length));
+  // Al adelantar con el plan ya cumplido no se premarca nada nuevo: tú decides si entra algo más.
+  const agregar = adelantar ? 0 : Math.min(sugeridas.length, Math.max(0, n - enHoy.length));
   const marcadas = new Set([...enHoy.map((x) => x.ficha.id), ...sugeridas.slice(0, agregar).map((x) => x.ficha.id)]);
   return { n, enHoy, sugeridas, otras, marcadas };
 }
@@ -125,9 +125,9 @@ export function resumenParaEmpezar(p: Propuesta, anterior: DiaCerrado | null, ho
 }
 
 /** El botón: «Empezar mi día con N»; con cero, «Elige al menos uno» (deshabilitado). */
-export function botonEmpezar(marcadas: number): { texto: string; activo: boolean; aviso: string } {
+export function botonEmpezar(marcadas: number, adelantar = false): { texto: string; activo: boolean; aviso: string } {
   return {
-    texto: marcadas ? `Empezar mi día con ${marcadas}` : "Elige al menos uno",
+    texto: marcadas ? (adelantar ? "Agregar a mi día" : `Empezar mi día con ${marcadas}`) : "Elige al menos uno",
     activo: marcadas > 0,
     aviso: marcadas > 5 ? "Más de 5 suele ser demasiado para un solo día." : "",
   };
@@ -149,7 +149,7 @@ export function avisoPlanListo(planeadas: number, regresaron: number): string {
 export interface Conteo {
   conPlan: boolean;
   planeadas: number;
-  /** Del plan: en Hecho o con avance que subió hoy. */
+  /** Del plan: en Hecho, con avance que subió hoy o que hoy pasó a En revisión. */
   cerradas: number;
   /** Terminadas hoy (todo el tablero). */
   hechasHoy: number;
@@ -160,6 +160,14 @@ export interface Conteo {
   total: number;
 }
 
+/**
+ * Una ficha del plan cuenta para el día si está en Hecho, si su avance subió hoy o si hoy pasó
+ * a En revisión (paquete 1, punto 14). Igual que public.cerrar_dia.
+ */
+export function cuentaParaElDia(f: Pick<Ficha, "col" | "progressOn" | "sinceOn">, hoy: string): boolean {
+  return f.col === "done" || f.progressOn === hoy || (f.col === "review" && f.sinceOn === hoy);
+}
+
 /** Sobre todo el tablero, nunca sobre lo filtrado. */
 export function contarDia(fichas: readonly Ficha[], plan: PlanDelDia | null, hoy: string): Conteo {
   const enPlan = new Set(plan && plan.dia === hoy && plan.empezado ? plan.fichas : []);
@@ -168,7 +176,7 @@ export function contarDia(fichas: readonly Ficha[], plan: PlanDelDia | null, hoy
   return {
     conPlan: delPlan.length > 0,
     planeadas: delPlan.length,
-    cerradas: delPlan.filter((f) => f.col === "done" || f.progressOn === hoy).length,
+    cerradas: delPlan.filter((f) => cuentaParaElDia(f, hoy)).length,
     hechasHoy: hechasHoy.length,
     fuera: hechasHoy.filter((f) => !enPlan.has(f.id)).length,
     pendientes: fichas.filter((f) => f.col !== "done").length,
@@ -182,7 +190,7 @@ export function anilloHoy(c: Conteo): { valor: string; fraccion: number; etiquet
     return {
       valor: `${c.cerradas}/${c.planeadas}`,
       fraccion: c.cerradas / c.planeadas,
-      etiqueta: `Plan de hoy: ${c.cerradas} de ${c.planeadas} hechos o con avance`,
+      etiqueta: `Plan de hoy: ${c.cerradas} de ${c.planeadas} hechos, con avance o ya en manos de alguien más`,
     };
   }
   return { valor: String(c.hechasHoy), fraccion: Math.min(1, c.hechasHoy / 3), etiqueta: `Hechos hoy: ${c.hechasHoy}. Aún sin plan del día` };
@@ -192,10 +200,92 @@ export function anilloHoy(c: Conteo): { valor: string; fraccion: number; etiquet
 
 export const HORA_DE_CIERRE = 17 * 60;
 
-export function lineaDeCierre(c: Conteo): string {
-  if (c.cerradas >= c.planeadas) return "Cerraste todo lo que te propusiste.";
-  if (c.cerradas > 0) return "Avanzaste. Veamos qué quedó y qué haces con ello.";
-  return "Hoy no salió, y pasa. Lo que cuenta es cómo acomodas mañana.";
+/** El veredicto al cerrar el día: no adula (paquete 1, punto 14). */
+export function veredictoDeCierre(c: Pick<Conteo, "planeadas" | "cerradas">): string {
+  const fraccion = c.planeadas ? c.cerradas / c.planeadas : 0;
+  if (c.cerradas >= c.planeadas) return "Día redondo: cerraste todo lo que te propusiste.";
+  if (fraccion >= 0.6) return `Buen día: ${c.cerradas} de ${c.planeadas}. Decide abajo qué haces con lo que faltó.`;
+  if (c.cerradas > 0) return `Día a medias: ${c.cerradas} de ${c.planeadas}. Mañana planea menos o arranca por lo rápido.`;
+  return "Hoy no salió nada del plan. Un día pasa; que no se vuelva costumbre.";
+}
+
+/** La racha al cerrar: desde 3 días; con menos, nada. */
+export function rachaAlCerrar(racha: number): string {
+  if (racha >= 7) return `Llevas ${racha} días seguidos: estás en llamas.`;
+  if (racha >= 5) return `Racha de ${racha} días: ya estás en rojo, no la sueltes.`;
+  if (racha >= 3) return `${5 - racha === 1 ? "Te falta 1 día" : `Te faltan ${5 - racha} días`} para la racha de 5.`;
+  return "";
+}
+
+/** El mensaje al cerrar el día: el veredicto y, si aplica, la racha. */
+export function lineaDeCierre(c: Pick<Conteo, "planeadas" | "cerradas">, racha = 0): string {
+  const r = rachaAlCerrar(racha);
+  return `${veredictoDeCierre(c)}${r ? ` ${r}` : ""}`;
+}
+
+// ── Ritmo: el plan contra el reloj (paquete 1, punto 14) ──
+
+/** La jornada empieza a las 9:00; termina a la hora de cierre. */
+export const INICIO_DE_JORNADA = 9 * 60;
+
+/** Los dos cortes del día, en minutos, con su nombre. */
+export const CORTES: readonly (readonly [minuto: number, nombre: string])[] = [
+  [12 * 60, "mediodía"],
+  [15 * 60, "las 3"],
+];
+
+/**
+ * ¿Vas atrás? Con el día empezado y sin cerrar, entre las 9:00 y las 17:00 y con el plan sin
+ * cumplir: vas atrás si llevas menos de lo que toca a esta hora (la parte entera de lo planeado
+ * por la fracción de jornada que ya pasó). Fuera de eso, nulo: no se dice nada.
+ */
+export function ritmo(
+  c: Pick<Conteo, "conPlan" | "planeadas" | "cerradas">,
+  cerrado: boolean,
+  minutos: number,
+  cierre = HORA_DE_CIERRE,
+): { atras: boolean } | null {
+  if (!c.conPlan || cerrado || minutos < INICIO_DE_JORNADA || minutos >= cierre || c.cerradas >= c.planeadas) return null;
+  return { atras: c.cerradas < Math.floor((c.planeadas * (minutos - INICIO_DE_JORNADA)) / (cierre - INICIO_DE_JORNADA)) };
+}
+
+/**
+ * El corte que toca avisar ahora: durante la hora que sigue a cada corte, una vez cada uno.
+ * `avisados` son los cortes de hoy que ya se dijeron.
+ */
+export function corteQueToca(minutos: number, avisados: readonly number[]): { minuto: number; nombre: string } | null {
+  for (const [minuto, nombre] of CORTES) {
+    if (minutos >= minuto && minutos < minuto + 60 && !avisados.includes(minuto)) return { minuto, nombre };
+  }
+  return null;
+}
+
+/** «Corte de mediodía: llevas 1 de 4. Vas atrás.» Con el plan cumplido no se dice nada. */
+export function avisoDeCorte(
+  nombre: string,
+  c: Pick<Conteo, "conPlan" | "planeadas" | "cerradas">,
+  cerrado: boolean,
+  minutos: number,
+): string | null {
+  if (!c.conPlan || cerrado || c.cerradas >= c.planeadas) return null;
+  return `Corte de ${nombre}: llevas ${c.cerradas} de ${c.planeadas}. ${ritmo(c, cerrado, minutos)?.atras ? "Vas atrás." : "Vas bien."}`;
+}
+
+export const TITULO_ADELANTAR = "Plan cumplido";
+export const RESUMEN_ADELANTAR = "Terminaste antes de las 5. Si quieres adelantar, elige qué más entra hoy; si no, déjalo así.";
+
+/**
+ * El plan después de «adelantar algo»: lo elegido, más lo del plan anterior que ya no está en
+ * Recibidos, Por hacer ni Hoy (lo cerrado o en revisión se queda en la cuenta). Igual que
+ * public.adelantar_dia.
+ */
+export function planAlAdelantar(planAnterior: readonly string[], elegidas: readonly string[], fichasAntes: readonly Ficha[]): string[] {
+  const porId = new Map(fichasAntes.map((f) => [f.id, f]));
+  const quedan = planAnterior.filter((id) => {
+    const f = porId.get(id);
+    return !elegidas.includes(id) && f && f.col !== "doing" && f.col !== "todo" && f.col !== "inbox";
+  });
+  return [...elegidas, ...quedan];
 }
 
 /** «de tu plan · y 1 más fuera del plan» (el número grande va aparte: «2 de 4»). */
@@ -254,8 +344,16 @@ export function consejos(
 
 // ── Pie de página (docs/03) ──────────────────────────────────────
 
+/**
+ * Apagados por ahora (decisión 145): «Plan cumplido · adelantar algo», y el ritmo («Vas atrás» y
+ * los avisos de las 12:00 y las 15:00). Las reglas y la base se quedan; se prenden aquí.
+ */
+export const ADELANTAR_ACTIVO: boolean = false;
+export const RITMO_ACTIVO: boolean = false;
+
 export type EstadoPie =
   | { tipo: "empezar" }
+  | { tipo: "adelantar" }
   | { tipo: "reloj" }
   | { tipo: "cerrar" }
   | { tipo: "cerrado"; texto: string }
@@ -263,13 +361,17 @@ export type EstadoPie =
 
 /**
  * Día sin empezar: «Empezar mi día» (a cualquier hora). Empezado antes de las 17:00: solo el
- * reloj. Desde las 17:00: «Cerrar mi día». Cerrado: «Día cerrado · 2 de 4». Sin pendientes:
+ * reloj; con el plan ya cumplido, «Plan cumplido · adelantar algo» (paquete 1, punto 14).
+ * Desde las 17:00: «Cerrar mi día». Cerrado: «Día cerrado · 2 de 4». Sin pendientes:
  * «Todo hecho» o «Sin pendientes».
  */
 export function estadoDelPie(plan: PlanDelDia | null, hoy: string, c: Conteo, minutos: number, cierre = HORA_DE_CIERRE): EstadoPie {
   const deHoy = plan && plan.dia === hoy ? plan : null;
   if (deHoy?.cerrado) return { tipo: "cerrado", texto: `Día cerrado · ${deHoy.cerradas ?? c.cerradas} de ${deHoy.planeadas ?? c.planeadas}` };
-  if (deHoy?.empezado) return minutos >= cierre ? { tipo: "cerrar" } : { tipo: "reloj" };
+  if (deHoy?.empezado) {
+    if (minutos >= cierre) return { tipo: "cerrar" };
+    return ADELANTAR_ACTIVO && c.conPlan && c.cerradas >= c.planeadas ? { tipo: "adelantar" } : { tipo: "reloj" };
+  }
   if (!c.pendientes) return { tipo: "vacio", texto: c.total ? "Todo hecho" : "Sin pendientes" };
   return { tipo: "empezar" };
 }
@@ -285,8 +387,9 @@ export interface Racha {
 }
 
 /**
- * Días hábiles seguidos con actividad (terminar algo o subir un avance). Los fines de semana no
- * suman ni rompen; si hoy es hábil y aún no hay actividad, se cuenta desde el hábil anterior.
+ * Días hábiles seguidos en que cerraste tu día (decisión 149; antes, días con actividad). Los
+ * fines de semana no suman ni rompen; si hoy es hábil y aún no cierras, se cuenta desde el hábil
+ * anterior. `actividad` son los días cerrados.
  */
 export function calcularRacha(actividad: ReadonlySet<string>, hoy: string): Racha {
   let dias = 0;
@@ -381,7 +484,7 @@ export function aplicarPlan(
 export interface EstadoDia {
   plan: PlanDelDia | null;
   anterior: DiaCerrado | null;
-  /** Días con actividad (terminar o avanzar algo), para la racha. */
+  /** Días cerrados, para la racha (decisión 149). */
   actividad: string[];
 }
 

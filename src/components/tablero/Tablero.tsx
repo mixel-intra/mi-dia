@@ -24,7 +24,19 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
-import { fechaCorta, fechaLarga, relojDe } from "@/lib/tablero/fechas";
+import {
+  PERFIL_INICIAL,
+  TEXTO_NADA_QUE_ARCHIVAR,
+  TEXTO_TECLADO,
+  nombreEtiquetaNueva,
+  porArchivarAMano,
+  subtituloPerfil,
+  textoArchivadas,
+  textoArchivadasSolas,
+  type Perfil,
+  type ResultadoBusqueda,
+} from "@/lib/tablero/configuracion";
+import { fechaCorta, fechaLarga, momento, relojDe } from "@/lib/tablero/fechas";
 import {
   alternarHecho,
   cambiarAvance,
@@ -69,16 +81,23 @@ import {
   anilloHoy,
   aplicarPlan,
   avisoPlanListo,
+  avisoDeCorte,
+  RITMO_ACTIVO,
   avisosEnConcentracion,
   calcularRacha,
   celebracion,
   consejos,
   contarDia,
+  corteQueToca,
   debeAbrirseSolo,
   estadoDelPie,
+  planAlAdelantar,
   proponerDia,
+  RESUMEN_ADELANTAR,
   resumenParaEmpezar,
+  ritmo,
   SIN_DIA,
+  TITULO_ADELANTAR,
   type Conteo,
   type DiaCerrado,
   type EstadoDia,
@@ -98,18 +117,24 @@ import { HojaFiltros } from "./HojaFiltros";
 import { IconoEnviados, IconoFiltros, IconoMas } from "./iconos";
 import { useArrastre } from "./useArrastre";
 import { movimientoReducido, useFlip } from "./useFlip";
-import { BotonVista, MenuMas } from "./Vista";
+import { Buscador } from "./Buscador";
+import { Configuracion, type SeccionConfig } from "./Configuracion";
+import { ListaRepetidas } from "./ListaRepetidas";
+import { BotonVista, MenuPerfil } from "./Vista";
 import "./tablero.css";
 import "./fase3.css";
 import "./fase4.css";
 import "./fase5.css";
 import "./fase6.css";
 import "./fase8.css";
+import "./paquete1.css";
+import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
+import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
-import { destinoAviso, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
+import { destinoAviso, marcarLeidos, separarAvisos, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { diaLocal, haceCuanto, saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { regresarRetirada, type Conversacion, type Enviado } from "@/lib/tablero/delegar";
+import { regresarRetirada, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
@@ -134,6 +159,8 @@ const CURVA = "cubic-bezier(.2,.8,.2,1)";
 
 /** Id de una ficha nueva. `randomUUID` solo existe en https o localhost; en http (un teléfono
     abriendo `pnpm dev` por la red local) se arma igual, versión 4, con getRandomValues. */
+const VALORES_VACIOS: ValoresHoja = { title: "", notes: "", col: "todo", dueOn: null, tagId: null, estatus: "", avance: null, para: "", vistoBueno: false, repetir: null };
+
 function nuevoId(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -145,6 +172,24 @@ function nuevoId(): string {
 
 // La pista de arrastre se recuerda en este navegador (una comodidad, no un dato del usuario).
 const sinSuscripcion = () => () => {};
+/** Los cortes de ritmo que hoy ya se dijeron (en este equipo). */
+function cortesAvisados(yo: string, hoy: string): number[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(`mi-dia:cortes:${yo}`) ?? "null") as { dia?: string; hechos?: number[] } | null;
+    return v && v.dia === hoy && Array.isArray(v.hechos) ? v.hechos : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordarCortes(yo: string, hoy: string, hechos: number[]) {
+  try {
+    localStorage.setItem(`mi-dia:cortes:${yo}`, JSON.stringify({ dia: hoy, hechos }));
+  } catch {
+    // Sin almacenamiento: se dirá otra vez al recargar.
+  }
+}
+
 function pistaYaVista(): boolean {
   try {
     return localStorage.getItem(PISTA) !== null;
@@ -158,6 +203,8 @@ export interface PropsTablero {
   modo: "base" | "memoria";
   fichasIniciales: Ficha[];
   etiquetas: Etiqueta[];
+  /** Mis reglas de repetición (paquete 1, punto 6). */
+  repeticiones?: Repeticion[];
   /** La gente del equipo: «Enviado por» y buscar por remitente. */
   personas: Persona[];
   /** El id de quien entra (no sale en «Enviado por»). */
@@ -175,29 +222,36 @@ export interface PropsTablero {
   /** Solo en memoria: lo enviado y las conversaciones de las recibidas (Fase 4). */
   enviosIniciales?: EnvioDePrueba[];
   recibidasIniciales?: Record<string, RecibidaDePrueba>;
-  /** Mis avisos sin ver, leídos en el servidor (Fase 5). En memoria van al repositorio. */
+  /** Mis avisos, nuevos y ya leídos, traídos en el servidor (Fase 5). En memoria van al repositorio. */
   avisosIniciales?: AvisoCampana[];
   /** El plan de hoy, el último día cerrado y los días con actividad (Fase 6). */
   diaInicial?: EstadoDia;
   /** Lo que mandé, para el anillo de Enviados (Fase 6). En memoria sale del repositorio. */
   enviadosIniciales?: Enviado[];
+  /** Mi puesto, estado, foto y días de archivo (paquete 1, punto 12). */
+  perfil?: Perfil;
+  /** Lo que tengo en el archivo (paquete 1, punto 13). */
+  archivoInicial?: Ficha[];
 }
 
 type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId };
 
 type Ritual =
-  | { tipo: "empezar"; propuesta: Propuesta; saludo: string; resumen: string }
-  | { tipo: "cerrar"; titulo: string; conteo: Conteo; delPlan: Ficha[]; consejos: string[] };
+  | { tipo: "empezar"; propuesta: Propuesta; saludo: string; resumen: string; adelantar?: boolean }
+  | { tipo: "cerrar"; titulo: string; conteo: Conteo; delPlan: Ficha[]; consejos: string[]; racha: number };
 
 interface BorradoPendiente {
   id: string;
   timer: number;
+  /** Lo que se manda cuando ya no se puede deshacer; sin esto, se borra la ficha `id` de mi tablero. */
+  hacer?: () => void;
 }
 
 export function Tablero({
   modo,
   fichasIniciales,
-  etiquetas,
+  etiquetas: etiquetasIniciales,
+  repeticiones: repeticionesIniciales,
   personas,
   yo,
   vistaInicial,
@@ -210,8 +264,23 @@ export function Tablero({
   avisosIniciales,
   diaInicial,
   enviadosIniciales,
+  perfil: perfilInicial,
+  archivoInicial,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
+  // Configuración, archivo y buscador (paquete 1, puntos 12 y 13).
+  const [perfil, setPerfil] = useState<Perfil>(perfilInicial ?? PERFIL_INICIAL);
+  const [archivo, setArchivo] = useState<Ficha[]>(archivoInicial ?? []);
+  const archivoRef = useRef(archivo);
+  const [config, setConfig] = useState<{ seccion?: SeccionConfig } | null>(null);
+  const [buscador, setBuscador] = useState<"todo" | "archivo" | null>(null);
+  const [listaRepetidas, setListaRepetidas] = useState(false);
+  // Mis etiquetas (paquete 1, punto 5): son mías y se crean desde la ficha, al escribirlas.
+  const [etiquetas, setEtiquetas] = useState<Etiqueta[]>(etiquetasIniciales);
+  const etiquetasRef = useRef(etiquetas);
+  // Lo que se repite (punto 6): las reglas son mías; la ficha solo dice de cuál es (recId).
+  const [repeticiones, setRepeticiones] = useState<Repeticion[]>(repeticionesIniciales ?? []);
+  const repeticionesRef = useRef(repeticiones);
   const fichasRef = useRef(fichas);
   const [hoy, setHoy] = useState(hoyInicial);
   const [hoja, setHoja] = useState<Hoja | null>(null);
@@ -233,7 +302,7 @@ export function Tablero({
   const tablero = useRef<HTMLElement>(null);
   const repo = useRef<RepositorioTablero | null>(null);
   if (repo.current === null) {
-    repo.current = modo === "base" ? repositorioServidor : comoServidor(repositorioEnMemoria(fichasIniciales, zona, historialInicial));
+    repo.current = modo === "base" ? repositorioServidor : comoServidor(repositorioEnMemoria(fichasIniciales, zona, historialInicial, archivoInicial));
   }
   const cola = useRef<Promise<unknown>>(Promise.resolve());
   const pendientes = useRef(new Map<string, number>());
@@ -348,22 +417,17 @@ export function Tablero({
   }, []);
 
   // Al terminar algo o subir un avance (02 §12): confeti chico desde la palomita; grande si se
-  // cumple el plan, se limpia el tablero o la racha llega a 5. Terminar o avanzar hoy cuenta para
-  // la racha. Se dispara después de pintar; devuelve el aviso de las grandes.
+  // cumple el plan, se limpia el tablero o la racha llega a 5. Terminar o avanzar hoy ya no cuenta
+  // para la racha (decisión 149). Se dispara después de pintar; devuelve el aviso de las grandes.
   const festejar = useCallback(
     (previas: readonly Ficha[], despues: readonly Ficha[], id: string, origen: Punto | undefined, termino: boolean): string | null => {
       const dia = relojDe(zona).hoy;
       const p = planRef.current;
-      const act = actividadRef.current;
-      const avanzo = despues.find((f) => f.id === id)?.progressOn === dia;
-      const actDespues = (termino || avanzo) && !act.has(dia) ? new Set([...act, dia]) : act;
-      if (actDespues !== act) {
-        actividadRef.current = actDespues;
-        setActividad(actDespues);
-      }
+      // La racha ya no se mueve aquí: solo cuenta el día que se cierra (decisión 149).
+      const racha = calcularRacha(actividadRef.current, dia).dias;
       const c = celebracion(
-        { conteo: contarDia(previas, p, dia), racha: calcularRacha(act, dia).dias },
-        { conteo: contarDia(despues, p, dia), racha: calcularRacha(actDespues, dia).dias },
+        { conteo: contarDia(previas, p, dia), racha },
+        { conteo: contarDia(despues, p, dia), racha },
         termino,
       );
       if (!c) return null;
@@ -390,7 +454,8 @@ export function Tablero({
     if (!b) return;
     borrado.current = null;
     clearTimeout(b.timer);
-    guardar([b.id], () => repo.current!.eliminar(b.id));
+    if (b.hacer) b.hacer();
+    else guardar([b.id], () => repo.current!.eliminar(b.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -513,7 +578,7 @@ export function Tablero({
       id: string,
       col: ColumnaId,
       antesDe: string | null,
-      op: { flip?: boolean; mensaje?: string; enfocar?: boolean; origen?: Punto } = {},
+      op: { flip?: boolean; mensaje?: string; enfocar?: boolean; origen?: Punto; alDeshacer?: () => void } = {},
     ) => {
       const previas = fichasRef.current;
       const antes = previas.find((f) => f.id === id);
@@ -540,7 +605,13 @@ export function Tablero({
       if (cambioCol) {
         const grande = col === "done" ? festejar(previas, r.fichas, id, op.origen, true) : null;
         const texto = grande ?? op.mensaje ?? (col === "done" ? "Marcado como hecho" : `Movido a ${columna(col).nombre}`);
-        mostrarAviso(texto, { etiqueta: "Deshacer", alHacer: () => deshacerUltima(r) });
+        mostrarAviso(texto, {
+          etiqueta: "Deshacer",
+          alHacer: () => {
+            deshacerUltima(r);
+            op.alDeshacer?.();
+          },
+        });
       }
       return r;
     },
@@ -628,12 +699,303 @@ export function Tablero({
     [suprimirClic, palomear],
   );
 
+  /**
+   * Avance desde la tarjeta (paquete 1, punto 9): se arrastra la barra sin abrir la ficha. Al
+   * soltar en 100 pasa a Hecho con confeti desde el cursor o el dedo; «Deshacer» la regresa a su
+   * columna con el porcentaje que tenía.
+   */
+  const avanzarDesdeTarjeta = useCallback(
+    (id: string, valor: number, origen: Punto) => {
+      const previas = fichasRef.current;
+      const ficha = previas.find((f) => f.id === id);
+      if (!ficha || ficha.col === "done") return;
+      const ca = cambiarAvance(ficha, valor, reloj());
+      if (!ca) return;
+      const nuevo = ca.ficha.progress;
+      const conAvance = previas.map((f) => (f.id === id ? ca.ficha : f));
+      const regresarAvance = () => {
+        ponerFichas(
+          fichasRef.current.map((f) =>
+            f.id === id
+              ? { ...f, progress: ficha.progress, progressOn: ficha.progressOn, progressFrom: ficha.progressFrom, progressFromOn: ficha.progressFromOn }
+              : f,
+          ),
+        );
+        guardar([id], () => repo.current!.avance(id, ficha.progress));
+      };
+      ponerFichas(conAvance);
+      guardar([id], () => repo.current!.avance(id, nuevo));
+      if (ca.aHecho) {
+        moverFicha(id, "done", primeraDe(conAvance, "done", id), { origen, alDeshacer: regresarAvance });
+        return;
+      }
+      anunciar(`${ficha.title}: avance ${nuevo}%`);
+      const grande = festejar(previas, conAvance, id, origen, false);
+      mostrarAviso(grande ?? `Avance ${nuevo}%`, {
+        etiqueta: "Deshacer",
+        alHacer: () => {
+          regresarAvance();
+          anunciar("Cambio deshecho");
+        },
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reloj, ponerFichas, moverFicha, anunciar, festejar, mostrarAviso],
+  );
+
+  // ── Mi etiqueta ──
+  /** Crea una etiqueta mía (o regresa la que ya tengo con ese nombre). Se pinta antes de guardarse. */
+  function crearEtiqueta(nombre: string): Etiqueta {
+    const r = nuevaEtiqueta(etiquetasRef.current, nombre, nuevoId());
+    if (!r) throw new Error("La etiqueta necesita un nombre");
+    if (!r.creada) return r.etiqueta;
+    etiquetasRef.current = [...etiquetasRef.current, r.etiqueta];
+    setEtiquetas(etiquetasRef.current);
+    // En la misma fila de guardado: llega a la base antes que la ficha que la usa.
+    guardar([], () => repo.current!.crearEtiqueta(r.etiqueta));
+    return r.etiqueta;
+  }
+
+  const ponerEtiquetas = (lista: Etiqueta[]) => {
+    etiquetasRef.current = lista;
+    setEtiquetas(lista);
+  };
+
+  /** Configuración: cambia nombre, color o icono. Falso si el nombre queda vacío o ya lo tengo. */
+  function editarEtiqueta(entrada: Etiqueta): boolean {
+    const name = limpiarNombreEtiqueta(entrada.name);
+    const igual = buscarEtiquetaPorNombre(etiquetasRef.current, name);
+    if (!name || (igual && igual.id !== entrada.id)) return false;
+    const etiqueta = { ...entrada, name };
+    ponerEtiquetas(etiquetasRef.current.map((t) => (t.id === etiqueta.id ? etiqueta : t)));
+    guardar([], () => repo.current!.editarEtiqueta(etiqueta));
+    return true;
+  }
+
+  /**
+   * Configuración: elimina una etiqueta mía, con «Deshacer». Las fichas que la traían se quedan
+   * sin etiqueta. Se manda a la base cuando el aviso ya no se puede deshacer.
+   */
+  function eliminarEtiqueta(id: string) {
+    const etiqueta = etiquetasRef.current.find((t) => t.id === id);
+    if (!etiqueta) return;
+    const lugar = etiquetasRef.current.indexOf(etiqueta);
+    const conElla = new Set(fichasRef.current.filter((f) => f.tagId === id).map((f) => f.id));
+    const delArchivo = new Set(archivoRef.current.filter((f) => f.tagId === id).map((f) => f.id));
+    const filtradas = filtros.etiquetas.includes(id);
+    ponerEtiquetas(etiquetasRef.current.filter((t) => t.id !== id));
+    ponerFichas(fichasRef.current.map((f) => (f.tagId === id ? { ...f, tagId: null } : f)));
+    ponerArchivo(archivoRef.current.map((f) => (f.tagId === id ? { ...f, tagId: null } : f)));
+    if (filtradas) cambiarFiltros({ ...filtros, etiquetas: filtros.etiquetas.filter((x) => x !== id) });
+    mostrarAviso(`Etiqueta «${etiqueta.name}» eliminada`, {
+      etiqueta: "Deshacer",
+      alHacer: () => {
+        const b = borrado.current;
+        if (b && b.id === id) {
+          clearTimeout(b.timer);
+          borrado.current = null;
+        }
+        const lista = [...etiquetasRef.current];
+        lista.splice(lugar, 0, etiqueta);
+        ponerEtiquetas(lista);
+        ponerFichas(fichasRef.current.map((f) => (conElla.has(f.id) ? { ...f, tagId: id } : f)));
+        ponerArchivo(archivoRef.current.map((f) => (delArchivo.has(f.id) ? { ...f, tagId: id } : f)));
+        anunciar("Cambio deshecho");
+      },
+    });
+    borrado.current = {
+      id,
+      timer: window.setTimeout(confirmarBorrado, DURACION_AVISO),
+      hacer: () => guardar([], () => repo.current!.eliminarEtiqueta(id)),
+    };
+  }
+
+  // ── Perfil y archivo (paquete 1, puntos 12 y 13) ──
+  const ponerArchivo = (lista: Ficha[]) => {
+    archivoRef.current = lista;
+    setArchivo(lista);
+  };
+
+  /** Pasa estas fichas del tablero al archivo (en pantalla). */
+  function alArchivo(ids: readonly string[]) {
+    const idas = fichasRef.current.filter((f) => ids.includes(f.id));
+    if (!idas.length) return;
+    prepararFlip(280, true);
+    ponerFichas(fichasRef.current.filter((f) => !ids.includes(f.id)));
+    ponerArchivo([...idas, ...archivoRef.current.filter((f) => !ids.includes(f.id))]);
+  }
+
+  /** Regresa estas fichas del archivo a Hecho (en pantalla). */
+  function delArchivoAHecho(ids: readonly string[]) {
+    const vuelven = archivoRef.current.filter((f) => ids.includes(f.id));
+    if (!vuelven.length) return;
+    prepararFlip(280, true);
+    ponerArchivo(archivoRef.current.filter((f) => !ids.includes(f.id)));
+    ponerFichas([...fichasRef.current.filter((f) => !ids.includes(f.id)), ...vuelven]);
+  }
+
+  /** Guarda lo que cambió de mi perfil. Si cambian los días de archivo, archiva lo que ya toca. */
+  function guardarPerfil(cambios: Partial<Perfil>) {
+    setPerfil((p) => ({ ...p, ...cambios }));
+    cola.current = cola.current.then(async () => {
+      try {
+        await conReintento(() => repo.current!.perfil(cambios));
+        if (cambios.archiveDays === undefined) return;
+        const ids = await conReintento(() => repo.current!.archivar("solas"));
+        if (!ids.length) return;
+        alArchivo(ids);
+        mostrarAviso(textoArchivadasSolas(ids.length));
+      } catch (error) {
+        console.error(error);
+        mostrarAviso("No se pudo guardar. Revisa tu conexión.");
+      }
+    });
+  }
+
+  /** La caja de la columna Hecho: archiva todo menos lo cerrado hoy, con «Deshacer». */
+  function archivarHecho() {
+    const ids = porArchivarAMano(fichasRef.current, reloj().hoy).map((f) => f.id);
+    if (!ids.length) {
+      mostrarAviso(TEXTO_NADA_QUE_ARCHIVAR);
+      return;
+    }
+    alArchivo(ids);
+    guardar([], async () => {
+      await repo.current!.archivar(ids);
+    });
+    anunciar(textoArchivadas(ids.length));
+    mostrarAviso(textoArchivadas(ids.length), {
+      etiqueta: "Deshacer",
+      alHacer: () => {
+        delArchivoAHecho(ids);
+        guardar([], async () => {
+          await repo.current!.desarchivar(ids);
+        });
+        anunciar("Cambio deshecho");
+      },
+    });
+  }
+
+  /** Tocar un resultado del buscador: la ficha, lo enviado o, si es del archivo, de vuelta a Hecho. */
+  function elegirResultado(r: ResultadoBusqueda) {
+    if (r.tipo === "archivo") {
+      const id = r.ficha.id;
+      delArchivoAHecho([id]);
+      guardar([], async () => {
+        await repo.current!.desarchivar([id]);
+      });
+      enfocar.current = id;
+      anunciar(`Regresó a Hecho: ${r.ficha.title}`);
+      mostrarAviso("Regresó a Hecho", {
+        etiqueta: "Deshacer",
+        alHacer: () => {
+          alArchivo([id]);
+          guardar([], async () => {
+            await repo.current!.archivar([id]);
+          });
+          anunciar("Cambio deshecho");
+        },
+      });
+      return;
+    }
+    if (r.tipo === "enviada") {
+      setPanelEnviados({ abierto: true, persona: r.enviado.para, estado: r.enviado.col === "done" ? "done" : "open", fila: r.enviado.id });
+      return;
+    }
+    irAColumna(r.ficha.col);
+    abrirFicha(r.ficha.id);
+  }
+
+  // ── Repetir ──
+  const ponerRepeticiones = (lista: Repeticion[]) => {
+    repeticionesRef.current = lista;
+    setRepeticiones(lista);
+  };
+
+  /** La lista de Configuración: deja de repetir una regla, con «Deshacer». Las fichas se quedan. */
+  function dejarDeRepetir(idRegla: string) {
+    const regla = repeticionesRef.current.find((r) => r.id === idRegla);
+    if (!regla) return;
+    const lugar = repeticionesRef.current.indexOf(regla);
+    const ligadas = new Set(fichasRef.current.filter((f) => f.recId === idRegla).map((f) => f.id));
+    ponerRepeticiones(repeticionesRef.current.filter((r) => r.id !== idRegla));
+    ponerFichas(fichasRef.current.map((f) => (f.recId === idRegla ? { ...f, recId: null } : f)));
+    mostrarAviso(`«${regla.title}» ya no se repite`, {
+      etiqueta: "Deshacer",
+      alHacer: () => {
+        const b = borrado.current;
+        if (b && b.id === idRegla) {
+          clearTimeout(b.timer);
+          borrado.current = null;
+        }
+        const lista = [...repeticionesRef.current];
+        lista.splice(lugar, 0, regla);
+        ponerRepeticiones(lista);
+        ponerFichas(fichasRef.current.map((f) => (ligadas.has(f.id) ? { ...f, recId: idRegla } : f)));
+        anunciar("Cambio deshecho");
+      },
+    });
+    borrado.current = {
+      id: idRegla,
+      timer: window.setTimeout(confirmarBorrado, DURACION_AVISO),
+      hacer: () => guardar([], () => repo.current!.dejarDeRepetir(idRegla)),
+    };
+  }
+
+  /**
+   * Lo que dice «Repetir» al cerrar la ficha: crea o actualiza su regla (con el título, las notas
+   * y la etiqueta de la ficha) o, con «No se repite», la borra. Se pinta antes de guardarse.
+   */
+  function aplicarRepetir(id: string, v: ValoresHoja) {
+    const actualId = fichasRef.current.find((f) => f.id === id)?.recId ?? null;
+    const anterior = actualId ? (repeticionesRef.current.find((r) => r.id === actualId) ?? null) : null;
+    const regla = reglaAGuardar(anterior, v.repetir);
+    if (!regla) {
+      if (!actualId) return;
+      ponerRepeticiones(repeticionesRef.current.filter((r) => r.id !== actualId));
+      ponerFichas(fichasRef.current.map((f) => (f.recId === actualId ? { ...f, recId: null } : f)));
+      guardar([id], () => repo.current!.repetir(id, null));
+      return;
+    }
+    const title = limpiarTitulo(v.title) || anterior?.title || "";
+    if (!title) return;
+    const rep: Repeticion = { ...regla, id: actualId ?? nuevoId(), title, notes: v.notes.trim(), tagId: v.tagId, lastOn: anterior?.lastOn ?? reloj().hoy };
+    if (anterior && JSON.stringify(anterior) === JSON.stringify({ ...anterior, ...rep })) return;
+    ponerRepeticiones(anterior ? repeticionesRef.current.map((r) => (r.id === rep.id ? rep : r)) : [...repeticionesRef.current, rep]);
+    if (!actualId) ponerFichas(fichasRef.current.map((f) => (f.id === id ? { ...f, recId: rep.id } : f)));
+    // Con el id pendiente: lo que regrese un guardado anterior de esta ficha no pisa su regla.
+    guardar([id], () => repo.current!.repetir(id, rep));
+  }
+
+  // Al cambiar de día con la página abierta: se crean las fichas de las reglas que tocan hoy.
+  const diaRevisado = useRef(hoyInicial);
+  useEffect(() => {
+    if (diaRevisado.current === hoy) return;
+    diaRevisado.current = hoy;
+    cola.current = cola.current.then(async () => {
+      try {
+        const r = await repo.current!.crearRepetidas();
+        if (!r) return;
+        ponerRepeticiones(r.repeticiones);
+        const nuevas = r.fichas.filter((n) => !fichasRef.current.some((f) => f.id === n.id));
+        if (!nuevas.length) return;
+        prepararFlip(280, true);
+        ponerFichas([...nuevas, ...fichasRef.current]);
+      } catch {
+        // Sin conexión: se crean al abrir la app la próxima vez.
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hoy]);
+
   // ── Crear ──
   // Lo nuevo hereda los filtros activos cuando son únicos (docs/02, sección 2); si aun así el
   // filtro lo oculta, el aviso lo dice y ofrece «Ver todo».
   function crearFicha(valores: Partial<ValoresHoja> & { title: string; col: ColumnaId }, rapido: boolean) {
-    const { estatus, avance: _avance, ...datos } = valores;
+    const { estatus, avance: _avance, repetir: _repetir, para: _para, ...datos } = valores;
     void _avance;
+    void _repetir;
+    void _para;
     const ahora = reloj();
     const r = crear(
       fichasRef.current,
@@ -650,6 +1012,7 @@ export function Tablero({
     ponerFichas(conEstatus ? r.fichas.map((f) => (f.id === nueva.id ? pintada : f)) : r.fichas);
     guardar([nueva.id], () => repo.current!.crear(nueva));
     if (conEstatus) guardar([nueva.id], () => repo.current!.estatus(nueva.id, pintada.statusText));
+    if (valores.repetir) aplicarRepetir(nueva.id, { ...VALORES_VACIOS, ...valores, tagId: nueva.tagId, dueOn: nueva.dueOn });
     tablero.current?.querySelector<HTMLElement>(`#col-${nueva.col} .list`)?.scrollTo({ top: 0 });
     anunciar(`Agregado a ${columna(nueva.col).nombre}: ${nueva.title}`);
     if (hayFiltros(filtrosRef.current) && !coincide(pintada, filtrosRef.current, contextoRef.current)) {
@@ -658,7 +1021,14 @@ export function Tablero({
     }
     if (!rapido) {
       irAColumna(nueva.col);
-      mostrarAviso(`Agregado a ${columna(nueva.col).nombre}`, { etiqueta: "Deshacer", alHacer: () => deshacerUltima(r) });
+      mostrarAviso(`Agregado a ${columna(nueva.col).nombre}`, {
+        etiqueta: "Deshacer",
+        alHacer: () => {
+          // Deshacer también se lleva la regla que nació con la ficha.
+          if (valores.repetir) aplicarRepetir(nueva.id, { ...VALORES_VACIOS, title: nueva.title });
+          deshacerUltima(r);
+        },
+      });
     }
   }
 
@@ -681,11 +1051,12 @@ export function Tablero({
   function elegirAviso(a: AvisoCampana) {
     const destino = destinoAviso(a);
     if (destino.tipo === "enviados") {
-      setPanelEnviados({ abierto: true, persona: destino.persona, estado: destino.estado, fila: destino.conversacion ? a.fichaId : null });
+      setPanelEnviados({ abierto: true, persona: destino.persona, estado: destino.estado, fila: destino.fila ? a.fichaId : null });
       return;
     }
     const f = fichasRef.current.find((x) => x.id === a.fichaId);
     if (!f) {
+      mostrarAviso(TEXTO_YA_NO_ESTA);
       void recargarAvisos();
       return;
     }
@@ -694,7 +1065,7 @@ export function Tablero({
   }
 
   function marcarTodoVisto() {
-    setAvisos([]);
+    setAvisos(marcarLeidos);
     repoDelegar
       .marcarTodoVisto()
       .catch(() => mostrarAviso("No se pudo guardar. Revisa tu conexión."))
@@ -710,7 +1081,7 @@ export function Tablero({
   /** Enviar una ficha que ya está en mi tablero: deja mi tablero y llega al Recibidos del otro. */
   function enviarExistente(ficha: Ficha, v: ValoresHoja) {
     const id = ficha.id;
-    const e = editar(fichasRef.current, id, { title: v.title, notes: v.notes, tagId: v.tagId, priority: v.priority, dueOn: v.dueOn });
+    const e = editar(fichasRef.current, id, { title: v.title, notes: v.notes, tagId: v.tagId, dueOn: v.dueOn });
     const nueva = e ? e.despues[0] : ficha;
     const estatus = v.estatus.replace(/\s+/g, " ").trim();
     prepararFlip(280, true);
@@ -720,10 +1091,10 @@ export function Tablero({
     if (p?.fichas.includes(id)) ponerPlan({ ...p, fichas: p.fichas.filter((x) => x !== id) });
     guardar([id], async () => {
       if (e) {
-        await repo.current!.editar(id, { title: nueva.title, notes: nueva.notes, tagId: nueva.tagId, priority: nueva.priority, dueOn: nueva.dueOn });
+        await repo.current!.editar(id, { title: nueva.title, notes: nueva.notes, tagId: nueva.tagId, dueOn: nueva.dueOn });
       }
       if (estatus && estatus !== ficha.statusText) await repo.current!.estatus(id, estatus);
-      await repoDelegar.enviar(nueva, v.para);
+      await repoDelegar.enviar(nueva, v.para, v.vistoBueno);
     });
     avisarEnviado(v.para, nueva.title);
   }
@@ -731,15 +1102,16 @@ export function Tablero({
   /** Crear con «Para»: se crea y se envía; nunca aparece en mi tablero. */
   function enviarNueva(v: ValoresHoja) {
     const ahora = reloj();
-    const r = crear([], { id: nuevoId(), col: "todo", title: v.title, notes: v.notes, tagId: v.tagId, priority: v.priority, dueOn: v.dueOn }, ahora);
+    // Mi etiqueta se queda conmigo (para encontrarla en Enviados); a la otra persona no le llega.
+    const r = crear([], { id: nuevoId(), col: "todo", title: v.title, notes: v.notes, tagId: v.tagId, dueOn: v.dueOn }, ahora);
     if (!r) return;
     const nueva = r.despues[0];
-    const estatus = v.estatus.replace(/\s+/g, " ").trim();
     guardar([nueva.id], async () => {
       await repo.current!.crear(nueva);
-      if (estatus) await repo.current!.estatus(nueva.id, estatus);
-      await repoDelegar.enviar(nueva, v.para);
+      await repoDelegar.enviar(nueva, v.para, v.vistoBueno);
     });
+    // La regla es mía aunque la ficha se vaya: la próxima vez nace en mi Hoy.
+    if (v.repetir) aplicarRepetir(nueva.id, v);
     avisarEnviado(v.para, nueva.title);
   }
 
@@ -765,6 +1137,77 @@ export function Tablero({
   );
 
   const errorDelegar = useCallback((texto: string) => mostrarAviso(texto), [mostrarAviso]);
+
+  // ── Enviados: visto bueno y eliminar (paquete 1, puntos 7 y 8) ──
+  // Las tres se pintan al instante y se mandan cuando el aviso ya no se puede deshacer (igual que
+  // el borrado de una ficha propia): así «Deshacer» no tiene que reconstruir nada en el tablero
+  // de la otra persona.
+  const [pendienteEnviado, setPendienteEnviado] = useState<PendienteEnviado | null>(null);
+  /** La operación ya se guardó: el panel la suelta en cuanto vuelve a leer la lista. */
+  const pendienteGuardado = useRef(false);
+  const aplazarEnviada = useCallback(
+    (p: PendienteEnviado, texto: string, operacion: () => Promise<void>) => {
+      mostrarAviso(texto, {
+        etiqueta: "Deshacer",
+        alHacer: () => {
+          const b = borrado.current;
+          if (b && b.id === p.id) {
+            clearTimeout(b.timer);
+            borrado.current = null;
+          }
+          setPendienteEnviado(null);
+          void recargarAvisos();
+          anunciar("Cambio deshecho");
+        },
+      });
+      anunciar(texto);
+      pendienteGuardado.current = false;
+      setPendienteEnviado(p);
+      // El aviso de «falta tu visto bueno» (o cualquiera de esa ficha, si se elimina) ya no aplica.
+      setAvisos((lista) => lista.filter((a) => a.fichaId !== p.id || (p.tipo !== "eliminar" && a.tipo !== "done")));
+      borrado.current = {
+        id: p.id,
+        timer: window.setTimeout(confirmarBorrado, DURACION_AVISO),
+        hacer: () => {
+          operacion()
+            .then(() => {
+              pendienteGuardado.current = true;
+            })
+            .catch(() => {
+              setPendienteEnviado((actual) => (actual?.id === p.id ? null : actual));
+              mostrarAviso("No se pudo guardar. Revisa tu conexión.");
+            })
+            .finally(() => {
+              void recargarAvisos();
+              void recargarEnviados();
+              setVersionVivo((v) => v + 1);
+            });
+        },
+      };
+    },
+    [mostrarAviso, anunciar, confirmarBorrado, recargarAvisos, recargarEnviados],
+  );
+  const primerNombreDe = useCallback((id: string) => nombre(id).split(" ")[0] ?? "", [nombre]);
+  const eliminarEnviada = useCallback(
+    (e: Enviado) => aplazarEnviada({ id: e.id, tipo: "eliminar" }, `Eliminado del tablero de ${primerNombreDe(e.para)}`, () => repoDelegar.eliminarEnviada(e.id)),
+    [aplazarEnviada, primerNombreDe, repoDelegar],
+  );
+  const darVistoBueno = useCallback(
+    (e: Enviado) => aplazarEnviada({ id: e.id, tipo: "ok" }, "Visto bueno dado", () => repoDelegar.vistoBueno(e.id)),
+    [aplazarEnviada, repoDelegar],
+  );
+  const regresarEnviada = useCallback(
+    (e: Enviado, motivo: string) =>
+      aplazarEnviada({ id: e.id, tipo: "regresar", motivo }, `Regresó a Hoy de ${primerNombreDe(e.para)}`, () => repoDelegar.regresar(e.id, motivo)),
+    [aplazarEnviada, primerNombreDe, repoDelegar],
+  );
+  /** El panel volvió a leer la lista: si lo aplazado ya se guardó, la lista ya lo trae. */
+  const alLeerEnviados = useCallback(() => {
+    void recargarAvisos();
+    if (!pendienteGuardado.current) return;
+    pendienteGuardado.current = false;
+    setPendienteEnviado(null);
+  }, [recargarAvisos]);
 
   /** Lo que llega en tiempo real: la ficha nueva en Recibidos, los mensajes y los toques. */
   const alCambioEnVivo = useCallback(
@@ -818,7 +1261,7 @@ export function Tablero({
     }
     const id = h.id;
     const previas = fichasRef.current;
-    const ficha = previas.find((f) => f.id === id);
+    let ficha = previas.find((f) => f.id === id);
     if (!ficha) return;
     if (cierre.tipo === "eliminar") {
       const r = eliminar(fichasRef.current, id);
@@ -846,6 +1289,9 @@ export function Tablero({
     }
     if (cierre.tipo !== "guardar") return;
     const v = cierre.valores;
+    // «Repetir» primero y aparte: no depende de que algo más haya cambiado.
+    aplicarRepetir(id, v);
+    ficha = fichasRef.current.find((f) => f.id === id) ?? ficha;
     if (v.para && !ficha.sentBy) {
       enviarExistente(ficha, v);
       return;
@@ -867,7 +1313,6 @@ export function Tablero({
       title: v.title,
       notes: v.notes,
       tagId: v.tagId,
-      priority: v.priority,
       dueOn: v.dueOn,
     });
     const base = e ? e.fichas : conEstatusOAvance;
@@ -898,7 +1343,6 @@ export function Tablero({
           title: nueva.title,
           notes: nueva.notes,
           tagId: nueva.tagId,
-          priority: nueva.priority,
           dueOn: nueva.dueOn,
         }),
       );
@@ -936,6 +1380,15 @@ export function Tablero({
     });
   }
 
+  /** «Plan cumplido · adelantar algo»: el diálogo de empezar, para agregar al día ya empezado. */
+  function abrirAdelantar() {
+    if (!planRef.current?.empezado) return;
+    const ahora = reloj();
+    const propuesta = proponerDia(fichasRef.current, { hoy: ahora.hoy, zona, dejadas: new Set(), nombre }, anterior, true);
+    setCompositor(null);
+    setRitual({ tipo: "empezar", propuesta, saludo: TITULO_ADELANTAR, resumen: RESUMEN_ADELANTAR, adelantar: true });
+  }
+
   function abrirCerrar() {
     const p = planRef.current;
     if (!p) return;
@@ -953,11 +1406,13 @@ export function Tablero({
         .filter((f): f is Ficha => Boolean(f))
         .sort((x, y) => COLUMNAS.findIndex((c) => c.id === x.col) - COLUMNAS.findIndex((c) => c.id === y.col) || x.position - y.position),
       consejos: consejos(fichasRef.current, c, { hoy: ahora.hoy, zona, racha: racha.dias, enviados, nombre }),
+      // Al cerrar, hoy ya cuenta para la racha.
+      racha: calcularRacha(new Set([...actividadRef.current, ahora.hoy]), ahora.hoy).dias,
     });
   }
 
   /** «Empezar mi día con N»: el tablero se acomoda al instante y la base hace lo mismo. */
-  function empezarElDia(elegidas: string[]) {
+  function empezarElDia(elegidas: string[], adelantar = false) {
     const ahora = reloj();
     const antes = new Map(fichasRef.current.map((f) => [f.id, f]));
     const r = aplicarPlan(fichasRef.current, elegidas, ahora.hoy);
@@ -966,9 +1421,11 @@ export function Tablero({
       return a.col !== f.col || a.position !== f.position || a.sinceOn !== f.sinceOn || a.isNew !== f.isNew;
     });
     const planAntes = planRef.current;
+    // Al adelantar, lo que ya se cerró o está en revisión se queda en la cuenta del día.
+    const delPlan = adelantar && planAntes ? planAlAdelantar(planAntes.fichas, elegidas, fichasRef.current) : elegidas;
     prepararFlip(280, true);
     ponerFichas(r.fichas);
-    ponerPlan({ dia: ahora.hoy, abierto: true, empezado: true, cerrado: false, fichas: elegidas, planeadas: null, cerradas: null });
+    ponerPlan({ dia: ahora.hoy, abierto: true, empezado: true, cerrado: false, fichas: delPlan, planeadas: null, cerradas: null });
     setAnterior((a) => (a ? { ...a, dejadas: [] } : a));
     // Lo recibido que brincó a Hoy cambió de columna: «Urge» se apaga y «te envió» queda visto.
     for (const f of cambiadas) {
@@ -980,15 +1437,16 @@ export function Tablero({
       cambiadas.map((f) => f.id),
       async () => {
         try {
-          await repoDia.empezar(elegidas, cambiadas);
+          if (adelantar) await repoDia.adelantar(elegidas, cambiadas);
+          else await repoDia.empezar(elegidas, cambiadas);
         } catch (error) {
           ponerPlan(planAntes);
           throw error;
         }
       },
     );
-    anunciar(`Plan listo: ${elegidas.length} para hoy`);
-    mostrarAviso(avisoPlanListo(elegidas.length, r.regresaron));
+    anunciar(`Plan listo: ${delPlan.length} para hoy`);
+    mostrarAviso(avisoPlanListo(delPlan.length, r.regresaron));
   }
 
   /** «Cerrar el día»: lo de «Mañana» sale primero mañana; se guarda el resumen. */
@@ -999,6 +1457,11 @@ export function Tablero({
     const c = contarDia(fichasRef.current, p, ahora.hoy);
     const anteriorAntes = anterior;
     ponerPlan({ ...p, cerrado: true, planeadas: c.planeadas, cerradas: c.cerradas });
+    // Cerrar el día es lo que cuenta para la racha (decisión 149).
+    if (!actividadRef.current.has(p.dia)) {
+      actividadRef.current = new Set([...actividadRef.current, p.dia]);
+      setActividad(actividadRef.current);
+    }
     setAnterior({ dia: ahora.hoy, planeadas: c.planeadas, cerradas: c.cerradas, dejadas: manana });
     cola.current = cola.current.then(async () => {
       try {
@@ -1111,6 +1574,20 @@ export function Tablero({
   useEffect(() => {
     ocupado.current = Boolean(hoja || compositor || ritual || hojaFiltros || panelEnviados.abierto || concentrado);
   }, [hoja, compositor, ritual, hojaFiltros, panelEnviados.abierto, concentrado]);
+
+  // Ritmo (paquete 1, punto 14): a las 12:00 y a las 15:00 se dice cómo vas, una vez cada uno.
+  // Con un diálogo abierto se espera a que cierre. Lo ya dicho se recuerda en este equipo.
+  const hayDialogo = Boolean(hoja || compositor || ritual || hojaFiltros || panelEnviados.abierto || config || buscador || listaRepetidas);
+  useEffect(() => {
+    const p = planRef.current;
+    if (!RITMO_ACTIVO || minutos === null || hayDialogo || !p || p.dia !== hoy || !p.empezado || p.cerrado) return;
+    const avisados = cortesAvisados(yo, hoy);
+    const corte = corteQueToca(minutos, avisados);
+    if (!corte) return;
+    recordarCortes(yo, hoy, [...avisados, corte.minuto]);
+    const texto = avisoDeCorte(corte.nombre, contarDia(fichasRef.current, p, hoy), false, minutos);
+    if (texto) mostrarAviso(texto);
+  }, [minutos, hayDialogo, hoy, yo, plan, mostrarAviso]);
   useEffect(() => {
     if (modo !== "base" || VERSION_LOCAL === "local") return;
     let revisando = false;
@@ -1135,7 +1612,11 @@ export function Tablero({
 
   // ── Vista expandida o compacta: se guarda por usuario ──
   function alternarVista() {
-    const nueva: Vista = vista === "full" ? "compact" : "full";
+    ponerVista(vista === "full" ? "compact" : "full");
+  }
+
+  function ponerVista(nueva: Vista) {
+    if (nueva === vista) return;
     if (!movimientoReducido()) {
       // Cada ficha a la vista anima su alto del anterior al nuevo (07, Tablero).
       const alturas = new Map<HTMLElement, number>();
@@ -1231,16 +1712,32 @@ export function Tablero({
     };
   }, [zona, sincronizarSelector, confirmarBorrado]);
 
-  // N crea uno nuevo (si no estás escribiendo ni hay una hoja abierta).
+  // Atajos (paquete 1, punto 13): N nuevo · F o ⌘K buscar · E cambia de vista. Solo si no estás
+  // escribiendo, arrastrando ni hay una hoja abierta.
+  const alternarVistaRef = useRef(alternarVista);
+  useEffect(() => {
+    alternarVistaRef.current = alternarVista;
+  });
   useEffect(() => {
     const alTeclear = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "n" && e.key !== "N") return;
-      if (e.metaKey || e.ctrlKey || e.altKey || arrastrando()) return;
-      if (document.querySelector("dialog[open]")) return;
+      const k = (e.key || "").toLowerCase();
+      const hayDialogo = () => document.querySelector("dialog[open]") !== null;
+      if ((e.metaKey || e.ctrlKey) && k === "k" && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        if (!hayDialogo()) setBuscador("todo");
+        return;
+      }
+      if (k !== "n" && k !== "f" && k !== "e") return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || arrastrando()) return;
+      if (hayDialogo()) return;
       if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
       e.preventDefault();
-      setCompositor(null);
-      setHoja({ tipo: "crear", col: "todo" });
+      if (k === "f") setBuscador("todo");
+      else if (k === "e") alternarVistaRef.current();
+      else {
+        setCompositor(null);
+        setHoja({ tipo: "crear", col: "todo" });
+      }
     };
     document.addEventListener("keydown", alTeclear);
     return () => document.removeEventListener("keydown", alTeclear);
@@ -1278,22 +1775,27 @@ export function Tablero({
   });
 
   // ── Pintar ──
+  const reglaDe = (recId: string | null) => {
+    const r = recId ? repeticiones.find((x) => x.id === recId) : undefined;
+    return r ? soloRegla(r) : null;
+  };
   const visibles = COLUMNAS.filter((c) => c.id !== "inbox" || fichas.some((f) => f.col === "inbox"));
   const fichaAbierta = hoja?.tipo === "editar" ? fichas.find((f) => f.id === hoja.id) ?? null : null;
   const valoresHoja: ValoresHoja | null =
     hoja?.tipo === "crear"
-      ? { title: "", notes: "", col: hoja.col, estatus: "", avance: null, para: "", ...valoresPorFiltro(filtros, hoy) }
+      ? { ...VALORES_VACIOS, col: hoja.col, ...valoresPorFiltro(filtros, hoy) }
       : fichaAbierta
         ? {
             title: fichaAbierta.title,
             notes: fichaAbierta.notes,
             col: fichaAbierta.col,
-            priority: fichaAbierta.priority,
             dueOn: fichaAbierta.dueOn,
             tagId: fichaAbierta.tagId,
             estatus: "",
             avance: fichaAbierta.progress,
             para: "",
+            vistoBueno: false,
+            repetir: reglaDe(fichaAbierta.recId),
           }
         : null;
   const idAbierta = hoja?.tipo === "editar" ? hoja.id : null;
@@ -1309,13 +1811,16 @@ export function Tablero({
   }));
   const totalFichas = fichas.length;
   const totalVisibles = columnasVistas.reduce((n, x) => n + x.lista.length, 0);
-  const campana = avisosEnConcentracion(avisos, concentrado);
+  const { nuevos: avisosNuevos, leidos: avisosLeidos } = separarAvisos(avisos);
+  const campana = avisosEnConcentracion(avisosNuevos, concentrado);
   const anillo = anilloHoy(conteo);
   const pie = estadoDelPie(plan, hoy, conteo, minutos ?? 0);
+  const planCerrado = Boolean(plan && plan.dia === hoy && plan.cerrado);
+  const atras = RITMO_ACTIVO && minutos !== null && Boolean(ritmo(conteo, planCerrado, minutos)?.atras);
   const anilloEnviados = {
     resueltos: enviados.filter((e) => e.col === "done").length,
     total: enviados.length,
-    novedades: avisos.filter((a) => destinoAviso(a).tipo === "enviados").length,
+    novedades: avisosNuevos.filter((a) => destinoAviso(a).tipo === "enviados").length,
   };
 
   return (
@@ -1354,13 +1859,22 @@ export function Tablero({
             <BotonVista vista={vista} alAlternar={alternarVista} />
             <Campana
               avisos={campana.visibles}
+              leidos={avisosLeidos}
+              cuando={(at) => momento(at, zona, hoy)}
               esperan={campana.esperan}
               concentrado={concentrado}
               nombre={nombre}
               alElegir={elegirAviso}
               alMarcarTodo={marcarTodoVisto}
             />
-            <MenuMas vista={vista} alAlternar={alternarVista} />
+            <MenuPerfil
+              vista={vista}
+              alVista={ponerVista}
+              nombre={nombre(yo)}
+              subtitulo={subtituloPerfil(perfil)}
+              foto={perfil.photo}
+              alConfiguracion={() => setConfig({})}
+            />
             <button
               className="btn-primary"
               type="button"
@@ -1381,6 +1895,7 @@ export function Tablero({
           racha={racha}
           enviados={anilloEnviados}
           concentrado={concentrado}
+          atras={atras}
           alConcentrar={() => concentrar(!concentrado)}
           alAbrirEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
         />
@@ -1431,6 +1946,7 @@ export function Tablero({
               enPlan={enPlan}
               hoy={hoy}
               arrastre={arrastre}
+              alArchivar={c.id === "done" ? archivarHecho : undefined}
               compositor={
                 compositor === c.id ? (
                   <Compositor
@@ -1453,6 +1969,7 @@ export function Tablero({
               }}
               alAbrir={alAbrir}
               alPalomear={alPalomear}
+              alAvanzar={avanzarDesdeTarjeta}
               alTecla={alTecla}
             />
           ))}
@@ -1460,7 +1977,7 @@ export function Tablero({
 
         <footer className="foot">
           <p className="hint" hidden={!pista}>
-            <span className="mouse">Arrastra una ficha para cambiarla de estado. Teclado: Mayús + flechas mueve, N crea uno nuevo.</span>
+            <span className="mouse">Arrastra una ficha para cambiarla de estado. {TEXTO_TECLADO}</span>
             <span className="touch">Mantén presionada una ficha y arrástrala para cambiarla de estado.</span>
           </p>
           {concentrado ? (
@@ -1476,7 +1993,7 @@ export function Tablero({
             </button>
           ) : null}
           <RelojDelDia zona={zona}>
-            <BotonDelDia estado={pie} alEmpezar={abrirEmpezar} alCerrar={abrirCerrar} />
+            <BotonDelDia estado={pie} alEmpezar={abrirEmpezar} alAdelantar={abrirAdelantar} alCerrar={abrirCerrar} />
           </RelojDelDia>
         </footer>
       </div>
@@ -1489,7 +2006,8 @@ export function Tablero({
             : "Sin conexión. Lo que cambies se guarda en cuanto vuelva."}
         </p>
       ) : null}
-      <Aviso aviso={aviso} visible={avisoVisible} alOcultar={ocultarAviso} />
+      {/* Con Enviados abierto el aviso va dentro del panel: un diálogo queda encima de la página. */}
+      {panelEnviados.abierto || config || listaRepetidas ? null : <Aviso aviso={aviso} visible={avisoVisible} alOcultar={ocultarAviso} />}
       <div className="sr-only" aria-live="assertive">
         {anuncio}
       </div>
@@ -1500,6 +2018,7 @@ export function Tablero({
           ficha={hoja.tipo === "editar" ? fichaAbierta : null}
           inicial={valoresHoja}
           etiquetas={etiquetas}
+          alCrearEtiqueta={crearEtiqueta}
           zona={zona}
           hoy={hoy}
           cargarHistorial={hoja.tipo === "editar" ? cargarHistorial : undefined}
@@ -1552,21 +2071,33 @@ export function Tablero({
           refrescar={modo === "base"}
           alRetirar={retirarEnviada}
           alError={errorDelegar}
-          alCambiar={() => void recargarAvisos()}
+          pendiente={pendienteEnviado}
+          alEliminar={eliminarEnviada}
+          alVistoBueno={darVistoBueno}
+          alRegresar={regresarEnviada}
+          alCambiar={alLeerEnviados}
+          etiqueta={(id) => porId.get(id)?.name ?? ""}
           alCerrar={() => {
             setPanelEnviados({ abierto: false, persona: null });
+            if (pendienteGuardado.current) {
+              pendienteGuardado.current = false;
+              setPendienteEnviado(null);
+            }
             void recargarEnviados();
           }}
+          aviso={<Aviso aviso={aviso} visible={avisoVisible} alOcultar={ocultarAviso} />}
         />
       ) : null}
 
       {ritual?.tipo === "empezar" ? (
         <EmpezarDia
+          key={ritual.adelantar ? "adelantar" : "empezar"}
           saludo={ritual.saludo}
           resumen={ritual.resumen}
           propuesta={ritual.propuesta}
           hoy={hoy}
-          alEmpezar={empezarElDia}
+          adelantar={ritual.adelantar}
+          alEmpezar={(elegidas) => empezarElDia(elegidas, ritual.adelantar)}
           alCerrar={() => setRitual(null)}
         />
       ) : null}
@@ -1576,9 +2107,56 @@ export function Tablero({
           conteo={ritual.conteo}
           delPlan={ritual.delPlan}
           consejos={ritual.consejos}
+          racha={ritual.racha}
           hoy={hoy}
           alCerrarDia={cerrarElDia}
           alCerrar={() => setRitual(null)}
+        />
+      ) : null}
+
+      {config ? (
+        <Configuracion
+          seccionInicial={config.seccion}
+          nombre={nombre(yo)}
+          perfil={perfil}
+          alPerfil={guardarPerfil}
+          planHoy={conteo.conPlan ? { planeadas: conteo.planeadas, hechas: conteo.cerradas } : null}
+          racha={racha.dias}
+          etiquetas={etiquetas}
+          alEditarEtiqueta={editarEtiqueta}
+          alEliminarEtiqueta={eliminarEtiqueta}
+          alNuevaEtiqueta={() => crearEtiqueta(nombreEtiquetaNueva(etiquetasRef.current)).id}
+          enArchivo={archivo.length}
+          alVerArchivo={() => {
+            setConfig(null);
+            setBuscador("archivo");
+          }}
+          repetidas={repeticiones.length}
+          alVerRepetidas={() => {
+            setConfig(null);
+            setListaRepetidas(true);
+          }}
+          alError={mostrarAviso}
+          alCerrar={() => setConfig(null)}
+          aviso={<Aviso aviso={aviso} visible={avisoVisible} alOcultar={ocultarAviso} />}
+        />
+      ) : null}
+      {listaRepetidas ? (
+        <ListaRepetidas
+          repeticiones={repeticiones}
+          hoy={hoy}
+          alQuitar={dejarDeRepetir}
+          alCerrar={() => setListaRepetidas(false)}
+          aviso={<Aviso aviso={aviso} visible={avisoVisible} alOcultar={ocultarAviso} />}
+        />
+      ) : null}
+      {buscador ? (
+        <Buscador
+          modo={buscador}
+          donde={{ fichas, enviados, archivo, etiqueta: (id) => porId.get(id)?.name ?? "", persona: nombre }}
+          hoy={hoy}
+          alElegir={elegirResultado}
+          alCerrar={() => setBuscador(null)}
         />
       ) : null}
 

@@ -1,0 +1,1886 @@
+/* Paquete 1 (4 dic 2026), bloque 1: la ficha a dieta. Portado de prototipo-paquete-1.html
+   (capa «v35: the diet» y el campo de etiqueta). Usa los tokens que ya tiene la app. */
+
+/* ── El nombre de la columna es el selector de columna (punto 2) ── */
+.sheet-head button.kicker {
+  border: 0;
+  background: none;
+  padding: 4px 8px 4px 0;
+  margin: -4px 0;
+  border-radius: 10px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.sheet-head button.kicker::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 1px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.55;
+  transition: transform 0.2s var(--ease);
+}
+.sheet-head button.kicker[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+  margin-top: 3px;
+}
+.sheet-head button.kicker:disabled {
+  cursor: default;
+}
+.sheet-head button.kicker:disabled::after {
+  display: none;
+}
+.sheet-head button.kicker:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.col-pick {
+  margin: -6px 0 0;
+  padding: 0;
+  border: 0;
+  animation: rise 0.24s var(--ease);
+}
+.col-pick[hidden] {
+  display: none;
+}
+
+/* ── El estatus, compacto: el último en un renglón con su hora, sin caja, y debajo el campo
+   para escribir el nuevo (su nombre queda solo para lectores de pantalla) ── */
+.cur {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+  margin-bottom: -8px;
+}
+.cur .f-label {
+  flex: 1 0 100%;
+}
+.cur p {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.cur + .field > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── «Más detalles» y el historial crecen y se encogen (useDespliegue), ya no brincan ── */
+.more[open] > .more-body {
+  animation: none;
+}
+.hist > div {
+  overflow: hidden;
+}
+.to-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.to-wrap [hidden],
+.sheet .field[hidden] {
+  display: none;
+}
+
+/* ── La aclaración chica junto al nombre de un campo: «Mi etiqueta · solo tú la ves» ── */
+.field label small {
+  font-weight: 500;
+  color: var(--ink-3);
+  margin-left: 4px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ── Mi etiqueta: campo de texto con sugerencias que abren hacia arriba (punto 5) ── */
+.tagbox {
+  position: relative;
+}
+.combo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px 0 14px;
+  border-radius: 14px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  transition: box-shadow 0.16s;
+}
+.combo:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.field .combo input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 16px;
+}
+.combo-dot {
+  flex: none;
+  width: 0;
+  height: 8px;
+  border-radius: 50%;
+  transition: width 0.2s var(--ease);
+}
+.combo-dot.on {
+  width: 8px;
+}
+.combo-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.combo-x[hidden] {
+  display: none;
+}
+.combo-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 50px;
+  z-index: 6;
+  max-height: 218px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow:
+    inset 0 0 0 1px var(--edge-soft),
+    var(--shadow-lift);
+  animation: menu-in 0.16s var(--ease);
+}
+.combo-list[hidden] {
+  display: none;
+}
+.combo-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+.combo-opt i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.combo-opt[aria-selected="true"],
+.combo-opt:hover {
+  background: var(--hover);
+}
+.combo-opt.new {
+  color: var(--accent);
+  font-weight: 600;
+}
+.combo-opt .plus {
+  display: grid;
+  place-items: center;
+  width: 8px;
+}
+.combo-opt .plus svg {
+  width: 10px;
+  height: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .col-pick,
+  .combo-list {
+    animation: none;
+  }
+  .combo-dot,
+  .sheet-head button.kicker::after {
+    transition: none;
+  }
+}
+
+/* ── Bloque 2: Repetir (punto 6). Portado de prototipo-paquete-1.html ── */
+.rec-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.rec-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.rec-line span {
+  color: var(--ink-2);
+}
+.field .rec-line input {
+  flex: 0 0 64px;
+  width: 64px;
+  text-align: center;
+  background: var(--card);
+  font-variant-numeric: tabular-nums;
+}
+.field .rec-line select {
+  flex: 1 1 0;
+  background: var(--card);
+}
+.rec-days {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.rec-days button {
+  flex: 1 1 0;
+  max-width: 44px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    transform 0.16s var(--ease);
+}
+.rec-days button:active {
+  transform: scale(0.92);
+}
+.rec-days button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--sheet);
+  box-shadow: none;
+}
+.rec-month {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rec-month button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  cursor: pointer;
+}
+.rec-month button::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ink-3);
+  transition: box-shadow 0.18s;
+}
+.rec-month button[aria-checked="true"]::before {
+  box-shadow: inset 0 0 0 5px var(--ink);
+}
+.rec-biz {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.rec-sum {
+  margin: 8px 2px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.rec-sum[hidden] {
+  display: none;
+}
+.rec-days button:focus-visible,
+.rec-month button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* El interruptor del prototipo. */
+.field input.sw,
+.sw {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 0.22s;
+}
+.sw::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition: transform 0.24s var(--ease);
+}
+.field input.sw:checked,
+.sw:checked {
+  background: var(--ok);
+}
+.sw:checked::after {
+  transform: translateX(18px);
+}
+.sw:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* La tarjeta de una ficha que se repite. */
+.rec-chip {
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+.rec-chip svg {
+  width: 11px;
+  height: 11px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-days button,
+  .rec-month button::before,
+  .sw,
+  .sw::after {
+    transition: none;
+  }
+}
+
+/* ════ Bloque 3 · Enviados y tarjetas (puntos 7, 8, 9 y 10) ════ */
+
+/* ── 7. «Pedir mi visto bueno»: el renglón con interruptor, justo debajo de «Para» ── */
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.switch-row.slim {
+  padding: 9px 12px;
+  border-radius: 14px;
+}
+.sw-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sw-txt b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.switch-row.slim b {
+  font-size: 14px;
+}
+.sw-txt small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ── 7 y 8. Enviados: retirar a la izquierda, basurero rojo a la derecha, y las preguntas ── */
+.s-acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+.s-acts .more-btn {
+  margin: 0 auto 0 0;
+  color: var(--ink-2);
+}
+.s-trash {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+.s-trash:hover {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+.s-ask,
+.s-ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  /* En el prototipo la pregunta se ve a 15 px (hereda el tamaño del panel); los botones, a 13. */
+  font-size: 15px;
+  animation: rise 0.2s var(--ease);
+}
+.s-ask span,
+.s-ok span {
+  margin-right: auto;
+  font-weight: 500;
+}
+.s-ask button,
+.s-ok button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ask-no {
+  background: var(--field);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.ask-yes {
+  background: var(--danger);
+  color: #fff;
+}
+.ok-yes {
+  background: var(--ok);
+  color: #fff;
+}
+.s-ok {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+}
+.s-ask button:focus-visible,
+.s-ok button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── 9. Avance desde la tarjeta: la perilla al pasar el cursor y la marca de dónde empezó hoy ── */
+.pbar {
+  padding: 6px 0;
+  margin-top: 3px;
+}
+.pbar i {
+  position: relative;
+}
+.pbar i u {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--ink);
+  opacity: 0.55;
+  text-decoration: none;
+}
+/* Solo la barra de la tarjeta se arrastra; la de Enviados es de lectura. */
+.card .pbar {
+  cursor: ew-resize;
+  touch-action: none;
+}
+.card .pbar i::after {
+  content: "";
+  position: absolute;
+  left: var(--p, 0%);
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  transform: scale(0);
+  transition: transform 0.2s var(--ease);
+}
+.card .pbar:hover i::after,
+.card .pbar.dragging i::after {
+  transform: scale(1);
+}
+.card .pbar.dragging i::after {
+  transform: scale(1.18);
+}
+.pbar.dragging i b {
+  transition: none;
+}
+.pbar.dragging span {
+  color: var(--ink);
+}
+@media (hover: none) {
+  .card .pbar i::after {
+    transform: scale(0.72);
+  }
+}
+
+/* ── 10. Títulos largos: tres líneas y puntos suspensivos; completo, al abrir la ficha ── */
+.card .title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+/* ── 11. Avisos con historial: un punto para lo nuevo; lo leído, abajo y más tenue ── */
+.menu.notif .notif-item {
+  position: relative;
+  padding-left: 24px;
+}
+/* Una línea fina entre un aviso y el siguiente. */
+.menu.notif .notif-item + .notif-item {
+  margin-top: 9px;
+}
+.menu.notif .notif-item + .notif-item::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -5px;
+  height: 1px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.notif-item .nd {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.notif-item.urgent .nd {
+  background: var(--danger);
+}
+.notif-item.is-read b {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.notif-item.is-read .avatar {
+  opacity: 0.7;
+}
+.notif-item .nw {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.notif-sec {
+  margin: 10px 0 2px;
+  padding: 8px 8px 4px 22px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ══ Puntos 12 y 13 · Configuración, archivo, buscador y atajos ══ */
+
+/* El botón de la esquina: mi cara en escritorio, los tres puntos en el teléfono. */
+.menu-wrap {
+  display: block;
+}
+.menu-face {
+  display: none;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--field) center / cover no-repeat;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+@media (min-width: 760px) and (min-height: 501px) {
+  .btn-perfil {
+    padding: 3px;
+  }
+  .btn-perfil svg {
+    display: none;
+  }
+  .btn-perfil .menu-face {
+    display: grid;
+  }
+}
+.menu hr {
+  border: 0;
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--ink-3);
+  opacity: 0.5;
+}
+.menu-label {
+  margin: 0;
+  padding: 6px 12px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.menu.menu-perfil button {
+  padding: 10px 12px;
+  line-height: 1.3;
+}
+.menu button[aria-pressed="true"] {
+  font-weight: 600;
+}
+.menu button[aria-pressed="true"]::after {
+  content: "";
+  float: right;
+  width: 10px;
+  height: 6px;
+  margin: 5px 2px 0 0;
+  border-left: 1.8px solid currentColor;
+  border-bottom: 1.8px solid currentColor;
+  transform: rotate(-45deg);
+}
+.menu .view-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.menu .view-opt svg {
+  flex: none;
+  color: var(--ink-2);
+}
+.menu .view-opt[aria-pressed="true"] svg {
+  color: var(--ink);
+}
+.menu .view-opt[aria-pressed="true"]::after {
+  float: none;
+  margin: -3px 2px 0 auto;
+}
+.menu.menu-perfil .me-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+}
+.me-av,
+.pf-face {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--field) center / cover no-repeat;
+  font-weight: 700;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.me-av {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  font-size: 13px;
+}
+.me-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.me-txt b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.me-txt small {
+  font-size: 12px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La marca de la etiqueta: punto o ícono. */
+.tag-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.tag .tag-ic {
+  margin-right: 1px;
+}
+.tag-ic svg {
+  width: 12px;
+  height: 12px;
+}
+.tag-col {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tag);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  transition:
+    transform 0.16s var(--ease),
+    box-shadow 0.16s;
+}
+.tag-col[aria-checked="true"] {
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 2px var(--sheet),
+    0 0 0 4px var(--tag);
+}
+
+/* Hecho: «Archivar lo hecho». */
+.col-arch {
+  margin-left: auto;
+}
+.col-arch + .col-add {
+  margin-left: 0;
+}
+
+/* Mi perfil. */
+.pf-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.pf-av {
+  flex: none;
+  position: relative;
+  width: 96px;
+  height: 96px;
+  padding: 5px;
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--ok) calc(var(--p, 0) * 360deg), color-mix(in srgb, var(--ink) 10%, transparent) 0);
+  transition: transform 0.2s var(--ease);
+}
+.pf-av:active {
+  transform: scale(0.97);
+}
+.pf-av.hot {
+  background: conic-gradient(var(--hot, #ff453a) calc(var(--p, 0) * 360deg), color-mix(in srgb, var(--hot, #ff453a) 22%, transparent) 0);
+  animation: pf-hot 2.4s ease-in-out infinite;
+}
+@keyframes pf-hot {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  50% {
+    filter: drop-shadow(0 0 9px color-mix(in srgb, var(--hot, #ff453a) 55%, transparent));
+  }
+}
+.pf-face {
+  width: 100%;
+  height: 100%;
+  font-size: 28px;
+  box-shadow: 0 0 0 3px var(--sheet);
+}
+.pf-cam {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--card);
+  box-shadow:
+    0 0 0 3px var(--sheet),
+    inset 0 0 0 1px var(--edge-soft);
+}
+.pf-id {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pf-id h3 {
+  margin: 0 0 2px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.pf-id input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 15px;
+  color: var(--ink-2);
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+}
+.pf-id input:focus {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+.pf-day {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.pf-h {
+  margin: 8px 0 -4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.pf-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.pf-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pf-lab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px 0 6px;
+  border-radius: 14px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.pf-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+}
+.pf-mark:hover,
+.pf-mark[aria-expanded="true"] {
+  background: var(--hover);
+}
+.pf-mark i,
+.pf-ic i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.pf-mark .tag-ic,
+.pf-mark .tag-ic svg {
+  width: 16px;
+  height: 16px;
+}
+.pf-lab input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 15px;
+}
+.pf-lab .s-trash {
+  background: none;
+  opacity: 0.7;
+}
+.pf-lab .s-trash:hover {
+  opacity: 1;
+}
+.pf-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: -2px 0 4px;
+  border-radius: 14px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  animation: rise 0.22s var(--ease);
+}
+.pf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.pf-ic {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+}
+.pf-ic svg {
+  width: 16px;
+  height: 16px;
+}
+.pf-ic[aria-checked="true"] {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.pf-seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.pf-seg button {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.pf-seg button[aria-checked="true"] {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+}
+
+/* Configuración: lista a la izquierda, sección a la derecha. */
+dialog.hoja.settings {
+  width: min(900px, calc(100% - 48px));
+  max-width: none;
+  height: min(640px, 88%);
+  max-height: 88%;
+  overflow: hidden;
+  border-radius: 30px;
+  background: var(--sheet);
+}
+.set {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  height: 100%;
+}
+.set-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 12px 16px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
+  overflow-y: auto;
+}
+.set-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 10px 8px;
+}
+.set-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--field) center / cover no-repeat;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.set-me b {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.set-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.set-nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  text-align: left;
+  transition: background 0.16s;
+}
+.set-nav button:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.set-nav button[aria-current] {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  font-weight: 600;
+}
+.set-nav button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.set-ic {
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+.set-nav button[aria-current] .set-ic {
+  color: var(--accent);
+}
+.set-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.set-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 26px 6px 32px;
+}
+.set-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.set-back {
+  display: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+}
+.set-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 32px 30px;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 520px;
+  animation: rise 0.3s var(--ease);
+}
+.pane[hidden] {
+  display: none;
+}
+.pane .pf-h:first-child {
+  margin-top: 0;
+}
+.keys {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.keys > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.keys > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.keys dt,
+.keys dd {
+  margin: 0;
+}
+.keys dd {
+  font-size: 15px;
+  order: -1;
+}
+.keys kbd {
+  display: inline-block;
+  min-width: 28px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink-2);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+
+/* El buscador (F o ⌘K) y la lista de lo que se repite. */
+dialog.find {
+  border: 0;
+  color: var(--ink);
+  width: min(600px, calc(100% - 32px));
+  max-width: none;
+  max-height: min(70vh, 560px);
+  margin: 13vh auto auto;
+  padding: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--sheet);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
+  backdrop-filter: blur(34px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    inset 0 0 0 1px var(--edge-soft),
+    0 34px 90px rgba(10, 12, 24, 0.38);
+}
+dialog.find::backdrop {
+  background: rgba(12, 14, 22, 0.3);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+dialog.find:focus {
+  outline: none;
+}
+dialog.find[open] {
+  display: flex;
+  flex-direction: column;
+  animation: menu-in 0.22s var(--ease);
+}
+.find-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  color: var(--ink-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.find-top input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.find-top input::placeholder {
+  color: var(--ink-3);
+}
+.find-top input::-webkit-search-cancel-button {
+  display: none;
+}
+.find-top kbd {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 7px;
+  font: 600 11px var(--font-body);
+  color: var(--ink-2);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.find-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px 10px;
+}
+.find-h {
+  margin: 0;
+  padding: 10px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.find-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.find-row[aria-selected="true"],
+button.find-row:hover {
+  background: var(--hover);
+}
+.find-t {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.find-m {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.find-empty {
+  margin: 0;
+  padding: 22px 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.gap-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.gap-head b {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.gap-head span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Enviados: el buscador, y cada pendiente como su propia tarjeta. */
+.sent-search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--ink-2);
+}
+.sent-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 15px;
+  color: var(--ink);
+}
+.sent-group {
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  border-radius: 0;
+}
+.sent-group .sent-head {
+  padding: 4px 4px 10px;
+}
+.sent-group .sent-row {
+  margin: 0 0 8px;
+  border-top: 0;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    inset 0 0 0 1px var(--edge-soft),
+    var(--shadow-card);
+  transition: box-shadow 0.18s;
+}
+.sent-group .s-top {
+  border-radius: 18px;
+  padding: 13px 14px 12px;
+}
+.sent-group .sent-row:has(.s-thread) {
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    var(--shadow-card);
+}
+.sent-group .sent-row:has(.s-thread) .s-top {
+  border-radius: 18px 18px 0 0;
+}
+
+@media (max-width: 759px), (max-height: 500px) {
+  dialog.find {
+    width: calc(100% - 20px);
+    margin: 10px auto auto;
+    border-radius: 24px;
+    max-height: 70%;
+  }
+  .find-top kbd {
+    display: none;
+  }
+  dialog.hoja.settings {
+    width: 100%;
+    height: 92%;
+    max-height: 92%;
+    margin: auto 0 0;
+    border-radius: 30px 30px 0 0;
+  }
+  .set {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .set-side {
+    border-right: 0;
+    background: none;
+    padding: 26px 14px 20px;
+  }
+  .set-main {
+    display: none;
+  }
+  .set.in-pane .set-side {
+    display: none;
+  }
+  .set.in-pane .set-main {
+    display: flex;
+  }
+  .set-nav button {
+    min-height: 50px;
+    font-size: 16px;
+    border-radius: 14px;
+  }
+  .set-nav button[aria-current] {
+    background: none;
+    font-weight: 400;
+  }
+  .set-nav button[aria-current] .set-ic {
+    color: var(--ink-2);
+  }
+  .set-nav button::after {
+    content: "";
+    margin-left: auto;
+    width: 7px;
+    height: 7px;
+    border-right: 1.6px solid var(--ink-3);
+    border-top: 1.6px solid var(--ink-3);
+    transform: rotate(45deg);
+  }
+  .set-head {
+    padding: 20px 20px 4px;
+  }
+  .set-back {
+    display: grid;
+  }
+  .set-body {
+    padding: 12px 20px 30px;
+  }
+}
+
+/* ══ Punto 14 · Ritmo: «Vas atrás» bajo el anillo de Hoy ══ */
+.stat-btn.behind .lbl {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-ask,
+  .s-ok {
+    animation: none;
+  }
+  .card .pbar i::after {
+    transition: none;
+  }
+  .pf-av.hot,
+  .pf-pick,
+  .pane,
+  dialog.find[open] {
+    animation: none;
+  }
+}
+
+/* ── Ajustes tras la revisión del paquete ── */
+/* El título de la ficha crece hasta cinco renglones; después, se desliza. */
+.f-title {
+  max-height: calc(1.2em * 5);
+  overflow-y: auto;
+}
+
+/* El icono de IA centellea despacio. Sin movimiento con «reducir movimiento». */
+@keyframes tag-ia-a {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.72); opacity: 0.55; }
+}
+@keyframes tag-ia-b {
+  0%, 100% { transform: scale(0.6); opacity: 0.45; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+.tag-ic.ia path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tag-ia-a 2.4s ease-in-out infinite;
+}
+.tag-ic.ia path + path {
+  animation-name: tag-ia-b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tag-ic.ia path {
+    animation: none;
+  }
+}
+
+/* Repetir, mensual: cada opción en su renglón, con sus selectores al lado. */
+.rec-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rec-opt button {
+  flex: none;
+}
+.rec-opt button:only-child {
+  flex: 1 1 0;
+}
+.field .rec-opt select {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
+  background: var(--card);
+}
+
+/* ── Repetir como lista agrupada, al estilo de iOS (decisión 150) ── */
+.field.rp {
+  gap: 8px;
+}
+.rp-group {
+  border-radius: 14px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  overflow: hidden;
+}
+.rp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  text-align: left;
+}
+button.rp-row {
+  cursor: pointer;
+}
+.rp-row + .rp-row,
+.rp-row + .rp-grid,
+.rp-grid + .rp-row {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.rp-val {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.rp-val[data-on="true"] {
+  color: var(--accent);
+}
+.field .rp-val select {
+  width: auto;
+  height: 44px;
+  padding: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-2);
+  text-align: right;
+  text-align-last: right;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.rp-val svg {
+  flex: none;
+  pointer-events: none;
+}
+.rp-step {
+  display: flex;
+  margin-left: 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.rp-step button {
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+}
+.rp-step button + button {
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.rp-step button:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+.rp-days,
+.rp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 6px 8px;
+}
+.rp-days button,
+.rp-grid button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.rp-grid button {
+  height: 40px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-days button span,
+.rp-grid button span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.rp-days button[aria-pressed="true"] span,
+.rp-grid button[aria-pressed="true"] span {
+  background: var(--ink);
+  color: var(--sheet);
+  font-weight: 600;
+}
+.rp .rec-sum {
+  margin: 0 14px 6px;
+}
+.rp-row:focus-visible,
+.rp-step button:focus-visible,
+.rp-days button:focus-visible,
+.rp-grid button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-days button span,
+  .rp-grid button span {
+    transition: none;
+  }
+}
+
+/* ── Visto bueno: lo que espera mi respuesta, arriba de Enviados; y el porqué al regresar ── */
+.sent-wait {
+  margin: 0 0 18px;
+}
+.sent-wait h3 {
+  margin: 0 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.sw-row {
+  margin: 0 0 8px;
+  padding: 13px 14px 12px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    inset 0 0 0 1px var(--edge-soft),
+    var(--shadow-card);
+}
+.s-why input {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+}
+.s-why input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+.s-ok button:disabled {
+  opacity: 0.45;
+}
+
+/* ── Enviados más limpio: las personas detrás de un icono; el visto bueno, plegado ── */
+.sent-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sent-tools .sent-search {
+  flex: 1;
+  min-width: 0;
+}
+.sent-who {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.sent-who.on,
+.sent-who[aria-expanded="true"] {
+  color: var(--accent);
+}
+.sent-who:focus-visible,
+.sw-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sw-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.sw-head span {
+  margin-right: auto;
+}
+.sw-head svg {
+  color: var(--ink-3);
+  transition: transform 0.2s var(--ease);
+}
+.sw-head[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.sw-head i {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.sw-head i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: sw-pulso 1.8s ease-out infinite;
+}
+@keyframes sw-pulso {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(2.800); opacity: 0; }
+}
+.sent-wait {
+  margin-bottom: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw-head i::after {
+    animation: none;
+  }
+  .sw-head svg {
+    transition: none;
+  }
+}
+
+/* Personas en Enviados: un botón que abre la lista; con filtro, el nombre y una × para quitarlo. */
+.sent-who-wrap {
+  position: relative;
+  flex: none;
+}
+.sent-who-on {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 4px 0 14px;
+  border-radius: 999px;
+  color: var(--accent);
+}
+.sent-who-on button {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.who-name {
+  height: 40px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who-x {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--ink-2);
+}
+.who-x svg {
+  width: 18px;
+  height: 18px;
+}
+.who-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  animation: rise 0.18s var(--ease);
+}
+.who-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.who-menu button:hover,
+.who-menu button[aria-checked="true"] {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.who-menu .avatar {
+  flex: none;
+}
+.who-name:focus-visible,
+.who-x:focus-visible,
+.who-menu button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .who-menu {
+    animation: none;
+  }
+}

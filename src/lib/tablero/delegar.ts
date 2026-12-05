@@ -48,6 +48,41 @@ export interface Enviado {
   toqueActivo: boolean;
   /** Última columna que vi en Enviados; nulo si nunca lo abrí desde que la envié. */
   vistoCol: ColumnaId | null;
+  /** Pedí mi visto bueno al enviarla (paquete 1, punto 7). */
+  pideOk: boolean;
+  /** Cuándo di el visto bueno; nulo si no lo he dado. */
+  okAt: string | null;
+  /** Punto de partida del avance y su día (paquete 1, punto 9). */
+  progressFrom: number | null;
+  progressFromOn: string | null;
+  /** Mi etiqueta en esta ficha (es mía aunque la ficha ya sea de otra persona); para buscar. */
+  tagId?: string | null;
+}
+
+/** La cerraron y falta mi respuesta: «Ana ya lo cerró. ¿Quedó bien?». */
+export function esperaVistoBueno(e: Pick<Enviado, "pideOk" | "okAt" | "col">): boolean {
+  return e.pideOk && e.col === "done" && e.okAt === null;
+}
+
+/** Al regresar algo hay que decir qué le falta: ese texto llega como comentario. */
+export const MAX_MOTIVO = 500;
+
+/** El porqué de «Regresarlo», limpio; vacío si no dice nada. */
+export function motivoDeRegreso(texto: string): string {
+  return texto.replace(/\s+/g, " ").trim().slice(0, MAX_MOTIVO);
+}
+
+/** Lo que pasa con una enviada mientras su aviso todavía se puede deshacer. */
+export type PendienteEnviado = { id: string; tipo: "eliminar" | "ok" | "regresar"; motivo?: string };
+
+/** La lista de Enviados como se ve con esa operación ya aplicada. */
+export function aplicarPendiente(lista: readonly Enviado[], p: PendienteEnviado | null, hoy: string, ahora: string): Enviado[] {
+  if (!p) return [...lista];
+  if (p.tipo === "eliminar") return lista.filter((e) => e.id !== p.id);
+  return lista.map((e) => {
+    if (e.id !== p.id || !esperaVistoBueno(e)) return e;
+    return p.tipo === "ok" ? { ...e, okAt: ahora } : { ...e, col: "doing" as const, sinceOn: hoy, doneOn: null };
+  });
 }
 
 /** Mensajes de otros después de lo que leí. Los propios y los toques nunca cuentan. */
@@ -112,6 +147,8 @@ export function agruparEnviados(
   lista: readonly Enviado[],
   personas: readonly string[],
   filtro: { personas: string[]; estado: FiltroEstadoEnviados },
+  /** El buscador de Enviados (paquete 1, punto 13): solo las filas que pasan; los totales no cambian. */
+  pasa: (e: Enviado) => boolean = () => true,
 ): GrupoEnviados[] {
   const orden = (c: ColumnaId) => COLUMNAS.findIndex((x) => x.id === c);
   const grupos: GrupoEnviados[] = [];
@@ -120,7 +157,7 @@ export function agruparEnviados(
     const suyos = lista.filter((e) => e.para === persona);
     if (!suyos.length) continue;
     const filas = suyos
-      .filter((e) => filtro.estado === "all" || (filtro.estado === "done") === (e.col === "done"))
+      .filter((e) => (filtro.estado === "all" || (filtro.estado === "done") === (e.col === "done")) && pasa(e))
       .sort((a, b) => orden(a.col) - orden(b.col));
     if (!filas.length) continue;
     grupos.push({ persona, total: suyos.length, hechos: suyos.filter((e) => e.col === "done").length, filas });

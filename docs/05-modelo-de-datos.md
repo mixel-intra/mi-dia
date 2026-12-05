@@ -46,7 +46,11 @@ El orden dentro de la columna es el orden del arreglo.
 | --- | --- | --- |
 | `workspaces` | El equipo. Zona horaria y hora de cierre por defecto. `email_domain`: el dominio de correo que entra a ese equipo. Hay uno solo: intra / intralabs.ai (decisión 70). | — |
 | `users` | Personas. Nombre, correo, zona horaria, vista preferida. Su `id` es el de la cuenta en Supabase Auth desde que la persona entra por primera vez con Google (trigger, decisión 69). Las seis del equipo se dieron de alta antes, por migración, con un id provisional que el trigger reemplaza al entrar; el cambio llega a todas sus filas (decisión 74). | `PEOPLE`, `state.view` |
-| `tags` | Etiquetas con color, por equipo. | `TAGS` |
+| `tags` | Etiquetas por equipo. **Sin uso desde el paquete 1** (se quedan en la base). | `TAGS` |
+| `labels` | Mis etiquetas: `owner_id`, nombre (1 a 24, sin repetir por persona), color, icono. | `labels[persona]` |
+| `recurrences` | Mis reglas de repetición: lo que copian de la ficha (título, notas, etiqueta), cuándo tocan (`every`, `n`, `biz`, `days`, `mk`, `dom`, `nth`, `dow`, `anchor_on`) y el último día revisado (`last_on`). | `rec[persona]` |
+| `task_recurrences` | De qué regla mía es cada ficha: (`task_id`, `user_id`) → `recurrence_id`. No viaja al enviar. | `recId` |
+| `task_labels` | La etiqueta que cada persona le puso a una ficha: (`task_id`, `user_id`) → `label_id`. No viaja al enviar. | `tags = {persona: labelId}` |
 | `tasks` | Las fichas. | `task` |
 | `task_log` | Historial de estatus y de avance. | `task.log` |
 | `comments` | Mensajes y líneas de toque. | `task.comments` |
@@ -71,7 +75,7 @@ El orden dentro de la columna es el orden del arreglo.
 | `title` | texto | Obligatorio. |
 | `notes` | texto | |
 | `tag_id` | uuid, nulo | |
-| `priority` | enum | `baja`, `media` (defecto), `alta` |
+| `priority` | enum | **Sin uso desde el paquete 1** (punto 15); igual `tag_id`. Se quedan en la base. |
 | `due_on` | fecha, nulo | Vencimiento. |
 | `prev_col` | enum, nulo | De dónde venía al marcarse hecha. |
 | `done_at` | instante, nulo | |
@@ -84,6 +88,9 @@ El orden dentro de la columna es el orden del arreglo.
 | `status_at` | instante, nulo | |
 | `progress` | 0–100, nulo | Múltiplos de 5. Nulo = sin avance. |
 | `progress_on` | fecha, nulo | Último día local en que **subió**. |
+| `progress_from`, `progress_from_on` | entero y fecha, nulos | Paquete 1, punto 9: dónde estaba el avance antes del primer cambio de ese día, y qué día. Los pone `cambiar_avance`. |
+| `needs_ok` | booleano | Paquete 1, punto 7: el remitente pidió su visto bueno al enviar. Solo lo ponen `enviar_ficha` y `retirar_ficha`. |
+| `ok_at` | instante, nulo | Cuándo dio el visto bueno (`dar_visto_bueno`). |
 | `created_by`, `created_at`, `updated_at` | | |
 
 ## Valores que se calculan, no se guardan
@@ -108,11 +115,14 @@ Cada una es una transacción. La columna "Efectos" es lo que debe pasar además 
 | Operación | Quién | Efectos |
 | --- | --- | --- |
 | `createTask(col, title, …)` | dueño | Posición arriba de la columna. `since_on` = hoy. No se puede crear en `inbox`. |
-| `updateTask(id, campos)` | dueño | Título, notas, etiqueta, prioridad, fecha. |
+| `updateTask(id, campos)` | dueño | Título, notas, fecha. Mi etiqueta va aparte, en `task_labels`. |
 | `moveTask(id, col, antesDe)` | dueño | Reglas de la sección 1. Si cambia de columna: `since_on`, `is_new` = falso, limpia el toque. A `done`: `prev_col`, `done_at`, `done_on`, registra actividad del día. Si tiene remitente: aviso `status` o `done`. No se puede mover a `inbox`. |
 | `toggleDone(id)` | dueño | Atajo de lo anterior. |
 | `deleteTask(id)` | dueño | |
 | `sendTask(id, paraQuién)` | dueño de una ficha propia | `owner_id` = destinatario, `col` = `inbox` arriba, `sent_by`, `sent_at`, `is_new` = verdadero. La saca del plan del remitente. Aviso `new`. |
+| `dar_visto_bueno(id)` | remitente; pidió visto bueno, ficha en Hecho, sin responder | `ok_at` = ahora; su aviso `done` queda visto; línea «Eyder dio el visto bueno» en `task_log`. |
+| `regresar_ficha(id)` | igual | La ficha vuelve arriba de `doing` del dueño, sin `done_at`; comentario «Te lo regreso: todavía le falta.» (que le avisa al dueño). El remitente no recibe aviso. |
+| `eliminar_enviada(id)` | remitente | Borra la ficha del tablero del dueño, en cualquier columna, con lo que cuelga de ella. |
 | `retractTask(id)` | remitente | Solo si sigue en `inbox`. Regresa a `todo` del remitente, sin remitente. Borra el aviso `new`. |
 | `setStatus(id, texto)` | dueño | No vacío. Agrega a `task_log`. En la base: `public.cambiar_estatus` (decisión 83). |
 | `setProgress(id, 0–100 o nulo)` | dueño | Múltiplo de 5. Agrega a `task_log`. Si sube: `progress_on` = hoy y actividad del día (poner la barra en 0% no es subir, decisión 82). Si llega a 100: mueve a `done` (lo hace el tablero con `moveTask`, para que tenga Deshacer). En la base: `public.cambiar_avance`. |
@@ -141,6 +151,8 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 
 | Tabla | Lee | Escribe directo |
 | --- | --- | --- |
+| `recurrences`, `task_recurrences` | solo lo mío; la liga, además, a una ficha mía o enviada por mí (`*_repetir.sql`). `crear_repetida(regla, ficha, texto)` crea la ficha de hoy en una sola transacción. | lo mismo |
+| `labels`, `task_labels` | solo lo mío; en `task_labels`, además, la ficha tiene que ser mía o enviada por mí (`*_mi_etiqueta.sql`) | lo mismo |
 | `workspaces`, `tags` | lo de mi equipo (las cinco etiquetas vienen en la migración, decisión 75) | — |
 | `users` | a mi equipo (para «Para» y los nombres) | solo mi `view` |
 | `tasks` | **solo las de mi tablero** | crear, editar y borrar las mías; nunca `owner_id`, `sent_by`, `sent_at`, `created_by` ni `workspace_id` |
@@ -153,7 +165,7 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 | `notifications` | las mías | solo `read_at` |
 | `sent_views` | las mías | las mías, de lo que envié |
 
-- **El remitente no lee la fila de `tasks`** de lo que envió. Lo lee con `select * from enviados()`, que regresa solo id, `owner_id` (para quién), título, columna, `since_on`, `done_on`, `sent_at`, estatus y avance. La conversación la lee de `comments`. Así no ve notas, etiqueta, prioridad, vencimiento ni historial del otro.
+- **El remitente no lee la fila de `tasks`** de lo que envió. Lo lee con `select * from enviados()` (desde el paquete 1 también trae `needs_ok`, `ok_at`, `progress_from` y `progress_from_on`), que regresa solo id, `owner_id` (para quién), título, columna, `since_on`, `done_on`, `sent_at`, estatus y avance. La conversación la lee de `comments`. Así no ve notas, etiqueta, prioridad, vencimiento ni historial del otro.
 - **Lo que toca a otra persona** (enviar, retirar, comentar, dar un toque, empezar y cerrar el día) no se abre como escritura directa: será una función de servidor (security definer) en su fase, que hace todo en una transacción y crea los avisos.
 - Los ayudantes de las políticas viven en el esquema `privado`, que la API no expone.
 - **Estatus y avance (Fase 3)** se escriben con `public.cambiar_estatus(tarea, texto)` y `public.cambiar_avance(tarea, avance)` (`supabase/migrations/20261202011359_estatus_y_avance.sql`). Son `security invoker`: corren con la sesión de quien llama y la RLS decide. Pruebas en `supabase/pruebas/estatus-y-avance.test.ts`.
@@ -161,6 +173,20 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 ### Datos de ejemplo
 
 La base real no lleva datos de ejemplo. El ejemplo del prototipo está traducido a estas tablas en `supabase/pruebas/datos-de-ejemplo.ts` y solo se carga en memoria (PGlite) para las pruebas.
+
+### Configuración y archivo (paquete 1, bloque 5)
+
+- `users.role` (≤ 40), `users.status` (≤ 60), `users.photo` (data URL JPEG, ≤ 120 000 letras; nula = iniciales) y `users.archive_days` (0, 3, 7, 14, 30; por defecto 7). Cada quien edita solo las suyas.
+- `tasks.archived_at`: nulo = a la vista. Solo puede tener valor en Hecho (`tasks_archivo_solo_hecho`); un trigger lo limpia si la ficha sale de Hecho.
+- `archivar_hechas(p_todo, p_ids)`: sin argumentos archiva lo mío que cumple mis días; con `p_todo`, todo lo hecho menos lo de hoy; con `p_ids`, esas fichas. `desarchivar(p_ids)` las regresa. Las dos solo tocan fichas mías y regresan los ids.
+- `labels.icon`: '' o uno de `coin, user, mega, gear, star, bolt, heart, flag`.
+- `enviados()` regresa además `label_id` (mi etiqueta en lo que envié). No regresa las notas (ver C-P14).
+
+### Cierre del día y cuenta (paquete 1, bloque 6)
+
+- `cerrar_dia` cuenta también lo del plan que hoy pasó a En revisión (`col = 'review'` y `since_on = hoy`); en `day_plan_items.outcome` queda como `progressed`.
+- `adelantar_dia(p_fichas)`: con el día empezado y sin cerrar, vuelve a armar el plan con las mismas reglas de `empezar_dia`; lo que ya no está en Recibidos, Por hacer ni Hoy se queda en el plan.
+- Los cortes de ritmo ya avisados no se guardan en la base: van en el equipo (`localStorage`, `mi-dia:cortes:<usuario>`).
 
 ## Tiempo real
 

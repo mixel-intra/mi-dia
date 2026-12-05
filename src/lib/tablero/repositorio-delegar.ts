@@ -3,13 +3,19 @@
 
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
-import { contarNoLeidos, type Conversacion, type Enviado, type Mensaje } from "./delegar";
+import { contarNoLeidos, esperaVistoBueno, motivoDeRegreso, type Conversacion, type Enviado, type Mensaje } from "./delegar";
 import { relojDe } from "./fechas";
 import type { ColumnaId, Ficha } from "./tipos";
 
 export interface RepositorioDelegar {
-  /** Manda una ficha propia al Recibidos de `para`. */
-  enviar(ficha: Ficha, para: string): Promise<void>;
+  /** Manda una ficha propia al Recibidos de `para`; `vistoBueno`: «Pedir mi visto bueno». */
+  enviar(ficha: Ficha, para: string, vistoBueno?: boolean): Promise<void>;
+  /** «Sí, quedó»: mi visto bueno a algo que envié y ya cerraron. */
+  vistoBueno(id: string): Promise<void>;
+  /** «Regresarlo»: vuelve arriba del Hoy de la otra persona, con el comentario. */
+  regresar(id: string, motivo: string): Promise<void>;
+  /** Eliminar algo que envié del tablero de la otra persona. */
+  eliminarEnviada(id: string): Promise<void>;
   /** La regresa a mi Por hacer (solo mientras siga en Recibidos del otro). */
   retirar(id: string): Promise<Ficha[]>;
   enviados(): Promise<Enviado[]>;
@@ -21,7 +27,7 @@ export interface RepositorioDelegar {
   toque(id: string): Promise<void>;
   /** El dueño abre una ficha recibida: deja de ser nueva y el toque queda visto. */
   abrir(id: string): Promise<void>;
-  /** Mis avisos sin ver (Fase 5). */
+  /** Mis avisos: los nuevos y los ya leídos (Fase 5; paquete 1, punto 11). */
   avisos(): Promise<Aviso[]>;
   /** «Marcar todo como visto». */
   marcarTodoVisto(): Promise<void>;
@@ -45,8 +51,9 @@ export function repositorioDelegarEnMemoria(
   avisosIniciales: readonly Aviso[] = [],
 ): RepositorioDelegar {
   let avisos = [...avisosIniciales];
+  // Lo visto no se borra: baja a «Ya leídas» (paquete 1, punto 11).
   const verAvisos = (cumple: (a: Aviso) => boolean) => {
-    avisos = avisos.filter((a) => !cumple(a));
+    avisos = avisos.map((a) => (!a.leido && cumple(a) ? { ...a, leido: true } : a));
   };
   const envios = new Map<string, Envio>(
     enviosIniciales.map((e) => [e.enviado.id, { ...e, mensajes: [...e.mensajes], toques: [] }]),
@@ -64,10 +71,16 @@ export function repositorioDelegarEnMemoria(
       toqueActivo: e.toques.some((t) => t.activo),
     };
   };
+  const porConfirmar = (id: string): Envio => {
+    const e = envios.get(id);
+    if (!e) throw new Error("No existe esa ficha");
+    if (!esperaVistoBueno(e.enviado)) throw new Error("Ese pendiente no espera tu visto bueno");
+    return e;
+  };
   const hilo = (id: string) => envios.get(id)?.mensajes ?? recibidas.get(id)?.mensajes;
 
   return {
-    async enviar(ficha, para) {
+    async enviar(ficha, para, vistoBueno = false) {
       if (ficha.sentBy) throw new Error("Una ficha recibida no se puede reenviar");
       if (para === yo) throw new Error("Esa persona no es de tu equipo");
       const { hoy } = relojDe(zona);
@@ -93,8 +106,33 @@ export function repositorioDelegarEnMemoria(
           toqueDia: null,
           toqueActivo: false,
           vistoCol: "inbox",
+          pideOk: vistoBueno,
+          okAt: null,
+          progressFrom: ficha.progressFrom,
+          progressFromOn: ficha.progressFromOn,
         },
       });
+    },
+    async vistoBueno(id) {
+      const e = porConfirmar(id);
+      e.enviado = { ...e.enviado, okAt: ahora() };
+      verAvisos((a) => a.fichaId === id && a.tipo === "done");
+    },
+    async regresar(id, motivo) {
+      const e = porConfirmar(id);
+      const texto = motivoDeRegreso(motivo);
+      if (!texto) throw new Error("Di qué le falta");
+      const { hoy } = relojDe(zona);
+      e.enviado = { ...e.enviado, col: "doing", sinceOn: hoy, doneOn: null };
+      e.ficha = { ...e.ficha, col: "doing", sinceOn: hoy, doneAt: null, doneOn: null, prevCol: null };
+      e.mensajes.push({ id: `m-${++siguiente}`, autor: yo, tipo: "message", texto, at: ahora() });
+      e.leidoHasta = ahora();
+      verAvisos((a) => a.fichaId === id && (a.tipo === "done" || a.tipo === "status"));
+    },
+    async eliminarEnviada(id) {
+      if (!envios.delete(id)) throw new Error("No existe esa ficha");
+      // La ficha se borra, y con ella sus avisos (en la base, en cascada).
+      avisos = avisos.filter((a) => a.fichaId !== id);
     },
     async retirar(id) {
       const e = envios.get(id);
@@ -161,10 +199,29 @@ export function repositorioDelegarEnMemoria(
       verAvisos((a) => a.fichaId === id && (a.tipo === "nudge" || a.tipo === "new"));
     },
     async avisos() {
-      return avisos.map((a) => ({ ...a }));
+      // «Falta tu visto bueno» se queda hasta responder, aunque ya se haya visto (como mis_avisos()).
+      const esperan = [...envios.values()].filter((e) => esperaVistoBueno(e.enviado));
+      const vivos = avisos.map((a) => {
+        const faltaOk = a.tipo === "done" && esperan.some((e) => e.enviado.id === a.fichaId);
+        return { ...a, faltaOk, leido: a.leido === true && !faltaOk };
+      });
+      const vistos = esperan
+        .filter((e) => !vivos.some((a) => a.tipo === "done" && a.fichaId === e.enviado.id))
+        .map((e): Aviso => ({
+          id: `ok-${e.enviado.id}`,
+          tipo: "done",
+          fichaId: e.enviado.id,
+          actor: e.enviado.para,
+          texto: null,
+          aCol: null,
+          at: e.ficha.doneAt ?? e.enviado.sentAt,
+          titulo: e.enviado.title,
+          faltaOk: true,
+        }));
+      return [...vivos, ...vistos];
     },
     async marcarTodoVisto() {
-      avisos = [];
+      verAvisos(() => true);
     },
     async alMover(id) {
       verAvisos((a) => a.fichaId === id && a.tipo === "new");

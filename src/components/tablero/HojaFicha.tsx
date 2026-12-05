@@ -1,47 +1,47 @@
 "use client";
 
-// La hoja de la ficha (docs/03, «Abrir una ficha existente» y «Crear con detalle»).
+// La hoja de la ficha (docs/03, «Abrir una ficha existente» y «Crear con detalle»; paquete 1,
+// puntos 1 a 5: la ficha a dieta).
 //
-// Abrir, de arriba a abajo: columna con su punto y «Listo»; título editable; último estatus con
-// su hora y el campo «Actualizar estatus» (sin estatus: un solo campo «Estatus»); la barra de
-// avance si ya tiene; «Más detalles» cerrado con «Agregar avance (%)», notas, historial, estado,
-// prioridad, fecha, etiqueta y «Eliminar pendiente». Se guarda al tocar «Listo», al dar Enter en
-// el título o en el estatus, o al cerrar: no hay botón Guardar.
-// Crear: misma hoja con todo a la vista, «Cancelar» y «Agregar»; sin avance.
-// Delegar (Fase 4): en una ficha propia, «Para» («Enviar a» al abrirla) elige a quién va; con alguien
-// elegido el botón dice «Enviar» y se oculta «Estado». Una ficha recibida muestra «De Ana Ríos · ayer»
-// bajo la columna, la franja roja si hay un toque activo y la conversación; no se puede reenviar.
+// Abrir, de arriba a abajo: el nombre de la columna (un botón: al tocarlo sale debajo el selector
+// de columna) y «Listo»; «De Ana Ríos · ayer» si me la enviaron; título; último estatus con su
+// hora y el campo «Actualizar estatus» (sin estatus: un solo campo «Estatus»); la barra de avance
+// si ya tiene; la conversación si es recibida; y «Más detalles», cerrado: notas, «Entrega deseada»
+// y «Mi etiqueta», «Repetir» (punto 6), «Enviar a», «Agregar avance (%)», historial y «Eliminar pendiente».
+// Se guarda al tocar «Listo», al dar Enter en el título o en el estatus, o al cerrar.
+// Crear: «Cancelar», «Nuevo en Por hacer» y «Agregar»; título, «Para» (por defecto «Mí») y
+// «Más detalles» cerrado. Sin estatus ni avance. Entra a la columna que diga el encabezado.
+// Delegar (Fase 4): con alguien elegido en «Para» o «Enviar a» el botón dice «Enviar» y la columna
+// ya no se puede cambiar (entra a Recibidos de la otra persona). Una recibida no se puede reenviar.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { momento } from "@/lib/tablero/fechas";
 import { hayAlgoEscrito, sePuedeGuardar } from "@/lib/tablero/hoja";
-import { acomodarAvance } from "@/lib/tablero/reglas";
-import {
-  columna,
-  ETAPAS,
-  PRIORIDADES,
-  type ColumnaId,
-  type EntradaHistorial,
-  type Etiqueta,
-  type Ficha,
-  type Persona,
-  type Prioridad,
-} from "@/lib/tablero/tipos";
+import { acomodarAvance, plegar } from "@/lib/tablero/reglas";
+import { campoDeRegla, reglaDelCampo, type ReglaRepetir } from "@/lib/tablero/repetir";
+import { columna, ETAPAS, type ColumnaId, type EntradaHistorial, type Etiqueta, type Ficha, type Persona } from "@/lib/tablero/tipos";
+import { CampoEtiqueta } from "./CampoEtiqueta";
 import { IconoCampana } from "./iconos";
+import { SelectorRepetir } from "./SelectorRepetir";
+import { useDespliegue } from "./useDespliegue";
 
 export interface ValoresHoja {
   title: string;
   notes: string;
   col: ColumnaId;
-  priority: Prioridad;
   dueOn: string | null;
+  /** Mi etiqueta para esta ficha (al guardar: la que diga el campo, creada si no existía). */
   tagId: string | null;
   /** A quién se envía; vacío = se queda conmigo. */
   para: string;
+  /** «Pedir mi visto bueno» (paquete 1, punto 7): solo cuenta con alguien en `para`. */
+  vistoBueno: boolean;
   /** Lo escrito en «Estatus» o «Actualizar estatus» (vacío: no cambia). */
   estatus: string;
   /** Avance acomodado a múltiplos de 5; nulo = sin avance. */
   avance: number | null;
+  /** Cuándo se repite (al abrir: la regla guardada; al guardar: la que diga el campo); nulo = no se repite. */
+  repetir: ReglaRepetir | null;
 }
 
 export type CierreHoja = { tipo: "cancelar" } | { tipo: "eliminar" } | { tipo: "guardar"; valores: ValoresHoja };
@@ -51,7 +51,10 @@ interface Props {
   ficha: Ficha | null;
   /** Al crear: columna donde nacerá y valores iniciales. */
   inicial: ValoresHoja;
+  /** Mis etiquetas. */
   etiquetas: Etiqueta[];
+  /** Crea una etiqueta mía con ese nombre y la regresa ya lista para usarse. */
+  alCrearEtiqueta: (nombre: string) => Etiqueta;
   /** Zona y «hoy» del usuario, para la hora del estatus y del historial. */
   zona: string;
   hoy: string;
@@ -70,10 +73,14 @@ interface Props {
 
 const PASO_TECLADO = 5;
 
+/** Un título es una línea, no un párrafo: hasta aquí deja escribir. */
+const MAX_TITULO_HOJA = 250;
+
 export function HojaFicha({
   ficha,
   inicial,
   etiquetas,
+  alCrearEtiqueta,
   zona,
   hoy,
   cargarHistorial,
@@ -88,6 +95,17 @@ export function HojaFicha({
   const titulo = useRef<HTMLTextAreaElement>(null);
   const listo = useRef<HTMLButtonElement>(null);
   const detalles = useRef<HTMLDetailsElement>(null);
+  const cuerpoDetalles = useRef<HTMLDivElement>(null);
+  const historialPlegado = useRef<HTMLDetailsElement>(null);
+  const cuerpoHistorial = useRef<HTMLDivElement>(null);
+  // El selector de columna vive detrás del nombre de la columna (punto 2).
+  const [eligiendoCol, setEligiendoCol] = useState(false);
+  const cierreSelector = useRef<number | undefined>(undefined);
+  // Lo escrito en «Mi etiqueta»: manda el texto, aunque no se haya confirmado con Enter (punto 5).
+  const [textoEtiqueta, setTextoEtiqueta] = useState(() => etiquetas.find((t) => t.id === inicial.tagId)?.name ?? "");
+  // «Repetir» (punto 6): la opción elegida y los controles de Personalizado. El día ancla es la
+  // Entrega deseada si hay; si no, hoy.
+  const [repetir, setRepetir] = useState(() => campoDeRegla(inicial.repetir, inicial.dueOn ?? hoy));
   const barra = useRef<HTMLInputElement>(null);
   const agregarAvance = useRef<HTMLButtonElement>(null);
   // Al crear, «salir» = cerrar sin decidir (clic fuera, Esc o un cierre que fuerza el navegador).
@@ -101,6 +119,19 @@ export function HojaFicha({
   // Al crear: clic fuera o Esc con algo escrito pregunta qué hacer, en la misma hoja (decisión 112).
   const [preguntando, setPreguntando] = useState(false);
   const conAvance = v.avance !== null;
+
+  // «Más detalles» y el historial se abren creciendo y se cierran encogiéndose (punto 1).
+  useDespliegue(detalles, cuerpoDetalles);
+  useDespliegue(historialPlegado, cuerpoHistorial, historial !== null);
+  useEffect(() => () => window.clearTimeout(cierreSelector.current), []);
+
+  /** La etiqueta que quedó escrita: la que ya existe con ese nombre o una nueva; vacío = ninguna. */
+  const etiquetaEscrita = (): string | null => {
+    const q = textoEtiqueta.replace(/\s+/g, " ").trim();
+    if (!q) return null;
+    const igual = etiquetas.find((t) => plegar(t.name) === plegar(q));
+    return (igual ?? alCrearEtiqueta(q)).id;
+  };
 
   const cambiar = <K extends keyof ValoresHoja>(campo: K, valor: ValoresHoja[K]) => setV((x) => ({ ...x, [campo]: valor }));
 
@@ -202,7 +233,9 @@ export function HojaFicha({
       return;
     }
     cerrado.current = true;
-    if (m === "guardar") alCerrar({ tipo: "guardar", valores: { ...v, avance: v.avance === null ? null : acomodarAvance(crudo) } });
+    if (m === "guardar") {
+      alCerrar({ tipo: "guardar", valores: { ...v, tagId: etiquetaEscrita(), repetir: reglaDelCampo(repetir, v.dueOn ?? hoy), avance: v.avance === null ? null : acomodarAvance(crudo) } });
+    }
     else alCerrar({ tipo: m });
   };
 
@@ -218,9 +251,47 @@ export function HojaFicha({
     requestAnimationFrame(() => agregarAvance.current?.focus());
   };
 
-  const col = columna(crear ? inicial.col : ficha.col);
+  // El encabezado dice la columna elegida; se aplica al dar «Listo».
+  const col = columna(v.col);
   const recibida = Boolean(ficha?.sentBy);
   const enviando = !recibida && v.para !== "";
+  const selectorAbierto = eligiendoCol && !enviando;
+
+  const elegirColumna = (id: ColumnaId) => {
+    cambiar("col", id);
+    window.clearTimeout(cierreSelector.current);
+    cierreSelector.current = window.setTimeout(() => setEligiendoCol(false), 160);
+  };
+
+  const campoPara = recibida ? null : (
+    <div className="to-wrap">
+      <div className="field">
+        <label htmlFor="fTo">{crear ? "Para" : "Enviar a"}</label>
+        <select
+          id="fTo"
+          value={v.para}
+          // Al regresar a «Mí» o «Nadie», el visto bueno desaparece y se apaga.
+          onChange={(e) => setV((x) => ({ ...x, para: e.target.value, vistoBueno: e.target.value ? x.vistoBueno : false }))}
+        >
+          <option value="">{crear ? "Mí" : "Nadie, se queda conmigo"}</option>
+          {destinatarios.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {v.para ? (
+        <label className="switch-row slim" id="fOkRow" htmlFor="fOk">
+          <span className="sw-txt">
+            <b>Pedir mi visto bueno</b>
+            <small>Cuando lo cierren, tú confirmas que quedó.</small>
+          </span>
+          <input type="checkbox" id="fOk" className="sw" checked={v.vistoBueno} onChange={(e) => cambiar("vistoBueno", e.target.checked)} />
+        </label>
+      ) : null}
+    </div>
+  );
   const conEstatus = Boolean(ficha?.statusText);
   const lineas = historial ? [...historial].reverse() : [];
 
@@ -260,11 +331,32 @@ export function HojaFicha({
               Cancelar
             </button>
           ) : null}
-          <span className={`kicker tone-${col.tono}`}>{crear ? "Nuevo pendiente" : col.nombre}</span>
+          <button
+            type="button"
+            className={`kicker tone-${col.tono}`}
+            aria-expanded={selectorAbierto}
+            aria-controls="fStatusField"
+            title="Cambiar de columna"
+            disabled={enviando}
+            onClick={() => setEligiendoCol((x) => !x)}
+          >
+            {crear ? `Nuevo en ${col.corto}` : col.nombre}
+          </button>
           <button className="text-btn" type="submit" ref={listo}>
             {enviando ? "Enviar" : crear ? "Agregar" : "Listo"}
           </button>
         </div>
+        <fieldset className="field col-pick" id="fStatusField" hidden={!selectorAbierto}>
+          <legend className="sr-only">Columna</legend>
+          <div className="seg">
+            {ETAPAS.map((c) => (
+              <label key={c.id}>
+                <input type="radio" name="fStatus" value={c.id} checked={v.col === c.id} onChange={() => elegirColumna(c.id)} />
+                <span>{c.corto}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         {deQuien ? <p className="from-note">{deQuien}</p> : null}
 
         <label className="sr-only" htmlFor="fTitle">
@@ -276,6 +368,7 @@ export function HojaFicha({
           id="fTitle"
           rows={1}
           placeholder="Título"
+          maxLength={MAX_TITULO_HOJA}
           enterKeyHint="done"
           value={v.title}
           onChange={(e) => cambiar("title", e.target.value)}
@@ -296,12 +389,12 @@ export function HojaFicha({
 
         {conEstatus && ficha ? (
           <div className="cur">
-            <span className="f-label">Último estatus</span>
+            <span className="f-label">Estatus</span>
             <p>{ficha.statusText}</p>
             {ficha.statusAt ? <small>{momento(ficha.statusAt, zona, hoy)}</small> : null}
           </div>
         ) : null}
-        <div className="field">
+        <div className="field" hidden={crear}>
           <label htmlFor="fNote">{conEstatus ? "Actualizar estatus" : "Estatus"}</label>
           <input
             type="text"
@@ -359,15 +452,11 @@ export function HojaFicha({
 
         {conversacion ? <div className="field hilo-ficha">{conversacion}</div> : null}
 
-        <details ref={detalles} className={`more${crear ? " flat" : ""}`} open={crear || undefined}>
-          <summary>Más detalles</summary>
-          <div className="more-body">
-            {!crear && !conAvance ? (
-              <button className="more-btn" type="button" ref={agregarAvance} onClick={ponerAvance}>
-                Agregar avance (%)
-              </button>
-            ) : null}
+        {crear ? campoPara : null}
 
+        <details ref={detalles} className="more">
+          <summary>Más detalles</summary>
+          <div className="more-body" ref={cuerpoDetalles}>
             <label className="sr-only" htmlFor="fNotes">
               Notas
             </label>
@@ -380,10 +469,33 @@ export function HojaFicha({
               onChange={(e) => cambiar("notes", e.target.value)}
             />
 
+            <div className="grid2">
+              <div className="field">
+                <label htmlFor="fDue">Entrega deseada</label>
+                <input
+                  type="date"
+                  id="fDue"
+                  value={v.dueOn ?? ""}
+                  onChange={(e) => cambiar("dueOn", e.target.value || null)}
+                />
+              </div>
+              <CampoEtiqueta etiquetas={etiquetas} texto={textoEtiqueta} alEscribir={setTextoEtiqueta} alCrear={alCrearEtiqueta} />
+            </div>
+
+            <SelectorRepetir campo={repetir} alCambiar={setRepetir} ancla={v.dueOn ?? hoy} hoy={hoy} />
+
+            {crear ? null : campoPara}
+
+            {!crear && !conAvance ? (
+              <button className="more-btn" type="button" ref={agregarAvance} onClick={ponerAvance}>
+                Agregar avance (%)
+              </button>
+            ) : null}
+
             {lineas.length ? (
-              <details className="hist">
+              <details className="hist" ref={historialPlegado}>
                 <summary>Historial ({lineas.length})</summary>
-                <div>
+                <div ref={cuerpoHistorial}>
                   {lineas.map((h) => (
                     <div className="hist-row" key={h.id}>
                       <span>{h.text}</span>
@@ -396,79 +508,6 @@ export function HojaFicha({
                 </div>
               </details>
             ) : null}
-
-            {recibida ? null : (
-              <div className="field">
-                <label htmlFor="fTo">{crear ? "Para" : "Enviar a"}</label>
-                <select id="fTo" value={v.para} onChange={(e) => cambiar("para", e.target.value)}>
-                  <option value="">{crear ? "Mí" : "Nadie, se queda conmigo"}</option>
-                  {destinatarios.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <fieldset className="field" hidden={enviando}>
-              <legend>Estado</legend>
-              <div className="seg">
-                {ETAPAS.map((c) => (
-                  <label key={c.id}>
-                    <input
-                      type="radio"
-                      name="fStatus"
-                      value={c.id}
-                      checked={v.col === c.id}
-                      onChange={() => cambiar("col", c.id)}
-                    />
-                    <span>{c.corto}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset className="field">
-              <legend>Prioridad</legend>
-              <div className="seg">
-                {PRIORIDADES.map((p) => (
-                  <label key={p.id}>
-                    <input
-                      type="radio"
-                      name="fPrio"
-                      value={p.id}
-                      checked={v.priority === p.id}
-                      onChange={() => cambiar("priority", p.id)}
-                    />
-                    <span>{p.nombre}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <div className="grid2">
-              <div className="field">
-                <label htmlFor="fDue">Fecha</label>
-                <input
-                  type="date"
-                  id="fDue"
-                  value={v.dueOn ?? ""}
-                  onChange={(e) => cambiar("dueOn", e.target.value || null)}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="fTag">Etiqueta</label>
-                <select id="fTag" value={v.tagId ?? ""} onChange={(e) => cambiar("tagId", e.target.value || null)}>
-                  <option value="">Sin etiqueta</option>
-                  {etiquetas.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
 
             {crear ? null : (
               <button className="danger-btn" type="button" onClick={() => cerrar("eliminar")}>

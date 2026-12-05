@@ -25,6 +25,9 @@ import {
   valoresPorFiltro,
   coincide,
   type ContextoFiltros,
+  avanceEnBarra,
+  partidaDeHoy,
+  textosDeAvance,
 } from "./reglas";
 import { relojDe } from "./fechas";
 import { SIN_FILTROS, type ColumnaId, type Ficha, type Filtros, type Reloj } from "./tipos";
@@ -40,7 +43,7 @@ function ficha(id: string, col: ColumnaId, position: number, extra: Partial<Fich
     title: `Ficha ${id}`,
     notes: "",
     tagId: null,
-    priority: "media",
+    recId: null,
     dueOn: null,
     prevCol: null,
     doneAt: col === "done" ? "2026-11-20T15:00:00.000Z" : null,
@@ -53,6 +56,8 @@ function ficha(id: string, col: ColumnaId, position: number, extra: Partial<Fich
     statusAt: null,
     progress: null,
     progressOn: null,
+    progressFrom: null,
+    progressFromOn: null,
     ...extra,
   };
 }
@@ -188,7 +193,6 @@ describe("02 · 2. Crear", () => {
     expect(ids(r.fichas, "doing")[0]).toBe("n1");
     const f = r.fichas.find((x) => x.id === "n1")!;
     expect(f.title).toBe("Llamar al banco");
-    expect(f.priority).toBe("media"); // prioridad por defecto
     expect(f.sinceOn).toBe("2026-12-01");
     expect(f.doneAt).toBeNull();
   });
@@ -205,21 +209,19 @@ describe("02 · 2. Crear", () => {
   });
 
   it("con filtro «Etiqueta: Ventas» activo, lo creado nace con etiqueta Ventas", () => {
-    const valores = valoresPorFiltro({ etiquetas: ["ventas"], prioridades: [], fechas: [] }, MARTES.hoy);
-    expect(valores).toEqual({ tagId: "ventas", priority: "media", dueOn: null });
+    const valores = valoresPorFiltro({ etiquetas: ["ventas"], fechas: [] }, MARTES.hoy);
+    expect(valores).toEqual({ tagId: "ventas", dueOn: null });
     const r = crear(tablero(), { id: "n1", col: "todo", title: "Cotizar", ...valores }, MARTES)!;
     expect(r.fichas.find((x) => x.id === "n1")!.tagId).toBe("ventas");
   });
 
-  it("hereda los filtros solo cuando son únicos: una prioridad, fecha de hoy", () => {
-    expect(valoresPorFiltro({ etiquetas: ["a", "b"], prioridades: ["alta"], fechas: ["today"] }, MARTES.hoy)).toEqual({
+  it("hereda los filtros solo cuando son únicos: una etiqueta, fecha de hoy", () => {
+    expect(valoresPorFiltro({ etiquetas: ["a", "b"], fechas: ["today"] }, MARTES.hoy)).toEqual({
       tagId: null,
-      priority: "alta",
       dueOn: "2026-12-01",
     });
-    expect(valoresPorFiltro({ etiquetas: [], prioridades: ["alta", "baja"], fechas: ["today", "none"] }, MARTES.hoy)).toEqual({
+    expect(valoresPorFiltro({ etiquetas: [], fechas: ["today", "none"] }, MARTES.hoy)).toEqual({
       tagId: null,
-      priority: "media",
       dueOn: null,
     });
   });
@@ -246,11 +248,10 @@ describe("02 · 2. Crear", () => {
 
 describe("Editar y eliminar", () => {
   it("editar cambia los datos; un título vacío no borra el que había", () => {
-    const r = editar(tablero(), "t1", { title: "  ", notes: " Nota ", priority: "alta", dueOn: "2026-12-03", tagId: "ventas" })!;
+    const r = editar(tablero(), "t1", { title: "  ", notes: " Nota ", dueOn: "2026-12-03", tagId: "ventas" })!;
     const f = r.fichas.find((x) => x.id === "t1")!;
     expect(f.title).toBe("Ficha t1");
     expect(f.notes).toBe("Nota");
-    expect(f.priority).toBe("alta");
     expect(f.dueOn).toBe("2026-12-03");
     expect(f.tagId).toBe("ventas");
     expect(editar(r.fichas, "t1", { notes: "Nota" })).toBeNull(); // sin cambios
@@ -389,9 +390,9 @@ describe("02 · 14. Búsqueda y filtros", () => {
     persona: (id) => PERSONAS[id] ?? "",
   };
   const fichas: Ficha[] = [
-    ficha("a", "todo", 0, { tagId: "ventas", priority: "alta", title: "Propuesta del hotel" }),
+    ficha("a", "todo", 0, { tagId: "ventas", title: "Propuesta del hotel" }),
     ficha("b", "todo", 1, { tagId: "ventas", title: "Contrato de iguala" }),
-    ficha("c", "doing", 0, { tagId: "marketing", priority: "alta", title: "Creativos de diciembre" }),
+    ficha("c", "doing", 0, { tagId: "marketing", title: "Creativos de diciembre" }),
     ficha("d", "doing", 1, { tagId: "finanzas", title: "Facturación de noviembre", notes: "Timbrar" }),
     ficha("e", "inbox", 0, { sentBy: "ana", title: "Revisar presupuesto", dueOn: "2026-12-01" }),
     ficha("f", "review", 0, { title: "Reporte", dueOn: "2026-11-30" }),
@@ -405,8 +406,8 @@ describe("02 · 14. Búsqueda y filtros", () => {
   it("Etiqueta «Ventas» + «Marketing» → fichas de cualquiera de las dos", () => {
     expect(quedan(con({ etiquetas: ["ventas", "marketing"] }))).toEqual(["a", "b", "c"]);
   });
-  it("Etiqueta «Ventas» + Prioridad «Alta» → solo las que cumplen ambas", () => {
-    expect(quedan(con({ etiquetas: ["ventas"], prioridades: ["alta"] }))).toEqual(["a"]);
+  it("Etiqueta «Ventas» + buscar «hotel» → solo las que cumplen ambas", () => {
+    expect(quedan(con({ etiquetas: ["ventas"], texto: "hotel" }))).toEqual(["a"]);
   });
   it("buscar «facturacion» encuentra «Facturación»", () => {
     expect(quedan(con({ texto: "facturacion" }))).toEqual(["d"]);
@@ -441,14 +442,63 @@ describe("02 · 14. Búsqueda y filtros", () => {
   it("sin filtros pasa todo; la búsqueda con solo espacios no filtra", () => {
     expect(hayFiltros(SIN_FILTROS)).toBe(false);
     expect(hayFiltros(con({ texto: "   " }))).toBe(false);
-    expect(hayFiltros(con({ prioridades: ["alta"] }))).toBe(true);
-    expect(valoresElegidos(con({ etiquetas: ["ventas", "marketing"], prioridades: ["alta"] }))).toBe(3);
+    expect(hayFiltros(con({ fechas: ["late"] }))).toBe(true);
+    expect(valoresElegidos(con({ etiquetas: ["ventas", "marketing"], fechas: ["late"] }))).toBe(3);
     expect(quedan(SIN_FILTROS)).toHaveLength(fichas.length);
   });
   it("una ficha nueva hereda los filtros únicos y no desaparece al crearse", () => {
-    const filtros = con({ etiquetas: ["ventas"], prioridades: ["alta"], fechas: ["today"] });
+    const filtros = con({ etiquetas: ["ventas"], fechas: ["today"] });
     const v = valoresPorFiltro(filtros, MARTES.hoy);
     const r = crear([], { id: "n", col: "todo", title: "Nueva", ...v }, MARTES)!;
     expect(coincide(r.despues[0], filtros, ctx)).toBe(true);
+  });
+});
+
+describe("Paquete 1 · 9. Avance desde la tarjeta", () => {
+  it("la barra da saltos de 5 y no se sale de 0 a 100", () => {
+    expect(avanceEnBarra(100, 100, 200)).toBe(0);
+    expect(avanceEnBarra(174, 100, 200)).toBe(35);
+    expect(avanceEnBarra(176, 100, 200)).toBe(40);
+    expect(avanceEnBarra(300, 100, 200)).toBe(100);
+    expect(avanceEnBarra(20, 100, 200)).toBe(0);
+    expect(avanceEnBarra(900, 100, 200)).toBe(100);
+    expect(avanceEnBarra(150, 100, 0)).toBe(0);
+  });
+  it("la primera vez que cambia en el día guarda dónde estaba: 40% → 80% deja la partida en 40", () => {
+    const f = ficha("h1", "doing", 0, { progress: 40, progressOn: LUNES.hoy, progressFrom: 10, progressFromOn: LUNES.hoy });
+    const c = cambiarAvance(f, 80, MARTES)!;
+    expect(c.ficha).toMatchObject({ progress: 80, progressFrom: 40, progressFromOn: MARTES.hoy });
+    expect(partidaDeHoy(c.ficha, MARTES.hoy)).toBe(40);
+    expect(textosDeAvance(80, 40)).toEqual({ nombre: "Avance 80%, hoy empezaste en 40%", pista: "Hoy: de 40% a 80%" });
+  });
+  it("los siguientes cambios del mismo día no mueven la partida", () => {
+    const f = ficha("h1", "doing", 0, { progress: 40, progressOn: LUNES.hoy });
+    const uno = cambiarAvance(f, 60, MARTES)!.ficha;
+    const dos = cambiarAvance(uno, 80, MARTES)!.ficha;
+    expect(dos).toMatchObject({ progress: 80, progressFrom: 40, progressFromOn: MARTES.hoy });
+  });
+  it("sin marca: si empezó en 0, si la partida es de otro día o si quedó en lo mismo o por debajo", () => {
+    const base = { progress: 80, progressFrom: 40, progressFromOn: MARTES.hoy };
+    expect(partidaDeHoy(base, MARTES.hoy)).toBe(40);
+    expect(partidaDeHoy({ ...base, progressFrom: 0 }, MARTES.hoy)).toBeNull();
+    expect(partidaDeHoy({ ...base, progressFromOn: LUNES.hoy }, MARTES.hoy)).toBeNull();
+    expect(partidaDeHoy({ ...base, progress: 40 }, MARTES.hoy)).toBeNull();
+    expect(partidaDeHoy({ ...base, progress: 20 }, MARTES.hoy)).toBeNull();
+    expect(partidaDeHoy({ ...base, progress: null }, MARTES.hoy)).toBeNull();
+    expect(textosDeAvance(80, null)).toEqual({ nombre: "Avance 80%", pista: undefined });
+  });
+  it("una ficha que empieza a tener avance hoy parte de 0: sin marca", () => {
+    const c = cambiarAvance(ficha("h1", "doing", 0), 30, MARTES)!;
+    expect(c.ficha).toMatchObject({ progressFrom: 0, progressFromOn: MARTES.hoy });
+    expect(partidaDeHoy(c.ficha, MARTES.hoy)).toBeNull();
+  });
+  it("deshacer el 100% la regresa con el porcentaje que tenía: bajar a 40 no cuenta como avance nuevo", () => {
+    const f = ficha("h1", "doing", 0, { progress: 40, progressOn: LUNES.hoy });
+    const cien = cambiarAvance(f, 100, MARTES)!;
+    expect(cien.aHecho).toBe(true);
+    const regreso = cambiarAvance(cien.ficha, 40, MARTES)!;
+    expect(regreso.ficha.progress).toBe(40);
+    expect(regreso.subio).toBe(false);
+    expect(partidaDeHoy(regreso.ficha, MARTES.hoy)).toBeNull();
   });
 });

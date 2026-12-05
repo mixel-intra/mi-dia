@@ -131,10 +131,11 @@ describe("el remitente solo lee lo que envió", () => {
     expect(porClave.reporteLeads).toMatchObject({ owner_id: diego, col: "done" });
   });
 
-  it("solo con título, columna, fechas, estatus y avance: sin notas, etiqueta, prioridad ni vencimiento", async () => {
+  it("solo con título, columna, fechas, estatus, avance y mi etiqueta: sin notas, prioridad ni vencimiento", async () => {
     const [fila] = await consultarComo(db, eyder, "select * from public.enviados() where title like 'Enviar accesos%'");
     expect(Object.keys(fila).sort()).toEqual(
-      ["col", "done_on", "id", "owner_id", "progress", "sent_at", "since_on", "status_at", "status_text", "title"].sort(),
+      // Paquete 1, bloque 3: además, el visto bueno y el punto de partida del avance de hoy.
+      ["col", "done_on", "id", "owner_id", "progress", "sent_at", "since_on", "status_at", "status_text", "title", "needs_ok", "ok_at", "progress_from", "progress_from_on", "label_id"].sort(),
     );
     expect(fila).toMatchObject({ progress: 60 });
   });
@@ -280,6 +281,12 @@ describe("sin sesión, o con una cuenta de fuera, no se ve nada", () => {
 
   it.each(TABLAS)("%s", async (tabla) => {
     expect(await consultarComo(db, null, `select * from public.${tabla}`)).toEqual([]);
+    expect(await consultarComo(db, deFuera, `select * from public.${tabla}`)).toEqual([]);
+  });
+
+  // Mi etiqueta (paquete 1): sin sesión ni siquiera hay permiso de leer la tabla.
+  it.each(["labels", "task_labels", "recurrences", "task_recurrences"])("%s", async (tabla) => {
+    await expect(consultarComo(db, null, `select * from public.${tabla}`)).rejects.toThrow(/permission denied/);
     expect(await consultarComo(db, deFuera, `select * from public.${tabla}`)).toEqual([]);
   });
 

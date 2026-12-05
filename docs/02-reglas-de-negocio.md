@@ -53,12 +53,12 @@ Nombres internos de las columnas: `inbox` (Recibidos), `todo` (Por hacer), `doin
 Dos caminos:
 
 - **Rápido:** el "+" del encabezado de una columna abre un campo ahí mismo. Enter guarda, Esc cancela, salir del campo guarda si hay texto. La ficha queda arriba de esa columna.
-- **Con detalle:** el botón "Nuevo" abre la ficha completa (título, estatus, notas, para quién, estado, prioridad, fecha, etiqueta). Por defecto va a Por hacer.
+- **Con detalle:** el botón "Nuevo" abre la ficha completa (paquete 1: título, «Para» y «Más detalles» cerrado; ver §17). Por defecto va a Por hacer.
 
 Reglas:
 - El título es obligatorio; se limpian espacios repetidos.
-- Prioridad por defecto: media.
-- Una ficha nueva hereda los filtros activos cuando son únicos (una etiqueta, una prioridad, fecha de hoy), para que no desaparezca al crearse. Si aun así el filtro la oculta, el aviso lo dice y ofrece "Ver todo".
+- No hay prioridad (paquete 1, punto 15): la prioridad es el orden de las fichas dentro de su columna.
+- Una ficha nueva hereda los filtros activos cuando son únicos (una etiqueta, fecha de hoy), para que no desaparezca al crearse. Si aun así el filtro la oculta, el aviso lo dice y ofrece "Ver todo".
 - Crear directamente en Hecho le pone fecha de terminado de hoy.
 
 **Casos de prueba**
@@ -196,7 +196,6 @@ Reglas:
 | 70 | Está en Recibidos | "Te lo envió Ana ayer" |
 | 60 | Lleva 4 días o más en Hoy o En revisión | "Lleva 5 días en Hoy sin cerrarse" / "4 días en En revisión" |
 | 55 | Lleva 7 días o más en Por hacer | "8 días sin moverse" |
-| 40 | Prioridad alta | "Prioridad alta" |
 | 30 | Vence mañana | "Vence mañana" |
 | 0 | Nada de lo anterior | nombre de la columna |
 
@@ -251,6 +250,7 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
    - Todo cerrado: "Cerraste todo lo que te propusiste."
    - Algo cerrado: "Avanzaste. Veamos qué quedó y qué haces con ello."
    - Nada: "Hoy no salió, y pasa. Lo que cuenta es cómo acomodas mañana."
+   - (Paquete 1, punto 14: estas frases se sustituyeron por el veredicto de la sección 21.)
 2. Marcador: "2 de 4 de tu plan · y 1 más fuera del plan".
 3. Cada ficha del plan. Las no terminadas tienen dos opciones: **Mañana** (por defecto) o **Después**. Si tienen avance: "· 55% (avanzó hoy)".
 4. "Para mañana": hasta 3 consejos.
@@ -282,6 +282,9 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
 ---
 
 ## 11. Racha
+
+> **Cambio del 4 dic (decisión 149).** La racha cuenta los días hábiles seguidos en que **cerraste tu día**, no los días con actividad. Donde abajo dice «actividad», léase «día cerrado»: terminar algo o subir un avance ya no la mueve. Casos: cerré lunes y miércoles, martes no → el miércoles la racha es 1; cerré jueves, viernes y lunes, hoy martes sin cerrar → 3, y al cerrar hoy, 4.
+
 
 - Cuenta **días hábiles seguidos** en que terminaste algo **o** subiste el avance de algo.
 - Los fines de semana no suman ni rompen.
@@ -332,7 +335,7 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
 ## 14. Búsqueda y filtros
 
 - Búsqueda por texto en título, notas, etiqueta y nombre del remitente; ignora acentos y mayúsculas.
-- Grupos: **Enviado por** (cada persona y "Propios"), **Fecha** (Mi plan de hoy, Vencidos, Hoy, Próximos 7 días, Sin fecha), **Etiqueta**, **Prioridad**.
+- Grupos: **Enviado por** (cada persona y "Propios"), **Fecha** (Mi plan de hoy, Vencidos, Hoy, Próximos 7 días, Sin fecha), **Etiqueta** (las mías; el grupo no sale si no tengo ninguna).
 - Varios valores en un grupo: cualquiera de ellos. Entre grupos: todos deben cumplirse.
 - Cada valor elegido se vuelve una pastilla que se quita con un toque. "Limpiar" quita todo. Se muestra cuántas fichas quedan.
 - Los filtros no afectan los anillos ni los conteos del día.
@@ -340,7 +343,7 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
 
 **Casos de prueba**
 - Etiqueta "Ventas" + "Marketing" → fichas de cualquiera de las dos.
-- Etiqueta "Ventas" + Prioridad "Alta" → solo las que cumplen ambas.
+- Etiqueta "Ventas" + Fecha "Vencidos" → solo las que cumplen ambas.
 - Buscar "facturacion" encuentra "Facturación".
 
 ---
@@ -349,8 +352,8 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
 
 - Un icono junto a los tres puntos alterna; al pasar el cursor dice a cuál cambia. En teléfono vive en el menú.
 - Se guarda como preferencia del usuario.
-- **Expandida:** título, último estatus, etiqueta, fecha, prioridad, remitente, mensajes, avance.
-- **Compacta:** título y solo lo que pide actuar: de quién viene (en Recibidos), "Urge", vence hoy o ya venció, la bandera de prioridad alta sin texto, mensajes sin leer, y la barra de avance. Una ficha sin nada de eso queda en puro título.
+- **Expandida:** título, último estatus, etiqueta, fecha, remitente, mensajes, avance.
+- **Compacta:** título y solo lo que pide actuar: de quién viene (en Recibidos), "Urge", vence hoy o ya venció, mensajes sin leer, y la barra de avance. Una ficha sin nada de eso queda en puro título.
 
 ---
 
@@ -360,3 +363,162 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
 - Posición en el día: `f = (minutos − 360) / 780`, entre 0 y 1.
 - El color del sol y del fondo dependen de `f`. Tablas en `design/sky.json`; el detalle está en `docs/06-diseno.md`.
 - Se actualiza cada 30 segundos.
+
+---
+
+## 17. Paquete 1, bloque 1: la ficha a dieta y «Mi etiqueta»
+
+Viene de `REQUERIMIENTOS-paquete-1.md` y `prototipo-paquete-1.html` (puntos 15, 1, 2, 3, 4 y 5), que para estos puntos mandan sobre `prototype/index.html` (decisión 123).
+
+**La ficha (punto 1).** Encabezado con el nombre de la columna y «Listo»; «De Ana Ríos · ayer» si te la enviaron; título; **Estatus**; conversación si es enviada o recibida; «Más detalles», cerrado. Dentro, en orden: Notas, **Entrega deseada** y **Mi etiqueta** lado a lado, **Enviar a** (no sale si te la enviaron), «Agregar avance (%)» si no tiene, Historial plegado («Historial (N)») y «Eliminar pendiente». Ya no hay renglón Estado ni prioridad. «Más detalles» e Historial abren creciendo (340 ms) y cierran encogiéndose (220 ms), curva `cubic-bezier(.2,.8,.2,1)`; con «reducir movimiento», de golpe.
+
+**La columna se cambia desde el nombre (punto 2).** El nombre es un botón: abre debajo el selector de columna. Al elegir, cambian nombre y color y el selector se esconde solo 160 ms después. Se aplica al dar «Listo». Si elegiste enviar la ficha, el botón se desactiva y pierde la flechita.
+
+**Ficha nueva (punto 3).** «Cancelar», «Nuevo en Por hacer», «Agregar»; Título; **Para** (por defecto «Mí»), fuera de «Más detalles»; sin Estatus. Si «Para» es otra persona, el botón dice «Enviar». «Nuevo» y la tecla N crean en Por hacer; el «+» de cada columna crea ahí mismo, con el renglón rápido de siempre.
+
+**Entrega deseada (punto 4).** Solo cambia el nombre del campo de la ficha. En tarjetas, filtros y avisos sigue «Vence hoy», «Venció ayer».
+
+**Mi etiqueta (punto 5).** Las etiquetas son de cada persona: nadie ve las de otro y al enviar una ficha la etiqueta no viaja (quien la recibe pone la suya). Campo de texto con sugerencias que abre hacia arriba; si lo escrito no existe, «Crear «texto»». Enter elige (no cierra la ficha). Lo que quede escrito al cerrar también se guarda. Una «×» la quita. Nombre de 24 letras a lo mucho, sin repetir (sin importar mayúsculas ni acentos). La nueva recibe el siguiente color de la paleta de 6. Todos empiezan sin etiquetas (decisión 125).
+
+**Sin prioridad (punto 15).** Fuera de la ficha, la tarjeta, el filtro, las sugerencias de «Empezar mi día» y el conector de Claude. El dato se queda en la base, sin uso.
+
+Casos de prueba (en `e2e/paquete-1.escritorio.spec.ts`, `etiquetas.test.ts` y `supabase/pruebas/mi-etiqueta.test.ts`):
+- Abrir cualquier ficha: no se ve Estado, ni prioridad, ni notas hasta tocar «Más detalles».
+- Tocar «Más detalles»: se despliega con animación; con «reducir movimiento», sin ella.
+- Tocar el nombre de la columna, elegir «Hoy»: el encabezado dice «Hoy», el selector se esconde y al dar «Listo» la ficha está en Hoy.
+- Elegir a alguien en «Enviar a»: el botón de la columna queda desactivado.
+- «Nuevo»: Título, Para y «Más detalles» cerrado; sin Estatus. Con «Para» = Ana, el botón dice «Enviar».
+- Escribir «Clientes» en Mi etiqueta sin tenerla: sale «Crear «Clientes»»; Enter la crea y la pone. Escribir «clientes» después: propone la misma, no otra.
+- Escribir una etiqueta y dar «Listo» sin confirmar: queda guardada.
+- La «×» quita la etiqueta de la ficha; la etiqueta sigue en mi lista.
+- Ana le pone «Ventas» a una ficha y me la envía: yo la veo sin etiqueta; la mía no la ve Ana.
+- Nadie puede leer, usar ni cambiar etiquetas de otra persona (base).
+
+---
+
+## 18. Paquete 1, bloque 2: Repetir
+
+Viene del punto 6 de `REQUERIMIENTOS-paquete-1.md`. Las reglas puras están en `src/lib/tablero/repetir.ts`.
+
+> **Revisión del 4 dic (decisión 146).** El selector ya no trae opciones rápidas ni «Personalizado»: dice No se repite · Diario · Semanal · Mensual, y los controles de cada una se abren debajo (arrancan en el día ancla). Mensual: «El día [1 a 31]», «El [primer, segundo, tercer, cuarto, último] [día de la semana]» o «El último día hábil». Con un día fijo, el interruptor «Si cae en sábado o domingo, pasarlo al lunes»: ese mes toca el lunes siguiente y no el fin de semana (texto: «Cada mes, el día 1 (o el lunes, si cae en fin de semana)»). El día 31 en un mes más corto es su último día. Casos: el 1 de agosto de 2027 es domingo → toca el lunes 2; el 1 de mayo de 2027 es sábado → toca el lunes 3; día 31 → 28 de febrero y 30 de abril. **Y después (decisión 150):** Mensual es una vez al mes (sin «cada N meses») y solo ofrece el día fijo, en una cuadrícula del 1 al 31; «Cada» en Diario y Semanal se cambia con − y +. Lo que sigue describe lo anterior donde lo contradiga.
+
+**Lo que ve la persona.** Un selector «Repetir» dentro de «Más detalles» (después de Entrega deseada y Mi etiqueta), también al crear y en una ficha recibida. Las opciones se nombran con el día ancla (**la Entrega deseada si tiene; si no, hoy**): No se repite · Cada día · De lunes a viernes · Cada semana, el *sábado* · Cada mes, el día *5* · Cada mes, el *primer sábado* (en la quinta semana: «el último sábado») · Personalizado…. Al cambiar la Entrega deseada se vuelven a nombrar.
+
+**Personalizado** se abre ahí mismo, con un deslizamiento corto (280 ms; sin él con «reducir movimiento»): «Cada [1 a 30] [día | semana | mes]», en plural con más de 1. Semana: siete botones L M M J V S D, varios a la vez, siempre queda al menos uno; al entrar desde «No se repite», el del día ancla. Mes: «El día 5», «El primer sábado», «El último día hábil». Día: interruptor «Solo de lunes a viernes».
+
+Con regla, debajo va la frase completa: «Se crea sola en Hoy: cada 2 semanas, lunes y sábado. Próxima: mañana.»
+
+**Cómo funciona.**
+- La regla es de la persona (`recurrences`); la ficha solo dice de cuál es (`task_recurrences`, una por persona y ficha). Al enviar la ficha la regla no viaja: sigue siendo de quien la puso.
+- Un día «toca» si: `day`, no es sábado ni domingo cuando es solo días hábiles, y con n > 1 los días desde la fecha ancla son múltiplo de n; `week`, el día de la semana está entre los marcados, y con n > 1 las semanas (de lunes a lunes) desde la del ancla son múltiplo de n; `month`, con n > 1 los meses desde el ancla son múltiplo de n, y el día cumple (día del mes, n-ésimo o último día de la semana, o último día hábil).
+- **Al abrir la app o al cambiar de día**, por cada regla que toca hoy y no se ha revisado hoy se crea una ficha arriba de **Hoy** con el título, las notas y la etiqueta de la regla, y en su historial «Creada sola: cada sábado». **Si la ficha anterior de esa regla sigue abierta en mi tablero (fuera de Hecho), no se crea otra.** Un día que no se abrió la app no se repone después.
+- Guardar una ficha con Repetir crea o actualiza su regla (título, notas y etiqueta se copian de la ficha) y ese día ya cuenta como revisado. «No se repite» borra la regla; las fichas se quedan.
+- Si la regla no cambió, conserva su fecha ancla aunque se guarde otro día (decisión 129).
+- La tarjeta de una ficha que se repite (fuera de Hecho) lleva un icono chico de repetir.
+- La lista «Ver las tareas que se repiten» llega con Configuración (bloque 5). Mientras, una regla se quita desde cualquiera de sus fichas.
+
+**Textos de la regla.** «Cada día» · «De lunes a viernes» · «Cada 3 días» · «Cada 3 días hábiles» · «Cada sábado» · «Cada lunes y jueves» · «Cada 2 semanas, lunes y sábado» (lunes a viernes cada semana: «De lunes a viernes») · «Cada mes, el día 5» · «Cada mes, el primer sábado» · «Cada 2 meses, el último día hábil».
+
+Casos de prueba (`repetir.test.ts`, `supabase/pruebas/repetir.test.ts`, `e2e/paquete-1-repetir.escritorio.spec.ts`):
+- Ficha con Entrega deseada el sábado 5 de diciembre de 2026: «Cada semana, el sábado», «Cada mes, el día 5», «Cada mes, el primer sábado».
+- Personalizado, cada 2 semanas, L y S: «Se crea sola en Hoy: cada 2 semanas, lunes y sábado.»
+- Personalizado, cada 2 meses, «El último día hábil»: «…cada 2 meses, el último día hábil. Próxima: 31 dic.»
+- Guardar, cerrar y reabrir la ficha: Repetir muestra lo mismo que se guardó.
+- Regla «Cada día» con la ficha de ayer todavía abierta: hoy no se crea otra; ya en Hecho, sí.
+- Dos pestañas abiertas el mismo día: se crea una sola.
+- Recién guardada: no crea otra ficha ese mismo día.
+- Nadie ve, cambia ni corre la regla de otra persona.
+
+Fuera de este paquete: hora y duración en la repetición, y «repetir después de completarla».
+
+## 19. Paquete 1, bloque 3: Enviados y tarjetas
+
+Viene de los puntos 7 a 10 de `REQUERIMIENTOS-paquete-1.md`. Reglas puras en `src/lib/tablero/delegar.ts` (visto bueno) y `reglas.ts` (avance); en la base, `*_enviados_y_tarjetas.sql`.
+
+### Visto bueno, solo al enviar (punto 7)
+
+- El interruptor **«Pedir mi visto bueno»** («Cuando lo cierren, tú confirmas que quedó.») solo aparece cuando hay otra persona elegida en «Para» o «Enviar a», justo debajo de ese campo. Al regresar a «Mí» o «Nadie» desaparece y se apaga. Una ficha recibida no lo tiene.
+- Cuando la otra persona la pasa a Hecho, a quien la envió le llega el aviso verde «Ana cerró un pendiente tuyo: falta tu visto bueno». **Se queda hasta que responda**: ni «Marcar todo como visto» ni abrir Enviados lo quitan.
+- Al tocarlo se abre Enviados en «Hechos», en esa tarea, con «Ana ya lo cerró. ¿Quedó bien?»:
+  - **Sí, quedó**: se marca, el aviso se va y en el historial de la ficha queda «Eyder dio el visto bueno». Aviso «Visto bueno dado» con «Deshacer».
+  - **Regresarlo**: vuelve arriba de la columna Hoy de la otra persona con el comentario «Te lo regreso: todavía le falta.». Aviso «Regresó a Hoy de Ana» con «Deshacer». El visto bueno sigue pedido: al cerrarla otra vez se pregunta de nuevo.
+- Solo responde quien la envió, solo si lo pidió, solo con la ficha en Hecho y una sola vez. Si la otra persona la reabre antes de la respuesta, el aviso se va. Retirar apaga el visto bueno.
+
+Casos de prueba: los de arriba, en `delegar.test.ts`, `avisos.test.ts`, `supabase/pruebas/enviados-y-tarjetas.test.ts` y `e2e/paquete-1-enviados.*.spec.ts`.
+
+### Eliminar una enviada (punto 8)
+
+- En Enviados, con la tarea abierta: un basurero rojo, sin texto. Al tocarlo pregunta ahí mismo «¿Eliminarlo del tablero de Ana?» con «Cancelar» y «Eliminar».
+- «Eliminar» la quita del tablero de la otra persona, esté en la columna que esté, con su conversación y sus avisos. Aviso «Eliminado del tablero de Ana» con «Deshacer».
+- «Retirar y regresarlo a mi tablero» existe solo mientras siga en Recibidos de la otra persona.
+- Solo la elimina quien la envió.
+
+**Cómo se deshace** (las tres: visto bueno, regresar, eliminar): se pinta al instante y se manda a la base cuando el aviso ya no se puede deshacer (5 s, otro aviso, o al cerrar la página), igual que el borrado de una ficha propia (decisión 131).
+
+### Avance desde la tarjeta (punto 9)
+
+- Al pasar el cursor por la barra verde de una tarjeta sale una perilla; se arrastra sin abrir la ficha ni arrastrar la tarjeta. En teléfono, con el dedo sobre la barra. Saltos de 5, de 0 a 100. En Hecho no hay barra.
+- Al soltar: aviso «Avance 80%» con «Deshacer» (regresa al porcentaje anterior).
+- **Al soltar en 100** la ficha pasa arriba de Hecho con confeti desde donde está el cursor o el dedo. «Deshacer» la regresa a su columna con el porcentaje que tenía.
+- **El punto de partida del día**: la primera vez que el avance cambia en el día se guarda dónde estaba (`progress_from`, `progress_from_on`). La barra pinta una marca fina ahí si ese punto es de hoy, es mayor que 0 y quedó por debajo del avance actual. Texto al pasar el cursor: «Hoy: de 40% a 80%»; para lectores de pantalla, «Avance 80%, hoy empezaste en 40%». También se ve en Enviados.
+
+Casos de prueba: 40 → 80 deja la marca en 40; un segundo cambio el mismo día no la mueve; partida en 0, de otro día o por encima del avance: sin marca; soltar en 37 → 35; 100 → Hecho y deshacer → 40%.
+
+### Títulos largos (punto 10)
+
+- En las tarjetas el título se corta a tres líneas con puntos suspensivos. Completo, al abrir la ficha. Aplica igual a las fichas creadas desde el conector de Claude.
+
+## 20. Paquete 1, bloque 5: Configuración, archivo, buscador y atajos
+
+Puntos 12 y 13 de `REQUERIMIENTOS-paquete-1.md`. Reglas puras en `src/lib/tablero/configuracion.ts`; lo de la base, en `supabase/migrations/*_configuracion_y_archivo.sql`.
+
+**Perfil.** Puesto (40 letras) y estado corto (60) son texto libre; la foto se recorta a un cuadro de 192 px en el navegador y se guarda como JPEG. Debajo del nombre va el estado, si no el puesto, si no «Mi perfil». El anillo de la foto es el avance del plan de hoy; con racha de 5 días o más es rojo y respira (sin animación con `prefers-reduced-motion`). El texto: «Hoy llevas 1 de 6 · racha de 3 días.»; sin plan, «Hoy todavía no empiezas tu día»; sin racha, «sin racha».
+
+**Etiquetas.** Son de cada persona. Se renombran en línea (un nombre vacío o repetido no se acepta: regresa el anterior), cambian de color (la paleta de siempre) y de icono (ninguno, moneda, persona, megáfono, engrane, estrella, rayo, corazón, bandera). «Nueva etiqueta» crea «Etiqueta N» con el siguiente número libre. Eliminar deja sin etiqueta las fichas que la traían, con «Deshacer» (5 s); se manda a la base cuando ya no se puede deshacer.
+
+**Archivo.**
+- Automático: al abrir la app, lo que lleva N días o más en Hecho pasa al archivo. N es 3, 7, 14, 30 o nunca; por defecto 7. Al cambiar N en Configuración se archiva en ese momento lo que ya cumple.
+- A mano: la caja del encabezado de Hecho archiva todo lo hecho menos lo cerrado hoy (es la cuenta del día), con «Deshacer». Si no hay nada: «Nada que archivar: lo que cerraste hoy se queda hasta mañana.»
+- Una ficha archivada no sale en el tablero ni cuenta en los anillos. Solo se archiva lo que está en Hecho y es mío; si una ficha archivada sale de Hecho, deja de estar archivada.
+- El buscador encuentra lo archivado; tocar un resultado lo regresa a Hecho, con «Deshacer».
+
+**Buscador (F o ⌘K).** Sin texto enseña lo que está en Hoy. Con texto busca, sin distinguir mayúsculas ni acentos, en mi tablero (título, notas, estatus, mi etiqueta, quién la envió), en lo enviado (título, estatus, persona, mi etiqueta) y en el archivo; 30 resultados a lo mucho, en ese orden. Esc limpia el texto y después cierra. Enviados tiene su propio buscador (título, estatus, persona, mi etiqueta); los totales de cada persona no cambian al buscar.
+
+**Atajos.** N nuevo pendiente · F buscar · E cambia de vista (Expandida y Compacta) · Mayús + flechas mueve la ficha · Esc cierra. No hay tecla Q. La línea de ayuda: «Teclado: N nuevo · F buscar · E cambia de vista · Mayús + flechas mueve.»
+
+**Casos de prueba** (`configuracion.test.ts`, `supabase/pruebas/configuracion-y-archivo.test.ts`, `e2e/paquete-1-config.escritorio.spec.ts`, `e2e/estatus-y-filtros.telefono.spec.ts`):
+- Con 7 días, una ficha hecha hace 7 días se archiva al abrir y una de hace 6 no; con «Nunca», ninguna.
+- La caja de Hecho con una ficha de hoy, una de ayer y una del viernes: se archivan 2 y queda la de hoy; «Deshacer» regresa las 2; otra vez con solo la de hoy: «Nada que archivar…».
+- No puedo archivar una ficha ajena ni una que no está en Hecho; mover una archivada fuera de Hecho la saca del archivo.
+- «salon» encuentra «salón» en mi tablero, en lo enviado y en el archivo, en ese orden.
+- En el buscador, Esc con texto lo limpia y deja la ventana abierta; Esc otra vez la cierra.
+- Un icono que no está en la lista o unos días que no son 3, 7, 14, 30 o 0 se rechazan en la base.
+- E pasa de Expandida a Compacta y de regreso; Q no hace nada.
+
+## 21. Paquete 1, bloque 6: cierre del día y cuenta
+
+Punto 14 de `REQUERIMIENTOS-paquete-1.md`. Sustituye lo que decían las secciones 9 y 10 sobre qué cuenta y sobre la frase del cierre; lo demás de empezar, cerrar y concentración sigue igual. Reglas en `src/lib/tablero/dia.ts`; en la base, `cerrar_dia` y `adelantar_dia` (`*_cierre_y_cuenta.sql`).
+
+**Qué cuenta para el día.** Una ficha del plan cuenta si está en Hecho, si su avance subió hoy o si hoy pasó a En revisión. Una que ya estaba En revisión desde antes no cuenta por eso. El anillo dice «Plan de hoy: 3 de 4 hechos, con avance o ya en manos de alguien más».
+
+**Mensaje al cerrar.** Un veredicto y, si aplica, la racha, en un solo párrafo:
+- Todo: «Día redondo: cerraste todo lo que te propusiste.»
+- 60 % o más: «Buen día: N de M. Decide abajo qué haces con lo que faltó.»
+- Algo: «Día a medias: N de M. Mañana planea menos o arranca por lo rápido.»
+- Nada: «Hoy no salió nada del plan. Un día pasa; que no se vuelva costumbre.»
+- Racha de 3 o 4: «Te faltan X días para la racha de 5.» (con 4: «Te falta 1 día…»). De 5 o 6: «Racha de X días: ya estás en rojo, no la sueltes.» De 7 o más: «Llevas X días seguidos: estás en llamas.» Con menos de 3, nada.
+
+**Ritmo.** La jornada va de 9:00 a 17:00. Con el día empezado, sin cerrar y con el plan sin cumplir, a cada minuto toca llevar la parte entera de `planeadas × (minutos desde las 9:00) / 480`. Si llevas menos, la etiqueta bajo el anillo de Hoy dice «Vas atrás» (en naranja); si no, «Hoy». Antes de las 9:00, desde las 17:00, sin plan o con el plan cumplido no se dice nada.
+
+**Cortes.** A las 12:00 y a las 15:00, durante la hora que sigue y una vez cada uno, un aviso: «Corte de mediodía: llevas 1 de 4. Vas atrás.» o «… Vas bien.» («Corte de las 3» en el segundo). Sin botón. Con el plan cumplido no hay aviso. Si hay un diálogo abierto, espera a que cierre. Lo ya dicho se recuerda en el equipo (no en la base).
+
+**Plan cumplido antes de las 17:00.** El botón del pie dice «Plan cumplido · adelantar algo» (con el sol) y abre el diálogo de empezar el día para agregar más: título «Plan cumplido», «Terminaste antes de las 5. Si quieres adelantar, elige qué más entra hoy; si no, déjalo así.», nada nuevo premarcado, botón «Agregar a mi día» y «Ahora no». Al agregar: lo elegido de Recibidos o Por hacer entra a Hoy, lo de Hoy que se desmarque regresa a Por hacer y sale del plan, y lo que ya se cerró se queda en la cuenta. Con el plan otra vez abierto, el reloj vuelve a quedar solo. A las 17:00 el botón vuelve a «Cerrar mi día».
+
+**Casos de prueba** (`dia.test.ts`, `supabase/pruebas/el-dia.test.ts`, `e2e/paquete-1-cierre.escritorio.spec.ts`):
+- Plan de 4 con una hecha, una con avance de hoy y una que hoy pasó a En revisión → 3 de 4. Una En revisión desde ayer no cuenta.
+- 4 de 4 → «Día redondo…»; 3 de 5 → «Buen día: 3 de 5…»; 2 de 5 → «Día a medias: 2 de 5…»; 0 de 3 → «Hoy no salió nada…».
+- Racha 2 → sin línea; 3 → «Te faltan 2 días…»; 4 → «Te falta 1 día…»; 5 → «…ya estás en rojo…»; 7 → «…estás en llamas.»
+- Plan de 4 a las 13:00: con 1 vas atrás, con 2 no. A las 10:59 con 0 todavía no; a las 11:00, sí.
+- A las 12:10 con 0 de 5: «Corte de mediodía: llevas 0 de 5. Vas atrás.»; al recargar no se repite; a las 15:05 sale el de las 3.
+- Plan cumplido a las 11:00 → «Plan cumplido · adelantar algo»; agregar una → 5/6 y el reloj queda solo; a las 17:00 → «Cerrar mi día».
+- `adelantar_dia` sin día empezado, con el día cerrado, vacío o con una ficha ajena: no se puede.

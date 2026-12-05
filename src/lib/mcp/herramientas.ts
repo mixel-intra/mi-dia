@@ -69,7 +69,6 @@ function nombreDe(equipo: readonly Integrante[], id: string | null): string {
 
 function lineaDeFicha(f: Ficha, equipo: readonly Integrante[], etiquetas: readonly Etiqueta[]): string {
   const partes = [`«${f.title}» (id: ${f.id})`];
-  if (f.priority !== "media") partes.push(`prioridad ${f.priority}`);
   if (f.dueOn) partes.push(`vence ${f.dueOn}`);
   const etiqueta = f.tagId ? etiquetas.find((t) => t.id === f.tagId)?.name : null;
   if (etiqueta) partes.push(`etiqueta ${etiqueta}`);
@@ -214,9 +213,8 @@ export function crearServidorMcp(p: Puertos): McpServer {
         titulo: z.string().min(1).max(200),
         columna: z.enum(["por_hacer", "hoy", "en_revision", "hecho"]).optional().describe("Por defecto, por_hacer."),
         notas: z.string().max(5000).optional(),
-        prioridad: z.enum(["baja", "media", "alta"]).optional().describe("Por defecto, media."),
         vence: fecha.optional().describe("Fecha de vencimiento, AAAA-MM-DD."),
-        etiqueta: z.string().optional().describe("Nombre de una etiqueta del equipo (ver_equipo)."),
+        etiqueta: z.string().optional().describe("Nombre de una de tus etiquetas (ver_equipo)."),
       },
       annotations: cambia,
     },
@@ -231,7 +229,6 @@ export function crearServidorMcp(p: Puertos): McpServer {
             col,
             title: a.titulo,
             notes: a.notas,
-            priority: a.prioridad,
             dueOn: a.vence ?? null,
             tagId: a.etiqueta ? buscarEtiqueta(etiquetas, a.etiqueta).id : null,
           },
@@ -247,12 +244,11 @@ export function crearServidorMcp(p: Puertos): McpServer {
     "editar_ficha",
     {
       title: "Editar una ficha",
-      description: "Cambia título, notas, prioridad, vencimiento o etiqueta. Manda solo lo que cambia; null quita el vencimiento o la etiqueta.",
+      description: "Cambia título, notas, vencimiento o etiqueta. Manda solo lo que cambia; null quita el vencimiento o la etiqueta.",
       inputSchema: {
         id: idFicha,
         titulo: z.string().min(1).max(200).optional(),
         notas: z.string().max(5000).optional(),
-        prioridad: z.enum(["baja", "media", "alta"]).optional(),
         vence: fecha.nullable().optional(),
         etiqueta: z.string().nullable().optional(),
       },
@@ -263,7 +259,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
         buscarFicha(await p.tablero(), a.id);
         const tagId =
           a.etiqueta === undefined ? undefined : a.etiqueta === null ? null : buscarEtiqueta(await p.etiquetas(), a.etiqueta).id;
-        const cambios = { title: a.titulo, notes: a.notas, priority: a.prioridad, dueOn: a.vence, tagId };
+        const cambios = { title: a.titulo, notes: a.notas, dueOn: a.vence, tagId };
         const limpios = Object.fromEntries(Object.entries(cambios).filter(([, v]) => v !== undefined));
         if (!Object.keys(limpios).length) throw new ErrorParaClaude("No dijiste qué cambiar.");
         const [guardada] = await p.editar(a.id, limpios);
@@ -443,7 +439,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
     "ver_equipo",
     {
       title: "Ver el equipo y las etiquetas",
-      description: "Las personas a las que puedes enviar fichas y las etiquetas que existen.",
+      description: "Las personas a las que puedes enviar fichas y tus etiquetas (son tuyas: nadie más las ve).",
       inputSchema: {},
       annotations: soloLectura,
     },
