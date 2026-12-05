@@ -21,9 +21,13 @@ Formato de cada entrada:
 
 **Falta de esta fase:** nada. Sin publicar.
 
-**Decisiones tomadas:** 145 a 148.
+**Después, el mismo día:** Repetir pasó a lista agrupada estilo iOS; Mensual es una vez al mes con cuadrícula del 1 al 31 (decisión 149).
 
-**Dudas para Mixel o Eyder:** C-P21 (la racha cuenta días con actividad, no días con el plan cumplido; Eyder esperaba lo segundo).
+**Decisiones tomadas:** 145 a 149.
+
+Después: la racha cuenta solo los días cerrados (decisión 149).
+
+**Dudas para Mixel o Eyder:** cuándo pasa la racha a «solo si cumpliste tu plan» (C-P21).
 
 **Siguiente paso:** que Eyder revise y diga «publícalo».
 

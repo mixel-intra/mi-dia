@@ -198,6 +198,8 @@ describe("02 · 21. Cierre del día y cuenta (paquete 1, punto 14)", () => {
     (await consultarComo<{ task_id: string }>(db, eyder, "select task_id from public.day_plan_items")).map((i) => i.task_id).sort();
 
   it("al cerrar cuenta lo que hoy pasó a En revisión; lo que ya estaba en revisión desde antes, no", async () => {
+    // La hora de cierre desde el principio: cambiar de zona a media prueba puede cambiar de día.
+    await ponerHora(18);
     const aRevisionHoy = await ficha(eyder, "doing", "Pasa a revisión hoy");
     const enRevisionDesdeAyer = await ficha(eyder, "review", "En revisión desde ayer");
     const sinTocar = await ficha(eyder, "doing", "Sin tocar");
@@ -205,7 +207,6 @@ describe("02 · 21. Cierre del día y cuenta (paquete 1, punto 14)", () => {
     await empezar(eyder, [aRevisionHoy, enRevisionDesdeAyer, sinTocar]);
     const hoy = await hoyDe(eyder);
     await escribirComo(db, eyder, "update public.tasks set col = 'review', since_on = $2 where id = $1", [aRevisionHoy, hoy]);
-    await ponerHora(18);
     const [{ r }] = await cerrar(eyder, []);
     expect(r).toEqual({ planeadas: 3, cerradas: 1, fuera: 0 });
     const items = Object.fromEntries(
@@ -238,6 +239,7 @@ describe("02 · 21. Cierre del día y cuenta (paquete 1, punto 14)", () => {
   });
 
   it("adelantar algo: solo con el día empezado y sin cerrar; vacío o ajeno no se puede", async () => {
+    await ponerHora(18);
     const a = await ficha(eyder, "todo", "A");
     const b = await ficha(eyder, "todo", "B");
     await expect(adelantar(eyder, [a])).rejects.toThrow(/No hay un día empezado/);
@@ -246,7 +248,6 @@ describe("02 · 21. Cierre del día y cuenta (paquete 1, punto 14)", () => {
     const deDavid = await ficha(david, "todo", "De David");
     await expect(adelantar(eyder, [deDavid])).rejects.toThrow(/No existe/);
     await expect(adelantar(david, [deDavid])).rejects.toThrow(/No hay un día empezado/);
-    await ponerHora(18);
     await cerrar(eyder, []);
     await expect(adelantar(eyder, [b])).rejects.toThrow(/No hay un día empezado/);
   });

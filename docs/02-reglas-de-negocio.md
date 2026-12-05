@@ -283,6 +283,9 @@ Se aplica la primera condición que se cumpla, en ese orden. Las de Hecho no par
 
 ## 11. Racha
 
+> **Cambio del 4 dic (decisión 149).** La racha cuenta los días hábiles seguidos en que **cerraste tu día**, no los días con actividad. Donde abajo dice «actividad», léase «día cerrado»: terminar algo o subir un avance ya no la mueve. Casos: cerré lunes y miércoles, martes no → el miércoles la racha es 1; cerré jueves, viernes y lunes, hoy martes sin cerrar → 3, y al cerrar hoy, 4.
+
+
 - Cuenta **días hábiles seguidos** en que terminaste algo **o** subiste el avance de algo.
 - Los fines de semana no suman ni rompen.
 - Si hoy es día hábil y aún no haces nada, hoy no rompe la racha: se cuenta desde el día hábil anterior.
@@ -397,7 +400,7 @@ Casos de prueba (en `e2e/paquete-1.escritorio.spec.ts`, `etiquetas.test.ts` y `s
 
 Viene del punto 6 de `REQUERIMIENTOS-paquete-1.md`. Las reglas puras están en `src/lib/tablero/repetir.ts`.
 
-> **Revisión del 4 dic (decisión 146).** El selector ya no trae opciones rápidas ni «Personalizado»: dice No se repite · Diario · Semanal · Mensual, y los controles de cada una se abren debajo (arrancan en el día ancla). Mensual: «El día [1 a 31]», «El [primer, segundo, tercer, cuarto, último] [día de la semana]» o «El último día hábil». Con un día fijo, el interruptor «Si cae en sábado o domingo, pasarlo al lunes»: ese mes toca el lunes siguiente y no el fin de semana (texto: «Cada mes, el día 1 (o el lunes, si cae en fin de semana)»). El día 31 en un mes más corto es su último día. Casos: el 1 de agosto de 2027 es domingo → toca el lunes 2; el 1 de mayo de 2027 es sábado → toca el lunes 3; día 31 → 28 de febrero y 30 de abril. Lo que sigue describe lo anterior donde lo contradiga.
+> **Revisión del 4 dic (decisión 146).** El selector ya no trae opciones rápidas ni «Personalizado»: dice No se repite · Diario · Semanal · Mensual, y los controles de cada una se abren debajo (arrancan en el día ancla). Mensual: «El día [1 a 31]», «El [primer, segundo, tercer, cuarto, último] [día de la semana]» o «El último día hábil». Con un día fijo, el interruptor «Si cae en sábado o domingo, pasarlo al lunes»: ese mes toca el lunes siguiente y no el fin de semana (texto: «Cada mes, el día 1 (o el lunes, si cae en fin de semana)»). El día 31 en un mes más corto es su último día. Casos: el 1 de agosto de 2027 es domingo → toca el lunes 2; el 1 de mayo de 2027 es sábado → toca el lunes 3; día 31 → 28 de febrero y 30 de abril. **Y después (decisión 149):** Mensual es una vez al mes (sin «cada N meses») y solo ofrece el día fijo, en una cuadrícula del 1 al 31; «Cada» en Diario y Semanal se cambia con − y +. Lo que sigue describe lo anterior donde lo contradiga.
 
 **Lo que ve la persona.** Un selector «Repetir» dentro de «Más detalles» (después de Entrega deseada y Mi etiqueta), también al crear y en una ficha recibida. Las opciones se nombran con el día ancla (**la Entrega deseada si tiene; si no, hoy**): No se repite · Cada día · De lunes a viernes · Cada semana, el *sábado* · Cada mes, el día *5* · Cada mes, el *primer sábado* (en la quinta semana: «el último sábado») · Personalizado…. Al cambiar la Entrega deseada se vuelven a nombrar.
 

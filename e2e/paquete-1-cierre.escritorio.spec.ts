@@ -105,14 +105,14 @@ test("al cerrar: «Día a medias» con 2 de 5 y «Buen día» con 3 de 5, con la
   await palomear(page, DE_HOY[1]);
   await botonDelDia(page).click();
   await expect(cerrar(page).locator(".ritual-sub")).toHaveText(
-    /^Día a medias: 2 de 5\. Mañana planea menos o arranca por lo rápido\. Te faltan 2 días para la racha de 5\.$/,
+    /^Día a medias: 2 de 5\. Mañana planea menos o arranca por lo rápido\. Te falta 1 día para la racha de 5\.$/,
   );
   await cerrar(page).getByRole("button", { name: "Seguir trabajando" }).click();
 
   await palomear(page, DE_HOY[2]);
   await botonDelDia(page).click();
   await expect(cerrar(page).locator(".ritual-sub")).toHaveText(
-    /^Buen día: 3 de 5\. Decide abajo qué haces con lo que faltó\. Te faltan 2 días para la racha de 5\.$/,
+    /^Buen día: 3 de 5\. Decide abajo qué haces con lo que faltó\. Te falta 1 día para la racha de 5\.$/,
   );
   await expect(cerrar(page).locator(".score b")).toHaveText("3 de 5");
 });

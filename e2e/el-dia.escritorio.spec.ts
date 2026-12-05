@@ -130,7 +130,7 @@ test("cerrar el día: marcador, Mañana o Después, consejos; queda «Día cerra
   await botonDelDia(page).click();
   await expect(cerrar(page).locator(".ritual-title")).toHaveText("Así te fue hoy, Eyder");
   await expect(cerrar(page).locator(".ritual-sub")).toHaveText(
-    "Hoy no salió nada del plan. Un día pasa; que no se vuelva costumbre. Te faltan 2 días para la racha de 5.",
+    "Hoy no salió nada del plan. Un día pasa; que no se vuelva costumbre. Te falta 1 día para la racha de 5.",
   );
   await expect(cerrar(page).locator(".score b")).toHaveText("0 de 5");
   await expect(cerrar(page).locator(".score span")).toHaveText("de tu plan · y 1 más fuera del plan");
@@ -194,7 +194,7 @@ test("racha y Enviados: 3 días con los puntitos de la semana; Enviados abre el 
   await expect(racha.locator("b")).toHaveText("3 días");
   await expect(racha).not.toHaveClass(/hot/);
   await expect(racha.locator(".week i")).toHaveCount(5);
-  await expect(racha.locator(".week i.on")).toHaveCount(2); // lunes y martes
+  await expect(racha.locator(".week i.on")).toHaveCount(1); // el lunes: hoy cuenta hasta que cierro el día (decisión 149)
   await expect(racha.locator(".week i.now")).toHaveCount(1);
   const enviados = page.locator("#stSent");
   await expect(enviados.locator("b")).toHaveText("1/6");

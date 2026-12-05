@@ -387,8 +387,9 @@ export interface Racha {
 }
 
 /**
- * Días hábiles seguidos con actividad (terminar algo o subir un avance). Los fines de semana no
- * suman ni rompen; si hoy es hábil y aún no hay actividad, se cuenta desde el hábil anterior.
+ * Días hábiles seguidos en que cerraste tu día (decisión 149; antes, días con actividad). Los
+ * fines de semana no suman ni rompen; si hoy es hábil y aún no cierras, se cuenta desde el hábil
+ * anterior. `actividad` son los días cerrados.
  */
 export function calcularRacha(actividad: ReadonlySet<string>, hoy: string): Racha {
   let dias = 0;
@@ -483,7 +484,7 @@ export function aplicarPlan(
 export interface EstadoDia {
   plan: PlanDelDia | null;
   anterior: DiaCerrado | null;
-  /** Días con actividad (terminar o avanzar algo), para la racha. */
+  /** Días cerrados, para la racha (decisión 149). */
   actividad: string[];
 }
 

@@ -70,7 +70,7 @@ Están implementados en el prototipo; revísalos.
 | C-P18 | (4 dic, cierre) La racha no cambia: pasar algo a En revisión cuenta para el plan del día, pero no registra «día con actividad» para la racha (solo terminar o avanzar). | ¿Debe contar también para la racha? Decide Eyder. |
 | C-P19 | (4 dic, cierre) Los consejos de «Para mañana» y los avisos de «Empezar mi día» siguen con sus textos de antes; el punto 14 solo cambia el veredicto. | Se deja así. |
 | C-P20 | (4 dic, bloque 6) La migración `cierre_y_cuenta` solo se probó en el Postgres en memoria. Los cortes de las 12:00 y las 15:00 se probaron con reloj simulado, no esperando la hora real. | Comprobar al publicar. |
-| C-P21 | (4 dic, revisión) La racha cuenta días hábiles seguidos con **actividad** (terminar algo o subir un avance), no días con el plan cumplido (`02` §11). Eyder vio «racha 3 días» después de un día en que no cumplió su plan y esperaba que se rompiera. | ¿Se queda así o la racha pide cumplir el plan del día? Decide Eyder. |
+| C-P21 | (4 dic) La racha contaba días con actividad y Eyder esperaba que se rompiera al no cumplir. | **Resuelto (decisión 149):** por ahora cuenta los días cerrados. Falta decidir cuándo pasa a «solo si cumpliste tu plan». |
 
 ## D. Lo que el prototipo no resuelve
 

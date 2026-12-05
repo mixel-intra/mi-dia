@@ -417,22 +417,17 @@ export function Tablero({
   }, []);
 
   // Al terminar algo o subir un avance (02 §12): confeti chico desde la palomita; grande si se
-  // cumple el plan, se limpia el tablero o la racha llega a 5. Terminar o avanzar hoy cuenta para
-  // la racha. Se dispara después de pintar; devuelve el aviso de las grandes.
+  // cumple el plan, se limpia el tablero o la racha llega a 5. Terminar o avanzar hoy ya no cuenta
+  // para la racha (decisión 149). Se dispara después de pintar; devuelve el aviso de las grandes.
   const festejar = useCallback(
     (previas: readonly Ficha[], despues: readonly Ficha[], id: string, origen: Punto | undefined, termino: boolean): string | null => {
       const dia = relojDe(zona).hoy;
       const p = planRef.current;
-      const act = actividadRef.current;
-      const avanzo = despues.find((f) => f.id === id)?.progressOn === dia;
-      const actDespues = (termino || avanzo) && !act.has(dia) ? new Set([...act, dia]) : act;
-      if (actDespues !== act) {
-        actividadRef.current = actDespues;
-        setActividad(actDespues);
-      }
+      // La racha ya no se mueve aquí: solo cuenta el día que se cierra (decisión 149).
+      const racha = calcularRacha(actividadRef.current, dia).dias;
       const c = celebracion(
-        { conteo: contarDia(previas, p, dia), racha: calcularRacha(act, dia).dias },
-        { conteo: contarDia(despues, p, dia), racha: calcularRacha(actDespues, dia).dias },
+        { conteo: contarDia(previas, p, dia), racha },
+        { conteo: contarDia(despues, p, dia), racha },
         termino,
       );
       if (!c) return null;
@@ -1410,7 +1405,8 @@ export function Tablero({
         .filter((f): f is Ficha => Boolean(f))
         .sort((x, y) => COLUMNAS.findIndex((c) => c.id === x.col) - COLUMNAS.findIndex((c) => c.id === y.col) || x.position - y.position),
       consejos: consejos(fichasRef.current, c, { hoy: ahora.hoy, zona, racha: racha.dias, enviados, nombre }),
-      racha: racha.dias,
+      // Al cerrar, hoy ya cuenta para la racha.
+      racha: calcularRacha(new Set([...actividadRef.current, ahora.hoy]), ahora.hoy).dias,
     });
   }
 
@@ -1460,6 +1456,11 @@ export function Tablero({
     const c = contarDia(fichasRef.current, p, ahora.hoy);
     const anteriorAntes = anterior;
     ponerPlan({ ...p, cerrado: true, planeadas: c.planeadas, cerradas: c.cerradas });
+    // Cerrar el día es lo que cuenta para la racha (decisión 149).
+    if (!actividadRef.current.has(p.dia)) {
+      actividadRef.current = new Set([...actividadRef.current, p.dia]);
+      setActividad(actividadRef.current);
+    }
     setAnterior({ dia: ahora.hoy, planeadas: c.planeadas, cerradas: c.cerradas, dejadas: manana });
     cola.current = cola.current.then(async () => {
       try {

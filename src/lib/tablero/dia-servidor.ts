@@ -29,7 +29,14 @@ export async function estadoDelDia(supabase: Supabase, uid: string, hoy: string)
       .order("local_day", { ascending: false })
       .limit(15)
       .returns<FilaPlan[]>(),
-    supabase.from("activity_days").select("local_day").eq("user_id", uid).gte("local_day", sumarDias(hoy, -120)).returns<{ local_day: string }[]>(),
+    // La racha cuenta los días cerrados (decisión 149), no los días con actividad.
+    supabase
+      .from("day_plans")
+      .select("local_day")
+      .eq("user_id", uid)
+      .not("closed_at", "is", null)
+      .gte("local_day", sumarDias(hoy, -120))
+      .returns<{ local_day: string }[]>(),
   ]);
   if (planes.error) throw new Error(`No se pudo leer el día: ${planes.error.message}`);
   const deHoy = (planes.data ?? []).find((p) => p.local_day === hoy) ?? null;

@@ -346,6 +346,7 @@ export function diaDePrueba(hoy: string, modo: ModoDiaDePrueba = "abierto"): Est
   return {
     plan,
     anterior: { dia: sumarDias(hoy, -1), planeadas: 3, cerradas: 2, dejadas: [onboarding.id] },
-    actividad: [habilAtras(hoy, 0), habilAtras(hoy, 1), habilAtras(hoy, 2)],
+    // Días cerrados (la racha, decisión 149): los tres hábiles anteriores y hoy, si ya se cerró.
+    actividad: [habilAtras(hoy, 1), habilAtras(hoy, 2), habilAtras(hoy, 3), ...(modo === "cerrado" ? [habilAtras(hoy, 0)] : [])],
   };
 }
