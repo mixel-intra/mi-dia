@@ -1520,7 +1520,7 @@ button.find-row:hover {
   background: var(--card);
 }
 
-/* ── Repetir como lista agrupada, al estilo de iOS (decisión 149) ── */
+/* ── Repetir como lista agrupada, al estilo de iOS (decisión 150) ── */
 .field.rp {
   gap: 8px;
 }

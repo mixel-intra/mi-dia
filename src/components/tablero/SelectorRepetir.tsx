@@ -2,7 +2,7 @@
 
 // «Repetir» en la ficha (paquete 1, punto 6): un selector dentro de «Más detalles». Las opciones
 // son «No se repite», Diario, Semanal y Mensual, en una lista agrupada como las de iOS (decisión
-// 149); los controles de cada una van debajo y arrancan en el día ancla (la Entrega deseada si
+// 150); los controles de cada una van debajo y arrancan en el día ancla (la Entrega deseada si
 // hay; si no, hoy). Mensual es una vez al mes, el día que se elija en la cuadrícula. Con regla, una frase la dice completa y cuándo toca la próxima.
 
 import { useEffect, useRef, useState } from "react";
