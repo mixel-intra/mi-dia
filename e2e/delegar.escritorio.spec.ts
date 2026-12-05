@@ -71,7 +71,7 @@ test("enviar con «Enviar a»: deja mi tablero, «Enviado a Ana Ríos» con «Ve
   await expect(ficha(page, titulo)).toHaveCount(0);
   await expect(aviso(page)).toContainText("Enviado a Ana Ríos");
   await aviso(page).getByRole("button", { name: "Ver" }).click();
-  await expect(panel(page).locator(".chip input:checked")).toHaveCount(1);
+  await expect(panel(page).locator(".sent-who-on .who-name")).toHaveText("Ana");
   await expect(fila(page, titulo).locator(".status")).toHaveText("Recibido");
   await expect(fila(page, titulo).locator(".s-meta")).toContainText("Enviado hoy · aún sin acomodar");
 });
@@ -102,10 +102,19 @@ test("Enviados: encabezado, «Abiertos» por defecto, «Hechos», «Todos» y «
   await expect(panel(page).locator(".sent-row")).toHaveCount(6);
 
   // Las personas se eligen detrás del icono.
-  await expect(panel(page).locator(".chip")).toHaveCount(0);
   await panel(page).getByRole("button", { name: "Elegir de quién ver" }).click();
-  await panel(page).locator(".chip", { hasText: "Diego Lara" }).click();
+  await panel(page).getByRole("menuitemradio", { name: "Diego Lara" }).click();
+  // Al elegir, la lista se recoge y queda el nombre con su × para quitar el filtro.
+  await expect(panel(page).getByRole("menu")).toHaveCount(0);
+  await expect(panel(page).locator(".who-name")).toHaveText("Diego");
   await expect(panel(page).locator(".sent-row")).toHaveCount(2);
+  await panel(page).getByRole("button", { name: "Quitar el filtro de persona" }).click();
+  await expect(panel(page).locator(".sent-row")).toHaveCount(6);
+  // Abrir y picar fuera, sin elegir: se recoge sola y no filtra.
+  await panel(page).getByRole("button", { name: "Elegir de quién ver" }).click();
+  await panel(page).locator(".fs-title").click();
+  await expect(panel(page).getByRole("menu")).toHaveCount(0);
+  await expect(panel(page).locator(".sent-row")).toHaveCount(6);
 });
 
 test("conversación desde Enviados: 1 sin leer → al abrirla 0; responder; un toque por día con su línea", async ({ page }) => {

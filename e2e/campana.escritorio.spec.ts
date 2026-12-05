@@ -49,7 +49,7 @@ test("el terminado abre Enviados en «Hechos», con esa persona; abrir Enviados 
   await items(page).nth(1).click();
   const panel = page.locator("dialog.drawer");
   await expect(panel.getByLabel("Hechos")).toBeChecked();
-  await expect(panel.locator(".chip input:checked")).toHaveCount(1);
+  await expect(panel.locator(".sent-who-on .who-name")).toBeVisible();
   await expect(panel.locator(".sent-row", { hasText: "Reporte de leads" })).toBeVisible();
   await expect(campana(page).locator(".n")).toHaveText("4");
 });

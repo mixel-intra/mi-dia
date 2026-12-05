@@ -29,7 +29,7 @@ import { partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Persona } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
-import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoLupa, IconoPersonas } from "./iconos";
+import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoLupa, IconoPersonas, IconoQuitar } from "./iconos";
 import { movimientoReducido } from "./useFlip";
 
 /** Mientras el panel está abierto, se vuelve a leer cada tanto: lo que mueve el otro no llega por tiempo real. */
@@ -141,8 +141,18 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     estado: estadoInicial,
   });
   const [texto, setTexto] = useState("");
-  // Las personas se eligen detrás de un icono; si ya se entró filtrando por alguien, se ven.
-  const [eligiendoPersonas, setEligiendoPersonas] = useState(Boolean(persona));
+  // Las personas se eligen en una lista que sale del icono; al elegir (o picar fuera) se recoge.
+  const [eligiendoPersonas, setEligiendoPersonas] = useState(false);
+  const cajaPersonas = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!eligiendoPersonas) return;
+    const alPicar = (ev: PointerEvent) => {
+      if (ev.target instanceof Node && cajaPersonas.current?.contains(ev.target)) return;
+      setEligiendoPersonas(false);
+    };
+    document.addEventListener("pointerdown", alPicar, true);
+    return () => document.removeEventListener("pointerdown", alPicar, true);
+  }, [eligiendoPersonas]);
   // «Esperan tu visto bueno» va plegado: un punto verde avisa que hay algo.
   const [verEsperan, setVerEsperan] = useState(false);
   const [abierta, setAbierta] = useState<string | null>(filaInicial);
@@ -306,38 +316,71 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
             />
           </label>
           {conEnvios.length ? (
-            <button
-              type="button"
-              className={`glass sent-who${filtro.personas.length ? " on" : ""}`}
-              aria-expanded={eligiendoPersonas}
-              aria-controls="sentWho"
-              aria-label={filtro.personas.length ? `Elegir de quién ver (${filtro.personas.length})` : "Elegir de quién ver"}
-              title="De quién ver"
-              onClick={() => setEligiendoPersonas(!eligiendoPersonas)}
+            <div
+              className="sent-who-wrap"
+              ref={cajaPersonas}
+              onKeyDown={(ev) => {
+                if (ev.key !== "Escape" || !eligiendoPersonas) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                setEligiendoPersonas(false);
+              }}
             >
-              <IconoPersonas />
-            </button>
+              {filtro.personas.length ? (
+                <span className="glass sent-who-on">
+                  <button type="button" className="who-name" aria-haspopup="menu" aria-expanded={eligiendoPersonas} title="Cambiar de persona" onClick={() => setEligiendoPersonas(!eligiendoPersonas)}>
+                    {filtro.personas.length === 1 ? primerNombre(filtro.personas[0]) : `${filtro.personas.length} personas`}
+                  </button>
+                  <button
+                    type="button"
+                    className="who-x"
+                    aria-label="Quitar el filtro de persona"
+                    title="Ver a todos"
+                    onClick={() => {
+                      setFiltro((f) => ({ ...f, personas: [] }));
+                      setEligiendoPersonas(false);
+                    }}
+                  >
+                    <IconoQuitar />
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="glass sent-who"
+                  aria-haspopup="menu"
+                  aria-expanded={eligiendoPersonas}
+                  aria-label="Elegir de quién ver"
+                  title="De quién ver"
+                  onClick={() => setEligiendoPersonas(!eligiendoPersonas)}
+                >
+                  <IconoPersonas />
+                </button>
+              )}
+              {eligiendoPersonas ? (
+                <div className="glass who-menu" role="menu" aria-label="De quién ver">
+                  {conEnvios.map((p) => (
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={filtro.personas.includes(p.id)}
+                      key={p.id}
+                      onClick={() => {
+                        setFiltro((f) => ({ ...f, personas: [p.id] }));
+                        setEligiendoPersonas(false);
+                      }}
+                    >
+                      <span className="avatar" aria-hidden="true">
+                        {iniciales(p.name)}
+                      </span>
+                      <span>{p.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           ) : null}
         </div>
-        {conEnvios.length && eligiendoPersonas ? (
-          <div className="chips" id="sentWho" role="group" aria-label="Filtrar por persona">
-            {conEnvios.map((p) => (
-              <label className="chip" key={p.id}>
-                <input
-                  type="checkbox"
-                  checked={filtro.personas.includes(p.id)}
-                  onChange={(ev) =>
-                    setFiltro((f) => ({
-                      ...f,
-                      personas: ev.target.checked ? [...f.personas, p.id] : f.personas.filter((x) => x !== p.id),
-                    }))
-                  }
-                />
-                <span>{p.name}</span>
-              </label>
-            ))}
-          </div>
-        ) : null}
         {todos.length ? (
           <div className="seg" role="group" aria-label="Filtrar por avance">
             {(
