@@ -135,6 +135,18 @@ Después: la racha cuenta solo los días cerrados (decisión 149).
 **Dudas para Mixel o Eyder:** C-P1 y C-P2 en `10`. No se pudo probar contra Supabase real.
 
 **Siguiente paso:** esperar el visto bueno de Eyder al bloque 1; no publicar ni empezar el bloque 2 (Repetir) antes. La rama `cambio/cuadrante` (Fase 10, commit local) y los PR 19 y 20 siguen sin publicar y no son la base.
+## 2026-12-04 · Pantalla en blanco al abrir Mi día en el iPhone
+
+**Hecho:**
+- Síntoma: en Safari del iPhone (también desde el ícono de inicio) la página se quedaba en blanco, sobre todo con datos móviles y después de mucho tiempo sin abrirla. Le pasó también al socio de Mixel.
+- Lo que no era: el servidor no estaba caído, el login y `/prueba` cargan bien en el motor de Safari, no hay fuentes ni estilos de otros sitios que bloqueen, y la recarga por versión (decisión 116) funciona. En la última hora y media de registros de Vercel no había ninguna carga de `/` fallida (Vercel gratis guarda una hora).
+- Causa: la función de Vercel corría en `iad1` (Washington) y la base de Supabase está en `us-west-2` (Oregón, prefijo IPv6 `2600:1f14`). `/` hace unas seis rondas de consultas en fila y no manda nada hasta terminar; `/api/salud`, con una sola consulta, tardaba ~1 s (2.9 s en frío). Con datos móviles y el servidor frío, la pantalla en blanco duraba varios segundos.
+- `vercel.json`: `regions: ["pdx1"]`. Se revisó que `vercel deploy --prebuilt` (el de GitHub Actions) toma `regions` de `vercel.json`.
+- `src/app/loading.tsx`: «Mi día · Cargando…» con el cielo de la hora en cuanto llega la visita. Safari no pinta una página a medio cargar con poco texto (video de WebKit con `/prueba` retrasada 4 s: sin el sol, blanco; con el sol, la tarjeta al segundo). El sol es un SVG en línea para no esperar otra descarga.
+- `pnpm lint` (sin `.claude/worktrees`, que no está en el repo), `typecheck`, `test`, `db:probar` y `build` en verde.
+
+**Falta:** al publicar, comprobar que `x-vercel-id` diga `pdx1` y que `/api/salud` baje de ~1 s; que Mixel lo abra con datos móviles.
+**Decisiones tomadas:** 118.
 
 ---
 
