@@ -271,3 +271,13 @@ export function IconoPersonas() {
     </svg>
   );
 }
+
+/** Retirar: la flecha que regresa (design/icons/regresar.svg). */
+export function IconoRegresar() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5.8 3.5L2.7 6.6l3.1 3.1" />
+      <path d="M2.7 6.6h6.6a3.5 3.5 0 0 1 0 7H7.2" />
+    </svg>
+  );
+}

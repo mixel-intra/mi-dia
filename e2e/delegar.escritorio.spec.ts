@@ -130,6 +130,8 @@ test("conversación desde Enviados: 1 sin leer → al abrirla 0; responder; un t
   await expect(accesos.locator(".msg.mine").last()).toContainText("Gracias, avísame cuando quede");
 
   await accesos.getByRole("button", { name: "Dar un toque: esto urge" }).click();
+  await expect(accesos.getByRole("alertdialog", { name: "Confirmar toque" }).locator("span")).toHaveText("¿Darle un toque a Ana? Le avisa que urge.");
+  await accesos.getByRole("button", { name: "Dar toque", exact: true }).click();
   await expect(accesos.getByRole("button", { name: "Toque enviado hoy" })).toBeDisabled();
   await expect(accesos.locator(".msg-sys")).toContainText("Diste un toque: esto urge · hoy");
   await expect(accesos.locator(".s-meta .nudged")).toHaveText(" · Toque hoy");
@@ -143,6 +145,7 @@ test("retirar solo mientras sigue en Recibidos: regresa arriba de mi Por hacer",
 
   await fila(page, "Agendar llamada de seguimiento").locator(".s-top").click();
   await fila(page, "Agendar llamada de seguimiento").getByRole("button", { name: "Retirar y regresarlo a mi tablero" }).click();
+  await fila(page, "Agendar llamada de seguimiento").getByRole("button", { name: "Retirar", exact: true }).click();
   await expect(aviso(page)).toContainText("Regresó a tu Por hacer");
   await expect(fila(page, "Agendar llamada de seguimiento")).toHaveCount(0);
   await panel(page).getByRole("button", { name: "Listo", exact: true }).click();

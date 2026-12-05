@@ -193,6 +193,25 @@ test("7 · en Enviados, arriba de «Abiertos», están las que esperan mi visto 
   await expect(esperan).toHaveCount(0);
 });
 
+// ── La fila abierta (decisión 153): detalle primero, conversación solo si hay ──
+
+test("fila abierta: notas, entrega y mi etiqueta; sin mensajes no hay conversación hasta tocar el icono", async ({ page }) => {
+  await abrirTablero(page);
+  await abrirEnviados(page);
+  const llamada = fila(page, "Agendar llamada de seguimiento");
+  await llamada.locator(".s-top").click();
+  await expect(llamada.locator(".s-info p")).toHaveText("Confirmar con el hotel la fecha de la llamada y quién asiste de su lado.");
+  await expect(llamada.locator(".s-facts span")).toHaveText(["Entrega 4 dic", "Ventas"]);
+  await expect(llamada.locator(".s-chat")).toHaveCount(0);
+  await llamada.getByRole("button", { name: "Escribirle a Ana" }).click();
+  await expect(llamada.getByPlaceholder("Escríbele a Ana…")).toBeVisible();
+  await expect(llamada.getByRole("button", { name: "Escribirle a Ana" })).toHaveCount(0);
+  // Con mensajes, la conversación sale sola.
+  const accesos = fila(page, "Enviar accesos del pixel");
+  await accesos.locator(".s-top").click();
+  await expect(accesos.locator(".s-chat .msg")).toHaveCount(2);
+});
+
 // ── 8. Eliminar una enviada ──
 
 test("8 · basurero rojo sin texto; pregunta «¿Eliminarlo del tablero de Ana?» con «Cancelar» y «Eliminar»", async ({ page }) => {
@@ -261,7 +280,9 @@ test("8 · «Retirar y regresarlo a mi tablero» solo mientras sigue en Recibido
   await abrirEnviados(page);
   const enRecibidos = fila(page, "Agendar llamada de seguimiento");
   await enRecibidos.locator(".s-top").click();
-  await expect(enRecibidos.locator(".s-acts button")).toHaveText(["Retirar y regresarlo a mi tablero", ""]);
+  // Sin mensajes: icono para escribirle, toque, retirar y, a la derecha, el basurero. Sin texto.
+  await expect(enRecibidos.locator(".s-acts button")).toHaveText(["", "", "", ""]);
+  await expect(enRecibidos.getByRole("button", { name: "Retirar y regresarlo a mi tablero" })).toBeVisible();
   const enHoy = fila(page, "Enviar accesos del pixel");
   await enHoy.locator(".s-top").click();
   await expect(enHoy.getByRole("button", { name: /Retirar/ })).toHaveCount(0);

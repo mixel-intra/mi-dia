@@ -57,6 +57,9 @@ export interface Enviado {
   progressFromOn: string | null;
   /** Mi etiqueta en esta ficha (es mía aunque la ficha ya sea de otra persona); para buscar. */
   tagId?: string | null;
+  /** El detalle de la ficha, para volver a leerlo desde Enviados (decisión 153). */
+  notes?: string;
+  dueOn?: string | null;
 }
 
 /** La cerraron y falta mi respuesta: «Ana ya lo cerró. ¿Quedó bien?». */

@@ -180,7 +180,7 @@ La base real no lleva datos de ejemplo. El ejemplo del prototipo está traducido
 - `tasks.archived_at`: nulo = a la vista. Solo puede tener valor en Hecho (`tasks_archivo_solo_hecho`); un trigger lo limpia si la ficha sale de Hecho.
 - `archivar_hechas(p_todo, p_ids)`: sin argumentos archiva lo mío que cumple mis días; con `p_todo`, todo lo hecho menos lo de hoy; con `p_ids`, esas fichas. `desarchivar(p_ids)` las regresa. Las dos solo tocan fichas mías y regresan los ids.
 - `labels.icon`: '' o uno de `coin, user, mega, gear, star, bolt, heart, flag`.
-- `enviados()` regresa además `label_id` (mi etiqueta en lo que envié). No regresa las notas (ver C-P14).
+- `enviados()` regresa además `label_id` (mi etiqueta en lo que envié). Desde la decisión 153 regresa también `notes` y `due_on`, para enseñar el detalle en la fila abierta.
 
 ### Cierre del día y cuenta (paquete 1, bloque 6)
 
