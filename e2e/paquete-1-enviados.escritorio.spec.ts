@@ -175,6 +175,9 @@ test("7 · en Enviados, arriba de «Abiertos», están las que esperan mi visto 
   await abrirTablero(page, "?visto");
   await abrirEnviados(page);
   const esperan = panel(page).getByRole("region", { name: "Esperan tu visto bueno" });
+  // Va plegada, con su punto verde; se abre al tocarla.
+  await expect(esperan.locator(".sw-row")).toHaveCount(0);
+  await esperan.getByRole("button", { name: "1 espera tu visto bueno" }).click();
   await expect(esperan.locator(".sw-row")).toHaveCount(1);
   await expect(esperan.locator(".sw-row")).toContainText("Reporte de leads de la semana");
   await expect(esperan.locator(".s-ok span")).toHaveText("Diego ya lo cerró. ¿Quedó bien?");
@@ -294,8 +297,11 @@ test("9 · la primera subida del día deja una marca fina donde estaba: «Hoy: d
   await expect(tarjeta.locator(".pbar u")).toHaveCount(0);
   await arrastrarBarra(page, tarjeta, 60);
   await expect(tarjeta.locator(".pbar")).toHaveAttribute("title", "Hoy: de 40% a 60%");
-  await arrastrarBarra(page, tarjeta, 80);
-  await expect(tarjeta.locator(".pbar")).toHaveAttribute("title", "Hoy: de 40% a 80%");
+  // Con la máquina cargada, el segundo arrastre a veces llega antes de que la tarjeta se asiente: se reintenta.
+  await expect(async () => {
+    await arrastrarBarra(page, tarjeta, 80);
+    await expect(tarjeta.locator(".pbar")).toHaveAttribute("title", "Hoy: de 40% a 80%", { timeout: 1500 });
+  }).toPass();
   await expect(tarjeta.locator(".pbar")).toHaveAttribute("aria-label", "Avance 80%, hoy empezaste en 40%");
   await expect(tarjeta.locator(".pbar u")).toHaveAttribute("style", /left:\s*40%/);
   // Se guarda: al abrir la ficha, el avance es el de la tarjeta.

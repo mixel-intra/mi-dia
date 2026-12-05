@@ -1704,3 +1704,93 @@ button.rp-row {
 .s-ok button:disabled {
   opacity: 0.45;
 }
+
+/* ── Enviados más limpio: las personas detrás de un icono; el visto bueno, plegado ── */
+.sent-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sent-tools .sent-search {
+  flex: 1;
+  min-width: 0;
+}
+.sent-who {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.sent-who.on,
+.sent-who[aria-expanded="true"] {
+  color: var(--accent);
+}
+.sent-who:focus-visible,
+.sw-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sw-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.sw-head span {
+  margin-right: auto;
+}
+.sw-head svg {
+  color: var(--ink-3);
+  transition: transform 0.2s var(--ease);
+}
+.sw-head[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.sw-head i {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.sw-head i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: sw-pulso 1.8s ease-out infinite;
+}
+@keyframes sw-pulso {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(2.800); opacity: 0; }
+}
+.sent-wait {
+  margin-bottom: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw-head i::after {
+    animation: none;
+  }
+  .sw-head svg {
+    transition: none;
+  }
+}

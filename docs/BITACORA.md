@@ -25,7 +25,9 @@ Formato de cada entrada:
 
 También: visto bueno con sección «Esperan tu visto bueno» en Enviados y porqué obligatorio al regresar (decisión 151).
 
-**Decisiones tomadas:** 145 a 151.
+Y Enviados más limpio: personas detrás de un icono y visto bueno plegado (decisión 152).
+
+**Decisiones tomadas:** 145 a 152.
 
 Después: la racha cuenta solo los días cerrados (decisión 149).
 

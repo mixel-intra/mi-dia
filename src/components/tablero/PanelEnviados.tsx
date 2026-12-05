@@ -29,7 +29,7 @@ import { partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Persona } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
-import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoLupa } from "./iconos";
+import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoLupa, IconoPersonas } from "./iconos";
 import { movimientoReducido } from "./useFlip";
 
 /** Mientras el panel está abierto, se vuelve a leer cada tanto: lo que mueve el otro no llega por tiempo real. */
@@ -141,6 +141,10 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     estado: estadoInicial,
   });
   const [texto, setTexto] = useState("");
+  // Las personas se eligen detrás de un icono; si ya se entró filtrando por alguien, se ven.
+  const [eligiendoPersonas, setEligiendoPersonas] = useState(Boolean(persona));
+  // «Esperan tu visto bueno» va plegado: un punto verde avisa que hay algo.
+  const [verEsperan, setVerEsperan] = useState(false);
   const [abierta, setAbierta] = useState<string | null>(filaInicial);
   const [tocando, setTocando] = useState<string | null>(null);
   /** La fila que está preguntando «¿Eliminarlo del tablero de Ana?». */
@@ -289,19 +293,34 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
           </button>
         </div>
         {todos.length ? <p className="sent-sum">{resumenEnviados(todos)}</p> : null}
-        <label className="f-search glass sent-search">
-          <IconoLupa />
-          <input
-            type="search"
-            value={texto}
-            placeholder="Buscar en enviados"
-            aria-label="Buscar en lo que enviaste"
-            autoComplete="off"
-            onChange={(ev) => setTexto(ev.target.value)}
-          />
-        </label>
-        {conEnvios.length ? (
-          <div className="chips" role="group" aria-label="Filtrar por persona">
+        <div className="sent-tools">
+          <label className="f-search glass sent-search">
+            <IconoLupa />
+            <input
+              type="search"
+              value={texto}
+              placeholder="Buscar en enviados"
+              aria-label="Buscar en lo que enviaste"
+              autoComplete="off"
+              onChange={(ev) => setTexto(ev.target.value)}
+            />
+          </label>
+          {conEnvios.length ? (
+            <button
+              type="button"
+              className={`glass sent-who${filtro.personas.length ? " on" : ""}`}
+              aria-expanded={eligiendoPersonas}
+              aria-controls="sentWho"
+              aria-label={filtro.personas.length ? `Elegir de quién ver (${filtro.personas.length})` : "Elegir de quién ver"}
+              title="De quién ver"
+              onClick={() => setEligiendoPersonas(!eligiendoPersonas)}
+            >
+              <IconoPersonas />
+            </button>
+          ) : null}
+        </div>
+        {conEnvios.length && eligiendoPersonas ? (
+          <div className="chips" id="sentWho" role="group" aria-label="Filtrar por persona">
             {conEnvios.map((p) => (
               <label className="chip" key={p.id}>
                 <input
@@ -345,8 +364,16 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
         <div className="sent-body">
           {filtro.estado === "open" && porConfirmar.length ? (
             <section className="sent-wait" aria-label="Esperan tu visto bueno">
-              <h3>Esperan tu visto bueno</h3>
-              {porConfirmar.map((e) => (
+              <button type="button" className="sw-head" aria-expanded={verEsperan} onClick={() => setVerEsperan(!verEsperan)}>
+                <i aria-hidden="true" />
+                <span>
+                  {porConfirmar.length === 1 ? "1 espera tu visto bueno" : `${porConfirmar.length} esperan tu visto bueno`}
+                </span>
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 4.500l3 3 3-3" />
+                </svg>
+              </button>
+              {(verEsperan ? porConfirmar : []).map((e) => (
                 <div className="sw-row" key={e.id}>
                   <span className="s-title">{e.title}</span>
                   <PreguntaVistoBueno

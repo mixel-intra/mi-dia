@@ -101,6 +101,9 @@ test("Enviados: encabezado, «Abiertos» por defecto, «Hechos», «Todos» y «
   await panel(page).locator("label", { hasText: "Todos" }).click();
   await expect(panel(page).locator(".sent-row")).toHaveCount(6);
 
+  // Las personas se eligen detrás del icono.
+  await expect(panel(page).locator(".chip")).toHaveCount(0);
+  await panel(page).getByRole("button", { name: "Elegir de quién ver" }).click();
   await panel(page).locator(".chip", { hasText: "Diego Lara" }).click();
   await expect(panel(page).locator(".sent-row")).toHaveCount(2);
 });
