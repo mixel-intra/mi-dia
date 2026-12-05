@@ -5,6 +5,7 @@
 // Enter elige. La lista abre hacia arriba. Una «×» la quita. Lo que quede escrito al cerrar la
 // ficha también cuenta: eso lo resuelve la hoja con el texto.
 
+import { MarcaEtiqueta } from "./MarcaEtiqueta";
 import { useEffect, useRef, useState } from "react";
 import { MAX_ETIQUETA } from "@/lib/tablero/etiquetas";
 import { plegar } from "@/lib/tablero/reglas";
@@ -59,7 +60,11 @@ export function CampoEtiqueta({ etiquetas, texto, alEscribir, alCrear }: Props) 
         Mi etiqueta <small>solo tú la ves</small>
       </label>
       <div className="combo">
-        <i className={`combo-dot${exacta ? " on" : ""}`} style={exacta ? { background: exacta.color } : undefined} aria-hidden="true" />
+        {exacta?.icon ? (
+          <MarcaEtiqueta color={exacta.color} icono={exacta.icon} />
+        ) : (
+          <i className={`combo-dot${exacta ? " on" : ""}`} style={exacta ? { background: exacta.color } : undefined} aria-hidden="true" />
+        )}
         <input
           ref={campo}
           type="text"
@@ -147,7 +152,7 @@ export function CampoEtiqueta({ etiquetas, texto, alEscribir, alCrear }: Props) 
               key={o.etiqueta.id}
               onClick={() => elegir(o)}
             >
-              <i style={{ background: o.etiqueta.color }} />
+              <MarcaEtiqueta color={o.etiqueta.color} icono={o.etiqueta.icon} />
               {o.etiqueta.name}
             </button>
           ) : (

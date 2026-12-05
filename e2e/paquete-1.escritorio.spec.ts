@@ -201,9 +201,12 @@ test("punto 5: Mi etiqueta es un campo de texto con sugerencias que abren hacia 
 
   await etiqueta(page).fill("");
   await expect(sugerencias(page)).toHaveText(["Ventas", "Marketing", "Producto", "Finanzas", "Operación"]); // todas las mías
-  const lista = (await hoja(page).locator("#fTagList").boundingBox())!;
-  const campo = (await hoja(page).locator(".combo").boundingBox())!;
-  expect(lista.y + lista.height).toBeLessThanOrEqual(campo.y); // abre hacia arriba
+  // La hoja todavía puede estar acomodándose: se mide hasta que queda quieta.
+  await expect(async () => {
+    const lista = (await hoja(page).locator("#fTagList").boundingBox())!;
+    const campo = (await hoja(page).locator(".combo").boundingBox())!;
+    expect(lista.y + lista.height).toBeLessThanOrEqual(campo.y); // abre hacia arriba
+  }).toPass({ timeout: 3000 });
 
   await etiqueta(page).fill("ma"); // sin acentos ni mayúsculas
   await expect(sugerencias(page)).toHaveText(["Marketing", "Crear «ma»"]);

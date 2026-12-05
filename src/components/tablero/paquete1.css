@@ -188,6 +188,9 @@
   font-size: 15px;
   text-align: left;
 }
+.combo .tag-ic {
+  margin-right: 2px;
+}
 .combo-opt i {
   flex: none;
   width: 8px;
@@ -1878,6 +1881,7 @@ button.rp-row {
 }
 .who-menu .avatar {
   flex: none;
+  margin: 0;
 }
 .who-name:focus-visible,
 .who-x:focus-visible,
@@ -1920,7 +1924,8 @@ button.rp-row {
   background: var(--field);
   box-shadow: inset 0 0 0 1px var(--edge-soft);
 }
-.s-chat .thread {
+/* Solo el hilo de la fila: el chat completo, que nace aquí dentro, usa todo su alto. */
+.s-chat .chatbox > .thread:not(.chat-thread) {
   max-height: 200px;
 }
 .s-thread .s-acts {
@@ -1930,10 +1935,15 @@ button.rp-row {
   padding-top: 4px;
   border-top: 1px solid var(--edge-soft);
 }
+/* La pregunta en su renglón; abajo, juntos y a la derecha, «Cancelar» y el botón de la acción. */
 .s-thread .s-ask {
-  min-height: 44px;
-  padding-top: 4px;
+  justify-content: flex-end;
+  padding-top: 10px;
   border-top: 1px solid var(--edge-soft);
+}
+.s-thread .s-ask span {
+  flex: 1 1 100%;
+  margin-right: 0;
 }
 .s-act {
   display: grid;
@@ -1974,6 +1984,6 @@ button.rp-row {
   background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 .ask-go {
-  background: var(--ink);
-  color: var(--card);
+  background: var(--cta-bg);
+  color: var(--cta-ink);
 }
