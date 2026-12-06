@@ -22,6 +22,8 @@ async function revisar(page: Page, donde: string, dentro?: string) {
 
 for (const tema of ["light", "dark"] as const) {
   test(`bienvenida, empezar el día, tablero, menús, hoja y Enviados (${tema})`, async ({ page }) => {
+    // Son ocho revisiones seguidas con su espera: en GitHub no caben en los 30 s de siempre.
+    test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: tema });
     await abrir(page, "09:00", "?home&dia=nuevo");
     await revisar(page, "bienvenida", ".daystart");
