@@ -114,7 +114,7 @@ test("la ficha: panel a la derecha con Entrega, Etiqueta y Para; tocar un dato l
     })
     .toEqual([1280, 800]);
   await expect(hoja(page).locator(".fact small")).toHaveText(["Entrega", "Etiqueta", "Para"]);
-  await expect(hoja(page).locator(".fact b")).toHaveText(["14 dic", "Finanzas", "Mí"]);
+  await expect(hoja(page).locator(".fact b")).toHaveText(["10 dic", "Finanzas", "Mí"]);
   await hoja(page).locator(".fact").nth(1).click();
   await expect(hoja(page).locator("#fTagIn")).toBeFocused();
 });
