@@ -78,6 +78,7 @@ import { RelojDelDia } from "../cielo/RelojDelDia";
 import { useMinutos } from "../cielo/useMinutos";
 import {
   anilloHoy,
+  comoVas,
   aplicarPlan,
   avisoPlanListo,
   avisoDeCorte,
@@ -95,7 +96,6 @@ import {
   resumenParaEmpezar,
   ritmo,
   SIN_DIA,
-  textoRacha,
   TITULO_ADELANTAR,
   type Conteo,
   type DiaCerrado,
@@ -144,13 +144,14 @@ import "./fase6.css";
 import "./fase8.css";
 import "./paquete1.css";
 import "./paquete2.css";
+import "./pulido.css";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
 import { destinoAviso, marcarLeidos, separarAvisos, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { esperaVistoBueno, regresarRetirada, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
+import { esperaVistoBueno, meToca, regresarRetirada, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
@@ -925,25 +926,29 @@ export function Tablero({
   }
 
   /** Tocar un resultado del buscador: la ficha, lo enviado o, si es del archivo, de vuelta a Hecho. */
+  function regresarDelArchivo(ficha: Ficha) {
+    const id = ficha.id;
+    delArchivoAHecho([id]);
+    guardar([], async () => {
+      await repo.current!.desarchivar([id]);
+    });
+    enfocar.current = id;
+    anunciar(`Regresó a Hecho: ${ficha.title}`);
+    mostrarAviso("Regresó a Hecho", {
+      etiqueta: "Deshacer",
+      alHacer: () => {
+        alArchivo([id]);
+        guardar([], async () => {
+          await repo.current!.archivar([id]);
+        });
+        anunciar("Cambio deshecho");
+      },
+    });
+  }
+
   function elegirResultado(r: ResultadoBusqueda) {
     if (r.tipo === "archivo") {
-      const id = r.ficha.id;
-      delArchivoAHecho([id]);
-      guardar([], async () => {
-        await repo.current!.desarchivar([id]);
-      });
-      enfocar.current = id;
-      anunciar(`Regresó a Hecho: ${r.ficha.title}`);
-      mostrarAviso("Regresó a Hecho", {
-        etiqueta: "Deshacer",
-        alHacer: () => {
-          alArchivo([id]);
-          guardar([], async () => {
-            await repo.current!.archivar([id]);
-          });
-          anunciar("Cambio deshecho");
-        },
-      });
+      regresarDelArchivo(r.ficha);
       return;
     }
     if (r.tipo === "enviada") {
@@ -1735,7 +1740,9 @@ export function Tablero({
     const t = tablero.current;
     const c = t?.querySelector<HTMLElement>(`#col-${col}`);
     if (!t || !c || t.scrollWidth <= t.clientWidth) return;
-    t.scrollTo({ left: c.offsetLeft - (t.clientWidth - c.offsetWidth) / 2, behavior: movimientoReducido() ? "auto" : "smooth" });
+    // En teléfono la columna se alinea a la izquierda, bajo el título (decisión 168); si no, al centro.
+    const alInicio = getComputedStyle(t).scrollSnapType !== "none";
+    t.scrollTo({ left: alInicio ? c.offsetLeft - 16 : c.offsetLeft - (t.clientWidth - c.offsetWidth) / 2, behavior: movimientoReducido() ? "auto" : "smooth" });
   }
 
   const sincronizarSelector = useCallback(() => {
@@ -1959,6 +1966,7 @@ export function Tablero({
             >
               <IconoEnviados />
               <span className="lbl">Enviados</span>
+              {enviados.some(meToca) ? <span className="badge" /> : null}
             </button>
             <BotonVista vista={vista} alAlternar={alternarVista} />
             <Campana
@@ -1978,7 +1986,7 @@ export function Tablero({
               subtitulo={subtituloPerfil(perfil)}
               foto={perfil.photo}
               alConfiguracion={() => setConfig({})}
-              resumen={`${anillo.valor} hoy · racha de ${textoRacha(racha.dias)}`}
+              comoVas={comoVas(conteo, racha.dias)}
               dia={
                 pie.tipo === "empezar"
                   ? { texto: "Empezar mi día", alAbrir: abrirEmpezar }
@@ -2161,6 +2169,13 @@ export function Tablero({
               />
             ) : undefined
           }
+          alTocarFuera={(x, y) => {
+            // Tocar otra tarjeta con una ficha abierta: se guarda esta y se abre la otra (decisión 164).
+            requestAnimationFrame(() => {
+              const otra = document.elementFromPoint(x, y)?.closest<HTMLElement>(".card[data-id]")?.dataset.id;
+              if (otra) abrirFicha(otra);
+            });
+          }}
           alCerrar={(cierre) => cerrarHoja(hoja, cierre)}
         />
       ) : null}
@@ -2237,11 +2252,9 @@ export function Tablero({
           alNuevaEtiqueta={() => crearEtiqueta(nombreEtiquetaNueva(etiquetasRef.current)).id}
           fondo={fondoColumna}
           alFondo={(v) => guardarFondo(String(acomodarFondo(v)))}
-          enArchivo={archivo.length}
-          alVerArchivo={() => {
-            setConfig(null);
-            setBuscador("archivo");
-          }}
+          archivadas={archivo}
+          alRegresar={regresarDelArchivo}
+          hoy={hoy}
           repetidas={repeticiones.length}
           alVerRepetidas={() => {
             setConfig(null);

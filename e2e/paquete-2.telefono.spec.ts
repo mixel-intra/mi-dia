@@ -79,7 +79,8 @@ test("5 · en pantalla quedan el título, la campana, el menú, las fichas y un 
   await expect(page.locator(".btn-campana")).toBeVisible();
   await expect(page.locator(".btn-perfil")).toBeVisible();
   await expect(page.locator("button.fab")).toBeVisible();
-  for (const fuera of ["nav.segments", ".dock", ".foot .hint", ".foot .daypill", ".foot .day-btn", ".top-actions > .btn-filtros", ".top-actions > .btn-primary", ".btn-enviados", "#col-inbox .col-head", "#col-doing .col-head"]) {
+  await expect(page.locator(".btn-enviados")).toBeVisible();
+  for (const fuera of ["nav.segments", ".dock", ".foot .hint", ".foot .daypill", ".foot .day-btn", ".top-actions > .btn-filtros", ".top-actions > .btn-primary", "#col-inbox .col-head", "#col-doing .col-head"]) {
     await expect(page.locator(fuera), fuera).toBeHidden();
   }
 });
@@ -152,7 +153,7 @@ test("5 · el menú «···» gana el resumen, el botón del día y «Buscar y 
   await abrirTablero(page, "?dia=nuevo");
   await page.locator(".btn-perfil").click();
   const menu = page.locator(".menu-perfil");
-  await expect(menu.locator(".menu-stats")).toHaveText("1 hoy · racha de 3 días");
+  await expect(menu.locator(".como-vas")).toHaveText("Cómo vas1 hecho hoyRacha de 3 días");
   await menu.getByRole("button", { name: "Buscar y filtrar" }).click();
   await expect(page.locator("dialog.hoja-filtros[open]")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -217,6 +218,7 @@ test("7 · una ficha nueva o ya hecha no trae «Marcar como hecho»", async ({ p
   const hoja = page.locator("dialog.hoja[open]");
   await expect(hoja.locator(".big-btn")).toHaveCount(0);
   await expect(hoja.locator(".facts")).toHaveCount(0);
+  await hoja.getByRole("button", { name: "Más opciones" }).click();
   await hoja.getByRole("button", { name: "Cancelar" }).click();
   await irA(page, "Hecho");
   await ficha(page, "Actualizar deck de ventas").click();

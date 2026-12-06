@@ -220,11 +220,11 @@ describe("Paquete 2 · 6. Enviados rediseñado", () => {
     expect(avanceDeEnviados([])).toEqual({ texto: "0 de 0 resueltos", fraccion: 0 });
   });
 
-  it("la segunda línea de cada fila; atorada (rojo) con 2 días o más en Recibidos", () => {
+  it("la segunda línea de cada fila: en qué va y cuándo se envió; atorada con 2 días o más en Recibidos", () => {
     expect(lineaDeEnviado(por("Agendar llamada"), HOY, ZONA)).toEqual({ texto: "Sin acomodar · enviado hace 3 días", atorada: true });
     expect(lineaDeEnviado(por("Fotos del equipo"), HOY, ZONA).atorada).toBe(false);
     expect(lineaDeEnviado(por("Fotos del equipo"), HOY, ZONA).texto).toMatch(/^Enviado (hoy|ayer)$/);
-    expect(lineaDeEnviado(por("Enviar accesos"), HOY, ZONA)).toEqual({ texto: "Hoy · desde ayer", atorada: false });
+    expect(lineaDeEnviado(por("Enviar accesos"), HOY, ZONA)).toEqual({ texto: "Hoy · enviado hace 3 días", atorada: false });
     expect(lineaDeEnviado(por("Reporte de leads"), HOY, ZONA)).toEqual({ texto: "Hecho ayer", atorada: false });
   });
 

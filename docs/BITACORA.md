@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-05 · Paquete 2 · Pulido después de publicarlo
+
+**Hecho:** lo que Eyder revisó con el paquete 2 ya en producción (`02` §23, decisiones 163 a 170), sin cambios en la base. Escritorio: columnas y fichas sin desenfoque (era la franja clara), la lista se corta con la curva de la columna, crear y su pregunta al centro, tocar otra tarjeta cambia de ficha, Enviados sin rojo y con «enviado cuándo», la fila abierta con dos niveles y los iconos arriba, y la sección Archivo en Configuración. Teléfono: columnas sin marco alineadas con el título y la siguiente asomando, icono de Enviados arriba, anillo de hoy en la foto con «Cómo vas» en el menú, y hoja corta para crear. Estilos en `pulido.css`. Pruebas: 316 unitarias y 215 en el navegador (`e2e/pulido.*.spec.ts` son las nuevas).
+
+**Falta de esta fase:** nada de lo pedido.
+
+**Decisiones tomadas:** las 163 a 170. El modo «archivo» del buscador se quedó en el código sin entrada (la sección Archivo lo reemplaza).
+
+**Dudas para Mixel o Eyder:** la franja no se pudo reproducir idéntica a la captura de Eyder; hay que confirmar en su navegador que ya no sale. La hoja corta sube con el teclado usando `visualViewport`, y eso no se probó en un iPhone de verdad.
+
+**Siguiente paso:** que Eyder lo revise en su teléfono y en su navegador; si la franja sigue, mirar su navegador y versión.
+
+---
+
 ## 2026-12-05 · Paquete 2 · Bienvenida, foto, teléfono, Enviados y ficha
 
 **Hecho:** todo `CAMBIOS-paquete-2.md` de un jalón, sin cambios en la base. Bienvenida al abrir (`Bienvenida.tsx`, reglas en `bienvenida.ts`), foto de fondo por día y por hora (`Fondo.tsx`, `public/fondos/`), entrada animada y estilo nuevo del tablero con fondo de columna regulable (`paquete2.css`, Configuración › Mi día), teléfono con título que cambia de columna, «+» flotante y menú con el día y «Buscar y filtrar» (`TituloColumna.tsx`), Enviados con resumen, «Te toca» y secciones por persona (`PanelEnviados.tsx`), y la ficha como panel lateral con tres datos y «Marcar como hecho» (`HojaFicha.tsx`). Pruebas: `pnpm revisar` y `pnpm e2e`; capturas en `docs/capturas/paquete-2/` (`pnpm capturas`).

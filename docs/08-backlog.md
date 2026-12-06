@@ -161,6 +161,8 @@ Viene de `CAMBIOS-paquete-2.md`. Se construyó de un jalón porque Eyder lo pidi
 4. [x] **Enviados rediseñado, con «Te toca»** (punto 6). Construido el 5 dic, sin publicar.
 5. [x] **Ficha como página de detalle** (punto 7). Construido el 5 dic, sin publicar.
 
+6. [x] **Pulido después de publicarlo** (5 dic; `02` §23, decisiones 163 a 170): la franja y la ficha que se salía, crear al centro, Enviados sin rojo y con el chat en una caja, sección Archivo, y en teléfono columnas sin marco, icono de Enviados, anillo con «Cómo vas» y hoja corta para crear.
+
 No se construye (punto 8 del documento): planear sobre el tablero, vista de calendario, «Lo hago el», concentración nueva, IA, cuadrante, «N juntas hoy», video, botón «Ver bienvenida», simulador de hora y datos de ejemplo.
 
 ---

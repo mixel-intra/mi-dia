@@ -3,7 +3,8 @@
 // Configuración (paquete 1, punto 12; prototipo, #profile). Escritorio: ventana de 900 × 640 con
 // la barra de secciones a la izquierda. Teléfono: hoja inferior; primero la lista de secciones y,
 // al tocar una, esa sección con una flecha para volver.
-// Secciones: Perfil, Etiquetas, Mi día (tablero, archivo, lo que se repite, jornada) y Atajos.
+// Secciones: Perfil, Etiquetas, Mi día (tablero, lo que se repite, jornada), Archivo (la lista,
+// su buscador y «Regresar al tablero»; decisión 167) y Atajos.
 
 import { textoDeFondo } from "@/lib/tablero/bienvenida";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -17,18 +18,20 @@ import {
   RACHA_ROJA,
   TEXTO_JORNADA,
   avancePerfil,
+  buscar,
   subtituloPerfil,
   textoDiaPerfil,
   textoDiasArchivo,
   type Perfil,
 } from "@/lib/tablero/configuracion";
 import { MAX_ETIQUETA, PALETA_ETIQUETAS } from "@/lib/tablero/etiquetas";
-import type { Etiqueta } from "@/lib/tablero/tipos";
-import { IconoBasurero, IconoCamara, IconoVolver } from "./iconos";
+import type { Etiqueta, Ficha } from "@/lib/tablero/tipos";
+import { haceCuanto } from "@/lib/tiempo/tiempo";
+import { IconoBasurero, IconoCamara, IconoLupa, IconoVolver } from "./iconos";
 import { DibujoEtiqueta, MarcaEtiqueta, nombreIcono } from "./MarcaEtiqueta";
 import { iniciales } from "./PanelEnviados";
 
-export type SeccionConfig = "me" | "labels" | "day" | "keys";
+export type SeccionConfig = "me" | "labels" | "day" | "archive" | "keys";
 
 const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
   {
@@ -58,6 +61,16 @@ const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
       <>
         <circle cx="8" cy="8" r="2.8" />
         <path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1" />
+      </>
+    ),
+  },
+  {
+    id: "archive",
+    nombre: "Archivo",
+    dibujo: (
+      <>
+        <path d="M2.4 3.4h11.200v2.800H2.400zM3.400 6.200v6.400h9.200V6.200" />
+        <path d="M6.400 8.800h3.200" />
       </>
     ),
   },
@@ -120,8 +133,11 @@ interface Props {
   /** Qué tanto se nota la columna detrás de las fichas, de 0 a 100 (paquete 2, punto 4). Se guarda en este equipo. */
   fondo: number;
   alFondo: (valor: number) => void;
-  enArchivo: number;
-  alVerArchivo: () => void;
+  /** Lo archivado, para la sección Archivo. */
+  archivadas: readonly Ficha[];
+  /** «Regresar al tablero»: la ficha vuelve a Hecho. */
+  alRegresar: (ficha: Ficha) => void;
+  hoy: string;
   repetidas: number;
   alVerRepetidas: () => void;
   alError: (texto: string) => void;
@@ -143,8 +159,9 @@ export function Configuracion({
   alNuevaEtiqueta,
   fondo,
   alFondo,
-  enArchivo,
-  alVerArchivo,
+  archivadas,
+  alRegresar,
+  hoy,
   repetidas,
   alVerRepetidas,
   alError,
@@ -157,6 +174,8 @@ export function Configuracion({
   const [seccion, setSeccion] = useState<SeccionConfig>(seccionInicial ?? "me");
   // En el teléfono se entra por la lista de secciones, salvo que se pida una.
   const [dentro, setDentro] = useState(seccionInicial !== undefined);
+  const [textoArchivo, setTextoArchivo] = useState("");
+  const enArchivo = buscar(textoArchivo, { fichas: [], enviados: [], archivo: archivadas, etiqueta: (id) => etiquetas.find((t) => t.id === id)?.name ?? "", persona: () => "" }, "archivo");
   const [abierta, setAbierta] = useState("");
   const enfocar = useRef("");
 
@@ -423,7 +442,51 @@ export function Configuracion({
                   />
                   <output htmlFor="skinFill">{textoDeFondo(fondo)}</output>
                 </label>
-                <h4 className="pf-h">Archivo</h4>
+                <h4 className="pf-h">Se repiten</h4>
+                <p className="pf-note">Las tareas que se crean solas en tu Hoy cuando les toca.</p>
+                <button className="more-btn" type="button" disabled={!repetidas} onClick={alVerRepetidas}>
+                  {repetidas ? `Ver las tareas que se repiten (${repetidas})` : "Todavía no se repite ninguna"}
+                </button>
+                <h4 className="pf-h">Jornada</h4>
+                <p className="pf-note">{TEXTO_JORNADA}</p>
+              </div>
+            ) : null}
+
+            {seccion === "archive" ? (
+              <div className="pane">
+                {archivadas.length ? (
+                  <label className="f-search glass arch-search">
+                    <IconoLupa />
+                    <input
+                      type="search"
+                      value={textoArchivo}
+                      placeholder="Buscar en el archivo"
+                      aria-label="Buscar en el archivo"
+                      autoComplete="off"
+                      onChange={(e) => setTextoArchivo(e.target.value)}
+                    />
+                  </label>
+                ) : null}
+                {enArchivo.length ? (
+                  <ul className="arch-list" aria-label="Archivo">
+                    {enArchivo.map((r) =>
+                      r.tipo === "archivo" ? (
+                        <li key={r.ficha.id}>
+                          <span className="arch-txt">
+                            <b>{r.ficha.title}</b>
+                            <small>{r.ficha.doneOn ? `Hecho ${haceCuanto(r.ficha.doneOn, hoy)}` : "Hecho"}</small>
+                          </span>
+                          <button className="link-sm" type="button" aria-label={`Regresar al tablero: ${r.ficha.title}`} onClick={() => alRegresar(r.ficha)}>
+                            Regresar al tablero
+                          </button>
+                        </li>
+                      ) : null,
+                    )}
+                  </ul>
+                ) : (
+                  <p className="pf-note">{textoArchivo.trim() ? `Nada con «${textoArchivo.trim()}».` : "El archivo está vacío."}</p>
+                )}
+                <h4 className="pf-h">Cuándo se archiva</h4>
                 <p className="pf-note">Lo hecho se guarda solo en el archivo después de:</p>
                 <div className="pf-seg" role="radiogroup" aria-label="Archivar lo hecho después de">
                   {DIAS_ARCHIVO.map((d) => (
@@ -432,16 +495,6 @@ export function Configuracion({
                     </button>
                   ))}
                 </div>
-                <button className="more-btn" type="button" onClick={alVerArchivo}>
-                  Ver el archivo ({enArchivo})
-                </button>
-                <h4 className="pf-h">Se repiten</h4>
-                <p className="pf-note">Las tareas que se crean solas en tu Hoy cuando les toca.</p>
-                <button className="more-btn" type="button" disabled={!repetidas} onClick={alVerRepetidas}>
-                  {repetidas ? `Ver las tareas que se repiten (${repetidas})` : "Todavía no se repite ninguna"}
-                </button>
-                <h4 className="pf-h">Jornada</h4>
-                <p className="pf-note">{TEXTO_JORNADA}</p>
               </div>
             ) : null}
 

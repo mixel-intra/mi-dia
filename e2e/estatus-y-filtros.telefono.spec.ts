@@ -53,7 +53,8 @@ test("filtros desde el menú: la barra aparece con pastillas solo mientras hay a
 
 test("el menú «···»: mi nombre y puesto, Vista (Expandida, Compacta) y Configuración (paquete 1, punto 12)", async ({ page }) => {
   const boton = page.getByRole("button", { name: "Mi perfil y configuración" });
-  await expect(boton.locator(".menu-face")).toBeHidden();
+  // En teléfono también es mi inicial, con el anillo del avance de hoy (decisión 169).
+  await expect(boton.locator(".menu-face")).toBeVisible();
   await boton.click();
   const menu = page.locator(".menu-perfil");
   await expect(menu.locator(".me-row b")).toHaveText("Eyder");
@@ -82,11 +83,11 @@ test("Configuración en el teléfono: hoja inferior al 92%, primero la lista de 
   expect(medidas.ancho).toBe(medidas.vista);
   expect(medidas.alto).toBeCloseTo(0.92, 1);
 
-  await expect(config.locator(".set-nav button")).toHaveText(["Perfil", "Etiquetas", "Mi día", "Atajos"]);
+  await expect(config.locator(".set-nav button")).toHaveText(["Perfil", "Etiquetas", "Mi día", "Archivo", "Atajos"]);
   await expect(config.locator(".set-main")).toBeHidden();
-  await config.locator(".set-nav").getByRole("button", { name: "Mi día" }).click();
+  await config.locator(".set-nav").getByRole("button", { name: "Archivo" }).click();
   await expect(config.locator(".set-side")).toBeHidden();
-  await expect(config.locator("h2")).toHaveText("Mi día");
+  await expect(config.locator("h2")).toHaveText("Archivo");
   await expect(config.getByRole("radio", { name: "7 días" })).toHaveAttribute("aria-checked", "true");
   // Los cinco botones de días caben en el ancho de la hoja.
   const seg = (await config.locator(".pf-seg").boundingBox())!;

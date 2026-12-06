@@ -168,12 +168,12 @@ test("7 · «Regresarlo» obliga a decir qué le falta: vuelve a Hoy de Diego co
   await leads.getByRole("button", { name: "Regresar", exact: true }).click();
   await expect(aviso(page)).toContainText("Regresó a Hoy de Diego");
   await expect(aviso(page).getByRole("button", { name: "Deshacer" })).toBeVisible();
-  await expect(leads.locator(".s-meta")).toContainText("Hoy · desde hoy");
+  await expect(leads.locator(".s-meta")).toContainText("Hoy · enviado");
   await expect(leads.locator(".s-ok")).toHaveCount(0);
   await expect(panel(page).locator(".sx-person", { hasText: "Diego Lara" }).locator(".sx-of")).toHaveText("0 de 2");
   // Al pasar el aviso se guarda: el comentario queda en la conversación.
   await expect(leads.locator(".msg.mine").last()).toContainText("Falta el corte por canal.", { timeout: 9000 });
-  await expect(leads.locator(".s-meta")).toContainText("Hoy · desde hoy");
+  await expect(leads.locator(".s-meta")).toContainText("Hoy · enviado");
   await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
   await campana(page).click();
   await expect(avisos(page).filter({ hasText: "falta tu visto bueno" })).toHaveCount(0);

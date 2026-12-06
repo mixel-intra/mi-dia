@@ -57,6 +57,7 @@ test("7 y 8 · en teléfono: el interruptor de visto bueno cabe debajo de «Para
   await abrirTablero(page, "?visto");
   await page.keyboard.press("n");
   const hoja = page.locator("dialog.hoja[open]");
+  await hoja.getByRole("button", { name: "Más opciones" }).click();
   await hoja.locator("#fTo").selectOption({ label: "Ana Ríos" });
   const fila = (await hoja.locator("#fOkRow").boundingBox())!;
   expect(fila.x).toBeGreaterThanOrEqual(0);
