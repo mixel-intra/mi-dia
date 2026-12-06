@@ -149,7 +149,7 @@ Reglas y textos en `02` §22; capturas en `docs/capturas/paquete-2/`.
 ### Pulido del 5 dic (`02` §23, `pulido.css`)
 
 - **Tablero:** columnas y fichas sin desenfoque; la lista se desvanece al final de su columna.
-- **Crear:** al centro en escritorio, igual que su pregunta al salir. En teléfono, una tarjeta arriba de la pantalla: «Cancelar», «Nuevo en …» y «Agregar», el título, «Hoy» o «Por hacer» y «Más opciones» (decisión 174).
+- **Crear:** al centro en escritorio, igual que su pregunta al salir. En teléfono, una tarjeta arriba de la pantalla: «Cancelar», «Nuevo en …» y «Agregar», el título, «Hoy» o «Por hacer» y «Más detalles», que abre el formulario completo ahí mismo (decisiones 174 y 179).
 - **Ficha abierta:** tocar otra tarjeta la cambia.
 - **Enviados:** sin rojo en «sin acomodar»; la fila abierta trae los iconos arriba a la derecha y el chat en una sola caja.
 - **Configuración › Archivo:** lista, buscador, «Regresar al tablero» y cada cuánto se archiva.

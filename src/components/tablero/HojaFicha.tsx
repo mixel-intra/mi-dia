@@ -97,8 +97,10 @@ export function HojaFicha({
   alCerrar,
 }: Props) {
   const crear = ficha === null;
-  // Teléfono, al crear (decisiones 170 y 174): una tarjeta corta arriba de la pantalla, lejos del teclado. «Más opciones» abre la completa.
-  const [corta, setCorta] = useState(() => crear && typeof window !== "undefined" && window.matchMedia("(max-width: 759px), (max-height: 500px)").matches);
+  // Teléfono, al crear (decisiones 174 y 179): una tarjeta arriba de la pantalla, lejos del teclado.
+  // Empieza corta; «Más detalles» la abre completa ahí mismo, sin brincar abajo.
+  const [arriba] = useState(() => crear && typeof window !== "undefined" && window.matchMedia("(max-width: 759px), (max-height: 500px)").matches);
+  const [corta, setCorta] = useState(arriba);
   const dialogo = useRef<HTMLDialogElement>(null);
   const titulo = useRef<HTMLTextAreaElement>(null);
   const listo = useRef<HTMLButtonElement>(null);
@@ -163,6 +165,20 @@ export function HojaFicha({
   }, [crear]);
 
   useLayoutEffect(ajustarAlto, [v.title]);
+
+  // La tarjeta de arriba, ya completa, no pasa de lo que el teclado deja ver: se desplaza por dentro.
+  useEffect(() => {
+    const d = dialogo.current;
+    const vista = window.visualViewport;
+    if (!arriba || !d || !vista) return;
+    const medir = () => d.style.setProperty("--a-la-vista", `${Math.round(vista.height)}px`);
+    medir();
+    vista.addEventListener("resize", medir);
+    return () => {
+      vista.removeEventListener("resize", medir);
+      d.style.removeProperty("--a-la-vista");
+    };
+  }, [arriba]);
 
   useEffect(() => {
     if (crear || !cargarHistorial) return;
@@ -283,7 +299,7 @@ export function HojaFicha({
           // Al regresar a «Mí» o «Nadie», el visto bueno desaparece y se apaga.
           onChange={(e) => setV((x) => ({ ...x, para: e.target.value, vistoBueno: e.target.value ? x.vistoBueno : false }))}
         >
-          <option value="">{crear ? "Mí" : "Nadie, se queda conmigo"}</option>
+          <option value="">{crear ? "Mí" : "Nadie"}</option>
           {destinatarios.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -338,7 +354,7 @@ export function HojaFicha({
   return (
     <dialog
       ref={dialogo}
-      className={`hoja ficha${crear ? "" : " con-datos"}${corta ? " corta" : ""}`}
+      className={`hoja ficha${crear ? "" : " con-datos"}${arriba ? " arriba" : ""}${corta ? " corta" : ""}`}
       aria-labelledby="fTitle"
       onClose={(e) => {
         // React pasa hacia arriba el «close» de un diálogo de adentro (la conversación completa).
@@ -441,10 +457,12 @@ export function HojaFicha({
               className="quick-more"
               onClick={() => {
                 setCorta(false);
+                // Ya pidió los detalles: se abren de una vez, sin un segundo «Más detalles».
+                if (detalles.current) detalles.current.open = true;
                 requestAnimationFrame(() => titulo.current?.focus());
               }}
             >
-              Más opciones
+              Más detalles
             </button>
           </div>
         ) : null}

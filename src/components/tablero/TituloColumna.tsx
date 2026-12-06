@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Columna, ColumnaId } from "@/lib/tablero/tipos";
+import { IconoCaja } from "./iconos";
 
 interface Props {
   columnas: readonly (Columna & { n: number })[];
@@ -14,9 +15,11 @@ interface Props {
   enviados: { texto: string; novedades: boolean };
   alIr: (col: ColumnaId) => void;
   alEnviados: () => void;
+  /** «Archivar lo hecho»: solo se ofrece con Hecho a la vista (decisión 180). */
+  alArchivar: () => void;
 }
 
-export function TituloColumna({ columnas, actual, enviados, alIr, alEnviados }: Props) {
+export function TituloColumna({ columnas, actual, enviados, alIr, alEnviados, alArchivar }: Props) {
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
@@ -59,6 +62,11 @@ export function TituloColumna({ columnas, actual, enviados, alIr, alEnviados }: 
           <path d="M2.6 4.4L6 7.8l3.4-3.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
+      {aqui.id === "done" ? (
+        <button className="col-arch-t" type="button" aria-label="Archivar lo hecho" title="Archivar lo hecho" onClick={alArchivar}>
+          <IconoCaja />
+        </button>
+      ) : null}
       {abierto ? (
         <div className="menu glass col-menu">
           {columnas.map((c) => (

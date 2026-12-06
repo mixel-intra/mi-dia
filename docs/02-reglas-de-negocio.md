@@ -630,3 +630,23 @@ Casos de prueba:
 - Se elimina la ficha enviada → sus notas desaparecen.
 - Campo vacío → micrófono; con texto → flecha.
 - Grabar y cancelar → no se manda nada y el contador no cambia.
+
+## 26. Arreglos del 6 de diciembre de 2026
+
+De la revisión de Eyder en su teléfono (decisiones 179 a 181). Sin cambios en la base.
+
+**Crear en teléfono: «Más detalles» abre ahí mismo.** La tarjeta de arriba ya no brinca abajo: crece hacia abajo con el formulario completo (Para, notas, entrega, etiqueta, repetir), con los detalles ya abiertos, y se desplaza por dentro si el teclado no deja verla entera. El botón dice «Más detalles», como en la ficha.
+
+**«Archivar lo hecho» en teléfono va junto al título.** Con Hecho a la vista, la caja sale en el renglón del título, después del contador. En las demás columnas no sale.
+
+**La fecha cabe en su mitad.** En la ficha, «Entrega deseada» ya no se encima con «Mi etiqueta».
+
+**«Enviar a» dice «Nadie».** Sin «se queda conmigo».
+
+**Cambiar de columna en teléfono sigue igual:** deslizar, el título y los puntos. No se agregan flechas.
+
+Casos de prueba:
+- «+» → «Más detalles» → la tarjeta sigue arriba, más alta, y cabe en la pantalla.
+- Viendo Recibidos no hay caja de archivar; viendo Hecho sale a la derecha del título, en su renglón.
+- A 390 px, el campo de fecha termina antes de donde empieza «Mi etiqueta».
+- La primera opción de «Enviar a» es «Nadie».

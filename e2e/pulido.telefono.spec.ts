@@ -46,7 +46,7 @@ test("mi foto lleva el anillo del avance de hoy y el menú abre con «Cómo vas�
   await expect(como.locator("small")).toHaveText(/^Racha de \d+ días?$/);
 });
 
-test("crear desde el «+»: una tarjeta arriba que dice qué es, con Cancelar y Agregar; «Más opciones» abre la completa", async ({ page }) => {
+test("crear desde el «+»: una tarjeta arriba que dice qué es, con Cancelar y Agregar; «Más detalles» la abre completa ahí mismo", async ({ page }) => {
   await abrirTablero(page);
   await page.locator("button.fab").click();
   const hoja = page.locator("dialog.hoja.ficha[open]");
@@ -69,11 +69,19 @@ test("crear desde el «+»: una tarjeta arriba que dice qué es, con Cancelar y 
   await expect(aviso(page)).toContainText("Agregado a Hoy");
   await expect(page.locator("#col-doing").locator(".card", { hasText: "Llamar al contador" })).toHaveCount(1);
 
-  // «Más opciones» conserva lo escrito y enseña el formulario de siempre.
+  // «Más detalles» conserva lo escrito y abre el formulario de siempre ahí mismo, arriba (decisión 179).
   await page.locator("button.fab").click();
   await hoja.getByPlaceholder("¿Qué hay que hacer?").fill("Con detalles");
-  await hoja.getByRole("button", { name: "Más opciones" }).click();
+  // Ya quieta (entra con una animación corta).
+  await expect.poll(async () => Math.round((await hoja.boundingBox())!.y)).toBe(10);
+  const antes = (await hoja.boundingBox())!;
+  await hoja.getByRole("button", { name: "Más detalles" }).click();
   await expect(hoja).not.toHaveClass(/corta/);
+  await expect(hoja).toHaveClass(/arriba/);
+  const despues = (await hoja.boundingBox())!;
+  expect(Math.round(despues.y)).toBe(Math.round(antes.y)); // no brinca abajo
+  expect(despues.height).toBeGreaterThan(antes.height);
+  expect(despues.y + despues.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   await expect(hoja.getByLabel("Título")).toHaveValue("Con detalles");
   await expect(hoja.locator("#fTo")).toBeVisible();
   await hoja.getByRole("button", { name: "Agregar" }).click();

@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-06 · Arreglos del 6 de diciembre
+
+**Hecho:** en teléfono, «Más detalles» abre el formulario completo en la tarjeta de arriba; «Archivar lo hecho» va junto al título y solo en Hecho; la fecha ya no se encima con «Mi etiqueta»; «Enviar a» dice «Nadie» (decisiones 179 a 181, `02` §26). Pruebas en `e2e/arreglos.telefono.spec.ts` y las anteriores al día.
+
+**Falta de esta fase:** verlo en un iPhone real: el campo de fecha encimado solo pasa en Safari de iOS y en emulación no se reproduce.
+
+**Decisiones tomadas:** 179 a 181. No se agregan flechas para cambiar de columna.
+
+**Dudas para Mixel o Eyder:** ninguna.
+
+**Siguiente paso:** las propuestas de calendario (se trabajan como artefactos, fuera del repo).
+
+---
+
 ## 2026-12-06 · Notas de voz en la conversación
 
 **Hecho:** en la conversación de lo enviado se graba y se manda una nota de voz de hasta 2 minutos, y se oye con reproducir o pausar (decisión 178, `02` §25). Migración `*_notas_de_voz.sql` (tabla `voice_notes` con RLS y las funciones `mandar_nota_de_voz` y `nota_de_voz`), con sus pruebas de permisos (`supabase/pruebas/notas-de-voz.test.ts`); reglas en `delegar.ts` (`voz.test.ts`); interfaz en `NotaDeVoz.tsx` y `HiloConversacion.tsx` (`e2e/voz.escritorio.spec.ts`, con un tono generado como micrófono).

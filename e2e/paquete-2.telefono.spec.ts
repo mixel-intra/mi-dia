@@ -111,13 +111,21 @@ test("5 · el título es la columna: la lista la cambia, los puntitos la siguen 
   await expect(titulo).toHaveText("Recibidos2");
 });
 
-test("5 · en Hecho se conserva solo el icono de archivar", async ({ page }) => {
+test("5 · «Archivar lo hecho» va junto al título, y solo con Hecho a la vista (decisión 180)", async ({ page }) => {
   await abrirTablero(page);
+  const archivar = page.locator(".colsw").getByRole("button", { name: "Archivar lo hecho" });
+  await expect(archivar).toHaveCount(0); // viendo Recibidos
   await irA(page, "Hecho");
-  const cabeza = page.locator("#col-done .col-head");
-  await expect(cabeza.locator(".col-arch")).toBeVisible();
-  await expect(cabeza.locator("h2")).toBeHidden();
-  await expect(cabeza.locator(".count")).toBeHidden();
+  await expect(archivar).toBeVisible();
+  await expect(page.locator("#col-done .col-head")).toBeHidden();
+  // En el mismo renglón que el título, a su derecha.
+  const t = (await page.locator(".col-switch").boundingBox())!;
+  const a = (await archivar.boundingBox())!;
+  expect(a.x).toBeGreaterThanOrEqual(t.x + t.width);
+  expect(a.y + a.height / 2).toBeGreaterThan(t.y);
+  expect(a.y + a.height / 2).toBeLessThan(t.y + t.height);
+  await archivar.click();
+  await expect(aviso(page)).toBeVisible();
 });
 
 test("5 · Enviados se abre desde la lista del título, con su cuenta", async ({ page }) => {
@@ -218,7 +226,7 @@ test("7 · una ficha nueva o ya hecha no trae «Marcar como hecho»", async ({ p
   const hoja = page.locator("dialog.hoja[open]");
   await expect(hoja.locator(".big-btn")).toHaveCount(0);
   await expect(hoja.locator(".facts")).toHaveCount(0);
-  await hoja.getByRole("button", { name: "Más opciones" }).click();
+  await hoja.getByRole("button", { name: "Más detalles" }).click();
   await hoja.getByRole("button", { name: "Cancelar" }).click();
   await irA(page, "Hecho");
   await ficha(page, "Actualizar deck de ventas").click();

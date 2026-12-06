@@ -74,7 +74,7 @@ test("7 · ficha propia: igual con «Enviar a»; al volver a «Nadie» desaparec
   await expect(vistoBueno(page)).toHaveCount(0);
   await hoja(page).locator("#fTo").selectOption({ label: "Ana Ríos" });
   await expect(vistoBueno(page)).toBeVisible();
-  await hoja(page).locator("#fTo").selectOption({ label: "Nadie, se queda conmigo" });
+  await hoja(page).locator("#fTo").selectOption({ label: "Nadie" });
   await expect(vistoBueno(page)).toHaveCount(0);
   await page.keyboard.press("Escape");
 

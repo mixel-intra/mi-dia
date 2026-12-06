@@ -1965,6 +1965,7 @@ export function Tablero({
               enviados={{ texto: `${anilloEnviados.resueltos}/${anilloEnviados.total}`, novedades: anilloEnviados.novedades > 0 }}
               alIr={irAColumna}
               alEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
+              alArchivar={archivarHecho}
             />
           </div>
           <div className="top-actions">
