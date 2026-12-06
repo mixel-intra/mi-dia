@@ -29,8 +29,8 @@ test("2 · la bienvenida en teléfono: saludo, lo que espera y «Desliza hacia a
   await expect(bienvenida(page).locator("h1")).toHaveText("Buenos días, Eyder");
   await expect(bienvenida(page).locator(".dawn-counts")).toContainText("recibidos nuevos");
   await expect(bienvenida(page).locator(".dawn-counts")).toContainText("para hoy");
-  await expect(bienvenida(page).locator(".lq")).toHaveText("Empezar mi día");
-  await expect(bienvenida(page).locator(".dawn-skip")).toBeHidden();
+  await expect(bienvenida(page).locator(".dawn-go")).toHaveText("Ver tablero");
+  await expect(bienvenida(page).getByRole("button", { name: "Empezar mi día" })).toHaveCount(0);
   await expect(bienvenida(page).locator(".dawn-swipe")).toBeVisible();
   await expect(bienvenida(page).locator(".dawn-swipe")).toContainText("Desliza hacia arriba");
   await expect(bienvenida(page).getByRole("button", { name: "Cambiar el fondo" })).toBeVisible();

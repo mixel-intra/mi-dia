@@ -4,7 +4,6 @@ import {
   acomodarFondo,
   alDeslizar,
   archivoDeFoto,
-  botonDeBienvenida,
   entraAlSoltar,
   fechaDeBienvenida,
   FONDO_DE_FABRICA,
@@ -89,13 +88,6 @@ describe("el saludo", () => {
 
   it("sin nada: ninguna línea (se pinta «Nada pendiente.»)", () => {
     expect(lineasDeBienvenida({ vistoBueno: 0, recibidos: 0, paraHoy: 0 })).toEqual([]);
-  });
-
-  it("el botón planea antes de las 17:00 si el día no se ha empezado; si no, solo entra", () => {
-    expect(botonDeBienvenida(9 * 60, true)).toEqual({ texto: "Empezar mi día", planea: true });
-    expect(botonDeBienvenida(16 * 60 + 59, true)).toEqual({ texto: "Empezar mi día", planea: true });
-    expect(botonDeBienvenida(17 * 60, true)).toEqual({ texto: "Ver mi tablero", planea: false });
-    expect(botonDeBienvenida(9 * 60, false)).toEqual({ texto: "Ver mi tablero", planea: false });
   });
 });
 

@@ -33,7 +33,7 @@ import { partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Persona } from "@/lib/tablero/tipos";
 import { diaYMes, haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
-import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoLupa, IconoPersonas, IconoQuitar, IconoRegresar } from "./iconos";
+import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoLupa, IconoPalomita, IconoPersonas, IconoQuitar, IconoRegresar } from "./iconos";
 import { movimientoReducido } from "./useFlip";
 
 type TipoPregunta = "toque" | "retirar" | "eliminar";
@@ -535,8 +535,8 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
           <h2 className="fs-title" id="sentTitle">
             Enviados
           </h2>
-          <button className="text-btn" type="button" onClick={cerrar}>
-            Listo
+          <button className="text-btn ok-btn" type="button" aria-label="Listo" title="Listo" onClick={cerrar}>
+            <IconoPalomita />
           </button>
         </div>
         {todos.length ? (

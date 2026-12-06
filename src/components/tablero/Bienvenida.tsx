@@ -1,14 +1,14 @@
 "use client";
 
 // El home de bienvenida (paquete 2, punto 2): pantalla completa sobre la foto. Saluda, dice
-// qué espera y da una sola entrada. Con ratón: el botón (Enter), «Solo ver el tablero» (Esc).
+// qué espera y da una sola entrada, «Ver tablero» (Enter o Esc), sin píldora (ajustes del 6 dic).
 // Con el dedo: deslizar hacia arriba desde cualquier parte, como al desbloquear el teléfono.
 
 import { useEffect, useRef } from "react";
 import { alDeslizar, entraAlSoltar, NADA_PENDIENTE, type LineaDeBienvenida } from "@/lib/tablero/bienvenida";
 import { movimientoReducido } from "./useFlip";
 
-export type ComoEntrar = "planear" | "tablero" | "enviados";
+export type ComoEntrar = "tablero" | "enviados";
 
 interface Props {
   /** «Sábado 5 de diciembre». */
@@ -16,7 +16,6 @@ interface Props {
   /** «Buenos días, Eyder». Vacío mientras no se sabe la hora. */
   titulo: string;
   lineas: LineaDeBienvenida[];
-  boton: { texto: string; planea: boolean };
   alEntrar: (como: ComoEntrar) => void;
   alCambiarFondo: () => void;
 }
@@ -26,7 +25,7 @@ function capaSuave(): HTMLElement | null {
   return document.querySelector<HTMLElement>(".vista .sc-soft");
 }
 
-export function Bienvenida({ fecha, titulo, lineas, boton, alEntrar, alCambiarFondo }: Props) {
+export function Bienvenida({ fecha, titulo, lineas, alEntrar, alCambiarFondo }: Props) {
   const caja = useRef<HTMLElement>(null);
   const saludo = useRef<HTMLDivElement>(null);
   const flecha = useRef<HTMLButtonElement>(null);
@@ -180,14 +179,9 @@ export function Bienvenida({ fecha, titulo, lineas, boton, alEntrar, alCambiarFo
               )}
             </div>
             <div className="dawn-cta">
-              <button type="button" className="lq" ref={principal} onClick={() => salir(boton.planea ? "planear" : "tablero")}>
-                {boton.texto}
+              <button type="button" className="dawn-go" ref={principal} onClick={() => salir("tablero")}>
+                Ver tablero
               </button>
-              {boton.planea ? (
-                <button type="button" className="dawn-skip" onClick={() => salir("tablero")}>
-                  Solo ver el tablero
-                </button>
-              ) : null}
             </div>
           </>
         ) : null}

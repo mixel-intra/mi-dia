@@ -160,4 +160,10 @@ describe("script del cielo antes de pintar", () => {
     expect(js).toContain('r.toggleAttribute("data-night",true)');
     expect(scriptDelCielo(cieloA(h(9)))).toContain('r.toggleAttribute("data-night",false)');
   });
+
+  it("la paleta va con la hora, no con el sistema: de día fuerza la clara y de noche la suelta", () => {
+    expect(scriptDelCielo(cieloA(h(7) + 50))).toContain('r.setAttribute("data-theme","light")');
+    expect(scriptDelCielo(cieloA(h(15)))).toContain('r.setAttribute("data-theme","light")');
+    expect(scriptDelCielo(cieloA(h(22)))).toContain('r.removeAttribute("data-theme")');
+  });
 });

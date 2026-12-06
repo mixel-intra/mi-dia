@@ -94,7 +94,7 @@ export function TituloColumna({ columnas, actual, enviados, alIr, alEnviados }: 
       ) : null}
       <div className="col-dots" aria-hidden="true">
         {columnas.map((c) => (
-          <i key={c.id} className={c.id === aqui.id ? "on" : undefined} />
+          <i key={c.id} className={c.id === aqui.id ? `on tone-${c.tono}` : undefined} />
         ))}
       </div>
     </div>

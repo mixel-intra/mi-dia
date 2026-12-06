@@ -159,10 +159,10 @@ export function textoDelReloj(minutos: number): string {
   return `Son las ${hora} ${noche ? "Es de noche." : `Va el ${Math.round(f * 100)}% del día.`}`;
 }
 
-/** Script en línea que pone el cielo antes de pintar, para que de noche no parpadee la paleta clara. */
+/** Script en línea que pone el cielo y la paleta de la hora antes de pintar, para que no parpadee la otra. */
 export function scriptDelCielo(cielo: Cielo): string {
   const pares = Object.entries(cielo.variables)
     .map(([k, v]) => `s.setProperty(${JSON.stringify(k)},${JSON.stringify(v)});`)
     .join("");
-  return `(function(){var r=document.documentElement,s=r.style;${pares}r.toggleAttribute("data-night",${cielo.noche});})();`;
+  return `(function(){var r=document.documentElement,s=r.style;${pares}r.toggleAttribute("data-night",${cielo.noche});${cielo.noche ? 'r.removeAttribute("data-theme")' : 'r.setAttribute("data-theme","light")'};})();`;
 }

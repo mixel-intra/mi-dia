@@ -24,7 +24,7 @@ import { vencimiento } from "@/lib/tiempo/tiempo";
 import { CampoEtiqueta } from "./CampoEtiqueta";
 import { MarcaEtiqueta } from "./MarcaEtiqueta";
 import { movimientoReducido } from "./useFlip";
-import { IconoCampana, IconoMandar } from "./iconos";
+import { IconoCampana, IconoPalomita } from "./iconos";
 import { SelectorRepetir } from "./SelectorRepetir";
 import { useDespliegue } from "./useDespliegue";
 
@@ -97,7 +97,7 @@ export function HojaFicha({
   alCerrar,
 }: Props) {
   const crear = ficha === null;
-  // Teléfono, al crear (decisión 170): una hoja corta pegada al teclado. «Más opciones» abre la completa.
+  // Teléfono, al crear (decisiones 170 y 174): una tarjeta corta arriba de la pantalla, lejos del teclado. «Más opciones» abre la completa.
   const [corta, setCorta] = useState(() => crear && typeof window !== "undefined" && window.matchMedia("(max-width: 759px), (max-height: 500px)").matches);
   const dialogo = useRef<HTMLDialogElement>(null);
   const titulo = useRef<HTMLTextAreaElement>(null);
@@ -163,22 +163,6 @@ export function HojaFicha({
   }, [crear]);
 
   useLayoutEffect(ajustarAlto, [v.title]);
-
-  // La hoja corta sube con el teclado: lo que el teclado tapa de la pantalla se vuelve su margen.
-  useEffect(() => {
-    const d = dialogo.current;
-    const vista = window.visualViewport;
-    if (!corta || !d || !vista) return;
-    const acomodar = () => d.style.setProperty("--teclado", `${Math.max(0, window.innerHeight - vista.height - vista.offsetTop)}px`);
-    acomodar();
-    vista.addEventListener("resize", acomodar);
-    vista.addEventListener("scroll", acomodar);
-    return () => {
-      vista.removeEventListener("resize", acomodar);
-      vista.removeEventListener("scroll", acomodar);
-      d.style.removeProperty("--teclado");
-    };
-  }, [corta]);
 
   useEffect(() => {
     if (crear || !cargarHistorial) return;
@@ -400,9 +384,15 @@ export function HojaFicha({
           >
             {crear ? `Nuevo en ${col.corto}` : col.nombre}
           </button>
-          <button className="text-btn" type="submit" ref={listo}>
-            {enviando ? "Enviar" : crear ? "Agregar" : "Listo"}
-          </button>
+          {enviando || crear ? (
+            <button className="text-btn" type="submit" ref={listo}>
+              {enviando ? "Enviar" : "Agregar"}
+            </button>
+          ) : (
+            <button className="text-btn ok-btn" type="submit" aria-label="Listo" title="Listo" ref={listo}>
+              <IconoPalomita />
+            </button>
+          )}
         </div>
         <fieldset className="field col-pick" id="fStatusField" hidden={!selectorAbierto}>
           <legend className="sr-only">Columna</legend>
@@ -455,9 +445,6 @@ export function HojaFicha({
               }}
             >
               Más opciones
-            </button>
-            <button type="submit" className="quick-go" aria-label="Agregar">
-              <IconoMandar />
             </button>
           </div>
         ) : null}

@@ -140,7 +140,7 @@ Ver `docs/04-notificaciones.md`.
 
 Reglas y textos en `02` §22; capturas en `docs/capturas/paquete-2/`.
 
-- **Bienvenida** (`Bienvenida.tsx`): pantalla completa sobre la foto, con fecha, saludo, hasta tres líneas, el botón principal y, en escritorio, «Solo ver el tablero». Abajo a la derecha, «Cambiar el fondo». En teléfono, «Desliza hacia arriba». Mientras está, el tablero queda detrás y no recibe foco.
+- **Bienvenida** (`Bienvenida.tsx`): pantalla completa sobre la foto, con fecha, saludo, hasta tres líneas y una sola entrada en texto, «Ver tablero» (decisión 173). Abajo a la derecha, «Cambiar el fondo». En teléfono, «Desliza hacia arriba». Mientras está, el tablero queda detrás y no recibe foco.
 - **Tablero** (`paquete2.css`): la foto desenfocada de fondo; las columnas son una capa suave que se regula en Configuración; el contador de cada columna es un número sin pastilla; las fichas con radio 20 y vidrio más claro; la etiqueta sin pastilla. El pie ya no trae la ayuda de arrastrar (los atajos están en Configuración › Atajos).
 - **Teléfono** (`TituloColumna.tsx`): título de la columna a la vista, que abre la lista de columnas y Enviados; puntitos; «+» flotante; menú «···» con el resumen, el día y «Buscar y filtrar».
 - **Enviados** (`PanelEnviados.tsx`): resumen con barra, «Te toca» plegable arriba y una sección plegable por persona; cada tarea es una ficha suave.
@@ -149,7 +149,7 @@ Reglas y textos en `02` §22; capturas en `docs/capturas/paquete-2/`.
 ### Pulido del 5 dic (`02` §23, `pulido.css`)
 
 - **Tablero:** columnas y fichas sin desenfoque; la lista se desvanece al final de su columna.
-- **Crear:** al centro en escritorio, igual que su pregunta al salir. En teléfono, hoja corta pegada al teclado con el título, «Hoy» o «Por hacer», «Más opciones» y la flecha.
+- **Crear:** al centro en escritorio, igual que su pregunta al salir. En teléfono, una tarjeta arriba de la pantalla: «Cancelar», «Nuevo en …» y «Agregar», el título, «Hoy» o «Por hacer» y «Más opciones» (decisión 174).
 - **Ficha abierta:** tocar otra tarjeta la cambia.
 - **Enviados:** sin rojo en «sin acomodar»; la fila abierta trae los iconos arriba a la derecha y el chat en una sola caja.
 - **Configuración › Archivo:** lista, buscador, «Regresar al tablero» y cada cuánto se archiva.
@@ -188,3 +188,5 @@ Reglas y textos en `02` §22; capturas en `docs/capturas/paquete-2/`.
 - Los anillos y el reloj tienen descripción en texto ("Plan de hoy: 2 de 4 hechos, con avance o ya en manos de alguien más", "Son las 10:00 a.m. Va el 31% del día.").
 - El color nunca es la única señal: "Urge" lleva texto e icono; lo vencido dice "Venció".
 - Con `prefers-reduced-motion` se apagan animaciones y confeti.
+
+Desde el 6 de diciembre (decisión 175), donde este documento dice «Listo» el botón es una palomita con ese nombre.

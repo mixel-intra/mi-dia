@@ -30,16 +30,19 @@ const hayConfeti = (page: Page) =>
     return false;
   });
 
-test("ya no se abre solo: lo abre el botón de la bienvenida (paquete 2); «Ahora no» deja «Empezar mi día» abajo", async ({ page }) => {
+test("ya no se abre solo ni desde la bienvenida: lo abre el botón del pie; «Ahora no» deja «Empezar mi día» abajo", async ({ page }) => {
   // Sin bienvenida (así abre /prueba), el día nuevo no abre nada por su cuenta.
   await abrir(page, "10:00", "?dia=nuevo");
   await page.waitForTimeout(900);
   await expect(empezar(page)).toHaveCount(0);
   await expect(botonDelDia(page)).toHaveText("Empezar mi día");
-  // Con bienvenida: el botón principal entra al tablero y abre el ritual de siempre.
+  // Con bienvenida: «Ver tablero» solo entra; el ritual de siempre se abre desde el pie.
   await abrir(page, "10:00", "?home&dia=nuevo");
   await expect(page.locator(".daystart h1")).toHaveText("Buenos días, Eyder");
-  await page.locator(".daystart").getByRole("button", { name: "Empezar mi día" }).click();
+  await page.locator(".daystart").getByRole("button", { name: "Ver tablero" }).click();
+  await page.waitForTimeout(900);
+  await expect(empezar(page)).toHaveCount(0);
+  await botonDelDia(page).click();
   await expect(empezar(page)).toBeVisible();
   await expect(empezar(page).locator(".ritual-title")).toHaveText("Buenos días, Eyder");
   await expect(empezar(page).locator(".ritual-sub")).toHaveText(

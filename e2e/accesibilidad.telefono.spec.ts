@@ -27,7 +27,9 @@ for (const tema of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: tema });
     await abrir(page, "09:00", "?home&dia=nuevo");
     await revisar(page, "bienvenida", ".daystart");
-    await page.locator(".daystart .lq").click();
+    await page.locator(".daystart .dawn-go").click();
+    await page.getByRole("button", { name: "Mi perfil y configuración" }).click();
+    await page.locator(".menu-perfil").getByRole("button", { name: "Empezar mi día" }).click();
     await expect(page.locator("dialog.ritual-dlg[open]")).toBeVisible();
     await revisar(page, "empezar el día", "dialog.ritual-dlg[open]");
     await page.getByRole("button", { name: "Ahora no" }).click();

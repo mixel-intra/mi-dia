@@ -27,7 +27,7 @@ import {
 import { MAX_ETIQUETA, PALETA_ETIQUETAS } from "@/lib/tablero/etiquetas";
 import type { Etiqueta, Ficha } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
-import { IconoBasurero, IconoCamara, IconoLupa, IconoVolver } from "./iconos";
+import { IconoBasurero, IconoCamara, IconoLupa, IconoPalomita, IconoVolver } from "./iconos";
 import { DibujoEtiqueta, MarcaEtiqueta, nombreIcono } from "./MarcaEtiqueta";
 import { iniciales } from "./PanelEnviados";
 
@@ -254,8 +254,8 @@ export function Configuracion({
               <IconoVolver />
             </button>
             <h2 id="setTitle">{titulo}</h2>
-            <button className="text-btn" type="button" onClick={() => dialogo.current?.close()}>
-              Listo
+            <button className="text-btn ok-btn" type="button" aria-label="Listo" title="Listo" onClick={() => dialogo.current?.close()}>
+              <IconoPalomita />
             </button>
           </header>
           <div className="set-body" ref={cuerpo}>
