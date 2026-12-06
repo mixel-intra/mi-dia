@@ -120,7 +120,7 @@ test("guardar, cerrar y reabrir: Repetir muestra lo mismo; la tarjeta lleva el i
   await repetir(page).selectOption("week");
   await hoja(page).getByRole("button", { name: "Más" }).click();
   await dia(page, "lunes").click();
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await expect(hoja(page)).toHaveCount(0);
   await expect(ficha(page, titulo).getByRole("img", { name: "Se repite" })).toBeVisible();
 
@@ -136,13 +136,13 @@ test("guardar, cerrar y reabrir: Repetir muestra lo mismo; la tarjeta lleva el i
   await repetir(page).selectOption("month");
   await hoja(page).locator("#fRecDom").click();
   await hoja(page).getByRole("button", { name: "Día 12", exact: true }).click();
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await abrirDetalles(page, titulo);
   await expect(repetir(page)).toHaveValue("month");
   await expect(hoja(page).locator("#fRecDom")).toHaveText("El día12");
 
   await repetir(page).selectOption("");
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await expect(ficha(page, titulo).locator(".rec-chip")).toHaveCount(0);
   await abrirDetalles(page, titulo);
   await expect(repetir(page)).toHaveValue("");

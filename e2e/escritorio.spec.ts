@@ -211,7 +211,7 @@ test("hoja de la ficha: vista limpia, Más detalles, cambiar título y columna d
   await ficha(page, "Cotizar licencias de CRM").click();
   const hoja = page.locator("dialog.hoja");
   await expect(hoja.locator(".kicker")).toHaveText("Por hacer");
-  await expect(hoja.getByRole("button", { name: "Listo" })).toBeFocused();
+  await expect(hoja.locator(".kicker")).toBeFocused(); // sin palomita en escritorio, el foco va al nombre de la columna
   await expect(hoja.getByLabel("Notas")).toBeHidden(); // «Más detalles» cerrado
   await hoja.locator("summary", { hasText: "Más detalles" }).click();
   await expect(hoja.getByLabel("Notas")).toBeVisible();
@@ -221,7 +221,7 @@ test("hoja de la ficha: vista limpia, Más detalles, cambiar título y columna d
   await hoja.locator(".kicker").click();
   await hoja.locator(".col-pick label", { hasText: "Revisión" }).click();
   await expect(hoja.locator(".kicker")).toHaveText("En revisión");
-  await hoja.getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await expect(hoja).toHaveCount(0);
   expect((await titulos(page, "review"))[0]).toBe("Cotizar licencias de CRM y de correo");
   await expect(aviso(page)).toContainText("Movido a En revisión");

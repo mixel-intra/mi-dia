@@ -99,6 +99,7 @@ import {
   TITULO_ADELANTAR,
   type Conteo,
   type DiaCerrado,
+  type EstadoPie,
   type EstadoDia,
   type PlanDelDia,
   type Propuesta,
@@ -250,6 +251,8 @@ export interface PropsTablero {
   archivoInicial?: Ficha[];
   /** Abre con el home de bienvenida (paquete 2). En `/prueba`, solo con `?home`. */
   bienvenida?: boolean;
+  /** Deja ver «Empezar mi día» en el pie y en el menú. Oculto mientras se pule (decisión 183); en `/prueba`, con `?empezar`. */
+  empezar?: boolean;
 }
 
 /** En este equipo, no en la cuenta: la foto del día y cuánto se nota la columna (paquete 2). */
@@ -289,6 +292,7 @@ export function Tablero({
   perfil: perfilInicial,
   archivoInicial,
   bienvenida: conBienvenida = false,
+  empezar: conEmpezar = false,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   // Configuración, archivo y buscador (paquete 1, puntos 12 y 13).
@@ -1820,6 +1824,22 @@ export function Tablero({
   useEffect(() => {
     alternarVistaRef.current = alternarVista;
   });
+  // Esc sin nada abierto regresa al inicio (decisión 184). Se mira antes que nadie (captura):
+  // si el mismo Esc va a cerrar una hoja, un menú o una lista, aquí todavía se ven abiertos.
+  // En concentración, Esc sale de ella; a media arrastrada, la cancela.
+  useEffect(() => {
+    const alTeclear = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || enHomeRef.current || arrastrando()) return;
+      if (document.documentElement.classList.contains("focus")) return;
+      if (document.querySelector('dialog[open], .menu-wrap .menu, .campana-wrap .menu, [role="menu"], [role="listbox"], .app [aria-expanded="true"]')) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
+      e.preventDefault();
+      enHomeRef.current = true;
+      setEnHome(true);
+    };
+    document.addEventListener("keydown", alTeclear, true);
+    return () => document.removeEventListener("keydown", alTeclear, true);
+  }, [arrastrando]);
   useEffect(() => {
     const alTeclear = (e: globalThis.KeyboardEvent) => {
       // Con el home encima, el tablero no escucha atajos.
@@ -1918,7 +1938,9 @@ export function Tablero({
   const { nuevos: avisosNuevos, leidos: avisosLeidos } = separarAvisos(avisos);
   const campana = avisosEnConcentracion(avisosNuevos, concentrado);
   const anillo = anilloHoy(conteo);
-  const pie = estadoDelPie(plan, hoy, conteo, minutos ?? 0);
+  // «Empezar mi día» no se ofrece mientras se pule (decisión 183): el reloj queda solo.
+  const pieDelDia = estadoDelPie(plan, hoy, conteo, minutos ?? 0);
+  const pie: EstadoPie = pieDelDia.tipo === "empezar" && !conEmpezar ? { tipo: "reloj" } : pieDelDia;
   const planCerrado = Boolean(plan && plan.dia === hoy && plan.cerrado);
   const atras = RITMO_ACTIVO && minutos !== null && Boolean(ritmo(conteo, planCerrado, minutos)?.atras);
   const anilloEnviados = {

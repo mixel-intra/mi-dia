@@ -213,7 +213,27 @@ export function HojaFicha({
     return () => el.removeEventListener("change", alSoltar);
   }, [conAvance]);
 
-  const cerrar = (como: "guardar" | "cancelar" | "eliminar") => {
+  // En escritorio la ficha que ya existe es un panel lateral: se recoge antes de cerrar, igual
+  // que Enviados (decisión 185). Mientras se recoge sigue siendo modal: el tablero no recibe teclas.
+  const recogiendo = useRef(false);
+  const cerrar = (como: "guardar" | "cancelar" | "eliminar", luego?: () => void) => {
+    const d = dialogo.current;
+    if (recogiendo.current) return;
+    if (d?.open && !crear && !movimientoReducido() && window.innerWidth >= 760) {
+      recogiendo.current = true;
+      d.classList.add("closing");
+      window.setTimeout(() => {
+        d.classList.remove("closing");
+        recogiendo.current = false;
+        cerrarYa(como);
+        luego?.();
+      }, 190);
+      return;
+    }
+    cerrarYa(como);
+    luego?.();
+  };
+  const cerrarYa = (como: "guardar" | "cancelar" | "eliminar") => {
     motivo.current = como;
     dialogo.current?.close();
     // El evento «close» del diálogo llega después, en otra tarea; el foco ya regresó a la ficha.
@@ -223,8 +243,8 @@ export function HojaFicha({
   };
 
   /** Clic fuera o Esc. Al editar se guarda como siempre; al crear, sin nada escrito solo se cierra. */
-  const salir = () => {
-    if (!crear) cerrar("guardar");
+  const salir = (luego?: () => void) => {
+    if (!crear) cerrar("guardar", luego);
     else if (hayAlgoEscrito(v)) setPreguntando(true);
     else cerrar("cancelar");
   };
@@ -370,8 +390,8 @@ export function HojaFicha({
       onClick={(e) => {
         // Con la pregunta a la vista, clic fuera no hace nada: hay que elegir.
         if (e.target !== dialogo.current || preguntando) return;
-        salir();
-        if (!crear) alTocarFuera?.(e.clientX, e.clientY);
+        const { clientX: x, clientY: y } = e;
+        salir(crear ? undefined : () => alTocarFuera?.(x, y));
       }}
     >
       <form

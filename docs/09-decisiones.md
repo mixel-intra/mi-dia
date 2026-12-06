@@ -212,6 +212,11 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 180 | **(6 dic) En teléfono, «Archivar lo hecho» va en el renglón del título, junto al contador, y solo con Hecho a la vista.** El encabezado de la columna Hecho ya no se pinta en teléfono. Ajusta la 168. | Eyder: la cajita quedaba sola, flotando debajo del título. |
 | 181 | **(6 dic) «Enviar a» ofrece «Nadie», sin «se queda conmigo». No se agregan flechas para cambiar de columna en teléfono.** | Eyder: la explicación no agrega valor. Las flechas eran duda suya; deslizar, el título y los puntos ya lo resuelven sin más botones. |
 | 182 | **(6 dic) El criterio de diseño de Eyder queda escrito en `CLAUDE.md`.** Premios de diseño sin perder usabilidad, máximo 2 o 3 pasos, menos botones y texto, calma antes que opciones. | Para que cualquier sesión nueva, de Eyder o de Mixel, trabaje con la misma vara sin que haya que repetirla. |
+| 183 | **(6 dic, tarde) «Empezar mi día» se apaga hasta pulirla.** No sale en el pie ni en el menú; el código y sus pruebas se quedan (en `/prueba`, con `?empezar`). Mientras, tampoco sale «Cerrar mi día». | Eyder: seguía saliendo sin estar pulida. Apagar la entrada es reversible; borrar el ritual no. |
+| 184 | **(6 dic, tarde) Esc en el tablero, sin nada abierto, regresa a la bienvenida.** | Eyder: la bienvenida es el resumen de todo y quiere volver a ella con una tecla. |
+| 185 | **(6 dic, tarde) En escritorio, la ficha lateral se recoge al cerrar, como Enviados.** El guardado espera a que termine (190 ms); mientras, la hoja sigue siendo modal. Al tocar otra tarjeta, primero se recoge esta y luego abre la otra. | Eyder: Enviados se retraía y la ficha solo desaparecía. |
+| 186 | **(6 dic, tarde) Enviados se filtra por mi etiqueta, con un icono de filtros junto al de persona, que ahora es una sola silueta.** El icono solo sale si alguna enviada lleva etiqueta. Ajusta la 175 en escritorio (187). | Eyder: no había filtros en Enviados y el icono de personas se veía viejo. Un control sin nada que filtrar sería ruido. |
+| 187 | **(6 dic, tarde) En escritorio, ni la ficha ni Enviados llevan la palomita.** Se sale con clic fuera o Esc. En teléfono se queda. | Eyder: no agrega valor, salir ya guarda. En teléfono la hoja tapa la pantalla y no hay dónde tocar fuera. |
 
 ## Referencias que se consultaron
 

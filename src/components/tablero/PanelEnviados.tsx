@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   agruparEnviados,
+  etiquetasDeEnviados,
   aplicarPendiente,
   avanceDeEnviados,
   esperaVistoBueno,
@@ -33,7 +34,7 @@ import { partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Persona } from "@/lib/tablero/tipos";
 import { diaYMes, haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
-import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoLupa, IconoPalomita, IconoPersonas, IconoQuitar, IconoRegresar } from "./iconos";
+import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoFiltros, IconoLupa, IconoPalomita, IconoPersonas, IconoQuitar, IconoRegresar } from "./iconos";
 import { movimientoReducido } from "./useFlip";
 
 type TipoPregunta = "toque" | "retirar" | "eliminar";
@@ -188,6 +189,19 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     document.addEventListener("pointerdown", alPicar, true);
     return () => document.removeEventListener("pointerdown", alPicar, true);
   }, [eligiendoPersonas]);
+  // Mi etiqueta: otro filtro, con la misma mecánica (decisión 186). Solo sale si algo enviado la lleva.
+  const [filtroEtiqueta, setFiltroEtiqueta] = useState<string | null>(null);
+  const [eligiendoEtiqueta, setEligiendoEtiqueta] = useState(false);
+  const cajaEtiqueta = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!eligiendoEtiqueta) return;
+    const alPicar = (ev: PointerEvent) => {
+      if (ev.target instanceof Node && cajaEtiqueta.current?.contains(ev.target)) return;
+      setEligiendoEtiqueta(false);
+    };
+    document.addEventListener("pointerdown", alPicar, true);
+    return () => document.removeEventListener("pointerdown", alPicar, true);
+  }, [eligiendoEtiqueta]);
   // «Te toca» va plegada: el punto verde avisa que hay algo. Abre desplegada si se llegó por
   // algo suyo: desde el home, un aviso de terminado o una respuesta.
   // Se abre desplegada cuando se llega buscando algo: desde la bienvenida, un aviso o una persona.
@@ -309,7 +323,10 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
   const todos = useMemo(() => aplicarPendiente(lista ?? [], pendiente, hoy, new Date().toISOString()), [lista, pendiente, hoy]);
   const primerNombre = (id: string) => nombre(id).split(" ")[0] ?? "";
   const conEnvios = personas.filter((p) => todos.some((e) => e.para === p.id));
-  const pasa = (e: Enviado) => coincideEnviado(e, texto, nombre(e.para), e.tagId && etiqueta ? etiqueta(e.tagId) : "");
+  const misEtiquetas = etiquetasDeEnviados(todos, etiqueta);
+  const etiquetaActiva = misEtiquetas.find((t) => t.id === filtroEtiqueta) ?? null;
+  const pasa = (e: Enviado) =>
+    (!etiquetaActiva || e.tagId === etiquetaActiva.id) && coincideEnviado(e, texto, nombre(e.para), e.tagId && etiqueta ? etiqueta(e.tagId) : "");
   // «Te toca» va arriba con cualquier filtro de avance (para mí sigue abierto) y no se repite abajo.
   const laAbierta = abierta ? todos.find((e) => e.id === abierta) : undefined;
   const fija = laAbierta && (fijaEnTurno === laAbierta.id || meToca(laAbierta)) ? laAbierta.id : null;
@@ -618,6 +635,68 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                         {iniciales(p.name)}
                       </span>
                       <span>{p.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {misEtiquetas.length ? (
+            <div
+              className="sent-who-wrap"
+              ref={cajaEtiqueta}
+              onKeyDown={(ev) => {
+                if (ev.key !== "Escape" || !eligiendoEtiqueta) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                setEligiendoEtiqueta(false);
+              }}
+            >
+              {etiquetaActiva ? (
+                <span className="glass sent-who-on">
+                  <button type="button" className="who-name" aria-haspopup="menu" aria-expanded={eligiendoEtiqueta} title="Cambiar de etiqueta" onClick={() => setEligiendoEtiqueta(!eligiendoEtiqueta)}>
+                    {etiquetaActiva.nombre}
+                  </button>
+                  <button
+                    type="button"
+                    className="who-x"
+                    aria-label="Quitar el filtro de etiqueta"
+                    title="Ver todas"
+                    onClick={() => {
+                      setFiltroEtiqueta(null);
+                      setEligiendoEtiqueta(false);
+                    }}
+                  >
+                    <IconoQuitar />
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="glass sent-who"
+                  aria-haspopup="menu"
+                  aria-expanded={eligiendoEtiqueta}
+                  aria-label="Filtrar por mi etiqueta"
+                  title="Mi etiqueta"
+                  onClick={() => setEligiendoEtiqueta(!eligiendoEtiqueta)}
+                >
+                  <IconoFiltros tam={18} />
+                </button>
+              )}
+              {eligiendoEtiqueta ? (
+                <div className="glass who-menu" role="menu" aria-label="Mi etiqueta">
+                  {misEtiquetas.map((t) => (
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={t.id === etiquetaActiva?.id}
+                      key={t.id}
+                      onClick={() => {
+                        setFiltroEtiqueta(t.id);
+                        setEligiendoEtiqueta(false);
+                      }}
+                    >
+                      <span>{t.nombre}</span>
                     </button>
                   ))}
                 </div>

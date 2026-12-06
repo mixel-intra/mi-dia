@@ -24,6 +24,7 @@ import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 // ?vista=compact abre en la vista compacta (en memoria la vista no se guarda al recargar).
 // ?dia=nuevo|empezado|cerrado elige cómo empieza el día (ver diaDePrueba).
 // ?visto: lo que Diego ya cerró espera mi visto bueno (paquete 1, punto 7).
+// ?empezar: deja ver «Empezar mi día» en el pie y en el menú (oculto mientras se pule, decisión 183).
 // ?home: abre con el home de bienvenida, como la app real (paquete 2). Sin él, entra directo al tablero.
 export default function TableroDePrueba() {
   const [inicio] = useState(() => {
@@ -47,6 +48,7 @@ export default function TableroDePrueba() {
       avisos: vacio ? [] : avisosDePrueba(hoy, parametros.has("visto")),
       dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
       home: parametros.has("home"),
+      empezar: parametros.has("empezar"),
     };
   });
   return (
@@ -67,6 +69,7 @@ export default function TableroDePrueba() {
       zona={ZONA_DEL_EQUIPO}
       hoyInicial={inicio.hoy}
       bienvenida={inicio.home}
+      empezar={inicio.empezar}
     />
   );
 }

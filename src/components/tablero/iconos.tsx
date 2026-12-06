@@ -262,12 +262,12 @@ export function IconoLupa() {
   );
 }
 
+/** De quién ver: una sola persona, en dos trazos (design/icons/personas.svg). */
 export function IconoPersonas() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-      <circle cx="6.8" cy="6.2" r="2.6" />
-      <path d="M1.8 14.6c.5-2.5 2.400-3.900 5-3.900s4.500 1.400 5 3.900" />
-      <path d="M12 3.800a2.500 2.500 0 0 1 0 4.800M14 11.300c1.200.6 2 1.700 2.300 3.300" />
+      <circle cx="9" cy="6.2" r="2.9" />
+      <path d="M3.4 15.2c.7-2.900 2.800-4.400 5.600-4.400s4.900 1.500 5.600 4.400" />
     </svg>
   );
 }

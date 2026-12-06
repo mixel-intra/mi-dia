@@ -190,3 +190,5 @@ Reglas y textos en `02` §22; capturas en `docs/capturas/paquete-2/`.
 - Con `prefers-reduced-motion` se apagan animaciones y confeti.
 
 Desde el 6 de diciembre (decisión 175), donde este documento dice «Listo» el botón es una palomita con ese nombre.
+
+Desde la tarde del 6 de diciembre (decisiones 183 a 187): «Empezar mi día» no sale en el pie ni en el menú mientras se pule; Esc en el tablero, sin nada abierto, regresa a la bienvenida; en escritorio, la ficha y Enviados ya no llevan la palomita (se sale con clic fuera o Esc) y la ficha se recoge hacia la derecha al cerrar; Enviados tiene, junto al icono de persona, un icono de filtros para mi etiqueta.

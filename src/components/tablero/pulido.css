@@ -601,3 +601,24 @@
     padding-top: 12px;
   }
 }
+
+/* ------------------------------------------------------------------------------------------
+   10. Ajustes de la tarde del 6 dic (decisiones 183 a 187).
+   ------------------------------------------------------------------------------------------ */
+
+@media (min-width: 760px) {
+  /* La ficha lateral se recoge al cerrar, como Enviados. */
+  dialog.hoja.ficha.con-datos.closing {
+    animation: drawer-out 0.2s ease-in forwards;
+  }
+  /* En escritorio se sale con clic fuera o Esc: la palomita sobra. */
+  dialog.hoja.ficha.con-datos .ok-btn,
+  dialog.drawer .sheet-head .ok-btn {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.hoja.ficha.con-datos.closing {
+    animation: none;
+  }
+}

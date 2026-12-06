@@ -10,7 +10,8 @@ const a = (hora: string) => new Date(`2026-12-01T${hora}:00-06:00`);
 async function abrir(page: Page, hora: string, consulta = "", fijo = true) {
   if (fijo) await page.clock.setFixedTime(a(hora));
   else await page.clock.install({ time: a(hora) });
-  await page.goto(`/prueba${consulta}`);
+  // «Empezar mi día» está apagada (decisión 183): estas pruebas la prenden con ?empezar.
+  await page.goto(`/prueba${consulta}${consulta ? "&" : "?"}empezar`);
   await expect(page.locator(".app")).toBeVisible();
 }
 

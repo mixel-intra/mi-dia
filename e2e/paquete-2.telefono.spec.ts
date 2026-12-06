@@ -158,7 +158,7 @@ test("5 · el «+» flotante crea en la columna que está a la vista", async ({ 
 });
 
 test("5 · el menú «···» gana el resumen, el botón del día y «Filtrar»", async ({ page }) => {
-  await abrirTablero(page, "?dia=nuevo");
+  await abrirTablero(page, "?dia=nuevo&empezar");
   await page.locator(".btn-perfil").click();
   const menu = page.locator(".menu-perfil");
   await expect(menu.locator(".como-vas")).toHaveText("Cómo vas1 hecho hoyRacha de 3 días");

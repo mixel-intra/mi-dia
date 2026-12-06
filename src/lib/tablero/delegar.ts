@@ -287,3 +287,17 @@ export function regresarRetirada(fichas: readonly Ficha[], ficha: Ficha, reloj: 
   };
   return [...fichas.filter((f) => f.id !== ficha.id), regresada];
 }
+
+/**
+ * Mis etiquetas que llevan las fichas enviadas, para filtrar Enviados (decisión 186): una vez
+ * cada una, por nombre. Las que ya no existen (sin nombre) no salen.
+ */
+export function etiquetasDeEnviados(enviados: readonly Pick<Enviado, "tagId">[], nombre?: (id: string) => string): { id: string; nombre: string }[] {
+  const vistas = new Map<string, string>();
+  for (const e of enviados) {
+    if (!e.tagId || vistas.has(e.tagId)) continue;
+    const n = nombre?.(e.tagId) ?? "";
+    if (n) vistas.set(e.tagId, n);
+  }
+  return [...vistas].map(([id, n]) => ({ id, nombre: n })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}

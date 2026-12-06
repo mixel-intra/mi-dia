@@ -124,7 +124,7 @@ test("7 · al tocar el aviso se abre Enviados en esa tarea con «Diego ya lo cer
   await expect(aviso(page)).toContainText("Visto bueno dado");
   await expect(leads.locator(".s-ok")).toHaveCount(0);
   await expect(leads.locator(".s-meta")).toContainText("Hecho ayer");
-  await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await campana(page).click();
   await expect(avisos(page).filter({ hasText: "falta tu visto bueno" })).toHaveCount(0);
   await expect(avisos(page).filter({ hasText: "Diego terminó un pendiente tuyo" })).toHaveCount(0);
@@ -147,7 +147,7 @@ test("7 · «Sí, quedó» se puede deshacer: la pregunta y el aviso regresan", 
   await leads.getByRole("button", { name: "Sí, quedó" }).click();
   await aviso(page).getByRole("button", { name: "Deshacer" }).click();
   await expect(leads.locator(".s-ok span")).toHaveText("Diego ya lo cerró. ¿Quedó bien?");
-  await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await campana(page).click();
   await expect(avisos(page).filter({ hasText: "falta tu visto bueno" })).toHaveCount(1);
 });
@@ -174,7 +174,7 @@ test("7 · «Regresarlo» obliga a decir qué le falta: vuelve a Hoy de Diego co
   // Al pasar el aviso se guarda: el comentario queda en la conversación.
   await expect(leads.locator(".msg.mine").last()).toContainText("Falta el corte por canal.", { timeout: 9000 });
   await expect(leads.locator(".s-meta")).toContainText("Hoy · enviado");
-  await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await campana(page).click();
   await expect(avisos(page).filter({ hasText: "falta tu visto bueno" })).toHaveCount(0);
 });
@@ -287,7 +287,7 @@ test("8 · sin deshacer, queda eliminada (también una que ya está en Hecho) y 
   await abrirTeToca(page);
   await expect(panel(page).locator(".sent-row")).toHaveCount(5);
   await expect(panel(page).locator(".sent-sum")).toHaveText("0 de 5 resueltos");
-  await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await campana(page).click();
   await expect(avisos(page).filter({ hasText: "terminó un pendiente tuyo" })).toHaveCount(0);
 });
