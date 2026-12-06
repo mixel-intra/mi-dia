@@ -16,7 +16,7 @@ async function abrir(page: Page, titulo: string) {
 }
 
 async function listo(page: Page) {
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await expect(hoja(page)).toHaveCount(0);
 }
 

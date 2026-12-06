@@ -139,7 +139,7 @@ test("12 · Mi día: una tarea que se repite sale en la lista y se puede dejar d
   const hoja = page.locator("dialog.hoja[open]");
   await hoja.locator("summary", { hasText: "Más detalles" }).click();
   await hoja.locator("#fRec").selectOption("day");
-  await hoja.getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
 
   await abrirConfig(page, "Mi día");
   await config(page).getByRole("button", { name: "Ver las tareas que se repiten (1)" }).click();

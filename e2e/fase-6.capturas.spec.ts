@@ -28,7 +28,7 @@ async function prototipo(page: Page, hora: string) {
 
 async function tablero(page: Page, hora: string, consulta = "") {
   await page.clock.setFixedTime(a(hora));
-  await page.goto(`/prueba${consulta}`);
+  await page.goto(`/prueba${consulta}${consulta ? "&" : "?"}empezar`); // «Empezar mi día» está apagada (decisión 183)
   await expect(page.locator(".card").first()).toBeVisible();
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
 }

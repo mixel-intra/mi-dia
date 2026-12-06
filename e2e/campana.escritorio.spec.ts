@@ -38,7 +38,7 @@ test("el toque abre la ficha: se ven el toque y el comentario; «Urge» sigue", 
   await abrirCampana(page);
   await items(page).nth(0).click();
   await expect(page.locator("dialog.hoja .urge-note")).toBeVisible();
-  await page.locator("dialog.hoja").getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await expect(campana(page).locator(".n")).toHaveText("3"); // quedan terminado, respuesta y nuevo
   await expect(campana(page).locator(".n")).not.toHaveClass(/hot/);
   await expect(ficha(page, "Aprobar el presupuesto").locator(".urge")).toBeVisible();

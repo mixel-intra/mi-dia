@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-06 · Ajustes de la tarde del 6 de diciembre
+
+**Hecho:** `02` §27, decisiones 183 a 187. «Empezar mi día» apagada (pie y menú); Esc sin nada abierto regresa a la bienvenida; la ficha lateral se recoge al cerrar en escritorio; sin palomita en escritorio (ficha y Enviados); filtro por mi etiqueta en Enviados (`etiquetasDeEnviados` en `delegar.ts`) e icono de persona nuevo. Pruebas: `pnpm revisar` y `pnpm e2e` (`e2e/ajustes-tarde.escritorio.spec.ts`).
+
+**Falta de esta fase:** clientes (catálogo del administrador). Está propuesto, sin construir.
+
+**Decisiones tomadas:** 183 a 187. En teléfono la palomita se queda: ahí no hay dónde tocar fuera.
+
+**Dudas para Mixel o Eyder:** dónde va «Cliente» y quién es administrador (`10`, B).
+
+**Siguiente paso:** con el visto bueno de Eyder, clientes: migración (tabla, permisos, administrador), campo en la ficha y lista en Configuración.
+
+---
+
 ## 2026-12-06 · Criterio de diseño en CLAUDE.md
 
 **Hecho:** sección «Criterio de diseño» en `CLAUDE.md` (decisión 182). Solo documentos.

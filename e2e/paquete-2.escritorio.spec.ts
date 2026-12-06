@@ -28,7 +28,7 @@ test("bienvenida: fecha, saludo y lo que espera; el tablero queda detrás sin fo
   await expect(page.locator(".app")).not.toHaveAttribute("inert", "");
   await page.waitForTimeout(1100);
   await expect(page.locator("dialog.ritual-dlg[open]")).toHaveCount(0); // «solo ver» no abre el ritual
-  await expect(page.locator(".foot .day-btn")).toHaveText("Empezar mi día");
+  await expect(page.getByRole("button", { name: "Empezar mi día" })).toHaveCount(0); // apagada (decisión 183)
 });
 
 test("bienvenida: Enter oprime «Ver tablero», que solo entra", async ({ page }) => {
@@ -136,7 +136,7 @@ test("la ficha: una vencida lleva la entrega en rojo; «Marcar como hecho» la p
   // Una nueva y una ya hecha no traen el botón.
   await ficha(page, "Conciliar pagos de noviembre").click();
   await expect(hoja(page).getByRole("button", { name: "Marcar como hecho" })).toHaveCount(0);
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await page.getByRole("button", { name: "Nuevo pendiente", exact: true }).click();
   await expect(hoja(page).locator(".facts")).toHaveCount(0);
   await expect(hoja(page).getByRole("button", { name: "Marcar como hecho" })).toHaveCount(0);

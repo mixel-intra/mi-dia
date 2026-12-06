@@ -20,7 +20,7 @@ test("punto 15: ya no hay prioridad en la tarjeta, en la ficha ni en los filtros
   await masDetalles(page).click();
   await expect(hoja(page)).not.toContainText("Prioridad");
   await expect(hoja(page).locator("input[name='fPrio']")).toHaveCount(0);
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await page.locator(".filters").getByRole("button", { name: "Filtros" }).click();
   await expect(page.locator("dialog.hoja-filtros[open]")).not.toContainText("Prioridad");
 });
@@ -108,8 +108,8 @@ test("punto 2: el nombre de la columna es un botón; al elegir otra cambia el no
   await expect(selector).toBeHidden(); // 160 ms después
   expect(await titulos(page, "todo")).toContain(titulo); // todavía no se mueve
 
-  await hoja(page).getByRole("button", { name: "Listo" }).click(); // se aplica al dar «Listo»
-  expect((await titulos(page, "doing"))[0]).toBe(titulo);
+  await page.mouse.click(4, 4); // clic fuera: Esc aquí solo cerraría el selector
+  await expect.poll(async () => (await titulos(page, "doing"))[0]).toBe(titulo); // la ficha se recoge y luego guarda
   await expect(aviso(page)).toContainText("Movido a Hoy");
 });
 
@@ -127,7 +127,7 @@ test("punto 2: si eliges enviarla a alguien, el botón de la columna se desactiv
 
   await hoja(page).getByLabel("Enviar a").selectOption({ label: "Nadie" });
   await expect(nombre).toBeEnabled();
-  await expect(hoja(page).getByRole("button", { name: "Listo" })).toBeVisible();
+  await expect(hoja(page).getByRole("button", { name: "Enviar" })).toHaveCount(0);
 });
 
 test("punto 3: ficha nueva con título, «Para» (Mí) y «Más detalles» cerrado; sin Estatus; el encabezado dice dónde entra", async ({ page }) => {
@@ -186,7 +186,7 @@ test("punto 4: el campo de fecha dice «Entrega deseada»; el dato es el mismo y
   await masDetalles(page).click();
   await expect(hoja(page).locator("label[for='fDue']")).toHaveText("Entrega deseada");
   await hoja(page).getByLabel("Entrega deseada").fill("2026-12-01");
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await expect(ficha(page, titulo).locator(".due")).toHaveText("Hoy");
   await expect(ficha(page, "Onboarding de cliente nuevo").locator(".due")).toHaveText("Venció ayer");
 });
@@ -215,7 +215,7 @@ test("punto 5: Mi etiqueta es un campo de texto con sugerencias que abren hacia 
   await expect(etiqueta(page)).toHaveValue("Marketing");
   await expect(hoja(page).locator("#fTagList")).toBeHidden();
 
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   await expect(ficha(page, titulo).locator(".tag")).toHaveText("Marketing");
 });
 
@@ -227,7 +227,7 @@ test("punto 5: si no existe se crea con «Crear «texto»», con el siguiente co
   await expect(sugerencias(page)).toHaveText(["Crear «Clientes nuevos»"]);
   await sugerencias(page).first().click();
   await expect(etiqueta(page)).toHaveValue("Clientes nuevos");
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.mouse.click(4, 4); // clic fuera: Esc en el campo no cierra la ficha
 
   const marca = ficha(page, titulo).locator(".tag");
   await expect(marca).toHaveText("Clientes nuevos");
@@ -242,7 +242,7 @@ test("punto 5: si no existe se crea con «Crear «texto»», con el siguiente co
   await page.keyboard.press("Escape"); // cierra la lista, no la ficha
   await expect(hoja(page)).toBeVisible();
   await etiqueta(page).fill("Operación");
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.mouse.click(4, 4); // clic fuera: Esc en el campo no cierra la ficha
   await page.locator(".filters").getByRole("button", { name: "Filtros" }).click();
   await expect(page.locator("dialog.hoja-filtros[open] label.chip", { hasText: "Clientes nuevos" })).toBeVisible();
 });
@@ -260,7 +260,7 @@ test("punto 5: lo escrito sin confirmar también se guarda al cerrar la ficha; l
   await ficha(page, titulo).click();
   await masDetalles(page).click();
   await etiqueta(page).fill("operacion");
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.mouse.click(4, 4); // clic fuera: Esc aquí solo cerraría las sugerencias
   await expect(ficha(page, titulo).locator(".tag")).toHaveText("Operación");
 
   await ficha(page, titulo).click();
@@ -269,7 +269,7 @@ test("punto 5: lo escrito sin confirmar también se guarda al cerrar la ficha; l
   await hoja(page).getByRole("button", { name: "Quitar etiqueta" }).click();
   await expect(etiqueta(page)).toHaveValue("");
   await expect(etiqueta(page)).toBeFocused();
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.mouse.click(4, 4); // clic fuera: Esc en el campo no cierra la ficha
   await expect(ficha(page, titulo).locator(".tag")).toHaveCount(0);
 });
 

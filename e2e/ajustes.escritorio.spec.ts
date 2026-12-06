@@ -37,15 +37,14 @@ for (const sistema of ["dark", "light"] as const) {
 test("«Listo» es una palomita con su nombre: en la ficha y en Enviados; el toque es ámbar", async ({ page }) => {
   await abrirTablero(page);
   await ficha(page, "Revisar la propuesta").click();
-  const listo = page.locator("dialog.hoja.ficha[open]").getByRole("button", { name: "Listo", exact: true });
-  await expect(listo).toHaveText("");
-  await expect(listo.locator("svg")).toBeVisible();
-  await listo.click();
+  // En escritorio ya no se ve (decisión 187); sigue siendo una palomita con su nombre, para teléfono.
+  const listo = page.locator("dialog.hoja.ficha[open] .ok-btn");
+  await expect(listo).toHaveAttribute("aria-label", "Listo");
+  await expect(listo).toBeHidden();
+  await page.keyboard.press("Escape");
 
   await page.locator(".btn-enviados").click();
-  const cerrar = panel(page).getByRole("button", { name: "Listo", exact: true });
-  await expect(cerrar).toHaveText("");
-  await expect(cerrar.locator("svg")).toBeVisible();
+  await expect(panel(page).locator(".ok-btn")).toHaveAttribute("aria-label", "Listo");
 
   // El toque es ámbar; eliminar sigue en rojo.
   await panel(page).locator(".sx-row").first().click();
@@ -54,6 +53,6 @@ test("«Listo» es una palomita con su nombre: en la ficha y en Enviados; el toq
     basurero: getComputedStyle(p.querySelector(".s-act.s-trash")!).color,
   }));
   expect(colores.toque).not.toBe(colores.basurero);
-  await cerrar.click();
+  await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
 });

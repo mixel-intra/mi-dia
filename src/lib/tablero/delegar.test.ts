@@ -7,6 +7,7 @@ import {
   meToca,
   resumenDePersona,
   agruparEnviados,
+  etiquetasDeEnviados,
   aplicarPendiente,
   esperaVistoBueno,
   motivoDeRegreso,
@@ -252,5 +253,21 @@ describe("Paquete 2 · 6. Enviados rediseñado", () => {
     expect(resumenDePersona([enMarcha, hecha], HOY, ZONA)).toEqual({ texto: "1 en marcha", atorada: false });
     expect(resumenDePersona([hecha], HOY, ZONA)).toEqual({ texto: "1 hecho", atorada: false });
     expect(resumenDePersona([hecha, hecha], HOY, ZONA).texto).toBe("2 hechos");
+  });
+});
+
+describe("02 · 27. Filtrar Enviados por mi etiqueta", () => {
+  const nombres: Record<string, string> = { a: "Ventas", b: "Marketing" };
+  const nombre = (id: string) => nombres[id] ?? "";
+  it("una vez cada etiqueta, por nombre", () => {
+    expect(etiquetasDeEnviados([{ tagId: "a" }, { tagId: "b" }, { tagId: "a" }, { tagId: null }], nombre)).toEqual([
+      { id: "b", nombre: "Marketing" },
+      { id: "a", nombre: "Ventas" },
+    ]);
+  });
+  it("sin etiquetas, o con una que ya no existe, no hay nada que filtrar", () => {
+    expect(etiquetasDeEnviados([{ tagId: null }, {}], nombre)).toEqual([]);
+    expect(etiquetasDeEnviados([{ tagId: "borrada" }], nombre)).toEqual([]);
+    expect(etiquetasDeEnviados([{ tagId: "a" }])).toEqual([]);
   });
 });

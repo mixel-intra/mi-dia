@@ -32,7 +32,7 @@ test("la recibida: «De Diego», «Urge» y 1 sin leer; al abrirla, franja roja 
   await expect(hoja(page).locator(".msg")).toContainText("Es para arrancar el lunes");
   await expect(hoja(page).locator(".msg-sys")).toContainText("Diego dio un toque: esto urge · hoy 8:50");
   await expect(hoja(page).getByLabel("Enviar a")).toHaveCount(0); // una recibida no se reenvía
-  await hoja(page).getByRole("button", { name: "Listo" }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
 
   await expect(tarjeta.locator(".cmt")).toHaveText("1");
   await expect(tarjeta.locator(".cmt.unread")).toHaveCount(0);
@@ -159,7 +159,7 @@ test("retirar solo mientras sigue en Recibidos: regresa arriba de mi Por hacer",
   await fila(page, "Agendar llamada de seguimiento").getByRole("button", { name: "Retirar", exact: true }).click();
   await expect(aviso(page)).toContainText("Regresó a tu Por hacer");
   await expect(fila(page, "Agendar llamada de seguimiento")).toHaveCount(0);
-  await panel(page).getByRole("button", { name: "Listo", exact: true }).click();
+  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
   expect((await titulos(page, "todo"))[0]).toBe("Agendar llamada de seguimiento con el hotel");
   await expect(ficha(page, "Agendar llamada de seguimiento").locator(".avatar")).toHaveCount(0); // sin remitente
 });

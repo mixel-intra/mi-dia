@@ -165,6 +165,8 @@ Viene de `CAMBIOS-paquete-2.md`. Se construyó de un jalón porque Eyder lo pidi
 7. [x] **Ajustes del 6 de diciembre** (`02` §24, decisiones 172 a 177): foto y paleta por la hora, bienvenida con solo «Ver tablero», crear arriba en teléfono sin desplazar la página, palomita en vez de «Listo», raya de la columna con su color y toque ámbar.
 8. [x] **Notas de voz en el chat** (6 dic; `02` §25, decisión 178): grabar hasta 2 minutos y oír, en la conversación de lo enviado.
 9. [x] **Arreglos del 6 de diciembre** (`02` §26, decisiones 179 a 181): «Más detalles» abre arriba, archivar junto al título en teléfono, la fecha ya no se encima y «Nadie».
+10. [x] **Ajustes de la tarde del 6 de diciembre** (`02` §27, decisiones 183 a 187): sin «Empezar mi día», Esc regresa al inicio, la ficha se recoge al cerrar, sin palomita en escritorio y filtro por mi etiqueta en Enviados.
+11. [ ] **Clientes** (pedido del 6 dic; `10`, B): catálogo que solo crea el administrador, opcional en la ficha. Falta que Eyder confirme dónde va.
 
 No se construye (punto 8 del documento): planear sobre el tablero, vista de calendario, «Lo hago el», concentración nueva, IA, cuadrante, «N juntas hoy», video, botón «Ver bienvenida», simulador de hora y datos de ejemplo.
 
