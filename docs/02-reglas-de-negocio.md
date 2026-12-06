@@ -573,6 +573,8 @@ Salió de la revisión de Eyder ya con el paquete 2 publicado (decisiones 163 a 
 
 **Crear en teléfono.** El «+» abre una hoja corta pegada al teclado: el título («¿Qué hay que hacer?»), dónde va (Hoy o Por hacer; nace en Hoy si se está viendo Hoy) y la flecha que la agrega. «Más opciones» abre el formulario de siempre con lo ya escrito.
 
+**Buscar en teléfono** (decisión 171). Una lupa flota abajo a la izquierda, frente al «+», y abre el mismo buscador de escritorio a pantalla completa: busca en mi tablero, en lo enviado y en el archivo, y «Cancelar» lo cierra. En el menú, «Buscar y filtrar» pasa a llamarse «Filtrar». En concentración la lupa no se ve, igual que el «+».
+
 **Casos de prueba** (`dia.test.ts`, `delegar.test.ts`, `e2e/pulido.*.spec.ts`, `e2e/paquete-1-config.escritorio.spec.ts`):
 - Plan de 5 con 3 cerradas y racha de 4 → anillo al 60 %, «3 de 5 hoy», «Racha de 4 días». Sin plan y 1 hecha → «1 hecho hoy»; 9 hechas → anillo lleno, no más.
 - Enviada hace 3 días y ya en Hoy → «Hoy · enviado hace 3 días». «Sin acomodar» se pinta del mismo gris que las demás.
@@ -580,4 +582,5 @@ Salió de la revisión de Eyder ya con el paquete 2 publicado (decisiones 163 a 
 - Con una ficha abierta y editada, tocar otra tarjeta → se guarda el cambio y se abre la otra.
 - Fila abierta en Recibidos sin mensajes → cuatro iconos arriba a la derecha, sin encimarse con el título; el chat sin caja de más.
 - Archivar con 3 días → la ficha aparece en Configuración › Archivo; buscar «zzzz» → «Nada con «zzzz».»; «Regresar al tablero» → vuelve a Hecho.
+- Teléfono: la lupa queda a la izquierda, a la altura del «+»; al tocarla el buscador ocupa toda la pantalla con el campo enfocado; «Cancelar» lo cierra; buscar «whatsapp» y tocar el resultado abre esa ficha.
 - Teléfono: la primera ficha empieza donde empieza el título y la columna siguiente asoma; el «+» abre la hoja corta de menos de 170 px pegada abajo; «Más opciones» conserva lo escrito.

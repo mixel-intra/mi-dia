@@ -200,6 +200,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 168 | **(5 dic) En teléfono la columna no tiene marco, se alinea con el título y asoma la siguiente; el icono de Enviados vuelve al encabezado.** Ajusta la 160. | No se entendía que el título grande era la columna a la vista, y Enviados había quedado solo dentro del menú del título. |
 | 169 | **(5 dic) En teléfono, mi foto lleva un anillo con el avance de hoy y el menú abre con «Cómo vas» (avance y racha). El reloj no regresa.** | Dudas de Eyder. La racha como texto fijo ocupa lugar y deja de verse; el anillo está siempre sin sumar un icono. El teléfono ya trae la hora arriba. |
 | 170 | **(5 dic) En teléfono, crear abre una hoja corta pegada al teclado; «Más opciones» abre la completa.** | Duda de Eyder. Abajo es donde alcanza el pulgar; lo incómodo era que el teclado tapaba el formulario entero. |
+| 171 | **(5 dic) En teléfono se busca con una lupa flotante abajo a la izquierda, que abre el buscador a pantalla completa.** El menú dice «Filtrar» en vez de «Buscar y filtrar». | Eyder notó que en teléfono no había cómo buscar: estaba escondido en el menú. Arriba ya hay tres iconos y un cuarto no deja caber el título; jalar hacia abajo no se descubre. Abajo queda a la vista y al alcance del pulgar. |
 
 ## Referencias que se consultaron
 

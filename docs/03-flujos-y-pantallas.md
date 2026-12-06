@@ -154,6 +154,7 @@ Reglas y textos en `02` §22; capturas en `docs/capturas/paquete-2/`.
 - **Enviados:** sin rojo en «sin acomodar»; la fila abierta trae los iconos arriba a la derecha y el chat en una sola caja.
 - **Configuración › Archivo:** lista, buscador, «Regresar al tablero» y cada cuánto se archiva.
 - **Teléfono:** columnas sin marco y alineadas con el título, con la siguiente asomando; icono de Enviados arriba; mi foto con el anillo de hoy, y «Cómo vas» al abrir el menú.
+- **Buscar en teléfono:** lupa flotante abajo a la izquierda; abre el buscador a pantalla completa, con «Cancelar». En el menú queda «Filtrar».
 
 ## Pie de página
 

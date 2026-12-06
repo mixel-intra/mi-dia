@@ -113,7 +113,7 @@ import { Compositor } from "./Compositor";
 import { gruposDeFiltro } from "./gruposDeFiltro";
 import { HojaFicha, type CierreHoja, type ValoresHoja } from "./HojaFicha";
 import { HojaFiltros } from "./HojaFiltros";
-import { IconoEnviados, IconoFiltros, IconoMas } from "./iconos";
+import { IconoEnviados, IconoFiltros, IconoLupa, IconoMas } from "./iconos";
 import { useArrastre } from "./useArrastre";
 import { movimientoReducido, useFlip } from "./useFlip";
 import { Buscador } from "./Buscador";
@@ -2093,6 +2093,11 @@ export function Tablero({
           }}
         >
           <IconoMas tam={18} grosor={1.8} />
+        </button>
+
+        {/* Teléfono: la lupa, abajo a la izquierda, abre el buscador a pantalla completa (decisión 171). */}
+        <button className="icon-btn glass fab-buscar" type="button" aria-label="Buscar" aria-haspopup="dialog" onClick={() => setBuscador("todo")}>
+          <IconoLupa />
         </button>
 
         <footer className="foot">

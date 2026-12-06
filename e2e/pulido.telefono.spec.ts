@@ -76,3 +76,30 @@ test("crear desde el «+»: una hoja corta con el título, dónde va y la flecha
   await hoja.getByRole("button", { name: "Agregar" }).click();
   await expect(ficha(page, "Con detalles")).toHaveCount(1);
 });
+
+test("la lupa de abajo abre el buscador a pantalla completa; «Cancelar» lo cierra y un resultado lleva a la ficha", async ({ page }) => {
+  await abrirTablero(page);
+  // El indicador de desarrollo de Next vive en esa misma esquina y taparía la lupa; en producción no existe.
+  await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+  const lupa = page.getByRole("button", { name: "Buscar", exact: true });
+  const vista = page.viewportSize()!;
+  const cajaLupa = (await lupa.boundingBox())!;
+  const mas = (await page.locator("button.fab").boundingBox())!;
+  expect(cajaLupa.x).toBeLessThan(vista.width / 2); // a la izquierda, frente al «+»
+  expect(Math.round(cajaLupa.y)).toBe(Math.round(mas.y));
+  await lupa.click();
+  const buscador = page.locator("dialog.find[open]");
+  await expect(buscador.getByPlaceholder("Buscar un pendiente")).toBeFocused();
+  await expect.poll(async () => {
+    const c = (await buscador.boundingBox())!;
+    return [Math.round(c.x), Math.round(c.y), Math.round(c.width), Math.round(c.height)];
+  }).toEqual([0, 0, vista.width, vista.height]);
+  await expect(buscador.locator("kbd")).toBeHidden();
+  await buscador.getByRole("button", { name: "Cancelar" }).click();
+  await expect(buscador).toHaveCount(0);
+
+  await lupa.click();
+  await buscador.getByPlaceholder("Buscar un pendiente").fill("whatsapp");
+  await buscador.locator(".find-row", { hasText: "Flujo de WhatsApp" }).first().click();
+  await expect(page.locator("dialog.hoja.ficha[open] .f-title")).toHaveValue(/Flujo de WhatsApp/);
+});

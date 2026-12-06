@@ -149,12 +149,12 @@ test("5 · el «+» flotante crea en la columna que está a la vista", async ({ 
   expect(await titulos(page, "todo")).toContain("Llamar al contador");
 });
 
-test("5 · el menú «···» gana el resumen, el botón del día y «Buscar y filtrar»", async ({ page }) => {
+test("5 · el menú «···» gana el resumen, el botón del día y «Filtrar»", async ({ page }) => {
   await abrirTablero(page, "?dia=nuevo");
   await page.locator(".btn-perfil").click();
   const menu = page.locator(".menu-perfil");
   await expect(menu.locator(".como-vas")).toHaveText("Cómo vas1 hecho hoyRacha de 3 días");
-  await menu.getByRole("button", { name: "Buscar y filtrar" }).click();
+  await menu.getByRole("button", { name: "Filtrar" }).click();
   await expect(page.locator("dialog.hoja-filtros[open]")).toBeVisible();
   await page.keyboard.press("Escape");
 

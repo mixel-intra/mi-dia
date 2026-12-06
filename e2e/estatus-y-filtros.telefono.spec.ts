@@ -1,4 +1,4 @@
-// Fase 3 en el teléfono (390 px): los filtros se abren desde el menú «···» («Buscar y filtrar»,
+// Fase 3 en el teléfono (390 px): los filtros se abren desde el menú «···» («Filtrar»,
 // paquete 2) y la barra solo aparece mientras hay algo filtrado; la vista se cambia ahí mismo.
 
 import { expect, test, type Page } from "@playwright/test";
@@ -18,7 +18,7 @@ async function irA(page: Page, nombre: string) {
 
 async function abrirFiltros(page: Page) {
   await page.getByRole("button", { name: "Mi perfil y configuración" }).click();
-  await page.locator(".menu-perfil").getByRole("button", { name: "Buscar y filtrar" }).click();
+  await page.locator(".menu-perfil").getByRole("button", { name: "Filtrar", exact: true }).click();
 }
 
 test("filtros desde el menú: la barra aparece con pastillas solo mientras hay algo filtrado", async ({ page }) => {
