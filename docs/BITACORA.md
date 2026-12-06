@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-06 · Ajustes del 6 de diciembre
+
+**Hecho:** la foto y la paleta van con la hora y no con el sistema; la bienvenida solo dice «Ver tablero»; crear en teléfono es una tarjeta arriba y la página ya no se queda desplazada; «Listo» es una palomita; la raya de la columna a la vista lleva su color; el toque es ámbar (decisiones 172 a 177, `02` §24). Pruebas: `e2e/ajustes.*.spec.ts` y las anteriores al día; `pnpm revisar` y `pnpm e2e` en verde.
+
+**Falta de esta fase:** notas de voz en el chat (anotado en `10`). El arreglo del desplazamiento solo se probó en emulación, no en un iPhone.
+
+**Decisiones tomadas:** 172 a 177.
+
+**Dudas para Mixel o Eyder:** si «Empezar mi día» también se quita del pie y del menú, o solo del home; y las de las notas de voz (`10`).
+
+**Siguiente paso:** notas de voz, cuando Eyder conteste.
+
+---
+
 ## 2026-12-05 · Paquete 2 · Buscar en teléfono
 
 **Hecho:** una lupa flotante abajo a la izquierda (solo teléfono) abre el buscador que ya existía, a pantalla completa y con «Cancelar» (decisión 171, `02` §23). El menú dice «Filtrar». Estilos en `pulido.css`; prueba nueva en `e2e/pulido.telefono.spec.ts`.

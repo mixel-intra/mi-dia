@@ -46,16 +46,19 @@ test("mi foto lleva el anillo del avance de hoy y el menú abre con «Cómo vas�
   await expect(como.locator("small")).toHaveText(/^Racha de \d+ días?$/);
 });
 
-test("crear desde el «+»: una hoja corta con el título, dónde va y la flecha; «Más opciones» abre la completa", async ({ page }) => {
+test("crear desde el «+»: una tarjeta arriba que dice qué es, con Cancelar y Agregar; «Más opciones» abre la completa", async ({ page }) => {
   await abrirTablero(page);
   await page.locator("button.fab").click();
   const hoja = page.locator("dialog.hoja.ficha[open]");
   await expect(hoja).toHaveClass(/corta/);
   await expect(hoja.getByPlaceholder("¿Qué hay que hacer?")).toBeFocused();
-  for (const fuera of [".sheet-head", ".to-wrap", "details.more"]) await expect(hoja.locator(fuera), fuera).toBeHidden();
+  for (const fuera of [".to-wrap", "details.more"]) await expect(hoja.locator(fuera), fuera).toBeHidden();
+  await expect(hoja.locator(".kicker")).toHaveText("Nuevo en Por hacer");
+  await expect(hoja.getByRole("button", { name: "Cancelar" })).toBeVisible();
+  // Arriba de la pantalla, lejos del teclado: nunca pasa de la mitad.
   await expect.poll(async () => {
     const c = (await hoja.boundingBox())!;
-    return c.height < 170 && Math.round(c.y + c.height) === page.viewportSize()!.height;
+    return c.y < 40 && c.y + c.height < page.viewportSize()!.height / 2;
   }).toBe(true);
   // Viendo Recibidos nace en Por hacer; un toque la manda a Hoy.
   const donde = hoja.getByRole("group", { name: "Dónde va" });

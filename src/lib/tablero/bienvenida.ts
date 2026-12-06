@@ -4,7 +4,6 @@
 // escribe quien las usa.
 
 import { FIN_DEL_DIA, INICIO_DEL_DIA } from "@/lib/tiempo/tiempo";
-import { HORA_DE_CIERRE } from "./dia";
 
 // ── La foto ──────────────────────────────────────────────────────
 
@@ -94,15 +93,6 @@ export function lineasDeBienvenida(c: { vistoBueno: number; recibidos: number; p
 }
 
 export const NADA_PENDIENTE = "Nada pendiente.";
-
-/**
- * El botón: «Empezar mi día» abre el ritual de siempre. Desde las 17:00, o si el día ya se
- * empezó o no hay nada que planear, dice «Ver mi tablero» y solo entra.
- */
-export function botonDeBienvenida(minutos: number, sePuedeEmpezar: boolean): { texto: string; planea: boolean } {
-  const planea = sePuedeEmpezar && minutos < HORA_DE_CIERRE;
-  return { texto: planea ? "Empezar mi día" : "Ver mi tablero", planea };
-}
 
 // ── Deslizar hacia arriba ────────────────────────────────────────
 

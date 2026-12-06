@@ -13,8 +13,10 @@ test("bienvenida: fecha, saludo y lo que espera; el tablero queda detrás sin fo
   await expect(home(page).locator(".dawn-date")).toHaveText("Martes 1 de diciembre");
   await expect(home(page).locator("h1")).toHaveText("Buenos días, Eyder");
   await expect(home(page).locator(".dawn-counts p")).toHaveText(["2 recibidos nuevos", "4 para hoy"]);
-  await expect(home(page).getByRole("button", { name: "Empezar mi día" })).toBeVisible();
-  await expect(home(page).getByRole("button", { name: "Solo ver el tablero" })).toBeVisible();
+  // Una sola entrada, en texto: sin «Empezar mi día» y sin píldora (ajustes del 6 dic).
+  await expect(home(page).getByRole("button", { name: "Ver tablero" })).toBeVisible();
+  await expect(home(page).getByRole("button", { name: "Empezar mi día" })).toHaveCount(0);
+  await expect(home(page).locator(".lq")).toHaveCount(0);
   await expect(home(page).locator(".dawn-swipe")).toBeHidden(); // deslizar es del teléfono
   await expect(page.locator(".app")).toHaveAttribute("inert", "");
   // Los atajos del tablero no corren detrás de la bienvenida.
@@ -29,21 +31,23 @@ test("bienvenida: fecha, saludo y lo que espera; el tablero queda detrás sin fo
   await expect(page.locator(".foot .day-btn")).toHaveText("Empezar mi día");
 });
 
-test("bienvenida: Enter oprime el botón principal, que entra y abre «Empezar mi día»", async ({ page }) => {
+test("bienvenida: Enter oprime «Ver tablero», que solo entra", async ({ page }) => {
   await abrirTablero(page, "?home&dia=nuevo");
   await expect(home(page).locator("h1")).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(page.locator("dialog.ritual-dlg[open] #planTitle")).toBeVisible();
+  await expect(home(page)).toHaveCount(0);
+  await page.waitForTimeout(1100);
+  await expect(page.locator("dialog.ritual-dlg[open]")).toHaveCount(0);
 });
 
-test("bienvenida: si hoy ya entré dice «Qué bueno que regresas»; desde las 17:00 el botón es «Ver mi tablero»", async ({ page }) => {
+test("bienvenida: si hoy ya entré dice «Qué bueno que regresas»; a cualquier hora el botón es «Ver tablero»", async ({ page }) => {
   await abrirTablero(page, "?home");
   await expect(home(page).locator("h1")).toHaveText("Qué bueno que regresas, Eyder");
   await page.clock.setFixedTime(new Date("2026-12-01T17:30:00-06:00"));
   await page.goto("/prueba?home&dia=nuevo");
   await expect(home(page).locator("h1")).toHaveText("Buenas tardes, Eyder");
-  await expect(home(page).locator(".lq")).toHaveText("Ver mi tablero");
-  await home(page).locator(".lq").click();
+  await expect(home(page).locator(".dawn-go")).toHaveText("Ver tablero");
+  await home(page).locator(".dawn-go").click();
   await expect(home(page)).toHaveCount(0);
   await page.waitForTimeout(1100);
   await expect(page.locator("dialog.ritual-dlg[open]")).toHaveCount(0);

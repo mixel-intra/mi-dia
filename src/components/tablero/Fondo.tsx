@@ -19,14 +19,12 @@ interface Props {
 }
 
 const ANGOSTA = "(max-width: 759px)";
-const OSCURO = "(prefers-color-scheme: dark)";
 
 export function Fondo({ indice, parte, nitida }: Props) {
   const enNavegador = useEnNavegador();
   const vertical = useMedio(ANGOSTA);
-  const oscuro = useMedio(OSCURO);
-  // Con el tema oscuro va la foto de noche a cualquier hora: es la que tiene texto claro encima.
-  const luz: ParteDelDia | null = parte === null ? null : oscuro ? "noche" : parte;
+  // La luz es la de la hora (mañana, tarde o noche), nunca la del tema del sistema.
+  const luz = parte;
   const lugar = LUGARES[indice] ?? LUGARES[0];
   const archivo = enNavegador && luz ? archivoDeFoto(lugar, luz, vertical) : null;
 

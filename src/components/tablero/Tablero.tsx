@@ -126,7 +126,6 @@ import { TituloColumna } from "./TituloColumna";
 import { guardar as guardarEnEquipo, leerGuardado, useGuardado } from "./useGuardado";
 import {
   acomodarFondo,
-  botonDeBienvenida,
   fechaDeBienvenida,
   fotoDeHoy,
   leerFondo,
@@ -1542,8 +1541,8 @@ export function Tablero({
   );
 
   // Salir del home (paquete 2): queda anotado que hoy ya entraste, el tablero llega con su
-  // animación y, según por dónde se entró, se abre «Empezar mi día» o Enviados. «Empezar mi
-  // día» ya no se abre solo: lo abre el botón del home.
+  // animación y, si se entró por «esperan tu visto bueno», se abre Enviados. «Empezar mi día»
+  // ya no sale en el home (ajustes del 6 dic): queda en el pie y en el menú.
   function entrarAlTablero(como: ComoEntrar) {
     enHomeRef.current = false;
     setEnHome(false);
@@ -1580,11 +1579,34 @@ export function Tablero({
         window.setTimeout(() => fuera.forEach((c) => c.classList.remove("late")), 500);
       }, 1300);
     }
-    if (como === "planear") window.setTimeout(abrirEmpezar, quieto ? 0 : 900);
     if (como === "enviados") {
       window.setTimeout(() => setPanelEnviados({ abierto: true, persona: null, estado: "open", teToca: true }), quieto ? 0 : 700);
     }
   }
+
+  // iPhone: al salir el teclado Safari desplaza la página, y al cerrarlo a veces no la regresa
+  // (el encabezado quedaba cortado y ya no se podía subir). La página nunca se desplaza: cuando
+  // ya no se está escribiendo, se regresa arriba a mano.
+  useEffect(() => {
+    let espera = 0;
+    const regresar = () => {
+      window.clearTimeout(espera);
+      espera = window.setTimeout(() => {
+        const a = document.activeElement;
+        if (a instanceof HTMLElement && a.matches("input, textarea, [contenteditable='true']")) return;
+        if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+        if (document.body.scrollTop) document.body.scrollTop = 0;
+      }, 80);
+    };
+    const vista = window.visualViewport;
+    document.addEventListener("focusout", regresar);
+    vista?.addEventListener("resize", regresar);
+    return () => {
+      window.clearTimeout(espera);
+      document.removeEventListener("focusout", regresar);
+      vista?.removeEventListener("resize", regresar);
+    };
+  }, []);
 
   // Concentración: solo la columna Hoy (CSS en html.focus). Esc sale si no hay nada abierto.
   useEffect(() => {
@@ -1918,7 +1940,6 @@ export function Tablero({
             recibidos: fichas.filter((f) => f.col === "inbox").length,
             paraHoy: fichas.filter((f) => f.col === "doing").length,
           })}
-          boton={botonDeBienvenida(minutos ?? 0, pie.tipo === "empezar")}
           alEntrar={entrarAlTablero}
           alCambiarFondo={cambiarFoto}
         />

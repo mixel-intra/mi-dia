@@ -28,9 +28,11 @@ test("sin tira de anillos ni pie: el resumen y el día van en el menú «···�
   await expect(page.locator("dialog.drawer[open]")).toBeVisible();
 });
 
-test("«Empezar mi día» se abre desde la bienvenida, sale desde abajo con los botones a la vista y arma el plan", async ({ page }) => {
+test("«Empezar mi día» se abre desde el menú después de la bienvenida, sale desde abajo con los botones a la vista y arma el plan", async ({ page }) => {
   await abrir(page, "10:00", "?home&dia=nuevo");
-  await page.locator(".daystart .lq", { hasText: "Empezar mi día" }).click();
+  await page.locator(".daystart .dawn-go").click();
+  await page.getByRole("button", { name: "Mi perfil y configuración" }).click();
+  await page.locator(".menu-perfil").getByRole("button", { name: "Empezar mi día" }).click();
   const ventana = page.locator("dialog.ritual-dlg[open]");
   await expect(ventana).toBeVisible();
   const boton = ventana.getByRole("button", { name: "Empezar mi día con 4" });

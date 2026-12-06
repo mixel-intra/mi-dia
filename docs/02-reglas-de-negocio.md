@@ -529,7 +529,7 @@ Punto 14 de `REQUERIMIENTOS-paquete-1.md`. Sustituye lo que decían las seccione
 
 Viene de `CAMBIOS-paquete-2.md` (fuera del repo, en `../mi-dia-paquete-2/`), que manda sobre lo anterior en lo que toca (decisión 154). Reglas en `src/lib/tablero/bienvenida.ts` y `delegar.ts`; no hay cambios en la base.
 
-**La foto.** El fondo es una fotografía; ya no hay cielo dibujado (el reloj del pie sigue en escritorio). Tres lugares que se turnan en orden: silla, nube, ramas. Una por día: la de hoy es la que sigue a la del último día que se abrió en ese equipo. «Cambiar el fondo» pasa a la siguiente y esa se queda por hoy. Cada lugar tiene tres horas: mañana de 6:00 a 11:59, tarde de 12:00 a 18:59 y noche de 19:00 a 5:59; con el tema oscuro siempre va la de noche. En teléfono la silla usa su corte vertical. Se recuerda por equipo (`localStorage`), no en la cuenta.
+**La foto.** El fondo es una fotografía; ya no hay cielo dibujado (el reloj del pie sigue en escritorio). Tres lugares que se turnan en orden: silla, nube, ramas. Una por día: la de hoy es la que sigue a la del último día que se abrió en ese equipo. «Cambiar el fondo» pasa a la siguiente y esa se queda por hoy. Cada lugar tiene tres horas: mañana de 6:00 a 11:59, tarde de 12:00 a 18:59 y noche de 19:00 a 5:59; la foto y los colores de la interfaz van con esa hora, nunca con el tema claro u oscuro del sistema (ver §24). En teléfono la silla usa su corte vertical. Se recuerda por equipo (`localStorage`), no en la cuenta.
 
 **La bienvenida.** Sale cada vez que se abre Mi día. Arriba la fecha («Sábado 5 de diciembre»), luego el saludo por la hora con el primer nombre; si hoy ya se había entrado (el plan de hoy ya está abierto o empezado en la base), «Qué bueno que regresas, Eyder». Debajo, hasta tres líneas y solo las que no están en cero, en este orden: «N esperan tu visto bueno» (la única que se toca: entra y abre Enviados en «Abiertos» con «Te toca» desplegada), «N recibidos nuevos», «N para hoy». Sin nada: «Nada pendiente.»
 
@@ -584,3 +584,28 @@ Salió de la revisión de Eyder ya con el paquete 2 publicado (decisiones 163 a 
 - Archivar con 3 días → la ficha aparece en Configuración › Archivo; buscar «zzzz» → «Nada con «zzzz».»; «Regresar al tablero» → vuelve a Hecho.
 - Teléfono: la lupa queda a la izquierda, a la altura del «+»; al tocarla el buscador ocupa toda la pantalla con el campo enfocado; «Cancelar» lo cierra; buscar «whatsapp» y tocar el resultado abre esa ficha.
 - Teléfono: la primera ficha empieza donde empieza el título y la columna siguiente asoma; el «+» abre la hoja corta de menos de 170 px pegada abajo; «Más opciones» conserva lo escrito.
+
+## 24. Ajustes del 6 de diciembre de 2026
+
+Salieron de que Eyder usó la app en su teléfono con el paquete 2 y el pulido ya publicados (decisiones 172 a 177). Sin cambios en la base. Corrigen lo que tocan de §22 y §23.
+
+**La foto y los colores van con la hora, no con el sistema.** Mañana de 6:00 a 11:59, tarde de 12:00 a 18:59 y noche de 19:00 a 5:59, en la zona horaria de la persona. El tema claro u oscuro del equipo ya no cuenta dentro del tablero: de día la interfaz usa la paleta clara y de noche la nocturna, para que el texto siempre se lea sobre la foto que toca.
+
+Casos de prueba:
+- 7:50, sistema en oscuro → foto de la mañana, paleta clara.
+- 15:00, sistema en oscuro → foto de la tarde, paleta clara.
+- 21:00, sistema en claro → foto de la noche, paleta nocturna.
+
+**La bienvenida tiene una sola entrada: «Ver tablero».** En texto, sin píldora, a cualquier hora. Ya no ofrece «Empezar mi día» ni «Solo ver el tablero»; Enter y Esc entran. «Empezar mi día» sigue en el pie (escritorio) y en el menú (teléfono).
+
+**Crear en teléfono.** El «+» abre una tarjeta arriba de la pantalla, no abajo: dice «Nuevo en Hoy» (o la columna que toque), con «Cancelar» y «Agregar» a los lados, el título, y abajo dónde va (Hoy o Por hacer) y «Más opciones». Arriba el teclado no la tapa ni empuja la página. Al cerrar cualquier campo, la página regresa a su lugar: nunca se queda desplazada.
+
+Casos de prueba:
+- Abrir «+» en teléfono → la tarjeta queda en la mitad de arriba, con «Cancelar», «Nuevo en Por hacer» y «Agregar».
+- La página quedó desplazada mientras se escribía y se cancela → vuelve a 0.
+
+**«Listo» es una palomita.** En la ficha, Enviados y Configuración el botón que cierra es una palomita azul; su nombre para lectores de pantalla sigue siendo «Listo». «Agregar», «Enviar» y «Cancelar» siguen en texto.
+
+**Teléfono: la raya de la columna a la vista lleva el color de esa columna** (gris en Por hacer, azul en Hoy, naranja en En revisión, verde en Hecho). Los demás puntos siguen grises.
+
+**El toque es ámbar.** La campana de «dar un toque» en Enviados ya no es roja: el rojo queda para eliminar y para lo vencido.

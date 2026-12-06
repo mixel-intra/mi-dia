@@ -27,6 +27,9 @@ export function Cielo({ zona }: { zona: string }) {
     const raiz = document.documentElement;
     for (const v of VARIABLES) raiz.style.setProperty(v, variables[v]);
     raiz.toggleAttribute("data-night", noche);
+    // La paleta va con la hora, no con el sistema: de día clara, de noche la nocturna.
+    if (noche) raiz.removeAttribute("data-theme");
+    else raiz.setAttribute("data-theme", "light");
   }, [minutos]);
 
   // Al salir del tablero el resto de la app vuelve a su cielo por defecto.
@@ -35,6 +38,7 @@ export function Cielo({ zona }: { zona: string }) {
       const raiz = document.documentElement;
       for (const v of VARIABLES) raiz.style.removeProperty(v);
       raiz.removeAttribute("data-night");
+      raiz.removeAttribute("data-theme");
     },
     [],
   );

@@ -162,6 +162,8 @@ Viene de `CAMBIOS-paquete-2.md`. Se construyó de un jalón porque Eyder lo pidi
 5. [x] **Ficha como página de detalle** (punto 7). Construido el 5 dic, sin publicar.
 
 6. [x] **Pulido después de publicarlo** (5 dic; `02` §23, decisiones 163 a 170): la franja y la ficha que se salía, crear al centro, Enviados sin rojo y con el chat en una caja, sección Archivo, y en teléfono columnas sin marco, icono de Enviados, anillo con «Cómo vas» y hoja corta para crear.
+7. [x] **Ajustes del 6 de diciembre** (`02` §24, decisiones 172 a 177): foto y paleta por la hora, bienvenida con solo «Ver tablero», crear arriba en teléfono sin desplazar la página, palomita en vez de «Listo», raya de la columna con su color y toque ámbar.
+8. [ ] **Notas de voz en el chat** (pedido del 6 dic): pendiente de decisiones, ver `10`.
 
 No se construye (punto 8 del documento): planear sobre el tablero, vista de calendario, «Lo hago el», concentración nueva, IA, cuadrante, «N juntas hoy», video, botón «Ver bienvenida», simulador de hora y datos de ejemplo.
 
