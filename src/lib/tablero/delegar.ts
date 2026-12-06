@@ -12,6 +12,51 @@ export interface Mensaje {
   texto: string;
   /** Instante (ISO, UTC). */
   at: string;
+  /** Si es una nota de voz: cuántos segundos dura. El texto dice «Nota de voz». */
+  voz?: number;
+}
+
+// ── Notas de voz (docs/02, sección 25) ──
+
+/** Una nota dura hasta 2 minutos. */
+export const MAX_SEGUNDOS_DE_VOZ = 120;
+/** Y pesa hasta 2.2 MB: es lo que cabe en una petición con holgura. */
+export const MAX_BYTES_DE_VOZ = 2_200_000;
+export const TEXTO_DE_VOZ = "Nota de voz";
+/** Lo que graban los navegadores: webm (Chrome, Firefox), mp4 (Safari) u ogg. */
+export const TIPOS_DE_VOZ = ["audio/webm", "audio/mp4", "audio/ogg"] as const;
+export type TipoDeVoz = (typeof TIPOS_DE_VOZ)[number];
+
+/** El audio que viaja: en base64, con su tipo y su duración. */
+export interface NotaDeVoz {
+  audio: string;
+  mime: TipoDeVoz;
+  segundos: number;
+}
+
+/** «audio/webm;codecs=opus» → «audio/webm»; lo que no se conoce, nulo. */
+export function tipoDeVoz(mime: string): TipoDeVoz | null {
+  const base = mime.split(";")[0]?.trim().toLowerCase() ?? "";
+  return (TIPOS_DE_VOZ as readonly string[]).includes(base) ? (base as TipoDeVoz) : null;
+}
+
+/** Los segundos que se guardan: enteros, de 1 a 120. */
+export function segundosDeVoz(ms: number): number {
+  return Math.max(1, Math.min(MAX_SEGUNDOS_DE_VOZ, Math.round(ms / 1000)));
+}
+
+/** «0:07», «1:45». */
+export function duracionDeVoz(segundos: number): string {
+  const s = Math.max(0, Math.floor(segundos));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Por qué no se puede mandar, o nulo si sí. */
+export function errorDeVoz(n: { bytes: number; ms: number; mime: string }): string | null {
+  if (!tipoDeVoz(n.mime)) return "Este navegador no graba un audio que se pueda mandar.";
+  if (n.ms < 600 || n.bytes === 0) return "La nota quedó vacía. Mantén la grabación un poco más.";
+  if (n.bytes > MAX_BYTES_DE_VOZ) return "La nota pesa demasiado. Graba una más corta.";
+  return null;
 }
 
 /** Lo que la ficha recibida muestra de su conversación y de los toques. */

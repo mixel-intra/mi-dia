@@ -425,3 +425,114 @@
     display: none;
   }
 }
+
+/* ── 8. Notas de voz en la conversación (decisión 178) ─────────────── */
+
+/* Una nota: reproducir o pausar, por dónde va y cuánto dura. Hereda la tinta de su burbuja. */
+.msg.msg-voz {
+  min-width: 190px;
+}
+.voz {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.voz-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: inherit;
+}
+.voz-btn[aria-busy="true"] {
+  opacity: 0.5;
+}
+.voz-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.voz-bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 99px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  overflow: hidden;
+}
+.voz-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: currentColor;
+  transition: width 0.2s linear;
+}
+.voz-t {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* El micrófono no pesa como la flecha: es la opción cuando todavía no escribes. */
+.reply button.rec-go {
+  background: none;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.reply button.rec-go:hover {
+  color: var(--ink);
+}
+.reply button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Grabando: el único rojo es el punto. */
+.reply.rec .rec-x {
+  background: none;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.rec-t {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rec-t i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: rec-late 1.2s ease-in-out infinite;
+}
+.rec-t small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+@keyframes rec-late {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-t i {
+    animation: none;
+  }
+  .voz-bar i {
+    transition: none;
+  }
+}

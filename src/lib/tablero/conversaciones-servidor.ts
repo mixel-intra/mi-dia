@@ -16,16 +16,23 @@ interface FilaComentario {
   kind: "message" | "nudge";
   body: string;
   created_at: string;
+  /** La nota de voz del mensaje, si es una (uno a uno; PostgREST la da como objeto o lista). */
+  voice_notes?: { seconds: number } | { seconds: number }[] | null;
 }
 
+/** Lo que se pide de cada comentario, con la duración de su nota de voz si la tiene. */
+export const CAMPOS_COMENTARIO = "id,task_id,author_id,kind,body,created_at,voice_notes(seconds)";
+
 export function filaAMensaje(c: FilaComentario): Mensaje {
-  return { id: c.id, autor: c.author_id, tipo: c.kind, texto: c.body, at: c.created_at };
+  const nota = Array.isArray(c.voice_notes) ? c.voice_notes[0] : c.voice_notes;
+  const mensaje: Mensaje = { id: c.id, autor: c.author_id, tipo: c.kind, texto: c.body, at: c.created_at };
+  return nota ? { ...mensaje, voz: nota.seconds } : mensaje;
 }
 
 async function comentariosDe(supabase: Supabase, ids: string[]) {
   const { data, error } = await supabase
     .from("comments")
-    .select("id,task_id,author_id,kind,body,created_at")
+    .select(CAMPOS_COMENTARIO)
     .in("task_id", ids)
     .order("created_at")
     .returns<FilaComentario[]>();

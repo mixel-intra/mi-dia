@@ -6,7 +6,7 @@
 
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Aviso } from "./avisos";
-import type { Conversacion, Enviado, Mensaje } from "./delegar";
+import type { Conversacion, Enviado, Mensaje, NotaDeVoz } from "./delegar";
 import type { Sesion } from "./nucleo";
 import * as nucleo from "./nucleo-delegar";
 import type { ColumnaId, Ficha } from "./tipos";
@@ -66,6 +66,16 @@ export async function cargarConversacion(idFicha: string): Promise<Mensaje[]> {
 /** Escribir en la conversación de una ficha enviada (remitente o dueño). */
 export async function comentar(idFicha: string, textoPedido: string): Promise<Mensaje> {
   return nucleo.comentar(await sesion(), idFicha, textoPedido);
+}
+
+/** Mandar una nota de voz (docs/02, sección 25). */
+export async function mandarNotaDeVoz(idFicha: string, nota: NotaDeVoz): Promise<Mensaje> {
+  return nucleo.mandarNotaDeVoz(await sesion(), idFicha, nota);
+}
+
+/** El audio de una nota de voz, para oírla. */
+export async function audioDeNota(idComentario: string): Promise<{ mime: string; audio: string }> {
+  return nucleo.audioDeNota(await sesion(), idComentario);
 }
 
 /** Abrir la conversación la marca como leída. */

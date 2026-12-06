@@ -3,7 +3,7 @@
 
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
-import { contarNoLeidos, esperaVistoBueno, motivoDeRegreso, type Conversacion, type Enviado, type Mensaje } from "./delegar";
+import { contarNoLeidos, esperaVistoBueno, motivoDeRegreso, TEXTO_DE_VOZ, type Conversacion, type Enviado, type Mensaje, type NotaDeVoz } from "./delegar";
 import { relojDe } from "./fechas";
 import type { ColumnaId, Ficha } from "./tipos";
 
@@ -23,6 +23,10 @@ export interface RepositorioDelegar {
   conversaciones(ids: string[]): Promise<Record<string, Conversacion>>;
   conversacion(id: string): Promise<Mensaje[]>;
   comentar(id: string, texto: string): Promise<Mensaje>;
+  /** Manda una nota de voz a la conversación (hasta 2 minutos). */
+  mandarVoz(id: string, nota: NotaDeVoz): Promise<Mensaje>;
+  /** El audio de una nota (base64 y tipo), para oírla. */
+  audioDeVoz(idMensaje: string): Promise<{ mime: string; audio: string }>;
   leer(id: string): Promise<void>;
   toque(id: string): Promise<void>;
   /** El dueño abre una ficha recibida: deja de ser nueva y el toque queda visto. */
@@ -60,6 +64,7 @@ export function repositorioDelegarEnMemoria(
   );
   const recibidas = new Map(Object.entries(recibidasIniciales).map(([id, r]) => [id, { ...r, mensajes: [...r.mensajes] }]));
   let siguiente = 0;
+  const audios = new Map<string, { mime: string; audio: string }>();
   const ahora = () => new Date().toISOString();
   const resumen = (e: Envio): Enviado => {
     const ultimo = e.toques.map((t) => t.dia).sort().at(-1) ?? null;
@@ -176,6 +181,20 @@ export function repositorioDelegarEnMemoria(
       lista.push(mensaje);
       await this.leer(id);
       return mensaje;
+    },
+    async mandarVoz(id, nota) {
+      const lista = hilo(id);
+      if (!lista) throw new Error("Esa ficha no tiene conversación");
+      const mensaje: Mensaje = { id: `m-${++siguiente}`, autor: yo, tipo: "message", texto: TEXTO_DE_VOZ, at: ahora(), voz: nota.segundos };
+      audios.set(mensaje.id, { mime: nota.mime, audio: nota.audio });
+      lista.push(mensaje);
+      await this.leer(id);
+      return mensaje;
+    },
+    async audioDeVoz(idMensaje) {
+      const audio = audios.get(idMensaje);
+      if (!audio) throw new Error("No existe esa nota de voz");
+      return audio;
     },
     async leer(id) {
       verAvisos((a) => a.fichaId === id && (a.tipo === "comment" || a.tipo === "reply"));
