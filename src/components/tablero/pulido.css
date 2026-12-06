@@ -1,0 +1,302 @@
+/* Mi día · Pulido después del paquete 2 (dic 2026, decisiones 163 a 170). Va al final: gana a lo
+   anterior. Lo que cambió dentro de reglas ya escritas (el desenfoque de columnas y fichas, la
+   ficha como panel solo si ya existe) está en paquete2.css. */
+
+/* ── 1. La lista se corta con la curva de su columna y se desvanece al final (decisión 163) ── */
+.column .list {
+  border-radius: 0 0 28px 28px;
+  padding-bottom: 22px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+}
+/* Mientras las fichas vuelan desde afuera, nada las recorta. */
+.app.rise .column .list {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* ── 2. Enviados: la fila abierta (decisiones 165 y 166) ──────────────
+   Dos niveles: la fila y la caja del chat. Las acciones, arriba a la derecha. */
+.sent-row.sx-row {
+  position: relative;
+}
+.sx-row > .s-acts {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  display: flex;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sx-row > .s-acts .s-act {
+  width: 36px;
+  height: 36px;
+}
+.sx-row > .s-acts .s-act.s-trash {
+  margin-left: 0;
+}
+.sx-row.is-open .s-top {
+  padding-right: calc(var(--iconos, 3) * 36px + 16px);
+}
+.sx-row.is-open .s-top .cmt {
+  display: none;
+}
+.sx-row .s-chat {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.sx-row .s-chat .chatbox {
+  margin-top: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.s-thread .s-ask {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+/* ── 3. Configuración › Archivo (decisión 167) ─────────────────────── */
+.arch-search {
+  margin-bottom: 10px;
+}
+.arch-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.arch-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+.arch-list li + li {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.arch-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.arch-txt b {
+  font-size: 14.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.arch-txt small {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.arch-list .link-sm {
+  flex: none;
+}
+
+/* ── 4. «Cómo vas», arriba en el menú del teléfono (decisión 169) ──── */
+.como-vas {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px 10px;
+}
+.cv-ring {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ok) var(--avance, 0%), color-mix(in srgb, var(--ink) 12%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px));
+}
+.como-vas p {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.cv-h {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.como-vas b {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.como-vas small {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.quick {
+  display: none;
+}
+.btn-enviados .badge {
+  display: none;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* ── 5. Teléfono (decisiones 168 a 170) ────────────────────────────── */
+@media (max-width: 759px), (max-height: 500px) {
+  /* La columna ya no tiene marco: las fichas van sobre la foto, alineadas con el título, y la
+     primera de la columna siguiente asoma a la derecha. */
+  .column::before {
+    display: none;
+  }
+  .column.is-target::before {
+    display: block;
+  }
+  .board {
+    gap: 10px;
+  }
+  .board::after {
+    flex: 0 0 16px;
+  }
+  .column {
+    flex: 0 0 calc(100% - 26px);
+    scroll-snap-align: start;
+  }
+  .column .list,
+  .column:not(#col-done) .list {
+    padding: 4px 0 88px;
+    border-radius: 0;
+  }
+  .col-slot {
+    padding: 0;
+  }
+  #col-done .col-head {
+    padding-right: 0;
+  }
+  /* Enviados vuelve al encabezado, solo el icono; el punto azul dice que algo te toca. */
+  .btn-enviados {
+    display: inline-grid;
+    place-items: center;
+    position: relative;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  .btn-enviados .lbl {
+    display: none;
+  }
+  .btn-enviados .badge {
+    display: block;
+  }
+  /* Mi foto con un anillo fino: el avance de hoy, siempre a la vista. */
+  .btn-perfil {
+    position: relative;
+    padding: 5px;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .btn-perfil svg {
+    display: none;
+  }
+  .btn-perfil .menu-face {
+    display: grid;
+    background-color: var(--card);
+  }
+  .btn-perfil::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(var(--ok) var(--avance, 0%), color-mix(in srgb, var(--ink) 22%, transparent) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  }
+  /* Crear: una hoja corta pegada al teclado. Título, dónde va y la flecha; lo demás, en «Más opciones». */
+  dialog.hoja.ficha.corta {
+    margin-bottom: var(--teclado, 0px);
+    transition: margin-bottom 0.18s var(--ease);
+  }
+  .hoja.corta .sheet:not(.pregunta) {
+    gap: 12px;
+    padding-top: 10px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+  .hoja.corta .sheet-head,
+  .hoja.corta .col-pick,
+  .hoja.corta .to-wrap,
+  .hoja.corta details.more {
+    display: none;
+  }
+  .hoja.corta .f-title {
+    font-size: 20px;
+  }
+  .quick {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .quick-cols {
+    display: flex;
+    gap: 6px;
+  }
+  .quick-cols button,
+  .quick-more {
+    height: 36px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 99px;
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--edge-soft);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .quick-cols button[aria-pressed="true"] {
+    background: var(--accent);
+    box-shadow: none;
+    color: #fff;
+    font-weight: 600;
+  }
+  .quick-more {
+    box-shadow: none;
+    padding: 0 6px;
+  }
+  .quick-go {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-left: auto;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cta-bg);
+    color: var(--cta-ink);
+  }
+  .quick button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.hoja.ficha.corta {
+    transition: none;
+  }
+}

@@ -4,6 +4,7 @@ import type { Aviso } from "./avisos";
 import {
   ADELANTAR_ACTIVO,
   anilloHoy,
+  comoVas,
   aplicarPlan,
   avisosEnConcentracion,
   avisoPlanListo,
@@ -407,5 +408,19 @@ describe("02 · 21. Cierre del día y cuenta (paquete 1, punto 14)", () => {
     expect([...adelantar.marcadas]).toEqual(["h"]);
     expect(botonEmpezar(2, true).texto).toBe("Agregar a mi día");
     expect(botonEmpezar(0, true).texto).toBe("Elige al menos uno");
+  });
+});
+
+describe("Pulido · «Cómo vas» (docs/02, sección 23)", () => {
+  const base = { conPlan: true, planeadas: 5, cerradas: 3, hechasHoy: 3, fuera: 0, pendientes: 6, total: 9 };
+  it("con plan: «3 de 5 hoy» y el anillo al 60 %", () => {
+    expect(comoVas(base, 4)).toEqual({ fraccion: 0.6, hoy: "3 de 5 hoy", racha: "Racha de 4 días" });
+  });
+  it("sin plan cuenta lo hecho hoy, en singular y plural; la racha de un día va en singular", () => {
+    expect(comoVas({ ...base, conPlan: false, hechasHoy: 1 }, 1)).toMatchObject({ hoy: "1 hecho hoy", racha: "Racha de 1 día" });
+    expect(comoVas({ ...base, conPlan: false, hechasHoy: 0 }, 0)).toMatchObject({ fraccion: 0, hoy: "0 hechos hoy", racha: "Racha de 0 días" });
+  });
+  it("el anillo nunca pasa de lleno", () => {
+    expect(comoVas({ ...base, conPlan: false, hechasHoy: 9 }, 2).fraccion).toBe(1);
   });
 });

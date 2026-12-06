@@ -408,6 +408,12 @@ export function textoRacha(dias: number): string {
   return `${dias} ${dias === 1 ? "día" : "días"}`;
 }
 
+/** «Cómo vas» (decisión 169): el avance de hoy y la racha, para la foto y el menú del teléfono. */
+export function comoVas(c: Conteo, dias: number): { fraccion: number; hoy: string; racha: string } {
+  const hoy = c.conPlan ? `${c.cerradas} de ${c.planeadas} hoy` : `${c.hechasHoy} ${c.hechasHoy === 1 ? "hecho" : "hechos"} hoy`;
+  return { fraccion: Math.max(0, Math.min(1, anilloHoy(c).fraccion)), hoy, racha: `Racha de ${textoRacha(dias)}` };
+}
+
 // ── 12. Celebraciones ────────────────────────────────────────────
 
 /**

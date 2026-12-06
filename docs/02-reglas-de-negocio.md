@@ -541,7 +541,7 @@ Viene de `CAMBIOS-paquete-2.md` (fuera del repo, en `../mi-dia-paquete-2/`), que
 
 **Teléfono.** En pantalla quedan el título, la campana, el menú, las fichas y un «+». El título grande es la columna a la vista con su cuenta; al tocarlo sale la lista de columnas y «Enviados» (con «1/6»); cinco puntitos dicen dónde vas. Se quitan: las pestañas de columnas, el botón de filtros y el «+» del encabezado, la tira de anillos, la ayuda de arrastrar, el reloj y el botón del pie, y el encabezado dentro de cada columna (en Hecho queda solo archivar). El «+» flotante crea en la columna a la vista. El menú «···» gana, bajo el nombre: «N hoy · racha de N días», el botón del día y «Buscar y filtrar». La concentración no tiene entrada en teléfono.
 
-**Enviados.** Arriba, «N de M resueltos» con su barra. «Te toca» junta lo que espera mi visto bueno y lo que trae respuestas sin leer, con cualquier filtro de avance, y no se repite abajo en su persona; va plegada (decisión 155) con su punto verde que late y el número, y se abre sola cuando se llega desde la bienvenida, un aviso o una persona. Una fila que se abre estando en «Te toca» se queda ahí mientras siga abierta. Abajo, una sección por persona, plegable: nombre, lo que importa de sus filas («2 sin acomodar» en rojo si llevan 2 días o más en Recibidos; si no, «1 recién enviado», «3 en marcha» o «2 hechos») y «X de Y». Cada fila dice en su segunda línea: «Sin acomodar · enviado hace 3 días» (rojo), «Enviado hoy», «Hoy · desde ayer», «Hecho ayer» o «Ya lo cerró: falta tu visto bueno». La fila abierta sigue como en la decisión 153, y el toque, retirar, eliminar y «Regresarlo» siguen preguntando (decisión 155).
+**Enviados.** Arriba, «N de M resueltos» con su barra. «Te toca» junta lo que espera mi visto bueno y lo que trae respuestas sin leer, con cualquier filtro de avance, y no se repite abajo en su persona; va plegada (decisión 155) con su punto verde que late y el número, y se abre sola cuando se llega desde la bienvenida, un aviso o una persona. Una fila que se abre estando en «Te toca» se queda ahí mientras siga abierta. Abajo, una sección por persona, plegable: nombre, lo que importa de sus filas («2 sin acomodar» si llevan 2 días o más en Recibidos, sin color desde la sección 23; si no, «1 recién enviado», «3 en marcha» o «2 hechos») y «X de Y». Cada fila dice en su segunda línea: «Sin acomodar · enviado hace 3 días», «Enviado hoy», «Hoy · enviado ayer», «Hecho ayer» o «Ya lo cerró: falta tu visto bueno». La fila abierta sigue como en la decisión 153, y el toque, retirar, eliminar y «Regresarlo» siguen preguntando (decisión 155).
 
 **La ficha.** En escritorio entra como panel lateral derecho; en teléfono sigue siendo hoja inferior. Bajo el título, tres datos que se tocan para cambiarlos: «Entrega» (en rojo si venció), «Etiqueta» (con su icono si tiene, punto si no) y «Para» («Mí» o la persona; en una recibida, «De» y quién la mandó). Abajo, «Marcar como hecho» (no en una ficha nueva ni en una ya hecha): la pasa a Hecho con las reglas de siempre y cierra.
 
@@ -555,4 +555,29 @@ Viene de `CAMBIOS-paquete-2.md` (fuera del repo, en `../mi-dia-paquete-2/`), que
 - Subir 97 px → entra; 96 px lento → no; 40 px en 200 ms → entra; 40 px en 260 ms → no. A 120 px la foto va al 50 % de desenfoque y la flecha ya no se ve.
 - Fondo 37 → 35; 38 → 40; vacío o ilegible → 35.
 - 1 hecho de 6 → «1 de 6 resueltos». Con una respuesta sin leer y una por aprobar → «Te toca 2», y ninguna de las dos aparece en su persona.
-- Recibida hace 3 días → «Sin acomodar · enviado hace 3 días» (rojo); de hoy → «Enviado hoy».
+- Recibida hace 3 días → «Sin acomodar · enviado hace 3 días»; de hoy → «Enviado hoy».
+
+## 23. Pulido después del paquete 2 (5 dic 2026)
+
+Salió de la revisión de Eyder ya con el paquete 2 publicado (decisiones 163 a 170). Sin cambios en la base.
+
+**Tablero.** Las columnas y las fichas ya no desenfocan lo que tienen detrás: la foto ya viene suave, y tres desenfoques encimados dejaban una franja clara. La lista de cada columna se corta con la misma curva de la columna y se desvanece en sus últimos 22 px.
+
+**Crear y la ficha.** La ficha que ya existe sigue entrando como panel lateral; el tablero de atrás casi no se oscurece, y tocar otra tarjeta guarda la que estaba abierta y abre la otra. Crear una tarea nueva va al centro, y también su pregunta al salir («¿Agregar este pendiente?»), como un cuadro chico.
+
+**Enviados.** Nada va en rojo por estar sin acomodar: el rojo es solo para lo vencido y lo que urge. La segunda línea de cada fila dice en qué va y cuándo se envió: «Sin acomodar · enviado hace 3 días», «Enviado hoy», «Hoy · enviado ayer», «Hecho ayer». La fila abierta tiene dos niveles, la fila y la caja del chat (antes eran tres bordes). Sus acciones van arriba a la derecha, como iconos: escribirle (solo si todavía no hay conversación), toque, retirar (solo en Recibidos) y eliminar; mientras una acción pregunta, los iconos no se ven.
+
+**Configuración.** «Archivo» es una sección propia: la lista de lo archivado con su buscador, «Regresar al tablero» en cada una (vuelve a Hecho, con «Deshacer») y, al final, cada cuánto se archiva lo hecho. «Mi día» se queda con el tablero, lo que se repite y la jornada.
+
+**Teléfono.** La columna ya no tiene marco: las fichas van sobre la foto, alineadas con el título, y la primera ficha de la columna siguiente asoma a la derecha. Al cambiar de columna, la nueva queda bajo el título. El icono de Enviados vuelve al encabezado, con un punto azul cuando algo me toca (visto bueno pendiente o respuestas sin leer); el título lo sigue abriendo. Mi foto (o inicial) reemplaza a los tres puntos y lleva un anillo fino verde con el avance de hoy; el menú abre con «Cómo vas»: «3 de 5 hoy» con plan o «2 hechos hoy» sin plan, y «Racha de N días». El reloj no regresa: el teléfono ya trae la hora.
+
+**Crear en teléfono.** El «+» abre una hoja corta pegada al teclado: el título («¿Qué hay que hacer?»), dónde va (Hoy o Por hacer; nace en Hoy si se está viendo Hoy) y la flecha que la agrega. «Más opciones» abre el formulario de siempre con lo ya escrito.
+
+**Casos de prueba** (`dia.test.ts`, `delegar.test.ts`, `e2e/pulido.*.spec.ts`, `e2e/paquete-1-config.escritorio.spec.ts`):
+- Plan de 5 con 3 cerradas y racha de 4 → anillo al 60 %, «3 de 5 hoy», «Racha de 4 días». Sin plan y 1 hecha → «1 hecho hoy»; 9 hechas → anillo lleno, no más.
+- Enviada hace 3 días y ya en Hoy → «Hoy · enviado hace 3 días». «Sin acomodar» se pinta del mismo gris que las demás.
+- Crear en escritorio → al centro; Esc con texto → pregunta de menos de media pantalla, centrada. Abrir una ficha → pegada a la derecha.
+- Con una ficha abierta y editada, tocar otra tarjeta → se guarda el cambio y se abre la otra.
+- Fila abierta en Recibidos sin mensajes → cuatro iconos arriba a la derecha, sin encimarse con el título; el chat sin caja de más.
+- Archivar con 3 días → la ficha aparece en Configuración › Archivo; buscar «zzzz» → «Nada con «zzzz».»; «Regresar al tablero» → vuelve a Hecho.
+- Teléfono: la primera ficha empieza donde empieza el título y la columna siguiente asoma; el «+» abre la hoja corta de menos de 170 px pegada abajo; «Más opciones» conserva lo escrito.

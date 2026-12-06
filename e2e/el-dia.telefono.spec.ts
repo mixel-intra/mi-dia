@@ -17,10 +17,10 @@ test("sin tira de anillos ni pie: el resumen y el día van en el menú «···�
   await abrir(page, "10:00");
   await expect(page.locator(".dock")).toBeHidden();
   await expect(page.locator(".foot .day-btn")).toBeHidden();
-  await expect(page.locator(".btn-enviados")).toBeHidden();
+  await expect(page.locator(".btn-enviados")).toBeVisible();
   await page.getByRole("button", { name: "Mi perfil y configuración" }).click();
   const menu = page.locator(".menu-perfil");
-  await expect(menu.locator(".menu-stats")).toHaveText("1 hoy · racha de 3 días");
+  await expect(menu.locator(".como-vas")).toHaveText("Cómo vas1 hecho hoyRacha de 3 días");
   await expect(menu.getByRole("button", { name: "Empezar mi día" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.locator(".col-switch").click();
@@ -44,7 +44,7 @@ test("«Empezar mi día» se abre desde la bienvenida, sale desde abajo con los 
   await boton.click();
   await expect(aviso(page)).toContainText("Plan listo: 4 para hoy");
   await page.getByRole("button", { name: "Mi perfil y configuración" }).click();
-  await expect(page.locator(".menu-perfil .menu-stats")).toContainText("0/4 hoy");
+  await expect(page.locator(".menu-perfil .como-vas b")).toHaveText("0 de 4 hoy");
 });
 
 test("sin la bienvenida, «Empezar mi día» ya no se abre solo: se abre desde el menú «···»", async ({ page }) => {

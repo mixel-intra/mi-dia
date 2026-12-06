@@ -32,7 +32,7 @@ test("12 · el botón de la esquina es mi inicial y abre Configuración directo:
   // Medidas de diseño (offset*: sin la animación de entrada).
   expect(await config(page).evaluate((d: HTMLElement) => [d.offsetWidth, d.offsetHeight])).toEqual([900, 640]);
   expect(await config(page).locator(".set-side").evaluate((d: HTMLElement) => d.offsetWidth)).toBe(248);
-  await expect(config(page).locator(".set-nav button")).toHaveText(["Perfil", "Etiquetas", "Mi día", "Atajos"]);
+  await expect(config(page).locator(".set-nav button")).toHaveText(["Perfil", "Etiquetas", "Mi día", "Archivo", "Atajos"]);
   await expect(seccion(page, "Perfil")).toHaveAttribute("aria-current", "page");
   await expect(config(page).locator("h2")).toHaveText("Perfil");
 
@@ -107,22 +107,31 @@ test("12 · Etiquetas: «Nueva etiqueta» la crea con el cursor en el nombre; el
 
 test("12 · Mi día: los días del archivo (7 por defecto), «Ver el archivo», «Se repiten» y la jornada", async ({ page }) => {
   await abrirConfig(page, "Mi día");
-  const dias = config(page).getByRole("radiogroup", { name: "Archivar lo hecho después de" });
-  await expect(dias.getByRole("radio")).toHaveText(["3 días", "7 días", "14 días", "30 días", "Nunca"]);
-  await expect(dias.getByRole("radio", { name: "7 días" })).toHaveAttribute("aria-checked", "true");
-  await expect(config(page).getByRole("button", { name: "Ver el archivo (0)" })).toBeVisible();
   await expect(config(page).getByRole("button", { name: "Todavía no se repite ninguna" })).toBeDisabled();
   await expect(config(page).locator(".pf-note").last()).toHaveText(
     "De 9:00 a 17:00. A las 12:00 y a las 15:00 te digo cómo vas, y el día se puede cerrar desde las 17:00.",
   );
+  // El archivo tiene su propia sección (decisión 167): la lista, su buscador y cada cuánto se archiva.
+  await config(page).locator(".set-nav button", { hasText: "Archivo" }).click();
+  const dias = config(page).getByRole("radiogroup", { name: "Archivar lo hecho después de" });
+  await expect(dias.getByRole("radio")).toHaveText(["3 días", "7 días", "14 días", "30 días", "Nunca"]);
+  await expect(dias.getByRole("radio", { name: "7 días" })).toHaveAttribute("aria-checked", "true");
+  await expect(config(page).locator(".pane .pf-note").first()).toHaveText("El archivo está vacío.");
 
-  // Con 3 días, lo del viernes (4 días) se archiva en ese momento.
+  // Con 3 días, lo del viernes (4 días) se archiva en ese momento y aparece ahí mismo.
   await dias.getByRole("radio", { name: "3 días" }).click();
   await expect(dias.getByRole("radio", { name: "3 días" })).toHaveAttribute("aria-checked", "true");
-  await expect(config(page).getByRole("button", { name: "Ver el archivo (1)" })).toBeVisible();
-  await config(page).getByRole("button", { name: "Ver el archivo (1)" }).click();
-  await expect(buscador(page).getByPlaceholder("Buscar en el archivo")).toBeVisible();
-  await expect(buscador(page).locator(".find-row .find-t")).toHaveText(["Conectar API de conversiones"]);
+  await expect(config(page).getByPlaceholder("Buscar en el archivo")).toBeVisible();
+  await expect(config(page).locator(".arch-list li b")).toHaveText(["Conectar API de conversiones"]);
+  // El buscador filtra la lista, y «Regresar al tablero» la devuelve a Hecho.
+  await config(page).getByPlaceholder("Buscar en el archivo").fill("zzzz");
+  await expect(config(page).locator(".arch-list li")).toHaveCount(0);
+  await expect(config(page).locator(".pane .pf-note").first()).toHaveText("Nada con «zzzz».");
+  await config(page).getByPlaceholder("Buscar en el archivo").fill("api");
+  await config(page).getByRole("button", { name: "Regresar al tablero: Conectar API de conversiones" }).click();
+  await expect(config(page).locator(".arch-list li")).toHaveCount(0);
+  await config(page).getByRole("button", { name: "Listo" }).click();
+  await expect(ficha(page, "Conectar API de conversiones")).toBeVisible();
 });
 
 test("12 · Mi día: una tarea que se repite sale en la lista y se puede dejar de repetir, con «Deshacer»", async ({ page }) => {

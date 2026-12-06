@@ -332,7 +332,12 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     const conChat = Boolean(e.mensajes || e.toqueDia || escribiendo === e.id);
     const porAprobar = esperaVistoBueno(e);
     return (
-      <div className={`sent-row sx-row${e.col === "done" ? " is-done" : ""}${cambio ? " is-new" : ""}${abiertaEsta ? " is-open" : ""}`} key={e.id}>
+      <div
+        className={`sent-row sx-row${e.col === "done" ? " is-done" : ""}${cambio ? " is-new" : ""}${abiertaEsta ? " is-open" : ""}`}
+        key={e.id}
+        // Cuántos iconos lleva arriba a la derecha, para que el título les deje su lugar.
+        style={{ "--iconos": 1 + (e.mensajes || e.toqueDia ? 0 : 1) + (e.col !== "done" ? 1 : 0) + (e.col === "inbox" ? 1 : 0) } as CSSProperties}
+      >
         <button
           className="s-top"
           type="button"
@@ -345,7 +350,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
           <i className={`sx-dot tone-${columna(e.col).tono}${e.col === "inbox" ? " hollow" : ""}`} aria-hidden="true" />
           <span className="s-main">
             <span className="s-title">{e.title}</span>
-            <span className={`s-meta${linea.atorada ? " is-late" : ""}`}>
+            <span className="s-meta">
               {turno ? <b className="who">{primerNombre(e.para)} · </b> : null}
               {cambio && !turno ? <b>Cambió · </b> : null}
               {linea.texto}
@@ -380,6 +385,55 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
             </span>
           ) : null}
         </button>
+        {abiertaEsta && preguntando?.id !== e.id ? (
+          <div className="s-acts sx-acts">
+            {/* Con mensajes o un toque la conversación ya está a la vista; sin ellos, este icono la abre y la cierra. */}
+            {e.mensajes || e.toqueDia ? null : (
+              <button
+                className={`s-act${conChat ? " is-on" : ""}`}
+                type="button"
+                aria-pressed={conChat}
+                aria-label={`Escribirle a ${primerNombre(e.para)}`}
+                title="Escribirle"
+                onClick={() => setEscribiendo(escribiendo === e.id ? null : e.id)}
+              >
+                <IconoBurbuja />
+              </button>
+            )}
+            {e.col !== "done" ? (
+              <button
+                className="s-act s-urge"
+                type="button"
+                disabled={!puedoDarToque(e, hoy) || tocando === e.id}
+                aria-label={puedoDarToque(e, hoy) ? "Dar un toque: esto urge" : "Toque enviado hoy"}
+                title={puedoDarToque(e, hoy) ? "Dar un toque: esto urge" : "Toque enviado hoy"}
+                onClick={() => setPreguntando({ id: e.id, tipo: "toque" })}
+              >
+                <IconoCampana />
+              </button>
+            ) : null}
+            {e.col === "inbox" ? (
+              <button
+                className="s-act"
+                type="button"
+                aria-label="Retirar y regresarlo a mi tablero"
+                title="Retirar y regresarlo a mi tablero"
+                onClick={() => setPreguntando({ id: e.id, tipo: "retirar" })}
+              >
+                <IconoRegresar />
+              </button>
+            ) : null}
+            <button
+              className="s-act s-trash"
+              type="button"
+              aria-label="Eliminar este pendiente"
+              title="Eliminar"
+              onClick={() => setPreguntando({ id: e.id, tipo: "eliminar" })}
+            >
+              <IconoBasurero />
+            </button>
+          </div>
+        ) : null}
         {porAprobar && !abiertaEsta ? <PreguntaVistoBueno alAprobar={() => alVistoBueno(e)} alRegresar={(motivo) => alRegresar(e, motivo)} /> : null}
         {abiertaEsta ? (
           <div className="s-thread sx-thread">
@@ -435,56 +489,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                   {PREGUNTAS[preguntando.tipo].si}
                 </button>
               </div>
-            ) : (
-              <div className="s-acts sx-acts">
-                {/* Con mensajes la conversación ya está a la vista; sin ellos, el icono la abre y la cierra. */}
-                <button
-                  className={`s-act${conChat ? " is-on" : ""}`}
-                  type="button"
-                  aria-pressed={conChat}
-                  aria-label={e.mensajes ? `Conversación con ${primerNombre(e.para)}` : `Escribirle a ${primerNombre(e.para)}`}
-                  title={e.mensajes ? "Conversación" : "Escribirle"}
-                  onClick={() => {
-                    if (e.mensajes || e.toqueDia) return;
-                    setEscribiendo(escribiendo === e.id ? null : e.id);
-                  }}
-                >
-                  <IconoBurbuja />
-                </button>
-                {e.col !== "done" ? (
-                  <button
-                    className="s-act s-urge"
-                    type="button"
-                    disabled={!puedoDarToque(e, hoy) || tocando === e.id}
-                    aria-label={puedoDarToque(e, hoy) ? "Dar un toque: esto urge" : "Toque enviado hoy"}
-                    title={puedoDarToque(e, hoy) ? "Dar un toque: esto urge" : "Toque enviado hoy"}
-                    onClick={() => setPreguntando({ id: e.id, tipo: "toque" })}
-                  >
-                    <IconoCampana />
-                  </button>
-                ) : null}
-                {e.col === "inbox" ? (
-                  <button
-                    className="s-act"
-                    type="button"
-                    aria-label="Retirar y regresarlo a mi tablero"
-                    title="Retirar y regresarlo a mi tablero"
-                    onClick={() => setPreguntando({ id: e.id, tipo: "retirar" })}
-                  >
-                    <IconoRegresar />
-                  </button>
-                ) : null}
-                <button
-                  className="s-act s-trash"
-                  type="button"
-                  aria-label="Eliminar este pendiente"
-                  title="Eliminar"
-                  onClick={() => setPreguntando({ id: e.id, tipo: "eliminar" })}
-                >
-                  <IconoBasurero />
-                </button>
-              </div>
-            )}
+            ) : null}
             {porAprobar ? (
               <PreguntaVistoBueno
                 texto={`${primerNombre(e.para)} ya lo cerró. ¿Quedó bien?`}
@@ -685,7 +690,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                   </span>
                   <span className="sx-who">
                     <b>{nombre(g.persona)}</b>
-                    <small className={resumen.atorada ? "is-late" : undefined}>{resumen.texto}</small>
+                    <small>{resumen.texto}</small>
                   </span>
                   <span className="sx-of">
                     {g.hechos} de {g.total}

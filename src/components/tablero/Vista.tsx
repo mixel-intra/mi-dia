@@ -4,7 +4,7 @@
 // En escritorio, un icono junto al botón de mi perfil; al pasar el cursor dice a cuál cambia
 // (también con la tecla E). En el teléfono vive en el menú «···» (paquete 1, punto 12).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Vista } from "@/lib/tablero/tipos";
 import { Cara } from "./Configuracion";
 import { IconoMenu, IconoVistaCompacta, IconoVistaExpandida } from "./iconos";
@@ -44,8 +44,8 @@ interface PropsMenu {
   subtitulo: string;
   foto: string | null;
   alConfiguracion: () => void;
-  /** Teléfono (paquete 2, punto 5): «0 hoy · racha de 3 días», bajo el nombre. */
-  resumen: string;
+  /** «Cómo vas» (decisión 169): el avance de hoy (anillo en la foto) y la racha, arriba en el menú del teléfono. */
+  comoVas: { fraccion: number; hoy: string; racha: string };
   /** «Empezar mi día» o «Cerrar mi día»: lo mismo que el botón del pie. Nulo si hoy no toca ninguno. */
   dia: { texto: string; alAbrir: () => void } | null;
   /** «Buscar y filtrar»: abre lo que abre el botón de filtros. */
@@ -58,7 +58,7 @@ interface PropsMenu {
  * puesto (abre Configuración), los números del día, «Empezar mi día» o «Cerrar mi día»,
  * «Buscar y filtrar», Vista (Expandida, Compacta) y Configuración (paquete 2, punto 5).
  */
-export function MenuPerfil({ vista, alVista, nombre, subtitulo, foto, alConfiguracion, resumen, dia, alBuscar }: PropsMenu) {
+export function MenuPerfil({ vista, alVista, nombre, subtitulo, foto, alConfiguracion, comoVas, dia, alBuscar }: PropsMenu) {
   const [abierto, setAbierto] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
   const caja = useRef<HTMLDivElement>(null);
@@ -95,6 +95,7 @@ export function MenuPerfil({ vista, alVista, nombre, subtitulo, foto, alConfigur
         aria-label="Mi perfil y configuración"
         aria-haspopup="true"
         aria-expanded={abierto}
+        style={{ "--avance": `${Math.round(comoVas.fraccion * 100)}%` } as CSSProperties}
         onClick={() => {
           if (window.matchMedia(TELEFONO).matches) setAbierto((a) => !a);
           else configurar();
@@ -112,7 +113,14 @@ export function MenuPerfil({ vista, alVista, nombre, subtitulo, foto, alConfigur
               <small>{subtitulo}</small>
             </span>
           </button>
-          <p className="menu-stats">{resumen}</p>
+          <div className="como-vas" style={{ "--avance": `${Math.round(comoVas.fraccion * 100)}%` } as CSSProperties}>
+            <i className="cv-ring" aria-hidden="true" />
+            <p>
+              <span className="cv-h">Cómo vas</span>
+              <b>{comoVas.hoy}</b>
+              <small>{comoVas.racha}</small>
+            </p>
+          </div>
           <hr />
           {dia ? (
             <button

@@ -146,8 +146,9 @@ export function meToca(e: Pick<Enviado, "pideOk" | "okAt" | "col" | "noLeidos">)
 }
 
 /**
- * La segunda línea de una fila: «Sin acomodar · enviado hace 3 días» (atorada, en rojo: 2 días o
- * más en Recibidos), «Enviado hoy», «Hoy · desde ayer», «Hecho ayer», o que falta mi visto bueno.
+ * La segunda línea de una fila: en qué va y cuándo se envió, sin color (decisión 165). «Sin
+ * acomodar · enviado hace 3 días» (atorada: 2 días o más en Recibidos), «Enviado hoy», «Hoy ·
+ * enviado ayer», «Hecho ayer», o que falta mi visto bueno.
  */
 export function lineaDeEnviado(e: Enviado, hoy: string, zona: string): { texto: string; atorada: boolean } {
   if (esperaVistoBueno(e)) return { texto: "Ya lo cerró: falta tu visto bueno", atorada: false };
@@ -157,12 +158,12 @@ export function lineaDeEnviado(e: Enviado, hoy: string, zona: string): { texto: 
     return estado.rezagado ? { texto: `Sin acomodar · enviado ${enviado}`, atorada: true } : { texto: `Enviado ${enviado}`, atorada: false };
   }
   if (e.col === "done") return { texto: `Hecho ${haceCuanto(e.doneOn ?? hoy, hoy)}`, atorada: false };
-  return { texto: `${columna(e.col).nombre} · desde ${haceCuanto(e.sinceOn, hoy)}`, atorada: false };
+  return { texto: `${columna(e.col).nombre} · enviado ${haceCuanto(diaLocal(zona, new Date(e.sentAt)), hoy)}`, atorada: false };
 }
 
 /**
- * Bajo el nombre de cada persona, lo que importa de sus filas a la vista: «2 sin acomodar» (en
- * rojo) si hay atoradas; si no, «1 recién enviado», «3 en marcha» o «2 hechos».
+ * Bajo el nombre de cada persona, lo que importa de sus filas a la vista: «2 sin acomodar» si
+ * hay atoradas (sin color: el rojo es solo para lo vencido, decisión 165); si no, «1 recién enviado», «3 en marcha» o «2 hechos».
  */
 export function resumenDePersona(filas: readonly Enviado[], hoy: string, zona: string): { texto: string; atorada: boolean } {
   const recibidas = filas.filter((e) => e.col === "inbox");

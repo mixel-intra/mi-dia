@@ -24,7 +24,7 @@ import { vencimiento } from "@/lib/tiempo/tiempo";
 import { CampoEtiqueta } from "./CampoEtiqueta";
 import { MarcaEtiqueta } from "./MarcaEtiqueta";
 import { movimientoReducido } from "./useFlip";
-import { IconoCampana } from "./iconos";
+import { IconoCampana, IconoMandar } from "./iconos";
 import { SelectorRepetir } from "./SelectorRepetir";
 import { useDespliegue } from "./useDespliegue";
 
@@ -71,6 +71,8 @@ interface Props {
   urgePor?: string;
   /** La conversación (solo en fichas recibidas). */
   conversacion?: ReactNode;
+  /** Clic fuera de una ficha abierta, ya guardada: dónde cayó, por si fue en otra tarjeta. */
+  alTocarFuera?: (x: number, y: number) => void;
   alCerrar: (cierre: CierreHoja) => void;
 }
 
@@ -91,9 +93,12 @@ export function HojaFicha({
   remitente,
   urgePor,
   conversacion,
+  alTocarFuera,
   alCerrar,
 }: Props) {
   const crear = ficha === null;
+  // Teléfono, al crear (decisión 170): una hoja corta pegada al teclado. «Más opciones» abre la completa.
+  const [corta, setCorta] = useState(() => crear && typeof window !== "undefined" && window.matchMedia("(max-width: 759px), (max-height: 500px)").matches);
   const dialogo = useRef<HTMLDialogElement>(null);
   const titulo = useRef<HTMLTextAreaElement>(null);
   const listo = useRef<HTMLButtonElement>(null);
@@ -158,6 +163,22 @@ export function HojaFicha({
   }, [crear]);
 
   useLayoutEffect(ajustarAlto, [v.title]);
+
+  // La hoja corta sube con el teclado: lo que el teclado tapa de la pantalla se vuelve su margen.
+  useEffect(() => {
+    const d = dialogo.current;
+    const vista = window.visualViewport;
+    if (!corta || !d || !vista) return;
+    const acomodar = () => d.style.setProperty("--teclado", `${Math.max(0, window.innerHeight - vista.height - vista.offsetTop)}px`);
+    acomodar();
+    vista.addEventListener("resize", acomodar);
+    vista.addEventListener("scroll", acomodar);
+    return () => {
+      vista.removeEventListener("resize", acomodar);
+      vista.removeEventListener("scroll", acomodar);
+      d.style.removeProperty("--teclado");
+    };
+  }, [corta]);
 
   useEffect(() => {
     if (crear || !cargarHistorial) return;
@@ -333,7 +354,7 @@ export function HojaFicha({
   return (
     <dialog
       ref={dialogo}
-      className={`hoja ficha${crear ? "" : " con-datos"}`}
+      className={`hoja ficha${crear ? "" : " con-datos"}${corta ? " corta" : ""}`}
       aria-labelledby="fTitle"
       onClose={(e) => {
         // React pasa hacia arriba el «close» de un diálogo de adentro (la conversación completa).
@@ -348,7 +369,9 @@ export function HojaFicha({
       }}
       onClick={(e) => {
         // Con la pregunta a la vista, clic fuera no hace nada: hay que elegir.
-        if (e.target === dialogo.current && !preguntando) salir();
+        if (e.target !== dialogo.current || preguntando) return;
+        salir();
+        if (!crear) alTocarFuera?.(e.clientX, e.clientY);
       }}
     >
       <form
@@ -401,7 +424,7 @@ export function HojaFicha({
           className="f-title"
           id="fTitle"
           rows={1}
-          placeholder="Título"
+          placeholder={corta ? "¿Qué hay que hacer?" : "Título"}
           maxLength={MAX_TITULO_HOJA}
           enterKeyHint="done"
           value={v.title}
@@ -413,6 +436,31 @@ export function HojaFicha({
             }
           }}
         />
+
+        {corta ? (
+          <div className="quick">
+            <div className="quick-cols" role="group" aria-label="Dónde va">
+              {(["doing", "todo"] as const).map((id) => (
+                <button key={id} type="button" aria-pressed={v.col === id} onClick={() => cambiar("col", id)}>
+                  {columna(id).corto}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="quick-more"
+              onClick={() => {
+                setCorta(false);
+                requestAnimationFrame(() => titulo.current?.focus());
+              }}
+            >
+              Más opciones
+            </button>
+            <button type="submit" className="quick-go" aria-label="Agregar">
+              <IconoMandar />
+            </button>
+          </div>
+        ) : null}
 
         {crear ? null : (
           <div className="facts">

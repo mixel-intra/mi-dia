@@ -146,6 +146,15 @@ Reglas y textos en `02` §22; capturas en `docs/capturas/paquete-2/`.
 - **Enviados** (`PanelEnviados.tsx`): resumen con barra, «Te toca» plegable arriba y una sección plegable por persona; cada tarea es una ficha suave.
 - **Ficha** (`HojaFicha.tsx`): panel lateral en escritorio; tres datos bajo el título y «Marcar como hecho» abajo.
 
+### Pulido del 5 dic (`02` §23, `pulido.css`)
+
+- **Tablero:** columnas y fichas sin desenfoque; la lista se desvanece al final de su columna.
+- **Crear:** al centro en escritorio, igual que su pregunta al salir. En teléfono, hoja corta pegada al teclado con el título, «Hoy» o «Por hacer», «Más opciones» y la flecha.
+- **Ficha abierta:** tocar otra tarjeta la cambia.
+- **Enviados:** sin rojo en «sin acomodar»; la fila abierta trae los iconos arriba a la derecha y el chat en una sola caja.
+- **Configuración › Archivo:** lista, buscador, «Regresar al tablero» y cada cuánto se archiva.
+- **Teléfono:** columnas sin marco y alineadas con el título, con la siguiente asomando; icono de Enviados arriba; mi foto con el anillo de hoy, y «Cómo vas» al abrir el menú.
+
 ## Pie de página
 
 - **Día sin empezar:** reloj + raya + "Empezar mi día".

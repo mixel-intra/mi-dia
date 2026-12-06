@@ -5,7 +5,8 @@ import { abrirTablero } from "./ayudas";
 
 test("Enviados se abre desde el título y sale desde abajo", async ({ page }) => {
   await abrirTablero(page);
-  await expect(page.locator(".btn-enviados")).toBeHidden();
+  // El icono de Enviados volvió al encabezado (decisión 168); el título también lo abre.
+  await expect(page.locator(".btn-enviados")).toBeVisible();
   await expect(page.locator("#stSent")).toBeHidden();
   await page.locator(".col-switch").click();
   await page.locator(".col-menu button", { hasText: "Enviados" }).click();

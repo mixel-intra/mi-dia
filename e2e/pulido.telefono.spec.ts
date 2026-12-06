@@ -1,0 +1,78 @@
+// Pulido después del paquete 2 en teléfono (docs/02, sección 23; decisiones 168 a 170).
+// Contra /prueba; «hoy» es el martes 1 de diciembre de 2026.
+
+import { expect, test } from "@playwright/test";
+import { abrirTablero, aviso, ficha } from "./ayudas";
+
+test("la columna no tiene marco, queda alineada con el título y asoma la siguiente", async ({ page }) => {
+  await abrirTablero(page);
+  const ancho = page.viewportSize()!.width;
+  expect(await page.locator("#col-inbox").evaluate((c) => getComputedStyle(c, "::before").display)).toBe("none");
+  const titulo = (await page.locator(".col-switch").boundingBox())!;
+  const primera = (await page.locator("#col-inbox .card").first().boundingBox())!;
+  expect(Math.abs(primera.x - titulo.x)).toBeLessThanOrEqual(1);
+  const siguiente = (await page.locator("#col-todo .card").first().boundingBox())!;
+  expect(siguiente.x).toBeGreaterThan(primera.x + primera.width);
+  expect(siguiente.x).toBeLessThan(ancho - 16); // se asoma al menos 16 px
+
+  // Al cambiar de columna desde el título, la nueva también queda bajo el título.
+  await page.locator(".col-switch").click();
+  await page.locator(".col-menu button", { hasText: "Hoy" }).click();
+  await expect(page.locator(".col-switch")).toContainText("Hoy");
+  await expect.poll(async () => Math.round((await page.locator("#col-doing .card").first().boundingBox())!.x)).toBe(Math.round(titulo.x));
+});
+
+test("Enviados tiene su icono arriba, con un punto azul cuando algo me toca", async ({ page }) => {
+  await abrirTablero(page, "?visto");
+  const boton = page.locator(".btn-enviados");
+  await expect(boton).toBeVisible();
+  await expect(boton.locator(".lbl")).toBeHidden();
+  await expect(boton.locator(".badge")).toBeVisible();
+  await boton.click();
+  await expect(page.locator("dialog.drawer[open] #sentTitle")).toHaveText("Enviados");
+});
+
+test("mi foto lleva el anillo del avance de hoy y el menú abre con «Cómo vas»", async ({ page }) => {
+  await abrirTablero(page, "?dia=empezado");
+  const boton = page.locator(".btn-perfil");
+  await expect(boton.locator(".menu-face")).toBeVisible();
+  const avance = await boton.evaluate((b) => b.style.getPropertyValue("--avance"));
+  expect(avance).toMatch(/^\d+%$/);
+  expect(await boton.evaluate((b) => getComputedStyle(b, "::before").backgroundImage)).toContain("conic-gradient");
+  await boton.click();
+  const como = page.locator(".menu-perfil .como-vas");
+  await expect(como.locator(".cv-h")).toHaveText("Cómo vas");
+  await expect(como.locator("b")).toHaveText(/^\d+ de \d+ hoy$/);
+  await expect(como.locator("small")).toHaveText(/^Racha de \d+ días?$/);
+});
+
+test("crear desde el «+»: una hoja corta con el título, dónde va y la flecha; «Más opciones» abre la completa", async ({ page }) => {
+  await abrirTablero(page);
+  await page.locator("button.fab").click();
+  const hoja = page.locator("dialog.hoja.ficha[open]");
+  await expect(hoja).toHaveClass(/corta/);
+  await expect(hoja.getByPlaceholder("¿Qué hay que hacer?")).toBeFocused();
+  for (const fuera of [".sheet-head", ".to-wrap", "details.more"]) await expect(hoja.locator(fuera), fuera).toBeHidden();
+  await expect.poll(async () => {
+    const c = (await hoja.boundingBox())!;
+    return c.height < 170 && Math.round(c.y + c.height) === page.viewportSize()!.height;
+  }).toBe(true);
+  // Viendo Recibidos nace en Por hacer; un toque la manda a Hoy.
+  const donde = hoja.getByRole("group", { name: "Dónde va" });
+  await expect(donde.getByRole("button", { name: "Por hacer" })).toHaveAttribute("aria-pressed", "true");
+  await donde.getByRole("button", { name: "Hoy" }).click();
+  await hoja.getByPlaceholder("¿Qué hay que hacer?").fill("Llamar al contador");
+  await hoja.getByRole("button", { name: "Agregar" }).click();
+  await expect(aviso(page)).toContainText("Agregado a Hoy");
+  await expect(page.locator("#col-doing").locator(".card", { hasText: "Llamar al contador" })).toHaveCount(1);
+
+  // «Más opciones» conserva lo escrito y enseña el formulario de siempre.
+  await page.locator("button.fab").click();
+  await hoja.getByPlaceholder("¿Qué hay que hacer?").fill("Con detalles");
+  await hoja.getByRole("button", { name: "Más opciones" }).click();
+  await expect(hoja).not.toHaveClass(/corta/);
+  await expect(hoja.getByLabel("Título")).toHaveValue("Con detalles");
+  await expect(hoja.locator("#fTo")).toBeVisible();
+  await hoja.getByRole("button", { name: "Agregar" }).click();
+  await expect(ficha(page, "Con detalles")).toHaveCount(1);
+});
