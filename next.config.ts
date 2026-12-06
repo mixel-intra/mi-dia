@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // `next dev` escribe un AGENTS.md genérico en la raíz; las instrucciones del repo viven en CLAUDE.md.
   agentRules: false,
+  // Una nota de voz viaja en una acción de servidor: hasta 2.2 MB de audio, unos 3 MB en base64.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   env: {
     // La versión de esta construcción (el commit que publica GitHub Actions). El tablero la compara con
     // /api/version para recargarse cuando se publica otra (decisión 116). En desarrollo, «local».

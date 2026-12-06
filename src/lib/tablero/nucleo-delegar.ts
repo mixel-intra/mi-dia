@@ -7,7 +7,7 @@ import "server-only";
 
 import { conversacionDe, conversacionesRecibidas, enviadosDe, filaAMensaje } from "./conversaciones-servidor";
 import { esTipoAviso, type Aviso } from "./avisos";
-import { motivoDeRegreso, type Conversacion, type Enviado, type Mensaje } from "./delegar";
+import { MAX_BYTES_DE_VOZ, MAX_SEGUNDOS_DE_VOZ, motivoDeRegreso, tipoDeVoz, type Conversacion, type Enviado, type Mensaje, type NotaDeVoz } from "./delegar";
 import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } from "./filas";
 import type { Sesion } from "./nucleo";
 import type { ColumnaId, Ficha } from "./tipos";
@@ -109,6 +109,34 @@ export async function comentar(sesion: Sesion, idFicha: string, textoPedido: str
   // Al escribir, lo anterior ya se leyó.
   await marcarLeida(sesion, id);
   return filaAMensaje(data!);
+}
+
+/** Mandar una nota de voz a la conversación (docs/02, sección 25). La base revisa quién y cuánto. */
+export async function mandarNotaDeVoz(sesion: Sesion, idFicha: string, nota: NotaDeVoz): Promise<Mensaje> {
+  const { supabase } = sesion;
+  const id = validarId(idFicha);
+  const mime = typeof nota?.mime === "string" ? tipoDeVoz(nota.mime) : null;
+  const segundos = Number(nota?.segundos);
+  const audio = typeof nota?.audio === "string" ? nota.audio : "";
+  if (!mime || !Number.isInteger(segundos) || segundos < 1 || segundos > MAX_SEGUNDOS_DE_VOZ) throw new Error("Dato inválido: nota de voz");
+  // base64: 4 letras por cada 3 bytes.
+  if (!audio || !/^[A-Za-z0-9+/]+=*$/.test(audio) || audio.length > Math.ceil(MAX_BYTES_DE_VOZ / 3) * 4) throw new Error("Dato inválido: nota de voz");
+  const { data, error } = await supabase
+    .rpc("mandar_nota_de_voz", { p_tarea: id, p_audio: audio, p_mime: mime, p_segundos: segundos })
+    .single<{ id: string; task_id: string; author_id: string; kind: "message"; body: string; created_at: string }>();
+  falla("mandar la nota de voz", error);
+  await marcarLeida(sesion, id);
+  return { ...filaAMensaje(data!), voz: segundos };
+}
+
+/** El audio de una nota, para oírla: solo quien está en esa conversación. */
+export async function audioDeNota({ supabase }: Sesion, idComentario: string): Promise<{ mime: string; audio: string }> {
+  const { data, error } = await supabase.rpc("nota_de_voz", { p_comentario: validarId(idComentario) });
+  falla("abrir la nota de voz", error);
+  const nota = (data as { mime: string; audio: string }[] | null)?.[0];
+  if (!nota) throw new Error("No existe esa nota de voz");
+  // Postgres parte el base64 en renglones.
+  return { mime: nota.mime, audio: nota.audio.replace(/\s+/g, "") };
 }
 
 /** Abrir la conversación la marca como leída. */

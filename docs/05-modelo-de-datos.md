@@ -188,6 +188,10 @@ La base real no lleva datos de ejemplo. El ejemplo del prototipo está traducido
 - `adelantar_dia(p_fichas)`: con el día empezado y sin cerrar, vuelve a armar el plan con las mismas reglas de `empezar_dia`; lo que ya no está en Recibidos, Por hacer ni Hoy se queda en el plan.
 - Los cortes de ritmo ya avisados no se guardan en la base: van en el equipo (`localStorage`, `mi-dia:cortes:<usuario>`).
 
+### Notas de voz (6 dic, decisión 178)
+
+`voice_notes` (`comment_id` → `comments`, `seconds`, `mime`, `audio`): el audio de un comentario que es nota de voz. Se lee la duración con la RLS de la conversación; el audio no se lee de la tabla. `mandar_nota_de_voz(tarea, audio en base64, mime, segundos)` crea el comentario «Nota de voz» y guarda el audio; `nota_de_voz(comentario)` lo entrega en base64. Las dos revisan que quien llama esté en la conversación. Se borra en cascada con el comentario y con la ficha.
+
 ## Tiempo real
 
 Hace falta que le llegue al usuario conectado, sin recargar: fichas nuevas en Recibidos, cambios en sus enviados, mensajes, toques y avisos. El mecanismo depende del stack (ver pendientes abiertos).

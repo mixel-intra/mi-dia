@@ -83,7 +83,8 @@ Están implementados en el prototipo; revísalos.
 - **Cambio de zona horaria.** Qué pasa con el plan y la racha si alguien viaja.
 - **Seguridad y privacidad.** Nada definido más allá de "cada quien ve lo suyo".
 - **Idiomas.** Solo español de México.
-- **Notas de voz en el chat (pedido de Eyder, 6 dic).** Falta decidir antes de construir: duración máxima, dónde se guardan los audios (Supabase Storage, con su costo) y por cuánto tiempo, si el conector de Claude las ve, y qué pasa al eliminar la ficha. Necesita migración (tabla o columna y un bucket con permisos).
+
+- **Notas de voz en un iPhone real.** Grabar y oír solo se probó en Chrome con un micrófono de mentira. Safari graba en otro formato (mp4) y a veces pide un segundo toque para reproducir.
 
 ## E. Estratégico (no bloquea, pero conviene tenerlo presente)
 

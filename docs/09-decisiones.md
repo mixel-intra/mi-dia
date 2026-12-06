@@ -207,6 +207,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 175 | **(6 dic) «Listo» es una palomita** (con `aria-label` «Listo»). | Lo pidió Eyder: más sobrio. |
 | 176 | **(6 dic) En teléfono, la raya de la columna a la vista lleva el color de la columna.** Solo esa; los demás puntos siguen grises. | Lo pidió Eyder. Es señal (dice dónde estás), no decoración. |
 | 177 | **(6 dic) El toque en Enviados es ámbar, no rojo.** Mezcla de `--warn` con tinta para que contraste sobre claro. | Lo pidió Eyder: se confundía con el basurero. El rojo queda para eliminar y lo vencido. |
+| 178 | **(6 dic) Notas de voz en la conversación: hasta 2 minutos, el audio se guarda en la base (tabla `voice_notes`), no en Storage.** Una nota es un comentario normal («Nota de voz») con su audio aparte; la mandan y la oyen solo las dos personas de la conversación; se borra con la ficha; Claude solo ve el texto. Viaja en base64 por una acción de servidor (tope de 2.2 MB en la app, 3 MB en la base). | Lo pidió Eyder. En la base tiene los mismos permisos que la conversación, se prueba en PGlite como todo lo demás y se borra sola con la ficha; Storage pedía un bucket y políticas que las pruebas no cubren. Para seis personas y notas cortas el peso es poco; si crece, se mueve a Storage. |
 
 ## Referencias que se consultaron
 

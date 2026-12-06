@@ -106,7 +106,7 @@ Panel que entra desde la derecha (en teléfono, desde abajo).
 - "Abiertos · Hechos · Todos"
 - Un bloque por persona: iniciales, nombre, "0 de 2 hechos".
 - Cada fila: título, "Enviado hace 3 días · sigue sin acomodar", último estatus, barra de avance, estatus a la derecha, globo de mensajes.
-- Al abrir una fila: "Conversación con Ana", campo "Escríbele a Ana…", "Dar un toque: esto urge", y si aplica "Retirar y regresarlo a mi tablero".
+- Al abrir una fila: "Conversación con Ana", campo "Escríbele a Ana…" (con el campo vacío, el botón es un micrófono para mandar una nota de voz de hasta 2 minutos; `02` §25), "Dar un toque: esto urge", y si aplica "Retirar y regresarlo a mi tablero".
 - Vacío: "Aún no envías nada. Crea un pendiente con el botón Nuevo y elige a quién va en "Para"."
 - Con filtro Abiertos y nada abierto: "Nada abierto: todo lo que enviaste ya está hecho."
 

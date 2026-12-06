@@ -609,3 +609,24 @@ Casos de prueba:
 **Teléfono: la raya de la columna a la vista lleva el color de esa columna** (gris en Por hacer, azul en Hoy, naranja en En revisión, verde en Hecho). Los demás puntos siguen grises.
 
 **El toque es ámbar.** La campana de «dar un toque» en Enviados ya no es roja: el rojo queda para eliminar y para lo vencido.
+
+## 25. Notas de voz en la conversación (6 dic 2026)
+
+Pedido de Eyder (decisión 178). En la conversación de una ficha enviada, además de escribir, se puede mandar una nota de voz.
+
+- **Quién.** Las mismas dos personas de la conversación: quien envió la ficha y quien la tiene. Nadie más la manda ni la oye.
+- **Cuánto.** Hasta 2 minutos. Al llegar a 2:00 la grabación se detiene y se manda sola. Menos de un segundo no se manda.
+- **Cómo cuenta.** Es un mensaje más: su texto es «Nota de voz», suma al contador de la conversación, cuenta como no leído y avisa en la campana igual que un comentario. El conector de Claude la ve como «Nota de voz»; no la oye.
+- **En pantalla.** Con el campo vacío, el botón de la derecha es un micrófono; al escribir, vuelve la flecha de enviar. Grabando, la fila dice el tiempo («0:07 de 2:00») con un punto rojo, cancelar a la izquierda y mandar a la derecha. La nota se ve como una burbuja con reproducir o pausar, una barra y su duración.
+- **Dónde vive.** El audio se guarda en la base, junto al mensaje, y se va con la ficha cuando se elimina o se retira. Solo se descarga cuando alguien le da reproducir.
+- **Sin micrófono o sin permiso.** Si el navegador no puede grabar, el micrófono no sale. Si no hay permiso: «No hay permiso para usar el micrófono. Actívalo en tu navegador.»
+
+Casos de prueba:
+- El remitente manda una nota de 12 s → queda como mensaje «Nota de voz» con duración 12 y el destinatario la oye.
+- El destinatario manda una → al remitente le llega el aviso de respuesta.
+- Una tercera persona → no manda, no ve duraciones, no oye nada.
+- Una ficha que no se ha enviado → no acepta notas.
+- 121 s, 0 s, tipo que no es audio, audio vacío → se rechaza.
+- Se elimina la ficha enviada → sus notas desaparecen.
+- Campo vacío → micrófono; con texto → flecha.
+- Grabar y cancelar → no se manda nada y el contador no cambia.

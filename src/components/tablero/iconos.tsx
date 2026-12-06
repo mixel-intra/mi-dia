@@ -281,3 +281,30 @@ export function IconoRegresar() {
     </svg>
   );
 }
+
+// ── Notas de voz (decisión 178) ──
+
+export function IconoMicrofono() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="5.6" y="1.6" width="4.8" height="8.2" rx="2.4" fill="none" stroke="currentColor" strokeWidth="1.6"/>
+      <path d="M3.2 7.6a4.8 4.8 0 0 0 9.6 0M8 12.4v2.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
+export function IconoReproducir() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4.6 2.8v10.4l8.4-5.2z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+export function IconoPausa() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M5.2 3v10M10.8 3v10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+  );
+}

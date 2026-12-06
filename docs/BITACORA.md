@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-06 · Notas de voz en la conversación
+
+**Hecho:** en la conversación de lo enviado se graba y se manda una nota de voz de hasta 2 minutos, y se oye con reproducir o pausar (decisión 178, `02` §25). Migración `*_notas_de_voz.sql` (tabla `voice_notes` con RLS y las funciones `mandar_nota_de_voz` y `nota_de_voz`), con sus pruebas de permisos (`supabase/pruebas/notas-de-voz.test.ts`); reglas en `delegar.ts` (`voz.test.ts`); interfaz en `NotaDeVoz.tsx` y `HiloConversacion.tsx` (`e2e/voz.escritorio.spec.ts`, con un tono generado como micrófono).
+
+**Falta de esta fase:** probarlo en un iPhone real (anotado en `10`).
+
+**Decisiones tomadas:** la 178: el audio va en la base y no en Storage.
+
+**Dudas para Mixel o Eyder:** ninguna nueva.
+
+**Siguiente paso:** los arreglos chicos que Eyder pidió el 6 dic (crear en teléfono, archivo, fecha encimada, «Nadie»).
+
+---
+
 ## 2026-12-06 · Ajustes del 6 de diciembre
 
 **Hecho:** la foto y la paleta van con la hora y no con el sistema; la bienvenida solo dice «Ver tablero»; crear en teléfono es una tarjeta arriba y la página ya no se queda desplazada; «Listo» es una palomita; la raya de la columna a la vista lleva su color; el toque es ámbar (decisiones 172 a 177, `02` §24). Pruebas: `e2e/ajustes.*.spec.ts` y las anteriores al día; `pnpm revisar` y `pnpm e2e` en verde.
