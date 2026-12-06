@@ -15,9 +15,23 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-05 · Paquete 2 · Buscar en teléfono
+
+**Hecho:** una lupa flotante abajo a la izquierda (solo teléfono) abre el buscador que ya existía, a pantalla completa y con «Cancelar» (decisión 171, `02` §23). El menú dice «Filtrar». Estilos en `pulido.css`; prueba nueva en `e2e/pulido.telefono.spec.ts`.
+
+**Falta de esta fase:** nada.
+
+**Decisiones tomadas:** la 171.
+
+**Dudas para Mixel o Eyder:** ninguna.
+
+**Siguiente paso:** lo que Eyder revise en su teléfono.
+
+---
+
 ## 2026-12-05 · Paquete 2 · Pulido después de publicarlo
 
-**Hecho:** lo que Eyder revisó con el paquete 2 ya en producción (`02` §23, decisiones 163 a 170), sin cambios en la base. Escritorio: columnas y fichas sin desenfoque (era la franja clara), la lista se corta con la curva de la columna, crear y su pregunta al centro, tocar otra tarjeta cambia de ficha, Enviados sin rojo y con «enviado cuándo», la fila abierta con dos niveles y los iconos arriba, y la sección Archivo en Configuración. Teléfono: columnas sin marco alineadas con el título y la siguiente asomando, icono de Enviados arriba, anillo de hoy en la foto con «Cómo vas» en el menú, y hoja corta para crear. Estilos en `pulido.css`. Pruebas: 316 unitarias y 215 en el navegador (`e2e/pulido.*.spec.ts` son las nuevas).
+**Hecho:** lo que Eyder revisó con el paquete 2 ya en producción (`02` §23, decisiones 163 a 170), sin cambios en la base. Escritorio: columnas y fichas sin desenfoque (era la franja clara), la lista se corta con la curva de la columna, crear y su pregunta al centro, tocar otra tarjeta cambia de ficha, Enviados sin rojo y con «enviado cuándo», la fila abierta con dos niveles y los iconos arriba, y la sección Archivo en Configuración. Teléfono: columnas sin marco alineadas con el título y la siguiente asomando, icono de Enviados arriba, anillo de hoy en la foto con «Cómo vas» en el menú, y hoja corta para crear. Estilos en `pulido.css`. Pruebas: 316 unitarias y 206 en el navegador (`e2e/pulido.*.spec.ts` son las nuevas).
 
 **Falta de esta fase:** nada de lo pedido.
 

@@ -48,7 +48,7 @@ interface PropsMenu {
   comoVas: { fraccion: number; hoy: string; racha: string };
   /** «Empezar mi día» o «Cerrar mi día»: lo mismo que el botón del pie. Nulo si hoy no toca ninguno. */
   dia: { texto: string; alAbrir: () => void } | null;
-  /** «Buscar y filtrar»: abre lo que abre el botón de filtros. */
+  /** «Filtrar»: abre lo que abre el botón de filtros. Buscar tiene su lupa abajo (decisión 171). */
   alBuscar: () => void;
 }
 
@@ -56,7 +56,7 @@ interface PropsMenu {
  * El botón de la esquina (paquete 1, punto 12). En escritorio es mi foto o mi inicial y abre
  * Configuración directo. En el teléfono son los tres puntos y abre un menú corto: mi nombre y
  * puesto (abre Configuración), los números del día, «Empezar mi día» o «Cerrar mi día»,
- * «Buscar y filtrar», Vista (Expandida, Compacta) y Configuración (paquete 2, punto 5).
+ * «Filtrar», Vista (Expandida, Compacta) y Configuración (paquete 2, punto 5).
  */
 export function MenuPerfil({ vista, alVista, nombre, subtitulo, foto, alConfiguracion, comoVas, dia, alBuscar }: PropsMenu) {
   const [abierto, setAbierto] = useState(false);
@@ -142,7 +142,7 @@ export function MenuPerfil({ vista, alVista, nombre, subtitulo, foto, alConfigur
               alBuscar();
             }}
           >
-            Buscar y filtrar
+            Filtrar
           </button>
           <hr />
           <p className="menu-label" id="viewItemsLabel">

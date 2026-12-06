@@ -99,6 +99,10 @@ export function Buscador({ modo, donde, hoy, alElegir, alCerrar }: Props) {
           }}
         />
         <kbd>esc</kbd>
+        {/* En teléfono no hay Esc: «Cancelar» cierra. */}
+        <button type="button" className="text-btn find-cancel" onClick={() => dialogo.current?.close()}>
+          Cancelar
+        </button>
       </label>
       <div className="find-list" id="findList" role="listbox" aria-label="Resultados" ref={lista}>
         {!resultados.length ? <p className="find-empty">{textoSinResultados(texto, modo)}</p> : null}
