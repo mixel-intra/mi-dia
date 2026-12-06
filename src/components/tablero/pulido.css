@@ -229,15 +229,23 @@
   }
   /* Crear (decisión 174): una tarjeta arriba de la pantalla, donde el teclado no la tapa ni
      empuja la página. Dice qué es («Nuevo en Hoy»), con Cancelar y Agregar a la mano. */
-  dialog.hoja.ficha.corta {
+  dialog.hoja.ficha.arriba {
     width: auto;
     max-width: none;
     margin: calc(10px + env(safe-area-inset-top, 0px)) 10px auto;
     border-radius: 26px;
-    max-height: 60%;
+    /* Completa («Más detalles») crece hacia abajo hasta donde el teclado deja ver. */
+    max-height: calc(var(--a-la-vista, 100dvh) - 20px - env(safe-area-inset-top, 0px));
+    overscroll-behavior: contain;
   }
-  dialog.hoja.ficha.corta[open] {
+  dialog.hoja.ficha.arriba[open] {
     animation: corta-in 0.26s var(--ease);
+  }
+  .hoja.arriba .grabber {
+    display: none;
+  }
+  .hoja.arriba .sheet:not(.pregunta) {
+    padding: 12px 18px 18px;
   }
   @keyframes corta-in {
     from {
@@ -348,7 +356,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog.hoja.ficha.corta[open] {
+  dialog.hoja.ficha.arriba[open] {
     animation: none;
   }
 }
@@ -534,5 +542,62 @@
   }
   .voz-bar i {
     transition: none;
+  }
+}
+
+/* ── 9. Arreglos del 6 de diciembre (decisiones 179 a 181) ─────────── */
+
+/* La fecha en iPhone no respeta su mitad y se encimaba con «Mi etiqueta». */
+.grid2 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.grid2 > * {
+  min-width: 0;
+}
+.hoja input[type="date"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.hoja input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+/* Teléfono: «Archivar lo hecho» va en el renglón del título, junto al contador, y solo en Hecho. */
+.col-arch-t {
+  display: none;
+}
+@media (max-width: 759px), (max-height: 500px) {
+  .col-arch-t {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-left: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ink-2);
+    vertical-align: 3px;
+  }
+  .col-arch-t svg {
+    width: 17px;
+    height: 17px;
+  }
+  .col-arch-t:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* Ya no queda sola debajo del título: en teléfono ninguna columna pinta su encabezado. */
+  #col-done .col-head {
+    display: none;
+  }
+  #col-done .list {
+    padding-top: 12px;
   }
 }

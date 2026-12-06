@@ -125,7 +125,7 @@ test("punto 2: si eliges enviarla a alguien, el botón de la columna se desactiv
   expect(await nombre.evaluate((el) => getComputedStyle(el, "::after").display)).toBe("none");
   await expect(hoja(page).getByRole("button", { name: "Enviar" })).toBeVisible();
 
-  await hoja(page).getByLabel("Enviar a").selectOption({ label: "Nadie, se queda conmigo" });
+  await hoja(page).getByLabel("Enviar a").selectOption({ label: "Nadie" });
   await expect(nombre).toBeEnabled();
   await expect(hoja(page).getByRole("button", { name: "Listo" })).toBeVisible();
 });
@@ -168,7 +168,7 @@ test("punto 3: el «+» de cada columna crea ahí; al editar una ficha propia, �
   await expect(hoja(page).getByLabel("Enviar a")).toBeHidden();
   await masDetalles(page).click();
   await expect(hoja(page).getByLabel("Enviar a")).toBeVisible();
-  await expect(hoja(page).getByLabel("Enviar a").locator("option:checked")).toHaveText("Nadie, se queda conmigo");
+  await expect(hoja(page).getByLabel("Enviar a").locator("option:checked")).toHaveText("Nadie");
 });
 
 test("punto 3: si la ficha te la enviaron, «Enviar a» no aparece", async ({ page }) => {
