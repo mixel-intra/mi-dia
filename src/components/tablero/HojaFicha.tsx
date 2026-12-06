@@ -20,7 +20,10 @@ import { hayAlgoEscrito, sePuedeGuardar } from "@/lib/tablero/hoja";
 import { acomodarAvance, plegar } from "@/lib/tablero/reglas";
 import { campoDeRegla, reglaDelCampo, type ReglaRepetir } from "@/lib/tablero/repetir";
 import { columna, ETAPAS, type ColumnaId, type EntradaHistorial, type Etiqueta, type Ficha, type Persona } from "@/lib/tablero/tipos";
+import { vencimiento } from "@/lib/tiempo/tiempo";
 import { CampoEtiqueta } from "./CampoEtiqueta";
+import { MarcaEtiqueta } from "./MarcaEtiqueta";
+import { movimientoReducido } from "./useFlip";
 import { IconoCampana } from "./iconos";
 import { SelectorRepetir } from "./SelectorRepetir";
 import { useDespliegue } from "./useDespliegue";
@@ -62,8 +65,8 @@ interface Props {
   cargarHistorial?: () => Promise<EntradaHistorial[]>;
   /** Las demás personas del equipo, para «Para» (sin quien está viendo). */
   destinatarios: Persona[];
-  /** Ficha recibida: «De Ana Ríos · ayer». */
-  deQuien?: string;
+  /** Quien me la envió (nombre completo): el tercer dato dice «De Ana» y no se puede cambiar. */
+  remitente?: string;
   /** Hay un toque activo: quién lo dio. */
   urgePor?: string;
   /** La conversación (solo en fichas recibidas). */
@@ -85,7 +88,7 @@ export function HojaFicha({
   hoy,
   cargarHistorial,
   destinatarios,
-  deQuien,
+  remitente,
   urgePor,
   conversacion,
   alCerrar,
@@ -119,6 +122,8 @@ export function HojaFicha({
   // Al crear: clic fuera o Esc con algo escrito pregunta qué hacer, en la misma hoja (decisión 112).
   const [preguntando, setPreguntando] = useState(false);
   const conAvance = v.avance !== null;
+  // «Marcar como hecho» (paquete 2, punto 7): guarda como si hubieras elegido Hecho y dado «Listo».
+  const marcadaHecha = useRef(false);
 
   // «Más detalles» y el historial se abren creciendo y se cierran encogiéndose (punto 1).
   useDespliegue(detalles, cuerpoDetalles);
@@ -234,7 +239,7 @@ export function HojaFicha({
     }
     cerrado.current = true;
     if (m === "guardar") {
-      alCerrar({ tipo: "guardar", valores: { ...v, tagId: etiquetaEscrita(), repetir: reglaDelCampo(repetir, v.dueOn ?? hoy), avance: v.avance === null ? null : acomodarAvance(crudo) } });
+      alCerrar({ tipo: "guardar", valores: { ...v, col: marcadaHecha.current ? "done" : v.col, tagId: etiquetaEscrita(), repetir: reglaDelCampo(repetir, v.dueOn ?? hoy), avance: v.avance === null ? null : acomodarAvance(crudo) } });
     }
     else alCerrar({ tipo: m });
   };
@@ -293,12 +298,42 @@ export function HojaFicha({
     </div>
   );
   const conEstatus = Boolean(ficha?.statusText);
+
+  // Los tres datos que se buscan primero, en fila (paquete 2, punto 7). Solo en una ficha que ya
+  // existe. Tocar uno abre «Más detalles», lleva a su campo y le da foco.
+  const entrega = v.dueOn ? vencimiento(v.dueOn, hoy, v.col === "done") : null;
+  const nombreEtiqueta = textoEtiqueta.replace(/\s+/g, " ").trim();
+  const etiquetaDelDato = nombreEtiqueta ? etiquetas.find((t) => plegar(t.name) === plegar(nombreEtiqueta)) : undefined;
+  const primerNombre = (nombre: string | undefined) => (nombre ?? "").split(" ")[0] ?? "";
+  const quien: [etiqueta: string, valor: string] = recibida
+    ? ["De", primerNombre(remitente)]
+    : ["Para", v.para ? primerNombre(destinatarios.find((p) => p.id === v.para)?.name) || "Mí" : "Mí"];
+  const irAlCampo = (id: string) => {
+    if (detalles.current) detalles.current.open = true;
+    window.setTimeout(() => {
+      const el = document.getElementById(id) as HTMLInputElement | null;
+      if (!el) return;
+      el.scrollIntoView({ block: "center", behavior: movimientoReducido() ? "auto" : "smooth" });
+      el.focus({ preventScroll: true });
+      if (el.type === "date" && el.showPicker) {
+        try {
+          el.showPicker();
+        } catch {
+          // Algunos navegadores solo lo permiten justo en el toque: el campo ya tiene el foco.
+        }
+      }
+    }, 60);
+  };
+  const marcarHecho = () => {
+    marcadaHecha.current = true;
+    cerrar("guardar");
+  };
   const lineas = historial ? [...historial].reverse() : [];
 
   return (
     <dialog
       ref={dialogo}
-      className="hoja"
+      className={`hoja ficha${crear ? "" : " con-datos"}`}
       aria-labelledby="fTitle"
       onClose={(e) => {
         // React pasa hacia arriba el «close» de un diálogo de adentro (la conversación completa).
@@ -357,7 +392,6 @@ export function HojaFicha({
             ))}
           </div>
         </fieldset>
-        {deQuien ? <p className="from-note">{deQuien}</p> : null}
 
         <label className="sr-only" htmlFor="fTitle">
           Título
@@ -379,6 +413,26 @@ export function HojaFicha({
             }
           }}
         />
+
+        {crear ? null : (
+          <div className="facts">
+            <button type="button" className={`fact${entrega ? (entrega.vencida ? " is-late" : "") : " empty"}`} onClick={() => irAlCampo("fDue")}>
+              <small>Entrega</small>
+              <b>{entrega ? entrega.texto : "Sin fecha"}</b>
+            </button>
+            <button type="button" className={`fact${nombreEtiqueta ? "" : " empty"}`} onClick={() => irAlCampo("fTagIn")}>
+              <small>Etiqueta</small>
+              <b>
+                {etiquetaDelDato?.icon ? <MarcaEtiqueta color={etiquetaDelDato.color} icono={etiquetaDelDato.icon} /> : null}
+                {nombreEtiqueta || "Ninguna"}
+              </b>
+            </button>
+            <button type="button" className="fact" disabled={recibida} onClick={() => irAlCampo("fTo")}>
+              <small>{quien[0]}</small>
+              <b>{quien[1]}</b>
+            </button>
+          </div>
+        )}
 
         {urgePor ? (
           <p className="urge-note">
@@ -516,6 +570,12 @@ export function HojaFicha({
             )}
           </div>
         </details>
+
+        {!crear && v.col !== "done" && !enviando ? (
+          <button className="big-btn" type="button" onClick={marcarHecho}>
+            Marcar como hecho
+          </button>
+        ) : null}
       </form>
 
       {preguntando ? (

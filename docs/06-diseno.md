@@ -78,6 +78,8 @@ Un fondo que cambia con la hora local. Se construye con tres capas, de arriba ha
 - De noche, 20 estrellas de 1.4 a 2.7 px que brillan de vez en cuando, y una estrella fugaz rara (cada 35 a 90 s, dura 1.15 s).
 - Todo se pausa al arrastrar una ficha, con la pestaña oculta y con `prefers-reduced-motion`.
 
+> **Paquete 2 (dic 2026):** el cielo dibujado y el «cielo vivo» de esta sección ya no se pintan. El fondo es una fotografía (`public/fondos/`, tres lugares por tres horas, más el corte vertical de la silla) y el tablero la ve desenfocada: una copia chica (`public/fondos/suave/`, 360 px de ancho) con desenfoque de CSS. Las originales se conservan con su nombre. `design/sky.json` se queda como referencia del reloj. Ver `02` §22 y la decisión 154.
+
 ## El reloj del día
 
 Un medio círculo en el pie de página, inspirado en la idea de ver avanzar el día (diseño propio).

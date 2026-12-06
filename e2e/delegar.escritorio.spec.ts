@@ -25,7 +25,8 @@ test("la recibida: «De Diego», «Urge» y 1 sin leer; al abrirla, franja roja 
   await expect(tarjeta.locator(".cmt.unread")).toHaveText("1");
 
   await tarjeta.click();
-  await expect(hoja(page).locator(".from-note")).toHaveText("De Diego Lara · hace 2 días");
+  // Paquete 2: quién la mandó va entre los tres datos de arriba.
+  await expect(hoja(page).locator(".facts .fact").nth(2)).toHaveText(/De\s*Diego/);
   await expect(hoja(page).locator(".urge-note")).toHaveText("Diego te dio un toque: esto urge.");
   await expect(hoja(page).locator(".chat-bar")).toContainText("Conversación con Diego · 1");
   await expect(hoja(page).locator(".msg")).toContainText("Es para arrancar el lunes");
@@ -58,7 +59,7 @@ test("escribirle desde la ficha: Enter manda el mensaje sin cerrar la hoja", asy
   await expect(hoja(page).locator(".chat-bar")).toContainText("Conversación con Diego · 2");
 });
 
-test("enviar con «Enviar a»: deja mi tablero, «Enviado a Ana Ríos» con «Ver» y aparece en Enviados como Recibido", async ({ page }) => {
+test("enviar con «Enviar a»: deja mi tablero, «Enviado a Ana Ríos» con «Ver» y aparece en Enviados sin acomodar", async ({ page }) => {
   const titulo = "Definir oferta de enero: garantía y bonos";
   await ficha(page, titulo).click();
   await hoja(page).locator("summary", { hasText: "Más detalles" }).click();
@@ -72,8 +73,8 @@ test("enviar con «Enviar a»: deja mi tablero, «Enviado a Ana Ríos» con «Ve
   await expect(aviso(page)).toContainText("Enviado a Ana Ríos");
   await aviso(page).getByRole("button", { name: "Ver" }).click();
   await expect(panel(page).locator(".sent-who-on .who-name")).toHaveText("Ana");
-  await expect(fila(page, titulo).locator(".status")).toHaveText("Recibido");
-  await expect(fila(page, titulo).locator(".s-meta")).toContainText("Enviado hoy · aún sin acomodar");
+  await expect(fila(page, titulo).locator(".sx-dot")).toHaveClass(/hollow/); // sigue en Recibidos
+  await expect(fila(page, titulo).locator(".s-meta")).toHaveText("Enviado hoy");
 });
 
 test("crear con «Para»: no aparece en mi tablero y sí en Enviados", async ({ page }) => {
@@ -89,17 +90,23 @@ test("crear con «Para»: no aparece en mi tablero y sí en Enviados", async ({ 
 
 test("Enviados: encabezado, «Abiertos» por defecto, «Hechos», «Todos» y «Cambió»", async ({ page }) => {
   await abrirEnviados(page);
-  await expect(panel(page).locator(".sent-sum")).toHaveText("6 enviados · 1 hecho · 2 sin acomodar");
+  await expect(panel(page).locator(".sent-sum")).toHaveText("1 de 6 resueltos");
   await expect(panel(page).getByLabel("Abiertos")).toBeChecked();
-  await expect(panel(page).locator(".sent-head")).toHaveText([/Ana Ríos\s*0 de 2 hechos/, /Diego Lara\s*1 de 2 hechos/, /Sofía Méndez/, /Luis Peña/]);
+  await expect(panel(page).locator(".sx-person")).toHaveText([/Ana Ríos\s*1 sin acomodar\s*0 de 2/, /Diego Lara\s*1 en marcha\s*1 de 2/, /Sofía Méndez/, /Luis Peña/]);
+  // «Te toca» (la respuesta de Ana sin leer) va arriba, plegada, y no se repite en su persona.
+  await expect(panel(page).locator(".sx-turn-h")).toHaveText(/Te toca\s*1/);
+  await expect(panel(page).locator(".sx-turn-h")).toHaveAttribute("aria-expanded", "false");
+  await expect(fila(page, "Enviar accesos del pixel")).toHaveCount(0);
+  await panel(page).locator(".sx-turn-h").click();
+  await expect(panel(page).locator(".sx-turn .sent-row .s-meta")).toHaveText("Ana · Hoy · desde ayer");
   await expect(fila(page, "Reporte de leads")).toHaveCount(0); // está en Hecho
-  await expect(fila(page, "Agendar llamada").locator(".status")).toHaveClass(/stale/);
-  await expect(fila(page, "Agendar llamada").locator(".s-meta")).toContainText("sigue sin acomodar");
+  await expect(fila(page, "Agendar llamada").locator(".s-meta")).toHaveClass(/is-late/);
+  await expect(fila(page, "Agendar llamada").locator(".s-meta")).toHaveText("Sin acomodar · enviado hace 3 días");
 
   await panel(page).locator("label", { hasText: "Hechos" }).click();
-  await expect(fila(page, "Reporte de leads").locator(".s-meta")).toContainText("Cambió · Enviado hace 5 días · hecho ayer");
+  await expect(fila(page, "Reporte de leads").locator(".s-meta")).toHaveText("Cambió · Hecho ayer");
   await panel(page).locator("label", { hasText: "Todos" }).click();
-  await expect(panel(page).locator(".sent-row")).toHaveCount(6);
+  await expect(panel(page).locator(".sent-row")).toHaveCount(6); // con «Te toca» desplegada
 
   // Las personas se eligen detrás del icono.
   await panel(page).getByRole("button", { name: "Elegir de quién ver" }).click();
@@ -119,11 +126,14 @@ test("Enviados: encabezado, «Abiertos» por defecto, «Hechos», «Todos» y «
 
 test("conversación desde Enviados: 1 sin leer → al abrirla 0; responder; un toque por día con su línea", async ({ page }) => {
   await abrirEnviados(page);
+  await panel(page).locator(".sx-turn-h").click(); // trae una respuesta sin leer: está en «Te toca»
   const accesos = fila(page, "Enviar accesos del pixel");
   await expect(accesos.locator(".cmt.unread")).toHaveText("1");
   await accesos.locator(".s-top").click();
   await expect(accesos.locator(".chat-bar")).toContainText("Conversación con Ana · 2");
   await expect(accesos.locator(".cmt.unread")).toHaveCount(0);
+  // Ya leída, no brinca a media lectura: sigue en «Te toca» mientras esté abierta.
+  await expect(panel(page).locator(".sx-turn .sent-row")).toHaveCount(1);
 
   await accesos.getByPlaceholder("Escríbele a Ana…").fill("Gracias, avísame cuando quede");
   await accesos.getByRole("button", { name: "Enviar comentario" }).click();
@@ -140,6 +150,7 @@ test("conversación desde Enviados: 1 sin leer → al abrirla 0; responder; un t
 
 test("retirar solo mientras sigue en Recibidos: regresa arriba de mi Por hacer", async ({ page }) => {
   await abrirEnviados(page);
+  await panel(page).locator(".sx-turn-h").click();
   await fila(page, "Enviar accesos del pixel").locator(".s-top").click();
   await expect(fila(page, "Enviar accesos del pixel").getByRole("button", { name: /Retirar/ })).toHaveCount(0); // ya está en Hoy
 

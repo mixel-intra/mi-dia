@@ -52,6 +52,7 @@ test("empezar mi día", async ({ page }, info) => {
   await foto(page, "empezar", info.project.name, "prototipo");
 
   await tablero(page, "09:00", "?dia=nuevo");
+  await page.locator(".foot .day-btn").click(); // paquete 2: ya no se abre solo
   await expect(page.locator("dialog.ritual-dlg[open]")).toBeVisible();
   await page.waitForTimeout(2600);
   await foto(page, "empezar", info.project.name, "tablero");
@@ -66,6 +67,7 @@ test("cerrar mi día", async ({ page }, info) => {
   await foto(page, "cerrar", info.project.name, "prototipo");
 
   await tablero(page, "18:00", "?dia=nuevo");
+  await page.locator(".foot .day-btn").click(); // paquete 2: ya no se abre solo
   await page.locator("dialog.ritual-dlg[open] .btn-wide").click();
   await page.waitForTimeout(800);
   await page.locator(".foot .day-btn").click();

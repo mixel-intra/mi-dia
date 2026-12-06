@@ -2,6 +2,10 @@
 import { describe, expect, it } from "vitest";
 import { enviosDePrueba, recibidasDePrueba } from "./datos-de-prueba";
 import {
+  avanceDeEnviados,
+  lineaDeEnviado,
+  meToca,
+  resumenDePersona,
   agruparEnviados,
   aplicarPendiente,
   esperaVistoBueno,
@@ -206,5 +210,47 @@ describe("Paquete 1 · 8. Eliminar una enviada", () => {
     expect((await r.enviados()).map((e) => e.id)).not.toContain("enviado-2");
     expect(await r.avisos()).toEqual([]);
     await expect(r.eliminarEnviada("enviado-2")).rejects.toThrow("No existe esa ficha");
+  });
+});
+
+describe("Paquete 2 · 6. Enviados rediseñado", () => {
+  it("encabezado: «1 de 6 resueltos» y la barra se llena en proporción", () => {
+    expect(avanceDeEnviados(enviados())).toEqual({ texto: "1 de 6 resueltos", fraccion: 1 / 6 });
+    expect(avanceDeEnviados([{ col: "done" }])).toEqual({ texto: "1 de 1 resuelto", fraccion: 1 });
+    expect(avanceDeEnviados([])).toEqual({ texto: "0 de 0 resueltos", fraccion: 0 });
+  });
+
+  it("la segunda línea de cada fila; atorada (rojo) con 2 días o más en Recibidos", () => {
+    expect(lineaDeEnviado(por("Agendar llamada"), HOY, ZONA)).toEqual({ texto: "Sin acomodar · enviado hace 3 días", atorada: true });
+    expect(lineaDeEnviado(por("Fotos del equipo"), HOY, ZONA).atorada).toBe(false);
+    expect(lineaDeEnviado(por("Fotos del equipo"), HOY, ZONA).texto).toMatch(/^Enviado (hoy|ayer)$/);
+    expect(lineaDeEnviado(por("Enviar accesos"), HOY, ZONA)).toEqual({ texto: "Hoy · desde ayer", atorada: false });
+    expect(lineaDeEnviado(por("Reporte de leads"), HOY, ZONA)).toEqual({ texto: "Hecho ayer", atorada: false });
+  });
+
+  it("si pedí visto bueno y ya la cerraron, la línea lo dice", () => {
+    const cerrada = { ...por("Reporte de leads"), pideOk: true, okAt: null };
+    expect(lineaDeEnviado(cerrada, HOY, ZONA).texto).toBe("Ya lo cerró: falta tu visto bueno");
+    expect(lineaDeEnviado({ ...cerrada, okAt: "2026-12-01T10:00:00Z" }, HOY, ZONA).texto).toBe("Hecho ayer");
+  });
+
+  it("«Te toca»: lo que espera mi visto bueno y lo que trae respuestas sin leer", () => {
+    expect(meToca(por("Enviar accesos"))).toBe(true); // 1 sin leer
+    expect(meToca(por("Agendar llamada"))).toBe(false);
+    expect(meToca({ ...por("Reporte de leads"), pideOk: true, okAt: null, noLeidos: 0 })).toBe(true);
+    expect(meToca({ ...por("Reporte de leads"), pideOk: true, okAt: "2026-12-01T10:00:00Z", noLeidos: 0 })).toBe(false);
+  });
+
+  it("bajo el nombre de la persona: atoradas primero, luego recién enviadas, en marcha o hechas", () => {
+    const atorada = por("Agendar llamada");
+    const reciente = por("Fotos del equipo");
+    const enMarcha = por("Enviar accesos");
+    const hecha = por("Reporte de leads");
+    expect(resumenDePersona([atorada, reciente, enMarcha], HOY, ZONA)).toEqual({ texto: "1 sin acomodar", atorada: true });
+    expect(resumenDePersona([reciente, enMarcha], HOY, ZONA)).toEqual({ texto: "1 recién enviado", atorada: false });
+    expect(resumenDePersona([reciente, reciente], HOY, ZONA).texto).toBe("2 recién enviados");
+    expect(resumenDePersona([enMarcha, hecha], HOY, ZONA)).toEqual({ texto: "1 en marcha", atorada: false });
+    expect(resumenDePersona([hecha], HOY, ZONA)).toEqual({ texto: "1 hecho", atorada: false });
+    expect(resumenDePersona([hecha, hecha], HOY, ZONA).texto).toBe("2 hechos");
   });
 });
