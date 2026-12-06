@@ -33,6 +33,18 @@ Lee solo el documento que la tarea necesita. No los cargues todos.
 - Respeta `prefers-reduced-motion`: sin animaciones ni confeti.
 - No construyas integraciones externas (calendario, Slack, correo, push) hasta que el backlog lo pida.
 
+## Criterio de diseño (la vara de Eyder, decisión 182)
+
+La meta es un producto que pueda ganar premios de diseño sin perder potencia ni usabilidad: minimalismo extremo que sí se entiende. Tiene que dar calma y orden, no ruido.
+
+- Si algo toma más de 2 o 3 pasos, casi seguro se puede hacer más sencillo. Entre agregar una opción y quitar un paso, quita el paso.
+- Menos botones y menos texto. Icono en vez de palabra cuando se entiende solo («Listo» es una palomita). El texto que explica sin agregar valor se quita («Nadie», no «Nadie, se queda conmigo»).
+- Nada grande ni llamativo de más. Lo que aparece debe entenderse sin instrucciones.
+- No se agregan controles «por si acaso»: si la duda es entre ponerlo o no, no se pone.
+- Antes de enseñar una pantalla, mírala como alguien con muchísimo trabajo: si se siente ruido, rehazla.
+- Para decisiones de diseño abiertas: 2 o 3 opciones en un artefacto, con una recomendación. Los cambios chicos se deciden y se hacen.
+- Lo que solo se probó en emulación se dice: Eyder prueba en su iPhone.
+
 ## Flujo de trabajo
 
 - Una fase del backlog por sesión. Empieza en modo plan, propón el plan, y luego implementa.

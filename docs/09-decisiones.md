@@ -211,6 +211,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 179 | **(6 dic) En teléfono, «Más detalles» abre el formulario completo en la misma tarjeta de arriba.** Ya no cambia a la hoja de abajo. Su alto máximo es lo que el teclado deja ver. Ajusta la 174. | Eyder: al tocar «Más opciones» la tarjeta brincaba abajo y se sentía raro. Arriba ya le gustó; lo coherente es que crezca donde está. |
 | 180 | **(6 dic) En teléfono, «Archivar lo hecho» va en el renglón del título, junto al contador, y solo con Hecho a la vista.** El encabezado de la columna Hecho ya no se pinta en teléfono. Ajusta la 168. | Eyder: la cajita quedaba sola, flotando debajo del título. |
 | 181 | **(6 dic) «Enviar a» ofrece «Nadie», sin «se queda conmigo». No se agregan flechas para cambiar de columna en teléfono.** | Eyder: la explicación no agrega valor. Las flechas eran duda suya; deslizar, el título y los puntos ya lo resuelven sin más botones. |
+| 182 | **(6 dic) El criterio de diseño de Eyder queda escrito en `CLAUDE.md`.** Premios de diseño sin perder usabilidad, máximo 2 o 3 pasos, menos botones y texto, calma antes que opciones. | Para que cualquier sesión nueva, de Eyder o de Mixel, trabaje con la misma vara sin que haya que repetirla. |
 
 ## Referencias que se consultaron
 

@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-06 · Criterio de diseño en CLAUDE.md
+
+**Hecho:** sección «Criterio de diseño» en `CLAUDE.md` (decisión 182). Solo documentos.
+
+**Falta de esta fase:** nada.
+
+**Decisiones tomadas:** la 182. También: no se agregan flechas ni menú para mover fichas en teléfono; Eyder prefirió dejarlo como está.
+
+**Dudas para Mixel o Eyder:** ninguna.
+
+**Siguiente paso:** las propuestas de calendario.
+
+---
+
 ## 2026-12-06 · Arreglos del 6 de diciembre
 
 **Hecho:** en teléfono, «Más detalles» abre el formulario completo en la tarjeta de arriba; «Archivar lo hecho» va junto al título y solo en Hecho; la fecha ya no se encima con «Mi etiqueta»; «Enviar a» dice «Nadie» (decisiones 179 a 181, `02` §26). Pruebas en `e2e/arreglos.telefono.spec.ts` y las anteriores al día.
