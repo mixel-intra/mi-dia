@@ -20,6 +20,8 @@ interface Props {
   total: number;
   filtrando: boolean;
   etiquetas: Map<string, Etiqueta>;
+  /** Nombre de cada cliente por id. */
+  clientes?: Map<string, string>;
   nombre: (id: string) => string;
   /** Mensajes y toques de las fichas recibidas (Fase 4). */
   conversaciones: Record<string, Conversacion>;
@@ -43,6 +45,7 @@ export function Columna({
   total,
   filtrando,
   etiquetas,
+  clientes,
   nombre,
   conversaciones,
   enPlan,
@@ -122,6 +125,7 @@ export function Columna({
             <FichaTarjeta
               ficha={f}
               etiqueta={f.tagId ? etiquetas.get(f.tagId) : undefined}
+              cliente={f.clientId ? clientes?.get(f.clientId) : undefined}
               remitente={f.sentBy ? nombre(f.sentBy) : ""}
               conversacion={f.sentBy ? conversaciones[f.id] : undefined}
               urgeNombre={f.sentBy && conversaciones[f.id]?.urgePor ? nombre(conversaciones[f.id].urgePor!) : undefined}

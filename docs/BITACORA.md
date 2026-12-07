@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-07 · Clientes
+
+**Hecho:** `02` §28, decisión 188. Migración `*_clientes.sql` (`clients`, `tasks.client_id`, `users.is_admin`, RLS). Reglas en `src/lib/tablero/clientes.ts`; núcleo, acciones y conector de Claude (`cliente` en `crear_ficha` y `editar_ficha`; `ver_equipo` los lista). Campo «Cliente» en «Más detalles», nombre en gris en la tarjeta, grupo «Cliente» en Filtros y Configuración › Clientes para el administrador. Pruebas: `supabase/pruebas/clientes.test.ts`, `clientes.test.ts`, `e2e/clientes.escritorio.spec.ts` (`/prueba?clientes`), `pnpm revisar`.
+
+**Falta de esta fase:** el cliente en Enviados (verlo y filtrarlo) y en lo que se repite. En teléfono solo se revisó que compila: no hay prueba de navegador ahí.
+
+**Decisiones tomadas:** 188. De paso se escribió `02` §27, que faltaba en el documento.
+
+**Dudas para Mixel o Eyder:** `10`, B17 (Enviados, repetir, más administradores).
+
+**Siguiente paso:** al publicar, entrar a `/` como Eyder, agregar un cliente en Configuración y ponérselo a una ficha.
+
+---
+
 ## 2026-12-06 · Ajustes de la tarde del 6 de diciembre
 
 **Hecho:** `02` §27, decisiones 183 a 187. «Empezar mi día» apagada (pie y menú); Esc sin nada abierto regresa a la bienvenida; la ficha lateral se recoge al cerrar en escritorio; sin palomita en escritorio (ficha y Enviados); filtro por mi etiqueta en Enviados (`etiquetasDeEnviados` en `delegar.ts`) e icono de persona nuevo. Pruebas: `pnpm revisar` y `pnpm e2e` (`e2e/ajustes-tarde.escritorio.spec.ts`).

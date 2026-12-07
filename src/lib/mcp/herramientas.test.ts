@@ -22,6 +22,7 @@ const EQUIPO: Integrante[] = [
   { id: DAVID, nombre: "David", correo: "david@intralabs.ai" },
 ];
 const ETIQUETAS: Etiqueta[] = [{ id: "44444444-4444-4444-8444-444444444444", name: "Clientes", color: "#0a84ff" }];
+const CLIENTES = [{ id: "55555555-5555-4555-8555-555555555555", name: "Hilton" }];
 
 function ficha(id: string, col: Ficha["col"], position: number, title: string, extra: Partial<Ficha> = {}): Ficha {
   return {
@@ -71,6 +72,9 @@ class TableroEnMemoria implements Puertos {
   }
   async etiquetas() {
     return ETIQUETAS;
+  }
+  async clientes() {
+    return CLIENTES;
   }
   async reloj() {
     return RELOJ;
@@ -207,6 +211,19 @@ describe("Conector de Claude: herramientas", () => {
     const nueva = tablero.fichas.find((f) => f.title === "Cotizar a GOES")!;
     expect(nueva).toMatchObject({ col: "todo", tagId: ETIQUETAS[0].id, sinceOn: HOY });
     expect(nueva.position).toBeLessThan(tablero.fichas.find((f) => f.id === F1)!.position);
+  });
+
+  it("crear_ficha y editar_ficha ponen y quitan el cliente del catálogo; uno que no existe dice cuáles hay", async () => {
+    await llamar("crear_ficha", { titulo: "Propuesta de eventos", cliente: "hilton" });
+    const nueva = tablero.fichas.find((f) => f.title === "Propuesta de eventos")!;
+    expect(nueva.clientId).toBe(CLIENTES[0].id);
+    expect((await llamar("ver_tablero", {})).texto).toContain("cliente Hilton");
+    await llamar("editar_ficha", { id: nueva.id, cliente: null });
+    expect(tablero.fichas.find((f) => f.id === nueva.id)!.clientId).toBeNull();
+    const { texto, error } = await llamar("editar_ficha", { id: nueva.id, cliente: "Marriott" });
+    expect(error).toBe(true);
+    expect(texto).toBe("No existe el cliente «Marriott». Los que hay: Hilton. El catálogo lo lleva el administrador.");
+    expect((await llamar("ver_equipo", {})).texto).toContain("Clientes:\n- Hilton");
   });
 
   it("crear_ficha con una etiqueta que no existe dice cuáles hay", async () => {

@@ -14,8 +14,11 @@ import {
   guardarPerfil,
   cargarTablero,
   crearRepetidas,
+  crearCliente,
   crearEtiqueta,
   crearFicha,
+  editarCliente,
+  eliminarCliente,
   editarFicha,
   eliminarFicha,
   historialDe,
@@ -45,6 +48,13 @@ export const repositorioServidor: RepositorioTablero = conVersion({
     await editarEtiqueta(etiqueta);
   },
   eliminarEtiqueta: (id) => eliminarEtiqueta(id),
+  crearCliente: async (cliente) => {
+    await crearCliente(cliente);
+  },
+  editarCliente: async (cliente) => {
+    await editarCliente(cliente);
+  },
+  eliminarCliente: (id) => eliminarCliente(id),
   perfil: (cambios) => guardarPerfil(cambios),
   archivo: () => cargarArchivo(),
   archivar: (que) => archivarHechas(que),

@@ -29,7 +29,7 @@ A1–A6 (stack, cuentas, tiempo real, aparte o módulo, web o móvil, orden de l
 | B12 | ¿Hay un administrador que vea todo? | No. Principio actual: nadie ve el tablero de otro. |
 | B13 | ¿Queda una sola entrada a Enviados? | Hay dos: el botón del encabezado y el anillo. |
 | B14 | `06` y el prototipo no coinciden en: color del anillo Hoy (06: azul; prototipo: verde), brillo continuo de la racha de 5 (07: nada parpadea), puntitos de la racha en el teléfono (06: sí; prototipo: no), punto de etiqueta (9 vs 7 px), radio de campo (16 vs 14 px), anillo (50 vs 52 px) y reloj (96×54 vs 100×56). ¿Se corrige `06` o la app? | Hoy la app es igual al prototipo (decisión 111). |
-| B17 | **Clientes (6 dic, tarde).** Catálogo que solo crea el administrador (Eyder) y que todos ven; opcional en la ficha. ¿Dónde va y quién administra? | Sin construir. Propuesta de Claude: campo «Cliente» en «Más detalles», junto a «Mi etiqueta» (no sale mientras el catálogo esté vacío); en la tarjeta, el nombre en gris junto a la fecha; viaja con la ficha al enviarla; el administrador lleva la lista en Configuración › Clientes (solo él ve esa sección); se filtra donde ya se filtra por etiqueta. Administrador: una marca en `users`, puesta por migración. |
+| B17 | **Clientes (6 dic, tarde).** Catálogo que solo crea el administrador (Eyder) y que todos ven; opcional en la ficha. | **Resuelto el 7 dic (decisión 188, `02` §28).** Quedó como la propuesta. Falta decidir: ¿se ve y se filtra el cliente en Enviados?, ¿lo que se repite copia el cliente?, ¿alguien más debe ser administrador? La migración solo se probó en el Postgres en memoria: comprobar en `/` al publicar. |
 
 ## C. Supuestos que hizo Claude y nadie ha confirmado
 

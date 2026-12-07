@@ -10,7 +10,7 @@ import type { Perfil } from "./configuracion";
 import * as nucleo from "./nucleo";
 import type { Repeticion } from "./repetir";
 import type { Reacomodo } from "./repositorio";
-import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Vista } from "./tipos";
+import type { CambiosFicha, Cliente, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Vista } from "./tipos";
 
 async function sesion(): Promise<nucleo.Sesion> {
   const supabase = await crearClienteServidor();
@@ -86,6 +86,19 @@ export async function editarEtiqueta(etiqueta: Etiqueta): Promise<Etiqueta> {
 
 export async function eliminarEtiqueta(idEtiqueta: string): Promise<void> {
   return nucleo.eliminarEtiqueta(await sesion(), idEtiqueta);
+}
+
+/** Agrega un cliente al catálogo del equipo (solo el administrador; decisión 188). */
+export async function crearCliente(cliente: Cliente): Promise<Cliente> {
+  return nucleo.crearCliente(await sesion(), cliente);
+}
+
+export async function editarCliente(cliente: Cliente): Promise<Cliente> {
+  return nucleo.editarCliente(await sesion(), cliente);
+}
+
+export async function eliminarCliente(idCliente: string): Promise<void> {
+  return nucleo.eliminarCliente(await sesion(), idCliente);
 }
 
 /** Guarda lo que venga de mi perfil: puesto, estado, foto o días de archivo. */

@@ -65,6 +65,7 @@ import {
   SIN_FILTROS,
   type ColumnaId,
   type EntradaHistorial,
+  type Cliente,
   type Etiqueta,
   type Ficha,
   type Filtros,
@@ -145,6 +146,7 @@ import "./fase8.css";
 import "./paquete1.css";
 import "./paquete2.css";
 import "./pulido.css";
+import { nuevoCliente, ordenarClientes, renombrarCliente } from "@/lib/tablero/clientes";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
@@ -176,7 +178,7 @@ const CURVA = "cubic-bezier(.2,.8,.2,1)";
 
 /** Id de una ficha nueva. `randomUUID` solo existe en https o localhost; en http (un teléfono
     abriendo `pnpm dev` por la red local) se arma igual, versión 4, con getRandomValues. */
-const VALORES_VACIOS: ValoresHoja = { title: "", notes: "", col: "todo", dueOn: null, tagId: null, estatus: "", avance: null, para: "", vistoBueno: false, repetir: null };
+const VALORES_VACIOS: ValoresHoja = { title: "", notes: "", col: "todo", dueOn: null, tagId: null, clientId: null, estatus: "", avance: null, para: "", vistoBueno: false, repetir: null };
 
 function nuevoId(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -220,6 +222,10 @@ export interface PropsTablero {
   modo: "base" | "memoria";
   fichasIniciales: Ficha[];
   etiquetas: Etiqueta[];
+  /** El catálogo de clientes del equipo (decisión 188); vacío = el campo «Cliente» no sale. */
+  clientes?: Cliente[];
+  /** Llevo el catálogo: veo Configuración › Clientes. */
+  admin?: boolean;
   /** Mis reglas de repetición (paquete 1, punto 6). */
   repeticiones?: Repeticion[];
   /** La gente del equipo: «Enviado por» y buscar por remitente. */
@@ -276,6 +282,8 @@ export function Tablero({
   modo,
   fichasIniciales,
   etiquetas: etiquetasIniciales,
+  clientes: clientesIniciales,
+  admin = false,
   repeticiones: repeticionesIniciales,
   personas,
   yo,
@@ -305,6 +313,9 @@ export function Tablero({
   // Mis etiquetas (paquete 1, punto 5): son mías y se crean desde la ficha, al escribirlas.
   const [etiquetas, setEtiquetas] = useState<Etiqueta[]>(etiquetasIniciales);
   const etiquetasRef = useRef(etiquetas);
+  // Clientes (decisión 188): el catálogo del equipo, por nombre.
+  const [clientes, setClientes] = useState<Cliente[]>(() => ordenarClientes(clientesIniciales ?? []));
+  const clientesRef = useRef(clientes);
   // Lo que se repite (punto 6): las reglas son mías; la ficha solo dice de cuál es (recId).
   const [repeticiones, setRepeticiones] = useState<Repeticion[]>(repeticionesIniciales ?? []);
   const repeticionesRef = useRef(repeticiones);
@@ -428,7 +439,8 @@ export function Tablero({
   const porId = useMemo(() => new Map(etiquetas.map((t) => [t.id, t])), [etiquetas]);
   const nombres = useMemo(() => new Map(personas.map((p) => [p.id, p.name])), [personas]);
   const nombre = useCallback((id: string) => nombres.get(id) ?? "", [nombres]);
-  const grupos = useMemo(() => gruposDeFiltro(personas, yo, etiquetas), [personas, yo, etiquetas]);
+  const nombresDeCliente = useMemo(() => new Map(clientes.map((c) => [c.id, c.name])), [clientes]);
+  const grupos = useMemo(() => gruposDeFiltro(personas, yo, etiquetas, clientes), [personas, yo, etiquetas, clientes]);
   const reloj = useCallback(() => relojDe(zona), [zona]);
 
   // ── Filtros ──
@@ -437,8 +449,8 @@ export function Tablero({
   const conteo = useMemo(() => contarDia(fichas, plan, hoy), [fichas, plan, hoy]);
   const racha = useMemo(() => calcularRacha(actividad, hoy), [actividad, hoy]);
   const contexto = useMemo<ContextoFiltros>(
-    () => ({ hoy, etiqueta: (id) => porId.get(id)?.name ?? "", persona: nombre, enPlan: (id) => enPlan.has(id) }),
-    [hoy, porId, nombre, enPlan],
+    () => ({ hoy, etiqueta: (id) => porId.get(id)?.name ?? "", cliente: (id) => nombresDeCliente.get(id) ?? "", persona: nombre, enPlan: (id) => enPlan.has(id) }),
+    [hoy, porId, nombresDeCliente, nombre, enPlan],
   );
   const contextoRef = useRef(contexto);
   contextoRef.current = contexto;
@@ -862,6 +874,61 @@ export function Tablero({
     };
   }
 
+  // ── Clientes (decisión 188): solo el administrador llega aquí, desde Configuración ──
+  const ponerClientes = (lista: Cliente[]) => {
+    clientesRef.current = lista;
+    setClientes(lista);
+  };
+
+  /** Agrega un cliente al catálogo. Falso si no tiene nombre o ya existe. */
+  function agregarCliente(nombreNuevo: string): boolean {
+    const cliente = nuevoCliente(clientesRef.current, nombreNuevo, nuevoId());
+    if (!cliente) return false;
+    ponerClientes(ordenarClientes([...clientesRef.current, cliente]));
+    guardar([], () => repo.current!.crearCliente(cliente));
+    return true;
+  }
+
+  /** Cambia el nombre de un cliente. Falso si queda vacío o repetido. */
+  function cambiarNombreDeCliente(id: string, nombreNuevo: string): boolean {
+    const cliente = renombrarCliente(clientesRef.current, id, nombreNuevo);
+    if (!cliente) return false;
+    ponerClientes(ordenarClientes(clientesRef.current.map((c) => (c.id === id ? cliente : c))));
+    guardar([], () => repo.current!.editarCliente(cliente));
+    return true;
+  }
+
+  /** Elimina un cliente, con «Deshacer»; las fichas que lo traían se quedan sin cliente. */
+  function eliminarCliente(id: string) {
+    const cliente = clientesRef.current.find((c) => c.id === id);
+    if (!cliente) return;
+    const conEl = new Set(fichasRef.current.filter((f) => f.clientId === id).map((f) => f.id));
+    const delArchivo = new Set(archivoRef.current.filter((f) => f.clientId === id).map((f) => f.id));
+    ponerClientes(clientesRef.current.filter((c) => c.id !== id));
+    ponerFichas(fichasRef.current.map((f) => (f.clientId === id ? { ...f, clientId: null } : f)));
+    ponerArchivo(archivoRef.current.map((f) => (f.clientId === id ? { ...f, clientId: null } : f)));
+    if (filtros.clientes.includes(id)) cambiarFiltros({ ...filtros, clientes: filtros.clientes.filter((x) => x !== id) });
+    mostrarAviso(`Cliente «${cliente.name}» eliminado`, {
+      etiqueta: "Deshacer",
+      alHacer: () => {
+        const b = borrado.current;
+        if (b && b.id === id) {
+          clearTimeout(b.timer);
+          borrado.current = null;
+        }
+        ponerClientes(ordenarClientes([...clientesRef.current, cliente]));
+        ponerFichas(fichasRef.current.map((f) => (conEl.has(f.id) ? { ...f, clientId: id } : f)));
+        ponerArchivo(archivoRef.current.map((f) => (delArchivo.has(f.id) ? { ...f, clientId: id } : f)));
+        anunciar("Cambio deshecho");
+      },
+    });
+    borrado.current = {
+      id,
+      timer: window.setTimeout(confirmarBorrado, DURACION_AVISO),
+      hacer: () => guardar([], () => repo.current!.eliminarCliente(id)),
+    };
+  }
+
   // ── Perfil y archivo (paquete 1, puntos 12 y 13) ──
   const ponerArchivo = (lista: Ficha[]) => {
     archivoRef.current = lista;
@@ -1137,7 +1204,7 @@ export function Tablero({
   /** Enviar una ficha que ya está en mi tablero: deja mi tablero y llega al Recibidos del otro. */
   function enviarExistente(ficha: Ficha, v: ValoresHoja) {
     const id = ficha.id;
-    const e = editar(fichasRef.current, id, { title: v.title, notes: v.notes, tagId: v.tagId, dueOn: v.dueOn });
+    const e = editar(fichasRef.current, id, { title: v.title, notes: v.notes, tagId: v.tagId, clientId: v.clientId, dueOn: v.dueOn });
     const nueva = e ? e.despues[0] : ficha;
     const estatus = v.estatus.replace(/\s+/g, " ").trim();
     prepararFlip(280, true);
@@ -1147,7 +1214,7 @@ export function Tablero({
     if (p?.fichas.includes(id)) ponerPlan({ ...p, fichas: p.fichas.filter((x) => x !== id) });
     guardar([id], async () => {
       if (e) {
-        await repo.current!.editar(id, { title: nueva.title, notes: nueva.notes, tagId: nueva.tagId, dueOn: nueva.dueOn });
+        await repo.current!.editar(id, { title: nueva.title, notes: nueva.notes, tagId: nueva.tagId, clientId: nueva.clientId ?? null, dueOn: nueva.dueOn });
       }
       if (estatus && estatus !== ficha.statusText) await repo.current!.estatus(id, estatus);
       await repoDelegar.enviar(nueva, v.para, v.vistoBueno);
@@ -1159,7 +1226,7 @@ export function Tablero({
   function enviarNueva(v: ValoresHoja) {
     const ahora = reloj();
     // Mi etiqueta se queda conmigo (para encontrarla en Enviados); a la otra persona no le llega.
-    const r = crear([], { id: nuevoId(), col: "todo", title: v.title, notes: v.notes, tagId: v.tagId, dueOn: v.dueOn }, ahora);
+    const r = crear([], { id: nuevoId(), col: "todo", title: v.title, notes: v.notes, tagId: v.tagId, clientId: v.clientId, dueOn: v.dueOn }, ahora);
     if (!r) return;
     const nueva = r.despues[0];
     guardar([nueva.id], async () => {
@@ -1369,6 +1436,7 @@ export function Tablero({
       title: v.title,
       notes: v.notes,
       tagId: v.tagId,
+      clientId: v.clientId,
       dueOn: v.dueOn,
     });
     const base = e ? e.fichas : conEstatusOAvance;
@@ -1399,6 +1467,7 @@ export function Tablero({
           title: nueva.title,
           notes: nueva.notes,
           tagId: nueva.tagId,
+          clientId: nueva.clientId ?? null,
           dueOn: nueva.dueOn,
         }),
       );
@@ -1915,6 +1984,7 @@ export function Tablero({
             col: fichaAbierta.col,
             dueOn: fichaAbierta.dueOn,
             tagId: fichaAbierta.tagId,
+            clientId: fichaAbierta.clientId ?? null,
             estatus: "",
             avance: fichaAbierta.progress,
             para: "",
@@ -2092,6 +2162,7 @@ export function Tablero({
               total={total}
               filtrando={filtrando}
               etiquetas={porId}
+              clientes={nombresDeCliente}
               nombre={nombre}
               conversaciones={conversaciones}
               enPlan={enPlan}
@@ -2188,6 +2259,7 @@ export function Tablero({
           inicial={valoresHoja}
           etiquetas={etiquetas}
           alCrearEtiqueta={crearEtiqueta}
+          clientes={clientes}
           zona={zona}
           hoy={hoy}
           cargarHistorial={hoja.tipo === "editar" ? cargarHistorial : undefined}
@@ -2299,6 +2371,10 @@ export function Tablero({
           alEditarEtiqueta={editarEtiqueta}
           alEliminarEtiqueta={eliminarEtiqueta}
           alNuevaEtiqueta={() => crearEtiqueta(nombreEtiquetaNueva(etiquetasRef.current)).id}
+          clientes={admin ? clientes : undefined}
+          alAgregarCliente={agregarCliente}
+          alRenombrarCliente={cambiarNombreDeCliente}
+          alEliminarCliente={eliminarCliente}
           fondo={fondoColumna}
           alFondo={(v) => guardarFondo(String(acomodarFondo(v)))}
           archivadas={archivo}

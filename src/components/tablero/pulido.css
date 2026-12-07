@@ -622,3 +622,21 @@
     animation: none;
   }
 }
+
+/* ── 11. Clientes (decisión 188) ── */
+/* En la tarjeta: solo el nombre, en gris. Sin color ni icono. */
+.card .meta .cli {
+  color: var(--ink-2);
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Configuración › Clientes: los renglones de Etiquetas, sin la marca de color. */
+.pf-lab.pf-cli {
+  padding-left: 14px;
+}
+.pf-lab.pf-cli.nuevo {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}

@@ -19,6 +19,7 @@ export function puertosDeSupabase(sesion: tablero.Sesion, correo: string): Puert
       );
     },
     etiquetas: () => tablero.misEtiquetas(sesion),
+    clientes: () => tablero.clientes(sesion),
     reloj: () => tablero.relojDelUsuario(supabase),
     tablero: () => tablero.cargarTablero(sesion),
     crear: (ficha) => tablero.crearFicha(sesion, ficha),

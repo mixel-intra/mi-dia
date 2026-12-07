@@ -26,6 +26,7 @@ import {
   validarCambios,
   validarColumna,
   validarEstatus,
+  validarCliente,
   validarEtiqueta,
   validarFicha,
   validarId,
@@ -41,7 +42,7 @@ import type { Perfil } from "./configuracion";
 import { colocar, crear, limpiarTitulo } from "./reglas";
 import { textoCreadaSola, toca, type Repeticion } from "./repetir";
 import type { Reacomodo } from "./repositorio";
-import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Reloj, Vista } from "./tipos";
+import type { CambiosFicha, Cliente, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Reloj, Vista } from "./tipos";
 
 export type Supabase = SupabaseClient;
 
@@ -106,6 +107,37 @@ export async function editarEtiqueta({ supabase }: Sesion, entrada: Etiqueta): P
 export async function eliminarEtiqueta({ supabase }: Sesion, idEtiqueta: string): Promise<void> {
   const { error } = await supabase.from("labels").delete().eq("id", validarId(idEtiqueta));
   if (error) throw new Error(`No se pudo eliminar la etiqueta: ${error.message}`);
+}
+
+// ── Clientes (decisión 188): el catálogo del equipo; solo el administrador lo cambia ──
+
+/** Los clientes de mi equipo, por nombre. */
+export async function clientes({ supabase }: Sesion): Promise<Cliente[]> {
+  return revisar(await supabase.from("clients").select("id,name").order("name").returns<Cliente[]>(), "leer los clientes");
+}
+
+/** ¿Llevo el catálogo de clientes? */
+export async function soyAdmin({ supabase, uid }: Sesion): Promise<boolean> {
+  const fila = revisar(await supabase.from("users").select("is_admin").eq("id", uid).maybeSingle<{ is_admin: boolean }>(), "leer tu cuenta");
+  return Boolean(fila?.is_admin);
+}
+
+/** Agrega un cliente al catálogo. La RLS solo deja al administrador. */
+export async function crearCliente({ supabase }: Sesion, entrada: Cliente): Promise<Cliente> {
+  const cliente = validarCliente(entrada);
+  return revisar(await supabase.from("clients").insert({ id: cliente.id, name: cliente.name }).select("id,name").single<Cliente>(), "agregar el cliente");
+}
+
+/** Cambia el nombre de un cliente. */
+export async function editarCliente({ supabase }: Sesion, entrada: Cliente): Promise<Cliente> {
+  const cliente = validarCliente(entrada);
+  return revisar(await supabase.from("clients").update({ name: cliente.name }).eq("id", cliente.id).select("id,name").single<Cliente>(), "guardar el cliente");
+}
+
+/** Borra un cliente; sus fichas se quedan sin cliente. */
+export async function eliminarCliente({ supabase }: Sesion, idCliente: string): Promise<void> {
+  const borrados = revisar(await supabase.from("clients").delete().eq("id", validarId(idCliente)).select("id").returns<{ id: string }[]>(), "eliminar el cliente");
+  if (!borrados.length) throw new Error("No se pudo eliminar el cliente");
 }
 
 // ── Perfil (paquete 1, punto 12) ──
@@ -287,6 +319,7 @@ export async function crearFicha(sesion: Sesion, entrada: Ficha): Promise<Ficha[
     title: entrada?.title,
     notes: entrada?.notes ?? "",
     tagId: entrada?.tagId ?? null,
+    clientId: entrada?.clientId ?? null,
     dueOn: entrada?.dueOn ?? null,
   });
   const reloj = await relojDelUsuario(supabase);
@@ -359,7 +392,7 @@ export async function moverFicha(
   return guardadas;
 }
 
-/** Título, notas, mi etiqueta o fecha. */
+/** Título, notas, mi etiqueta, cliente o fecha. */
 export async function editarFicha(sesion: Sesion, idFicha: string, cambiosPedidos: CambiosFicha): Promise<Ficha[]> {
   const { supabase } = sesion;
   const id = validarId(idFicha);
@@ -372,6 +405,7 @@ export async function editarFicha(sesion: Sesion, idFicha: string, cambiosPedido
   if (cambios.notes !== undefined) fila.notes = cambios.notes.trim();
   // Mi etiqueta va primero y aparte (task_labels): la lectura de abajo ya la trae.
   if (cambios.tagId !== undefined) await ponerEtiqueta(sesion, id, cambios.tagId);
+  if (cambios.clientId !== undefined) fila.client_id = cambios.clientId;
   if (cambios.dueOn !== undefined) fila.due_on = cambios.dueOn;
   const guardada = revisar(
     await supabase.from("tasks").update(fila).eq("id", id).select(CAMPOS_FICHA).single<FilaTarea>(),

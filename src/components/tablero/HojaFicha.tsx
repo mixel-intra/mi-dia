@@ -19,7 +19,7 @@ import { momento } from "@/lib/tablero/fechas";
 import { hayAlgoEscrito, sePuedeGuardar } from "@/lib/tablero/hoja";
 import { acomodarAvance, plegar } from "@/lib/tablero/reglas";
 import { campoDeRegla, reglaDelCampo, type ReglaRepetir } from "@/lib/tablero/repetir";
-import { columna, ETAPAS, type ColumnaId, type EntradaHistorial, type Etiqueta, type Ficha, type Persona } from "@/lib/tablero/tipos";
+import { columna, ETAPAS, type Cliente, type ColumnaId, type EntradaHistorial, type Etiqueta, type Ficha, type Persona } from "@/lib/tablero/tipos";
 import { vencimiento } from "@/lib/tiempo/tiempo";
 import { CampoEtiqueta } from "./CampoEtiqueta";
 import { MarcaEtiqueta } from "./MarcaEtiqueta";
@@ -35,6 +35,8 @@ export interface ValoresHoja {
   dueOn: string | null;
   /** Mi etiqueta para esta ficha (al guardar: la que diga el campo, creada si no existía). */
   tagId: string | null;
+  /** El cliente de la ficha (decisión 188); nulo = ninguno. */
+  clientId: string | null;
   /** A quién se envía; vacío = se queda conmigo. */
   para: string;
   /** «Pedir mi visto bueno» (paquete 1, punto 7): solo cuenta con alguien en `para`. */
@@ -58,6 +60,8 @@ interface Props {
   etiquetas: Etiqueta[];
   /** Crea una etiqueta mía con ese nombre y la regresa ya lista para usarse. */
   alCrearEtiqueta: (nombre: string) => Etiqueta;
+  /** El catálogo de clientes del equipo; vacío o sin valor = el campo no sale. */
+  clientes?: Cliente[];
   /** Zona y «hoy» del usuario, para la hora del estatus y del historial. */
   zona: string;
   hoy: string;
@@ -86,6 +90,7 @@ export function HojaFicha({
   inicial,
   etiquetas,
   alCrearEtiqueta,
+  clientes = [],
   zona,
   hoy,
   cargarHistorial,
@@ -608,6 +613,20 @@ export function HojaFicha({
               </div>
               <CampoEtiqueta etiquetas={etiquetas} texto={textoEtiqueta} alEscribir={setTextoEtiqueta} alCrear={alCrearEtiqueta} />
             </div>
+
+            {clientes.length ? (
+              <div className="field">
+                <label htmlFor="fClient">Cliente</label>
+                <select id="fClient" value={v.clientId ?? ""} onChange={(e) => cambiar("clientId", e.target.value || null)}>
+                  <option value="">Ninguno</option>
+                  {clientes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
 
             <SelectorRepetir campo={repetir} alCambiar={setRepetir} ancla={v.dueOn ?? hoy} hoy={hoy} />
 

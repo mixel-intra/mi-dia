@@ -192,3 +192,5 @@ Reglas y textos en `02` §22; capturas en `docs/capturas/paquete-2/`.
 Desde el 6 de diciembre (decisión 175), donde este documento dice «Listo» el botón es una palomita con ese nombre.
 
 Desde la tarde del 6 de diciembre (decisiones 183 a 187): «Empezar mi día» no sale en el pie ni en el menú mientras se pule; Esc en el tablero, sin nada abierto, regresa a la bienvenida; en escritorio, la ficha y Enviados ya no llevan la palomita (se sale con clic fuera o Esc) y la ficha se recoge hacia la derecha al cerrar; Enviados tiene, junto al icono de persona, un icono de filtros para mi etiqueta.
+
+Clientes (7 dic, decisión 188; `02` §28): en «Más detalles» de la ficha, después de la entrega y la etiqueta, va «Cliente», una lista con «Ninguno» y los clientes del equipo (no sale si no hay clientes). En la tarjeta, el nombre del cliente va en gris en la fila de datos. Filtros tiene el grupo «Cliente». Configuración tiene la sección «Clientes», solo para quien lleva el catálogo: «Todo el equipo los ve. Solo tú los cambias.», un renglón por cliente (nombre y eliminar) y «Agregar cliente».

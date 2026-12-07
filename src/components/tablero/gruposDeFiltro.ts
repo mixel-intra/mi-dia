@@ -1,8 +1,8 @@
 // Los grupos de filtros (docs/02, sección 14) y el texto de cada pastilla, como en el prototipo.
 
-import { PROPIOS, type Etiqueta, type Filtros, type Persona } from "@/lib/tablero/tipos";
+import { PROPIOS, type Cliente, type Etiqueta, type Filtros, type Persona } from "@/lib/tablero/tipos";
 
-export type ClaveGrupo = "enviadoPor" | "fechas" | "etiquetas";
+export type ClaveGrupo = "enviadoPor" | "fechas" | "etiquetas" | "clientes";
 
 export interface OpcionFiltro {
   valor: string;
@@ -21,7 +21,7 @@ export interface GrupoFiltro {
  * Enviado por (cada persona del equipo menos tú, y «Propios»), Fecha y Etiqueta (las mías).
  * «Mi plan de hoy» (Fase 6) va primero en Fecha, como en el prototipo.
  */
-export function gruposDeFiltro(personas: readonly Persona[], yo: string, etiquetas: readonly Etiqueta[]): GrupoFiltro[] {
+export function gruposDeFiltro(personas: readonly Persona[], yo: string, etiquetas: readonly Etiqueta[], clientes: readonly Cliente[] = []): GrupoFiltro[] {
   return [
     {
       clave: "enviadoPor",
@@ -47,7 +47,12 @@ export function gruposDeFiltro(personas: readonly Persona[], yo: string, etiquet
       titulo: "Etiqueta",
       opciones: etiquetas.map((t) => ({ valor: t.id, texto: t.name, color: t.color })),
     },
-    // Quien todavía no tiene etiquetas no ve un grupo vacío.
+    {
+      clave: "clientes",
+      titulo: "Cliente",
+      opciones: clientes.map((c) => ({ valor: c.id, texto: c.name })),
+    },
+    // Quien todavía no tiene etiquetas (o un equipo sin clientes) no ve un grupo vacío.
   ].filter((g) => g.opciones.length > 0) as GrupoFiltro[];
 }
 

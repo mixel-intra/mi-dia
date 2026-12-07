@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Tablero } from "@/components/tablero/Tablero";
 import {
+  CLIENTES_DE_PRUEBA,
   ETIQUETAS_DE_PRUEBA,
   PERSONAS_DE_PRUEBA,
   YO_DE_PRUEBA,
@@ -49,6 +50,9 @@ export default function TableroDePrueba() {
       dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
       home: parametros.has("home"),
       empezar: parametros.has("empezar"),
+      // Clientes (decisión 188): `?clientes` trae el catálogo y soy quien lo lleva; `?clientes=equipo`, solo lo veo.
+      clientes: parametros.has("clientes") ? CLIENTES_DE_PRUEBA : [],
+      admin: parametros.has("clientes") && parametros.get("clientes") !== "equipo",
     };
   });
   return (
@@ -56,6 +60,8 @@ export default function TableroDePrueba() {
       modo="memoria"
       fichasIniciales={inicio.fichas}
       etiquetas={ETIQUETAS_DE_PRUEBA}
+      clientes={inicio.clientes}
+      admin={inicio.admin}
       personas={PERSONAS_DE_PRUEBA}
       yo={YO_DE_PRUEBA}
       perfil={{ ...PERFIL_INICIAL, role: "Dirección General" }}

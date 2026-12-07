@@ -141,6 +141,7 @@ export interface NuevaFicha {
   title: string;
   notes?: string;
   tagId?: string | null;
+  clientId?: string | null;
   dueOn?: string | null;
 }
 
@@ -161,6 +162,7 @@ export function crear(fichas: readonly Ficha[], nueva: NuevaFicha, reloj: Reloj)
     title,
     notes: (nueva.notes ?? "").trim(),
     tagId: nueva.tagId ?? null,
+    clientId: nueva.clientId ?? null,
     recId: null,
     dueOn: nueva.dueOn || null,
     prevCol: null,
@@ -190,12 +192,14 @@ export function editar(fichas: readonly Ficha[], id: string, cambios: CambiosFic
     title: titulo,
     notes: cambios.notes === undefined ? ficha.notes : cambios.notes.trim(),
     tagId: cambios.tagId === undefined ? ficha.tagId : cambios.tagId || null,
+    clientId: cambios.clientId === undefined ? (ficha.clientId ?? null) : cambios.clientId || null,
     dueOn: cambios.dueOn === undefined ? ficha.dueOn : cambios.dueOn || null,
   };
   const igual =
     nueva.title === ficha.title &&
     nueva.notes === ficha.notes &&
     nueva.tagId === ficha.tagId &&
+    nueva.clientId === (ficha.clientId ?? null) &&
     nueva.dueOn === ficha.dueOn;
   if (igual) return null;
   return { fichas: reemplazar(fichas, [nueva]), antes: [ficha], despues: [nueva], borradas: [] };
@@ -288,6 +292,7 @@ export interface FiltrosActivos {
   etiquetas: string[];
   /** 'plan' | 'late' | 'today' | 'week' | 'none' */
   fechas: string[];
+  clientes?: string[];
 }
 
 /**
@@ -297,10 +302,11 @@ export interface FiltrosActivos {
 export function valoresPorFiltro(
   filtros: FiltrosActivos,
   hoy: string,
-): { tagId: string | null; dueOn: string | null } {
+): { tagId: string | null; clientId: string | null; dueOn: string | null } {
   const f = filtros.fechas;
   return {
     tagId: filtros.etiquetas.length === 1 ? filtros.etiquetas[0] : null,
+    clientId: filtros.clientes?.length === 1 ? filtros.clientes[0] : null,
     dueOn: f.length && !f.includes("none") && (f.includes("today") || f.includes("week")) ? hoy : null,
   };
 }
@@ -416,6 +422,8 @@ export interface ContextoFiltros {
   hoy: string;
   /** Nombre de una etiqueta por id. */
   etiqueta: (id: string) => string;
+  /** Nombre de un cliente por id. */
+  cliente?: (id: string) => string;
   /** Nombre de una persona por id. */
   persona: (id: string) => string;
   /** ¿Está en el plan de hoy? (Fase 6) */
@@ -424,7 +432,7 @@ export interface ContextoFiltros {
 
 /** Cuántos valores hay elegidos en los grupos (sin contar la búsqueda). */
 export function valoresElegidos(f: Filtros): number {
-  return f.enviadoPor.length + f.fechas.length + f.etiquetas.length;
+  return f.enviadoPor.length + f.fechas.length + f.etiquetas.length + f.clientes.length;
 }
 
 export function hayFiltros(f: Filtros): boolean {
@@ -449,6 +457,7 @@ export function coincideFecha(ficha: Ficha, clave: FiltroFecha, ctx: ContextoFil
 export function coincide(ficha: Ficha, f: Filtros, ctx: ContextoFiltros): boolean {
   if (f.enviadoPor.length && !f.enviadoPor.includes(ficha.sentBy ?? PROPIOS)) return false;
   if (f.etiquetas.length && !(ficha.tagId && f.etiquetas.includes(ficha.tagId))) return false;
+  if (f.clientes.length && !(ficha.clientId && f.clientes.includes(ficha.clientId))) return false;
   if (f.fechas.length && !f.fechas.some((k) => coincideFecha(ficha, k, ctx))) return false;
   const q = plegar(f.texto.trim());
   if (q) {
@@ -456,6 +465,7 @@ export function coincide(ficha: Ficha, f: Filtros, ctx: ContextoFiltros): boolea
       ficha.title,
       ficha.notes,
       ficha.tagId ? ctx.etiqueta(ficha.tagId) : "",
+      ficha.clientId ? (ctx.cliente?.(ficha.clientId) ?? "") : "",
       ficha.sentBy ? ctx.persona(ficha.sentBy) : "",
     ].join(" ");
     if (!plegar(donde).includes(q)) return false;

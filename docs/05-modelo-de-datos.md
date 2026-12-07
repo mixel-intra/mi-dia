@@ -51,6 +51,7 @@ El orden dentro de la columna es el orden del arreglo.
 | `recurrences` | Mis reglas de repetición: lo que copian de la ficha (título, notas, etiqueta), cuándo tocan (`every`, `n`, `biz`, `days`, `mk`, `dom`, `nth`, `dow`, `anchor_on`) y el último día revisado (`last_on`). | `rec[persona]` |
 | `task_recurrences` | De qué regla mía es cada ficha: (`task_id`, `user_id`) → `recurrence_id`. No viaja al enviar. | `recId` |
 | `task_labels` | La etiqueta que cada persona le puso a una ficha: (`task_id`, `user_id`) → `label_id`. No viaja al enviar. | `tags = {persona: labelId}` |
+| `clients` | Los clientes del equipo (decisión 188): `workspace_id`, nombre (1 a 40, sin repetir por equipo). `tasks.client_id` apunta aquí (al borrar el cliente queda nulo). `users.is_admin` dice quién lleva el catálogo. | — |
 | `tasks` | Las fichas. | `task` |
 | `task_log` | Historial de estatus y de avance. | `task.log` |
 | `comments` | Mensajes y líneas de toque. | `task.comments` |
@@ -153,6 +154,7 @@ Políticas RLS en `supabase/migrations/20261202002055_cuentas_y_permisos.sql`, p
 | --- | --- | --- |
 | `recurrences`, `task_recurrences` | solo lo mío; la liga, además, a una ficha mía o enviada por mí (`*_repetir.sql`). `crear_repetida(regla, ficha, texto)` crea la ficha de hoy en una sola transacción. | lo mismo |
 | `labels`, `task_labels` | solo lo mío; en `task_labels`, además, la ficha tiene que ser mía o enviada por mí (`*_mi_etiqueta.sql`) | lo mismo |
+| `clients` | todos ven los de su equipo; solo el administrador (`privado.soy_admin()`) crea, renombra y borra. En `tasks`, `client_id` solo acepta un cliente de mi equipo (`*_clientes.sql`). `users.is_admin` no lo cambia nadie desde la app. | lo mismo |
 | `workspaces`, `tags` | lo de mi equipo (las cinco etiquetas vienen en la migración, decisión 75) | — |
 | `users` | a mi equipo (para «Para» y los nombres) | solo mi `view` |
 | `tasks` | **solo las de mi tablero** | crear, editar y borrar las mías; nunca `owner_id`, `sent_by`, `sent_at`, `created_by` ni `workspace_id` |

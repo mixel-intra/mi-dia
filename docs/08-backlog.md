@@ -166,7 +166,7 @@ Viene de `CAMBIOS-paquete-2.md`. Se construyó de un jalón porque Eyder lo pidi
 8. [x] **Notas de voz en el chat** (6 dic; `02` §25, decisión 178): grabar hasta 2 minutos y oír, en la conversación de lo enviado.
 9. [x] **Arreglos del 6 de diciembre** (`02` §26, decisiones 179 a 181): «Más detalles» abre arriba, archivar junto al título en teléfono, la fecha ya no se encima y «Nadie».
 10. [x] **Ajustes de la tarde del 6 de diciembre** (`02` §27, decisiones 183 a 187): sin «Empezar mi día», Esc regresa al inicio, la ficha se recoge al cerrar, sin palomita en escritorio y filtro por mi etiqueta en Enviados.
-11. [ ] **Clientes** (pedido del 6 dic; `10`, B): catálogo que solo crea el administrador, opcional en la ficha. Falta que Eyder confirme dónde va.
+11. [x] **Clientes** (`02` §28, decisión 188): catálogo que lleva el administrador en Configuración › Clientes; opcional en la ficha, en gris en la tarjeta, con filtro, y viaja al enviar. Pendiente: verlo y filtrarlo en Enviados, y que lo que se repite lo copie.
 
 No se construye (punto 8 del documento): planear sobre el tablero, vista de calendario, «Lo hago el», concentración nueva, IA, cuadrante, «N juntas hoy», video, botón «Ver bienvenida», simulador de hora y datos de ejemplo.
 

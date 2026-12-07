@@ -6,7 +6,13 @@ import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
 import type { Aviso } from "./avisos";
 import type { EstadoDia } from "./dia";
 import type { Enviado, Mensaje } from "./delegar";
-import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona } from "./tipos";
+import type { Cliente, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona } from "./tipos";
+
+/** El catálogo de clientes de `/prueba?clientes` (decisión 188). */
+export const CLIENTES_DE_PRUEBA: Cliente[] = [
+  { id: "c0000000-0000-4000-8000-000000000001", name: "Hilton" },
+  { id: "c0000000-0000-4000-8000-000000000002", name: "Maspor Marine" },
+];
 
 export const ETIQUETAS_DE_PRUEBA: Etiqueta[] = [
   { id: "etq-ventas", name: "Ventas", color: "#0a84ff" },

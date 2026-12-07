@@ -6,18 +6,20 @@ import {
   esColumna,
   esVista,
   type CambiosFicha,
+  type Cliente,
   type ColumnaId,
   type EntradaHistorial,
   type Etiqueta,
   type Ficha,
   type Vista,
 } from "./tipos";
+import { limpiarNombreCliente, MAX_CLIENTE } from "./clientes";
 import { MAX_ETIQUETA } from "./etiquetas";
 import { MAX_CADA, type CadaCuanto, type DiaDelMes, type Repeticion } from "./repetir";
 
 /** Las columnas de public.tasks que usa el tablero. */
 export const CAMPOS_FICHA =
-  "id,col,position,title,notes,due_on,prev_col,done_at,done_on,since_on,sent_by,sent_at,is_new," +
+  "id,col,position,title,notes,client_id,due_on,prev_col,done_at,done_on,since_on,sent_by,sent_at,is_new," +
   "status_text,status_at,progress,progress_on,progress_from,progress_from_on,task_labels(label_id),task_recurrences(recurrence_id)";
 
 /** Las columnas de public.recurrences (paquete 1, punto 6). */
@@ -32,6 +34,7 @@ export interface FilaTarea {
   position: number;
   title: string;
   notes: string;
+  client_id?: string | null;
   /** Mi etiqueta: la RLS de task_labels solo deja ver la mía, así que llega una o ninguna. */
   task_labels?: { label_id: string }[] | null;
   /** Mi regla de repetición: igual, la RLS de task_recurrences solo deja ver la mía. */
@@ -69,6 +72,7 @@ export function filaAFicha(f: FilaTarea): Ficha {
     title: f.title,
     notes: f.notes ?? "",
     tagId: f.task_labels?.[0]?.label_id ?? null,
+    clientId: f.client_id ?? null,
     recId: f.task_recurrences?.[0]?.recurrence_id ?? null,
     dueOn: f.due_on,
     prevCol: f.prev_col,
@@ -109,6 +113,7 @@ export function filaEditable(f: Ficha) {
     position: f.position,
     title: f.title,
     notes: f.notes,
+    client_id: f.clientId ?? null,
     due_on: f.dueOn,
     prev_col: f.prevCol,
     done_at: f.doneAt,
@@ -171,8 +176,18 @@ export function validarCambios(valor: unknown): CambiosFicha {
   if (c.title !== undefined) cambios.title = validarTexto(c.title, MAX_TITULO, "título");
   if (c.notes !== undefined) cambios.notes = validarTexto(c.notes, MAX_NOTAS, "notas");
   if (c.tagId !== undefined) cambios.tagId = c.tagId === null ? null : validarId(c.tagId);
+  if (c.clientId !== undefined) cambios.clientId = c.clientId === null ? null : validarId(c.clientId);
   if (c.dueOn !== undefined) cambios.dueOn = validarFechaOpcional(c.dueOn, "fecha");
   return cambios;
+}
+
+/** Un cliente del catálogo: id y nombre de 1 a 40 letras, sin espacios de más. */
+export function validarCliente(valor: unknown): Cliente {
+  if (!valor || typeof valor !== "object") falla("cliente");
+  const c = valor as Record<string, unknown>;
+  const name = typeof c.name === "string" ? limpiarNombreCliente(c.name) : "";
+  if (!name || (c.name as string).replace(/\s+/g, " ").trim().length > MAX_CLIENTE) falla("nombre del cliente");
+  return { id: validarId(c.id), name };
 }
 
 const COLOR = /^#[0-9a-f]{6}$/;
@@ -329,6 +344,7 @@ export function validarFicha(valor: unknown): Ficha {
     title: validarTexto(f.title, MAX_TITULO, "título"),
     notes: validarTexto(f.notes, MAX_NOTAS, "notas"),
     tagId: f.tagId === null ? null : validarId(f.tagId),
+    clientId: f.clientId === null || f.clientId === undefined ? null : validarId(f.clientId),
     recId: f.recId === null || f.recId === undefined ? null : validarId(f.recId),
     dueOn: validarFechaOpcional(f.dueOn, "fecha"),
     prevCol: f.prevCol === null ? null : validarColumna(f.prevCol),

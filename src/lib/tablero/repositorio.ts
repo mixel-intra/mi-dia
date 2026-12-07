@@ -6,7 +6,7 @@ import { porArchivarAMano, porArchivarSolas, type Perfil } from "./configuracion
 import { cambiarAvance, cambiarEstatus, colocar, crear, estatusYAvance, type LineaHistorial } from "./reglas";
 import { relojDe } from "./fechas";
 import type { Repeticion } from "./repetir";
-import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Vista } from "./tipos";
+import type { CambiosFicha, Cliente, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Vista } from "./tipos";
 
 export interface Reacomodo {
   id: string;
@@ -35,6 +35,12 @@ export interface RepositorioTablero {
   editarEtiqueta(etiqueta: Etiqueta): Promise<void>;
   /** Elimina una etiqueta mía; las fichas que la traían se quedan sin etiqueta. */
   eliminarEtiqueta(id: string): Promise<void>;
+  /** Agrega un cliente al catálogo del equipo (solo el administrador). */
+  crearCliente(cliente: Cliente): Promise<void>;
+  /** Cambia el nombre de un cliente. */
+  editarCliente(cliente: Cliente): Promise<void>;
+  /** Borra un cliente; sus fichas se quedan sin cliente. */
+  eliminarCliente(id: string): Promise<void>;
   /** Guarda lo que venga de mi perfil: puesto, estado, foto o días de archivo. */
   perfil(cambios: Partial<Perfil>): Promise<void>;
   /** Lo que tengo en el archivo, lo último archivado primero (paquete 1, punto 13). */
@@ -155,6 +161,16 @@ export function repositorioEnMemoria(
     async eliminarEtiqueta(id) {
       for (const f of guardadas.values()) if (f.tagId === id) guardadas.set(f.id, { ...f, tagId: null });
       archivadas = archivadas.map((f) => (f.tagId === id ? { ...f, tagId: null } : f));
+    },
+    async crearCliente() {
+      // En memoria el catálogo vive en la pantalla.
+    },
+    async editarCliente() {
+      // En memoria el catálogo vive en la pantalla.
+    },
+    async eliminarCliente(id) {
+      for (const f of guardadas.values()) if (f.clientId === id) guardadas.set(f.id, { ...f, clientId: null });
+      archivadas = archivadas.map((f) => (f.clientId === id ? { ...f, clientId: null } : f));
     },
     async perfil(cambios) {
       // En memoria el perfil vive en la pantalla; aquí, solo los días de archivo.

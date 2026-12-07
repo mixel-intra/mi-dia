@@ -650,3 +650,54 @@ Casos de prueba:
 - Viendo Recibidos no hay caja de archivar; viendo Hecho sale a la derecha del título, en su renglón.
 - A 390 px, el campo de fecha termina antes de donde empieza «Mi etiqueta».
 - La primera opción de «Enviar a» es «Nadie».
+
+## 27. Ajustes de la tarde del 6 de diciembre de 2026
+
+De la revisión de Eyder en escritorio (decisiones 183 a 187). Sin cambios en la base.
+
+**«Empezar mi día» está apagada.** No sale en el pie ni en el menú mientras se pule; el pie queda con el reloj. Sin día empezado tampoco sale «Cerrar mi día».
+
+**Esc regresa al inicio.** En el tablero, sin nada abierto y sin el cursor en un campo, Esc enseña la bienvenida; ahí, Esc regresa al tablero. Con algo abierto (ficha, menú, filtros, concentración), Esc solo cierra eso.
+
+**La ficha se recoge.** En escritorio, la ficha que ya existe se recoge hacia la derecha al cerrar (190 ms), como Enviados; lo escrito se guarda al terminar. Con movimiento reducido se cierra sin animación.
+
+**Sin palomita en escritorio.** Ni la ficha ni Enviados la llevan: se sale con clic fuera o Esc. En teléfono se queda.
+
+**Enviados se filtra por mi etiqueta.** Junto al icono de persona hay uno de filtros con mis etiquetas que aparecen en lo enviado; solo sale si alguna enviada lleva etiqueta. Se combina con el filtro por persona.
+
+Casos de prueba:
+- Día sin empezar → el pie no trae «Empezar mi día».
+- Esc sin nada abierto → bienvenida; Esc otra vez → tablero. Con una ficha abierta → solo se cierra la ficha.
+- En concentración, Esc sale de concentración y no enseña la bienvenida.
+- Clic fuera de la ficha → se recoge y lo escrito queda guardado. Con movimiento reducido no se anima.
+- Enviados con dos etiquetas en lo enviado → el filtro las lista por nombre; elegir una deja solo las suyas.
+
+## 28. Clientes (7 dic 2026)
+
+Pedido de Eyder (decisión 188). Lleva migración (`*_clientes.sql`).
+
+**El catálogo.** Una lista corta de clientes del equipo. La lleva el administrador (`users.is_admin`; hoy, Eyder) y todo el equipo la ve. El nombre va de 1 a 40 letras, sin espacios de más, y no se repite (sin importar mayúsculas ni acentos). Se ordena por nombre.
+
+**En la ficha.** «Cliente» es opcional y va en «Más detalles», después de la entrega y la etiqueta: una lista con «Ninguno» y los clientes. Mientras el catálogo esté vacío, el campo no sale. Lo pone y lo cambia quien tiene la ficha.
+
+**Es de la ficha, no de la persona.** A diferencia de «Mi etiqueta», el cliente viaja con la ficha al enviarla y quien la recibe lo ve y lo puede cambiar.
+
+**En la tarjeta.** Solo el nombre, en gris, en la fila de datos. Sin color ni icono.
+
+**Filtro y búsqueda.** En Filtros hay un grupo «Cliente» (no sale con el catálogo vacío); varios clientes: cualquiera de ellos. La búsqueda también encuentra por el nombre del cliente. Con un solo cliente filtrado, la ficha nueva nace con ese cliente.
+
+**Configuración › Clientes.** Solo la ve el administrador: renombrar en el mismo renglón, eliminar con «Deshacer» y un renglón «Agregar cliente» (Enter agrega). Un nombre vacío o repetido no se guarda. Al eliminar un cliente, sus fichas se quedan sin cliente; no se borran.
+
+**Fuera por ahora:** el cliente no se ve ni se filtra en Enviados, y una ficha que se repite no copia el cliente a la siguiente.
+
+Casos de prueba:
+- Catálogo vacío → la ficha no trae «Cliente» y Filtros no trae el grupo.
+- Poner «Hilton» en una ficha → la tarjeta dice «Hilton» en gris; quitarlo → desaparece.
+- Filtro «Hilton» → solo sus fichas; crear una con ese filtro → nace con Hilton.
+- «  Viking   Yachts » → se guarda «Viking Yachts». «hilton» con «Hilton» en el catálogo → no se agrega.
+- Renombrar a un nombre que ya tiene otro cliente, o a vacío → se queda como estaba.
+- Quien no es administrador: ve y usa los clientes; no ve Configuración › Clientes y la base le rechaza crear, renombrar o borrar.
+- Nadie se pone `is_admin` solo.
+- Enviar una ficha con cliente → llega con el mismo cliente y quien la recibe lo puede cambiar.
+- Borrar un cliente → sus fichas siguen, sin cliente.
+- No se usa un cliente de otro equipo.

@@ -46,6 +46,7 @@ describe("Filas de public.tasks", () => {
       position: 2.5,
       title: "Conciliar pagos",
       notes: "",
+      client_id: null,
       due_on: "2026-12-03",
       prev_col: "doing",
       done_at: "2026-12-01T16:00:00+00:00",
@@ -53,6 +54,13 @@ describe("Filas de public.tasks", () => {
       since_on: "2026-12-01",
       is_new: false,
     });
+  });
+
+  it("el cliente viene en la fila y regresa al guardar (decisión 188)", () => {
+    const f = filaAFicha({ ...fila, client_id: ID });
+    expect(f.clientId).toBe(ID);
+    expect(filaEditable(f).client_id).toBe(ID);
+    expect(filaAFicha(fila).clientId).toBeNull();
   });
 
   it("trae estatus y avance, pero mover o deshacer no los reescribe", () => {
