@@ -40,6 +40,8 @@ export interface Ficha {
   notes: string;
   /** Mi etiqueta para esta ficha (cada quien tiene las suyas; no viaja al enviarla). */
   tagId: string | null;
+  /** El cliente de la ficha (decisión 188): es de la ficha, viaja con ella al enviarla. */
+  clientId?: string | null;
   /** Mi regla de repetición para esta ficha (paquete 1, punto 6); nulo si no se repite. */
   recId: string | null;
   /** Fecha de vencimiento, 'AAAA-MM-DD'. */
@@ -112,9 +114,16 @@ export interface Filtros {
   enviadoPor: string[];
   fechas: FiltroFecha[];
   etiquetas: string[];
+  clientes: string[];
 }
 
-export const SIN_FILTROS: Filtros = { texto: "", enviadoPor: [], fechas: [], etiquetas: [] };
+export const SIN_FILTROS: Filtros = { texto: "", enviadoPor: [], fechas: [], etiquetas: [], clientes: [] };
+
+/** Un cliente del catálogo del equipo (public.clients): lo lleva el administrador. */
+export interface Cliente {
+  id: string;
+  name: string;
+}
 
 export interface Etiqueta {
   id: string;
@@ -130,6 +139,7 @@ export interface CambiosFicha {
   title?: string;
   notes?: string;
   tagId?: string | null;
+  clientId?: string | null;
   dueOn?: string | null;
 }
 

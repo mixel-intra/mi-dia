@@ -2,7 +2,7 @@
 
 // La ficha en el tablero (docs/03, «La ficha en el tablero»): palomita, título, último estatus
 // (solo en la vista expandida), la fila de datos y la barra de avance (fuera de Hecho).
-// Fila de datos: «De Ana» en Recibidos, mi etiqueta, «Urge» (toque activo), fecha,
+// Fila de datos: «De Ana» en Recibidos, mi etiqueta, el cliente (en gris, sin icono), «Urge» (toque activo), fecha,
 // globo de mensajes (resaltado si hay sin leer) e iniciales del remitente fuera de Recibidos.
 // La marca «Hoy» del plan llega en la Fase 6.
 // La barra de avance se arrastra sin abrir la ficha, en saltos de 5 (paquete 1, punto 9): al
@@ -29,6 +29,8 @@ function iniciales(nombre: string): string {
 interface Props {
   ficha: Ficha;
   etiqueta: Etiqueta | undefined;
+  /** Nombre del cliente de la ficha, si tiene. */
+  cliente?: string;
   /** Nombre de quien la envió, si la envió alguien. */
   remitente: string;
   /** Mensajes y toque de una ficha recibida. */
@@ -46,7 +48,7 @@ interface Props {
   alAvanzar: (id: string, valor: number, origen: { x: number; y: number }) => void;
 }
 
-function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alTecla, alAvanzar }: Props) {
+function FichaTarjetaSinMemo({ ficha, etiqueta, cliente, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alTecla, alAvanzar }: Props) {
   const hecha = ficha.col === "done";
   const vence = ficha.dueOn ? vencimiento(ficha.dueOn, hoy, hecha) : null;
   const de = ficha.col === "inbox" && remitente ? remitente.split(" ")[0] : "";
@@ -56,7 +58,7 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
   const avatar = ficha.sentBy && ficha.col !== "inbox" && remitente ? iniciales(remitente) : "";
   const marcaPlan = enPlan && !hecha && ficha.col !== "doing";
   const seRepite = Boolean(ficha.recId) && !hecha;
-  const conDatos = Boolean(de || etiqueta || seRepite || vence || urge || marcaPlan || mensajes || avatar);
+  const conDatos = Boolean(de || etiqueta || cliente || seRepite || vence || urge || marcaPlan || mensajes || avatar);
   const avance = ficha.progress !== null && !hecha ? ficha.progress : null;
   const partida = partidaDeHoy(ficha, hoy);
 
@@ -130,6 +132,7 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
                 {etiqueta.name}
               </span>
             ) : null}
+            {cliente ? <span className="cli">{cliente}</span> : null}
             {seRepite ? (
               <span className="rec-chip" role="img" title="Se repite" aria-label="Se repite">
                 <IconoRepetir />

@@ -9,7 +9,8 @@ import { z } from "zod";
 import { segundaLinea, tituloAviso } from "@/lib/tablero/avisos";
 import type { Enviado } from "@/lib/tablero/delegar";
 import { acomodarAvance, crear, deColumna, mover, plegar, primeraDe } from "@/lib/tablero/reglas";
-import { columna, type ColumnaId, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
+import { buscarClientePorNombre } from "@/lib/tablero/clientes";
+import { columna, type Cliente, type ColumnaId, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
 import type { Integrante, Puertos } from "./puertos";
 
 /** Cómo se llaman las columnas para Claude (y a qué columna del tablero corresponden). */
@@ -67,11 +68,13 @@ function nombreDe(equipo: readonly Integrante[], id: string | null): string {
   return equipo.find((p) => p.id === id)?.nombre ?? "alguien del equipo";
 }
 
-function lineaDeFicha(f: Ficha, equipo: readonly Integrante[], etiquetas: readonly Etiqueta[]): string {
+function lineaDeFicha(f: Ficha, equipo: readonly Integrante[], etiquetas: readonly Etiqueta[], clientes: readonly Cliente[] = []): string {
   const partes = [`«${f.title}» (id: ${f.id})`];
   if (f.dueOn) partes.push(`vence ${f.dueOn}`);
   const etiqueta = f.tagId ? etiquetas.find((t) => t.id === f.tagId)?.name : null;
   if (etiqueta) partes.push(`etiqueta ${etiqueta}`);
+  const cliente = f.clientId ? clientes.find((c) => c.id === f.clientId)?.name : null;
+  if (cliente) partes.push(`cliente ${cliente}`);
   if (f.sentBy) partes.push(`te la envió ${nombreDe(equipo, f.sentBy)}`);
   if (f.isNew) partes.push("nueva, sin abrir");
   if (f.statusText) partes.push(`estatus: «${f.statusText}»`);
@@ -116,6 +119,16 @@ export function buscarIntegrante(equipo: readonly Integrante[], texto: string): 
   throw new ErrorParaClaude(`Hay varias personas que coinciden con «${texto}»: ${candidatos.map((p) => p.nombre).join(", ")}. ¿Cuál?`);
 }
 
+/** Un cliente del catálogo por nombre (sin importar acentos ni mayúsculas). */
+export function buscarCliente(clientes: readonly Cliente[], texto: string): Cliente {
+  const encontrado = buscarClientePorNombre(clientes, texto);
+  if (!encontrado) {
+    const nombres = clientes.map((c) => c.name).join(", ") || "ninguno";
+    throw new ErrorParaClaude(`No existe el cliente «${texto}». Los que hay: ${nombres}. El catálogo lo lleva el administrador.`);
+  }
+  return encontrado;
+}
+
 /** Una etiqueta por nombre (sin importar acentos ni mayúsculas). */
 export function buscarEtiqueta(etiquetas: readonly Etiqueta[], texto: string): Etiqueta {
   const buscado = plegar(texto.trim());
@@ -144,7 +157,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
     },
     async ({ columna: soloEsta }) =>
       responder(async () => {
-        const [fichas, equipo, etiquetas, reloj] = await Promise.all([p.tablero(), p.equipo(), p.etiquetas(), p.reloj()]);
+        const [fichas, equipo, etiquetas, reloj, clientes] = await Promise.all([p.tablero(), p.equipo(), p.etiquetas(), p.reloj(), p.clientes()]);
         const yo = nombreDe(equipo, p.yo.id) || p.yo.correo;
         const columnas = soloEsta ? [COLUMNAS_MCP[soloEsta]] : (Object.values(COLUMNAS_MCP) as ColumnaId[]);
         const bloques = columnas.map((col) => {
@@ -158,7 +171,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
             }
           }
           const titulo = `${columna(col).nombre} [${NOMBRE_DE[col]}] (${deColumna(fichas, col).length})${nota}`;
-          const lineas = lista.map((f) => lineaDeFicha(f, equipo, etiquetas));
+          const lineas = lista.map((f) => lineaDeFicha(f, equipo, etiquetas, clientes));
           return [titulo, ...(lineas.length ? lineas : ["- (vacía)"])].join("\n");
         });
         return [`Tablero de ${yo}. Hoy es ${reloj.hoy}.`, ...bloques].join("\n\n");
@@ -175,12 +188,12 @@ export function crearServidorMcp(p: Puertos): McpServer {
     },
     async ({ id }) =>
       responder(async () => {
-        const [fichas, equipo, etiquetas] = await Promise.all([p.tablero(), p.equipo(), p.etiquetas()]);
+        const [fichas, equipo, etiquetas, clientes] = await Promise.all([p.tablero(), p.equipo(), p.etiquetas(), p.clientes()]);
         const propia = fichas.find((f) => f.id === id);
         const lineas: string[] = [];
         if (propia) {
           lineas.push(`En tu tablero, columna ${columna(propia.col).nombre} [${NOMBRE_DE[propia.col]}]:`);
-          lineas.push(lineaDeFicha(propia, equipo, etiquetas));
+          lineas.push(lineaDeFicha(propia, equipo, etiquetas, clientes));
           const historial = await p.historial(id);
           if (historial.length) {
             lineas.push("", "Historial de estatus y avance:");
@@ -215,6 +228,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
         notas: z.string().max(5000).optional(),
         vence: fecha.optional().describe("Fecha de vencimiento, AAAA-MM-DD."),
         etiqueta: z.string().optional().describe("Nombre de una de tus etiquetas (ver_equipo)."),
+        cliente: z.string().optional().describe("Nombre de un cliente del catálogo del equipo (ver_equipo)."),
       },
       annotations: cambia,
     },
@@ -231,6 +245,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
             notes: a.notas,
             dueOn: a.vence ?? null,
             tagId: a.etiqueta ? buscarEtiqueta(etiquetas, a.etiqueta).id : null,
+            clientId: a.cliente ? buscarCliente(await p.clientes(), a.cliente).id : null,
           },
           reloj,
         );
@@ -244,13 +259,14 @@ export function crearServidorMcp(p: Puertos): McpServer {
     "editar_ficha",
     {
       title: "Editar una ficha",
-      description: "Cambia título, notas, vencimiento o etiqueta. Manda solo lo que cambia; null quita el vencimiento o la etiqueta.",
+      description: "Cambia título, notas, vencimiento, etiqueta o cliente. Manda solo lo que cambia; null quita el vencimiento, la etiqueta o el cliente.",
       inputSchema: {
         id: idFicha,
         titulo: z.string().min(1).max(200).optional(),
         notas: z.string().max(5000).optional(),
         vence: fecha.nullable().optional(),
         etiqueta: z.string().nullable().optional(),
+        cliente: z.string().nullable().optional(),
       },
       annotations: cambia,
     },
@@ -259,7 +275,9 @@ export function crearServidorMcp(p: Puertos): McpServer {
         buscarFicha(await p.tablero(), a.id);
         const tagId =
           a.etiqueta === undefined ? undefined : a.etiqueta === null ? null : buscarEtiqueta(await p.etiquetas(), a.etiqueta).id;
-        const cambios = { title: a.titulo, notes: a.notas, dueOn: a.vence, tagId };
+        const clientId =
+          a.cliente === undefined ? undefined : a.cliente === null ? null : buscarCliente(await p.clientes(), a.cliente).id;
+        const cambios = { title: a.titulo, notes: a.notas, dueOn: a.vence, tagId, clientId };
         const limpios = Object.fromEntries(Object.entries(cambios).filter(([, v]) => v !== undefined));
         if (!Object.keys(limpios).length) throw new ErrorParaClaude("No dijiste qué cambiar.");
         const [guardada] = await p.editar(a.id, limpios);
@@ -438,20 +456,21 @@ export function crearServidorMcp(p: Puertos): McpServer {
   servidor.registerTool(
     "ver_equipo",
     {
-      title: "Ver el equipo y las etiquetas",
-      description: "Las personas a las que puedes enviar fichas y tus etiquetas (son tuyas: nadie más las ve).",
+      title: "Ver el equipo, las etiquetas y los clientes",
+      description: "Las personas a las que puedes enviar fichas, tus etiquetas (son tuyas: nadie más las ve) y los clientes del equipo.",
       inputSchema: {},
       annotations: soloLectura,
     },
     async () =>
       responder(async () => {
-        const [equipo, etiquetas] = await Promise.all([p.equipo(), p.etiquetas()]);
+        const [equipo, etiquetas, clientes] = await Promise.all([p.equipo(), p.etiquetas(), p.clientes()]);
         return [
           "Equipo:",
           ...equipo.map((e) => `- ${e.nombre}${e.correo ? ` (${e.correo})` : ""}${e.id === p.yo.id ? " — tú" : ""}`),
           "",
           "Etiquetas:",
           ...(etiquetas.length ? etiquetas.map((t) => `- ${t.name}`) : ["- (ninguna)"]),
+          ...(clientes.length ? ["", "Clientes:", ...clientes.map((c) => `- ${c.name}`)] : []),
         ].join("\n");
       }),
   );

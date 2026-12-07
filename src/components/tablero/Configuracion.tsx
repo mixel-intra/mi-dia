@@ -25,13 +25,14 @@ import {
   type Perfil,
 } from "@/lib/tablero/configuracion";
 import { MAX_ETIQUETA, PALETA_ETIQUETAS } from "@/lib/tablero/etiquetas";
-import type { Etiqueta, Ficha } from "@/lib/tablero/tipos";
+import { MAX_CLIENTE } from "@/lib/tablero/clientes";
+import type { Cliente, Etiqueta, Ficha } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { IconoBasurero, IconoCamara, IconoLupa, IconoPalomita, IconoVolver } from "./iconos";
 import { DibujoEtiqueta, MarcaEtiqueta, nombreIcono } from "./MarcaEtiqueta";
 import { iniciales } from "./PanelEnviados";
 
-export type SeccionConfig = "me" | "labels" | "day" | "archive" | "keys";
+export type SeccionConfig = "me" | "labels" | "clients" | "day" | "archive" | "keys";
 
 const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
   {
@@ -51,6 +52,17 @@ const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
       <>
         <path d="M2.4 8.3V3.4a1 1 0 0 1 1-1h4.9l5.5 5.5a1 1 0 0 1 0 1.4l-4.5 4.5a1 1 0 0 1-1.4 0z" />
         <circle cx="5.4" cy="5.4" r=".9" />
+      </>
+    ),
+  },
+  {
+    // Solo la ve quien lleva el catálogo (decisión 188).
+    id: "clients",
+    nombre: "Clientes",
+    dibujo: (
+      <>
+        <path d="M2.6 13.4V4.2a1 1 0 0 1 1-1h4.8a1 1 0 0 1 1 1v9.2M9.4 6.800h3a1 1 0 0 1 1 1v5.600M1.8 13.4h12.4" />
+        <path d="M5 5.800h2M5 8.200h2M5 10.600h2" />
       </>
     ),
   },
@@ -130,6 +142,12 @@ interface Props {
   alEliminarEtiqueta: (id: string) => void;
   /** Crea «Etiqueta N» y regresa su id, para abrirla y dejar el cursor en su nombre. */
   alNuevaEtiqueta: () => string | null;
+  /** El catálogo de clientes; sin valor = no llevo el catálogo y la sección no sale. */
+  clientes?: Cliente[];
+  /** Falso si no se pudo (sin nombre o repetido). */
+  alAgregarCliente?: (nombre: string) => boolean;
+  alRenombrarCliente?: (id: string, nombre: string) => boolean;
+  alEliminarCliente?: (id: string) => void;
   /** Qué tanto se nota la columna detrás de las fichas, de 0 a 100 (paquete 2, punto 4). Se guarda en este equipo. */
   fondo: number;
   alFondo: (valor: number) => void;
@@ -157,6 +175,10 @@ export function Configuracion({
   alEditarEtiqueta,
   alEliminarEtiqueta,
   alNuevaEtiqueta,
+  clientes,
+  alAgregarCliente,
+  alRenombrarCliente,
+  alEliminarCliente,
   fondo,
   alFondo,
   archivadas,
@@ -213,7 +235,8 @@ export function Configuracion({
     setDentro(true);
     if (cuerpo.current) cuerpo.current.scrollTop = 0;
   };
-  const titulo = SECCIONES.find((s) => s.id === seccion)?.nombre ?? "Configuración";
+  const secciones = clientes ? SECCIONES : SECCIONES.filter((s) => s.id !== "clients");
+  const titulo = secciones.find((s) => s.id === seccion)?.nombre ?? "Configuración";
 
   return (
     <dialog
@@ -236,7 +259,7 @@ export function Configuracion({
             </span>
           </div>
           <nav className="set-nav" aria-label="Secciones de configuración">
-            {SECCIONES.map((s) => (
+            {secciones.map((s) => (
               <button key={s.id} type="button" aria-current={s.id === seccion ? "page" : undefined} onClick={() => ir(s.id)}>
                 <span className="set-ic">
                   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -419,6 +442,55 @@ export function Configuracion({
                   >
                     Nueva etiqueta
                   </button>
+                </div>
+              </div>
+            ) : null}
+
+            {seccion === "clients" && clientes ? (
+              <div className="pane">
+                <p className="pf-note">Todo el equipo los ve. Solo tú los cambias.</p>
+                <div className="pf-labels">
+                  {clientes.map((c) => (
+                    <div className="pf-lab pf-cli" key={c.id}>
+                      <input
+                        key={c.name}
+                        type="text"
+                        defaultValue={c.name}
+                        maxLength={MAX_CLIENTE}
+                        aria-label="Nombre del cliente"
+                        autoComplete="off"
+                        onBlur={(e) => {
+                          const v = e.target.value.replace(/\s+/g, " ").trim();
+                          if (v === c.name) return;
+                          if (!v || !alRenombrarCliente?.(c.id, v)) e.target.value = c.name;
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            e.currentTarget.blur();
+                          }
+                        }}
+                      />
+                      <button type="button" className="icon-sm s-trash" aria-label={`Eliminar el cliente ${c.name}`} title="Eliminar" onClick={() => alEliminarCliente?.(c.id)}>
+                        <IconoBasurero />
+                      </button>
+                    </div>
+                  ))}
+                  <div className="pf-lab pf-cli nuevo">
+                    <input
+                      type="text"
+                      placeholder="Agregar cliente"
+                      maxLength={MAX_CLIENTE}
+                      aria-label="Agregar cliente"
+                      autoComplete="off"
+                      enterKeyHint="done"
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                        e.preventDefault();
+                        if (alAgregarCliente?.(e.currentTarget.value)) e.currentTarget.value = "";
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             ) : null}

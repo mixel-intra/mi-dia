@@ -5,7 +5,7 @@
 import type { Aviso } from "@/lib/tablero/avisos";
 import type { Enviado, Mensaje } from "@/lib/tablero/delegar";
 import type { Reacomodo } from "@/lib/tablero/repositorio";
-import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Reloj } from "@/lib/tablero/tipos";
+import type { CambiosFicha, Cliente, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Reloj } from "@/lib/tablero/tipos";
 
 /** Alguien del equipo, con su correo para encontrarlo por nombre o por correo. */
 export interface Integrante {
@@ -19,6 +19,8 @@ export interface Puertos {
   yo: { id: string; correo: string };
   equipo(): Promise<Integrante[]>;
   etiquetas(): Promise<Etiqueta[]>;
+  /** El catálogo de clientes del equipo (decisión 188). */
+  clientes(): Promise<Cliente[]>;
   /** El reloj de quien conectó (su zona y la hora del servidor). */
   reloj(): Promise<Reloj>;
   tablero(): Promise<Ficha[]>;

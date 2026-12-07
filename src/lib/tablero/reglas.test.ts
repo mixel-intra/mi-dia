@@ -210,7 +210,7 @@ describe("02 · 2. Crear", () => {
 
   it("con filtro «Etiqueta: Ventas» activo, lo creado nace con etiqueta Ventas", () => {
     const valores = valoresPorFiltro({ etiquetas: ["ventas"], fechas: [] }, MARTES.hoy);
-    expect(valores).toEqual({ tagId: "ventas", dueOn: null });
+    expect(valores).toEqual({ tagId: "ventas", clientId: null, dueOn: null });
     const r = crear(tablero(), { id: "n1", col: "todo", title: "Cotizar", ...valores }, MARTES)!;
     expect(r.fichas.find((x) => x.id === "n1")!.tagId).toBe("ventas");
   });
@@ -218,10 +218,12 @@ describe("02 · 2. Crear", () => {
   it("hereda los filtros solo cuando son únicos: una etiqueta, fecha de hoy", () => {
     expect(valoresPorFiltro({ etiquetas: ["a", "b"], fechas: ["today"] }, MARTES.hoy)).toEqual({
       tagId: null,
+      clientId: null,
       dueOn: "2026-12-01",
     });
     expect(valoresPorFiltro({ etiquetas: [], fechas: ["today", "none"] }, MARTES.hoy)).toEqual({
       tagId: null,
+      clientId: null,
       dueOn: null,
     });
   });
