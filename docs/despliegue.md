@@ -54,7 +54,7 @@ Solo entran cuentas de Google de intralabs.ai (decisión 66).
 ## Dominio propio: midia.intralabs.ai (decisión 114, 2 dic 2026)
 
 1. **Vercel:** proyecto `mi-dia` → Domains → `midia.intralabs.ai` conectado a Production. El certificado lo genera Vercel solo.
-2. **Cloudflare** (cuenta «intra», zona `intralabs.ai`, donde también están los dominios de los clientes): un solo registro **CNAME `midia` → `bc5e9cf4dfbaf311.vercel-dns-017.com`**, con el proxy apagado (*DNS only*, nube gris). Con el proxy prendido, Vercel no puede emitir el certificado. No toques los demás registros de esa zona: son de producción.
+2. **Cloudflare** (cuenta «intra», zona `intralabs.ai`, donde también están los dominios de los clientes): un solo registro **CNAME `midia` → `cname.vercel-dns.com`**, con el proxy apagado (*DNS only*, nube gris). Con el proxy prendido, Vercel no puede emitir el certificado. Hasta el 7 dic apuntaba a `bc5e9cf4dfbaf311.vercel-dns-017.com`, el destino que sugiere Vercel; se cambió por fallas de conexión con datos móviles (decisión 188). No toques los demás registros de esa zona: son de producción.
 3. **Supabase:** Site URL y Redirect URLs del paso 4 de arriba.
 
 El código no tiene la URL escrita: el login arma la de regreso con el dominio desde el que se entra. Por eso `https://mi-dia-phi-silk.vercel.app` sigue funcionando igual.
