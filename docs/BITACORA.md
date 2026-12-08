@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-07 · «El servidor no responde» con datos móviles
+
+**Hecho:** decisión 188. Con datos móviles, Safari mostró «Safari no pudo abrir la página porque el servidor no responde»: el teléfono no llegó a Vercel. En Cloudflare se cambió solo el registro `midia`, de `bc5e9cf4dfbaf311.vercel-dns-017.com` a `cname.vercel-dns.com`, sin proxy. Comprobado: el DNS de Cloudflare, 1.1.1.1 y 8.8.8.8 ya responden `76.76.21.x` / `66.33.60.x`; `/api/salud` da 200 «conectada» por esas direcciones, con certificado válido y la función en `pdx1`.
+
+**Falta de esta fase:** que Mixel lo use unos días con datos móviles. Si vuelve a fallar, anotar la hora y si otras páginas cargaban en ese momento.
+
+**Decisiones tomadas:** 188.
+
+**Dudas para Mixel o Eyder:** ninguna.
+
+**Siguiente paso:** si con la dirección clásica también falla, la siguiente opción es que la app de la pantalla de inicio abra sin red y reintente sola (service worker).
+
+---
+
 ## 2026-12-06 · Ajustes de la tarde del 6 de diciembre
 
 **Hecho:** `02` §27, decisiones 183 a 187. «Empezar mi día» apagada (pie y menú); Esc sin nada abierto regresa a la bienvenida; la ficha lateral se recoge al cerrar en escritorio; sin palomita en escritorio (ficha y Enviados); filtro por mi etiqueta en Enviados (`etiquetasDeEnviados` en `delegar.ts`) e icono de persona nuevo. Pruebas: `pnpm revisar` y `pnpm e2e` (`e2e/ajustes-tarde.escritorio.spec.ts`).
