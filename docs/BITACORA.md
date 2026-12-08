@@ -15,6 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-08 · El conector también acepta a Muse
+
+**Hecho:** decisión 189. `src/lib/mcp/clientes.ts` ahora dice a qué app regresa el código (`appDeRegreso`: Claude o Muse) y acepta `https://agent.meta.ai`. `/oauth/consent` muestra «Conectar con Muse» con el aviso de que lo leído pasa a Meta, y a las demás apps «App no permitida». `/oauth/decision` usa `esRegresoPermitido`. Pruebas en `clientes.test.ts` (imitaciones de agent.meta.ai, http, subdominios y usuario en la URL se rechazan).
+
+**Falta de esta fase:** que Mixel conecte Muse desde su app y pruebe leer el tablero y crear una ficha.
+
+**Decisiones tomadas:** 189.
+
+**Dudas para Mixel o Eyder:** ninguna.
+
+**Siguiente paso:** si Muse falla después del permiso, revisar en los registros de Vercel las llamadas a `/api/mcp` (Hobby guarda una hora).
+
+---
+
 ## 2026-12-07 · «El servidor no responde» con datos móviles
 
 **Hecho:** decisión 188. Con datos móviles, Safari mostró «Safari no pudo abrir la página porque el servidor no responde»: el teléfono no llegó a Vercel. En Cloudflare se cambió solo el registro `midia`, de `bc5e9cf4dfbaf311.vercel-dns-017.com` a `cname.vercel-dns.com`, sin proxy. Comprobado: el DNS de Cloudflare, 1.1.1.1 y 8.8.8.8 ya responden `76.76.21.x` / `66.33.60.x`; `/api/salud` da 200 «conectada» por esas direcciones, con certificado válido y la función en `pdx1`.
