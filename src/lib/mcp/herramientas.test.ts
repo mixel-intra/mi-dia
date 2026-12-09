@@ -61,10 +61,13 @@ class TableroEnMemoria implements Puertos {
     ficha(F2, "doing", 0, "Llamar a Kenia", { statusText: "Esperando respuesta", progress: 40 }),
     ficha(F3, "inbox", 0, "Rooftop 107", { sentBy: LARRY, sentAt: RELOJ.ahora, isNew: true }),
   ];
-  enviadas: { id: string; para: string }[] = [];
+  enviadas: { id: string; para: string; vistoBueno?: boolean }[] = [];
   borradas: string[] = [];
   mensajes: Mensaje[] = [];
   toques: string[] = [];
+  misEnviados: Enviado[] = [];
+  vistos: string[] = [];
+  regresadas: { id: string; motivo: string }[] = [];
 
   async equipo() {
     return EQUIPO;
@@ -106,15 +109,21 @@ class TableroEnMemoria implements Puertos {
   async historial(): Promise<EntradaHistorial[]> {
     return [];
   }
-  async enviar(id: string, para: string) {
-    this.enviadas.push({ id, para });
+  async vistoBueno(id: string) {
+    this.vistos.push(id);
+  }
+  async regresar(id: string, motivo: string) {
+    this.regresadas.push({ id, motivo });
+  }
+  async enviar(id: string, para: string, vistoBueno?: boolean) {
+    this.enviadas.push({ id, para, ...(vistoBueno ? { vistoBueno } : {}) });
     this.fichas = this.fichas.filter((f) => f.id !== id);
   }
   async retirar(id: string) {
     return [ficha(id, "todo", -1, "Regresada")];
   }
   async enviados(): Promise<Enviado[]> {
-    return [];
+    return this.misEnviados;
   }
   async conversacion() {
     return this.mensajes;
@@ -165,6 +174,8 @@ describe("Conector de Claude: herramientas", () => {
         "comentar",
         "crear_ficha",
         "dar_toque",
+        "dar_visto_bueno",
+        "regresar_ficha",
         "editar_ficha",
         "eliminar_ficha",
         "enviar_ficha",
@@ -264,6 +275,61 @@ describe("Conector de Claude: herramientas", () => {
     const ajena = await llamar("eliminar_ficha", { id: "bbbbbbbb-0000-4000-8000-000000000009" });
     expect(ajena.error).toBe(true);
     expect(tablero.borradas).toEqual([F1]);
+  });
+
+  describe("visto bueno", () => {
+    const E1 = "cccccccc-0000-4000-8000-000000000001";
+    const enviado = (extra: Partial<Enviado> = {}): Enviado => ({
+      id: E1,
+      para: LARRY,
+      title: "Factura de la tele",
+      col: "done",
+      sinceOn: HOY,
+      doneOn: HOY,
+      sentAt: RELOJ.ahora,
+      statusText: "",
+      statusAt: null,
+      progress: null,
+      mensajes: 0,
+      noLeidos: 0,
+      toqueDia: null,
+      toqueActivo: false,
+      vistoCol: "done",
+      pideOk: true,
+      okAt: null,
+      progressFrom: null,
+      progressFromOn: null,
+      ...extra,
+    });
+
+    it("ver_enviados dice qué espera mi visto bueno; dar_visto_bueno lo aprueba", async () => {
+      tablero.misEnviados = [enviado()];
+      expect((await llamar("ver_enviados")).texto).toContain("falta tu visto bueno");
+      expect((await llamar("dar_visto_bueno", { id: E1 })).texto).toBe("Listo, diste tu visto bueno a «Factura de la tele» de Larry.");
+      expect(tablero.vistos).toEqual([E1]);
+    });
+
+    it("regresar_ficha pide el motivo y lo manda", async () => {
+      tablero.misEnviados = [enviado()];
+      expect((await llamar("regresar_ficha", { id: E1, motivo: "   " })).error).toBe(true);
+      expect((await llamar("regresar_ficha", { id: E1, motivo: " Falta el  RFC " })).error).toBe(false);
+      expect(tablero.regresadas).toEqual([{ id: E1, motivo: "Falta el RFC" }]);
+    });
+
+    it("si no espera mi visto bueno (o no la envié yo), no hace nada", async () => {
+      tablero.misEnviados = [enviado({ col: "doing", doneOn: null })];
+      expect((await llamar("dar_visto_bueno", { id: E1 })).texto).toContain("no está esperando tu visto bueno");
+      expect((await llamar("regresar_ficha", { id: F1, motivo: "x" })).error).toBe(true);
+      expect(tablero.vistos).toEqual([]);
+      expect(tablero.regresadas).toEqual([]);
+    });
+
+    it("enviar_ficha puede pedir visto bueno; lo que cerré y espera el de otro dice «en espera»", async () => {
+      await llamar("enviar_ficha", { id: F1, para: "Larry", pedir_visto_bueno: true });
+      expect(tablero.enviadas).toEqual([{ id: F1, para: LARRY, vistoBueno: true }]);
+      tablero.fichas.push(ficha("aaaaaaaa-0000-4000-8000-000000000009", "done", 0, "Artes", { sentBy: DAVID, pideOk: true, okAt: null }));
+      expect((await llamar("ver_tablero", { columna: "hecho" })).texto).toContain("en espera del visto bueno de David");
+    });
   });
 
   it("un id mal escrito se rechaza antes de tocar nada", async () => {

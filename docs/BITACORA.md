@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-09 · Ajustes del 9 dic · avisos con nombre, «En espera», notas que crecen y visto bueno desde Claude
+**Hecho:** (1) el aviso siempre dice quién: `mis_avisos()` trae `actor_nombre` y la página lo usa si su lista del equipo no tiene a esa persona; (2) las notas de «Más detalles» crecen con lo escrito hasta 55 % de la pantalla; (3) lo que cerré y espera el visto bueno de quien me lo envió dice «En espera» en ámbar, sin tachar, y no se archiva; (4) el conector de Claude tiene `dar_visto_bueno` y `regresar_ficha`, y `enviar_ficha` puede pedir visto bueno. Migración `20261209180000_avisos_con_nombre_y_en_espera.sql`. Pruebas: unitarias, `pnpm db:probar` (nombre del actor, no archivar lo que espera) y `e2e/ajustes-9dic.escritorio.spec.ts`. Visto en el navegador en `/prueba?espera` a 1280 px.
+**Falta de esta fase:** cómo se ven los chats que esperan respuesta: hay propuesta en un artefacto, sin construir. No se probó en teléfono real ni contra la base real.
+**Decisiones tomadas:** 190 a 192. «En espera» se queda en la columna Hecho (no cambia la cuenta del día).
+**Dudas para Mixel o Eyder:** cuál propuesta de chats pendientes se construye (`10-pendientes-abiertos.md`).
+**Siguiente paso:** construir la opción de chats que Eyder elija.
+
+---
+
 ## 2026-12-07 · «El servidor no responde» con datos móviles
 
 **Hecho:** decisión 188. Con datos móviles, Safari mostró «Safari no pudo abrir la página porque el servidor no responde»: el teléfono no llegó a Vercel. En Cloudflare se cambió solo el registro `midia`, de `bc5e9cf4dfbaf311.vercel-dns-017.com` a `cname.vercel-dns.com`, sin proxy. Comprobado: el DNS de Cloudflare, 1.1.1.1 y 8.8.8.8 ya responden `76.76.21.x` / `66.33.60.x`; `/api/salud` da 200 «conectada» por esas direcciones, con certificado válido y la función en `pdx1`.

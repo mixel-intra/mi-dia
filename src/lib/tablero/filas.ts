@@ -17,7 +17,7 @@ import { MAX_CADA, type CadaCuanto, type DiaDelMes, type Repeticion } from "./re
 
 /** Las columnas de public.tasks que usa el tablero. */
 export const CAMPOS_FICHA =
-  "id,col,position,title,notes,due_on,prev_col,done_at,done_on,since_on,sent_by,sent_at,is_new," +
+  "id,col,position,title,notes,due_on,prev_col,done_at,done_on,since_on,sent_by,sent_at,is_new,needs_ok,ok_at," +
   "status_text,status_at,progress,progress_on,progress_from,progress_from_on,task_labels(label_id),task_recurrences(recurrence_id)";
 
 /** Las columnas de public.recurrences (paquete 1, punto 6). */
@@ -44,6 +44,8 @@ export interface FilaTarea {
   sent_by: string | null;
   sent_at: string | null;
   is_new: boolean;
+  needs_ok?: boolean | null;
+  ok_at?: string | null;
   status_text: string;
   status_at: string | null;
   progress: number | null;
@@ -77,6 +79,8 @@ export function filaAFicha(f: FilaTarea): Ficha {
     sinceOn: f.since_on,
     sentBy: f.sent_by,
     sentAt: f.sent_at,
+    pideOk: f.needs_ok === true,
+    okAt: f.ok_at ?? null,
     isNew: f.is_new,
     statusText: f.status_text ?? "",
     statusAt: f.status_at,
@@ -336,6 +340,9 @@ export function validarFicha(valor: unknown): Ficha {
     doneOn: validarFechaOpcional(f.doneOn, "día de terminado"),
     sinceOn: validarFechaOpcional(f.sinceOn, "desde") ?? falla("desde"),
     sentBy: f.sentBy === null ? null : validarId(f.sentBy),
+    // Solo se leen: los pone la base al enviar y al dar el visto bueno.
+    ...(f.pideOk === undefined ? {} : { pideOk: f.pideOk === true }),
+    ...(f.okAt === undefined ? {} : { okAt: typeof f.okAt === "string" ? f.okAt : null }),
     sentAt: validarInstanteOpcional(f.sentAt, "enviado"),
     isNew: typeof f.isNew === "boolean" ? f.isNew : falla("nuevo"),
     statusText: validarEstatus(f.statusText ?? ""),

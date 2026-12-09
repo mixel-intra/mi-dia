@@ -650,3 +650,22 @@ Casos de prueba:
 - Viendo Recibidos no hay caja de archivar; viendo Hecho sale a la derecha del título, en su renglón.
 - A 390 px, el campo de fecha termina antes de donde empieza «Mi etiqueta».
 - La primera opción de «Enviar a» es «Nadie».
+
+## 29. Ajustes del 9 de diciembre de 2026
+
+(Las secciones 27 y 28 son los ajustes de la tarde del 6 dic y Clientes.)
+
+**El aviso siempre dice quién.** El nombre de quien provocó un aviso lo trae la base (`mis_avisos().actor_nombre`). Si la lista del equipo de la página no lo tiene (esa persona entró por primera vez después de abrirla), vale ese; si tampoco, «Alguien». Nunca queda en blanco.
+
+**Las notas crecen.** En «Más detalles», las notas crecen con lo escrito hasta 55 % del alto de la pantalla; de ahí en adelante se recorren por dentro.
+
+**«En espera» (del lado de quien recibe).** Si quien me envió algo pidió su visto bueno, al pasarlo a Hecho la tarjeta dice «En espera» en ámbar, con la palomita en ámbar y el título sin tachar, hasta que responda. Mientras tanto no se archiva (ni sola, ni con la caja de Hecho, ni por id). Con «Sí, quedó» queda hecha como cualquier otra; con «Regresarlo» vuelve a Hoy.
+
+**Visto bueno desde Claude.** El conector tiene `dar_visto_bueno` y `regresar_ficha` (con motivo), y `enviar_ficha` acepta `pedir_visto_bueno`. `ver_enviados` dice qué espera mi visto bueno y `ver_tablero` qué está en espera del de otro.
+
+Casos de prueba:
+- Aviso `done` de alguien que no está en mi lista, con `actorNombre` «Lourdes Pérez» → «Lourdes terminó un pendiente tuyo»; sin nombre → «Alguien terminó un pendiente tuyo».
+- 12 líneas en las notas → el campo crece y nada queda cortado; 120 líneas → no pasa de 55 % de la pantalla.
+- Recibida con visto bueno pedido → Hecho → «En espera», sin tachar. Sin visto bueno pedido → hecha como siempre.
+- En espera y cerrada hace 10 días, con archivo a 3 días → no se archiva; después del visto bueno, sí.
+- `dar_visto_bueno` sobre algo que no espera mi visto bueno → no hace nada y lo dice. `regresar_ficha` sin motivo → error.

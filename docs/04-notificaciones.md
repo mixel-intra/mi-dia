@@ -29,6 +29,8 @@ Una sola campana en el encabezado. Cada aviso es un atajo: lo tocas y te lleva a
 | `status`, `done` | El remitente abre Enviados. |
 | Todos | "Marcar todo como leído" en la campana. |
 
+**Quién (9 dic, decisión 190).** El nombre de la primera línea viene de la lista del equipo o, si ahí no está, del que manda la base con el aviso; si no hay ninguno, «Alguien».
+
 **Falta tu visto bueno (paquete 1, punto 7).** Si el remitente pidió su visto bueno, el aviso de terminado dice «Ana cerró un pendiente tuyo: falta tu visto bueno» (verde, con los terminados) y **no se da por visto**: se queda hasta que responda «Sí, quedó» o «Regresarlo» en Enviados, o hasta que la otra persona la reabra. Al tocarlo abre Enviados en «Hechos», en esa tarea. No es un tipo nuevo: es el aviso `done` con `falta_ok` (lo calcula `mis_avisos()`). Cuando el remitente regresa la ficha, no recibe aviso de su propio movimiento; a la otra persona le llega el del comentario.
 
 ## Historial: lo leído no desaparece (paquete 1, punto 11)

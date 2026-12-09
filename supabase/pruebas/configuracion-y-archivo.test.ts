@@ -91,6 +91,29 @@ describe("13 · Archivo", () => {
     await consultarComo(db, ana, "select public.desarchivar($1)", [[deAyer, deHoy]]);
   });
 
+  it("lo que cerré y espera el visto bueno de quien me lo envió no se archiva, ni solo ni a mano; con el visto bueno, sí", async () => {
+    await escribirComo(db, ana, "update public.users set archive_days = 3 where id = $1", [ana]);
+    const id = randomUUID();
+    await escribirComo(
+      db,
+      eyder,
+      `insert into public.tasks (id, workspace_id, owner_id, created_by, position, title, since_on, col)
+       select $1, workspace_id, id, id, 0, 'Con visto bueno', public.hoy(), 'todo' from public.users where id = $2`,
+      [id, eyder],
+    );
+    await consultarComo(db, eyder, "select public.enviar_ficha($1, $2, true)", [id, ana]);
+    await escribirComo(db, ana, "update public.tasks set col = 'done', done_at = now(), done_on = public.hoy() - 10, since_on = public.hoy() - 10 where id = $1", [id]);
+    expect(await archivar(ana)).not.toContain(id);
+    expect(await archivar(ana, true)).not.toContain(id);
+    await consultarComo(db, ana, "select public.archivar_hechas(false, $1)", [[id]]);
+    expect(await archivadas(ana)).not.toContain(id);
+    // Yo sí veo que pide visto bueno y que no lo han dado.
+    expect(await consultarComo(db, ana, "select needs_ok, ok_at from public.tasks where id = $1", [id])).toEqual([{ needs_ok: true, ok_at: null }]);
+    await consultarComo(db, eyder, "select public.dar_visto_bueno($1)", [id]);
+    expect(await archivar(ana)).toContain(id);
+    await consultarComo(db, ana, "select public.desarchivar($1)", [[id]]);
+  });
+
   it("solo archiva y regresa lo mío", async () => {
     const mia = await hecha(eyder, "De Eyder", 30);
     expect(await archivar(ana, true)).not.toContain(mia);

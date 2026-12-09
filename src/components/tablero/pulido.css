@@ -622,3 +622,18 @@
     animation: none;
   }
 }
+
+/* ── 8. «En espera» (docs/02 §29): ya la cerré y falta el visto bueno de quien la envió ── */
+/* Ámbar: no está hecha del todo. Sin tachar, para que no se pierda entre lo terminado. */
+.card .wait {
+  color: color-mix(in srgb, var(--warn) 78%, var(--ink));
+  font-weight: 600;
+}
+.card.is-waiting .title {
+  color: var(--ink);
+  text-decoration: none;
+}
+.card.is-waiting .check .ring {
+  border-color: var(--warn);
+  background: var(--warn);
+}

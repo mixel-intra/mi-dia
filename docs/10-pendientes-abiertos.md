@@ -85,6 +85,8 @@ Están implementados en el prototipo; revísalos.
 - **Seguridad y privacidad.** Nada definido más allá de "cada quien ve lo suyo".
 - **Idiomas.** Solo español de México.
 
+- **Chats que esperan respuesta (9 dic).** Hoy solo la campana avisa de un mensaje; si se deja pasar, hay que buscar la ficha. Hay tres opciones en un artefacto («Mi día: chats que esperan respuesta») con recomendación: un panel «Conversaciones» con «Te toca» arriba y responder ahí mismo. Falta que Eyder elija. Regla propuesta: te toca cuando el último mensaje es de la otra persona; una palomita lo despacha sin responder. No se detectan signos de pregunta.
+
 - **Notas de voz en un iPhone real.** Grabar y oír solo se probó en Chrome con un micrófono de mentira. Safari graba en otro formato (mp4) y a veces pide un segundo toque para reproducir.
 
 ## E. Estratégico (no bloquea, pero conviene tenerlo presente)

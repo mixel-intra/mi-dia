@@ -1,5 +1,6 @@
 // Configuración, archivo, buscador y atajos (paquete 1, puntos 12 y 13). Reglas puras.
 
+import { enEspera } from "./delegar";
 import type { Enviado } from "./delegar";
 import { diasEntre } from "@/lib/tiempo/tiempo";
 import { plegar } from "./reglas";
@@ -79,12 +80,12 @@ export function nombreEtiquetaNueva(etiquetas: readonly Etiqueta[]): string {
 /** Al abrir la app: lo que lleva `dias` días o más en Hecho. Con 0 (nunca), nada. */
 export function porArchivarSolas(fichas: readonly Ficha[], hoy: string, dias: number): Ficha[] {
   if (!dias) return [];
-  return fichas.filter((f) => f.col === "done" && f.doneOn !== null && diasEntre(f.doneOn, hoy) >= dias);
+  return fichas.filter((f) => f.col === "done" && f.doneOn !== null && diasEntre(f.doneOn, hoy) >= dias && !enEspera(f));
 }
 
 /** A mano, desde la columna Hecho: todo menos lo cerrado hoy, que es la cuenta del día. */
 export function porArchivarAMano(fichas: readonly Ficha[], hoy: string): Ficha[] {
-  return fichas.filter((f) => f.col === "done" && f.doneOn !== hoy);
+  return fichas.filter((f) => f.col === "done" && f.doneOn !== hoy && !enEspera(f));
 }
 
 export const TEXTO_NADA_QUE_ARCHIVAR = "Nada que archivar: lo que cerraste hoy se queda hasta mañana.";

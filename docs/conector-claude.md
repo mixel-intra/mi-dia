@@ -36,6 +36,7 @@ Luego, dentro de Claude Code, escribe `/mcp`, elige `midia` y conéctalo (abre l
 | `cambiar_estatus` / `cambiar_avance` | El último estatus y el avance (0–100) |
 | `enviar_ficha` / `retirar_ficha` | Delegar a alguien del equipo, y retirarlo mientras siga en sus Recibidos |
 | `ver_enviados`, `comentar`, `dar_toque` | Seguimiento de lo que enviaste |
+| `dar_visto_bueno` / `regresar_ficha` | «Sí, quedó» o «Regresarlo» (con motivo) a lo que enviaste pidiendo visto bueno y ya cerraron. `enviar_ficha` lo pide con `pedir_visto_bueno` |
 | `ver_avisos`, `ver_equipo` | La campana; el equipo y las etiquetas |
 | `eliminar_ficha` | Borra una ficha tuya. Claude confirma contigo antes |
 

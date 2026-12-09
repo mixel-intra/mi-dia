@@ -112,6 +112,14 @@ export function esperaVistoBueno(e: Pick<Enviado, "pideOk" | "okAt" | "col">): b
   return e.pideOk && e.col === "done" && e.okAt === null;
 }
 
+/**
+ * Del otro lado: ya la cerré, pero quien me la envió pidió su visto bueno y no lo ha dado.
+ * La tarjeta dice «En espera» y no se archiva hasta que responda (docs/02, sección 29).
+ */
+export function enEspera(f: Pick<Ficha, "sentBy" | "col" | "pideOk" | "okAt">): boolean {
+  return f.sentBy !== null && f.col === "done" && f.pideOk === true && !f.okAt;
+}
+
 /** Al regresar algo hay que decir qué le falta: ese texto llega como comentario. */
 export const MAX_MOTIVO = 500;
 

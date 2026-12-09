@@ -7,7 +7,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { segundaLinea, tituloAviso } from "@/lib/tablero/avisos";
-import type { Enviado } from "@/lib/tablero/delegar";
+import { enEspera, esperaVistoBueno, motivoDeRegreso, type Enviado } from "@/lib/tablero/delegar";
 import { acomodarAvance, crear, deColumna, mover, plegar, primeraDe } from "@/lib/tablero/reglas";
 import { columna, type ColumnaId, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
 import type { Integrante, Puertos } from "./puertos";
@@ -40,6 +40,7 @@ Columnas: recibidos (lo que te enviaron; solo se llena cuando alguien te envía 
 
 - Usa ver_tablero para saber qué hay y obtener los ids. Cada herramienta que cambia una ficha pide su id.
 - Para terminar un pendiente, muévelo a hecho con mover_ficha.
+- Lo que enviaste pidiendo tu visto bueno y ya cerraron sale en ver_enviados con «falta tu visto bueno»: se responde con dar_visto_bueno o regresar_ficha. Lo que tú cerraste y espera el visto bueno de quien te lo envió dice «en espera».
 - Antes de eliminar_ficha, confirma con la persona: no se puede deshacer.
 - Las fechas son AAAA-MM-DD, en la zona horaria de la persona.
 - Al contarle a la persona lo que hay, usa los nombres de las columnas como en la página: Recibidos, Por hacer, Hoy, En revisión, Hecho.`;
@@ -76,6 +77,7 @@ function lineaDeFicha(f: Ficha, equipo: readonly Integrante[], etiquetas: readon
   if (f.isNew) partes.push("nueva, sin abrir");
   if (f.statusText) partes.push(`estatus: «${f.statusText}»`);
   if (f.progress !== null) partes.push(`avance ${f.progress}%`);
+  if (enEspera(f)) partes.push(`en espera del visto bueno de ${nombreDe(equipo, f.sentBy ?? "")}`);
   if (f.col === "done" && f.doneOn) partes.push(`terminada el ${f.doneOn}`);
   else partes.push(`en esta columna desde ${f.sinceOn}`);
   if (f.notes) partes.push(`notas: «${f.notes.length > 300 ? `${f.notes.slice(0, 300)}…` : f.notes}»`);
@@ -89,6 +91,8 @@ function lineaDeEnviado(e: Enviado, equipo: readonly Integrante[]): string {
   if (e.progress !== null) partes.push(`avance ${e.progress}%`);
   if (e.mensajes) partes.push(`${e.mensajes} mensaje${e.mensajes === 1 ? "" : "s"}${e.noLeidos ? ` (${e.noLeidos} sin leer)` : ""}`);
   if (e.toqueActivo) partes.push("ya le diste un toque");
+  if (esperaVistoBueno(e)) partes.push("ya la cerró: falta tu visto bueno (dar_visto_bueno o regresar_ficha)");
+  else if (e.pideOk && e.okAt) partes.push("con tu visto bueno");
   return `- ${partes.join(" · ")}`;
 }
 
@@ -333,7 +337,11 @@ export function crearServidorMcp(p: Puertos): McpServer {
       title: "Enviar una ficha a alguien",
       description:
         "Delega: manda una ficha de tu tablero a los Recibidos de alguien del equipo. Le llega aviso y tú le das seguimiento en ver_enviados.",
-      inputSchema: { id: idFicha, para: z.string().min(1).describe("Nombre, primer nombre o correo de la persona.") },
+      inputSchema: {
+        id: idFicha,
+        para: z.string().min(1).describe("Nombre, primer nombre o correo de la persona."),
+        pedir_visto_bueno: z.boolean().optional().describe("Cuando la cierre, queda en espera hasta que le des tu visto bueno."),
+      },
       annotations: cambia,
     },
     async (a) =>
@@ -342,8 +350,52 @@ export function crearServidorMcp(p: Puertos): McpServer {
         const ficha = buscarFicha(fichas, a.id);
         const persona = buscarIntegrante(equipo, a.para);
         if (persona.id === p.yo.id) throw new ErrorParaClaude("No puedes enviarte una ficha a ti.");
-        await p.enviar(a.id, persona.id);
-        return `Listo, le envié «${ficha.title}» a ${persona.nombre}.`;
+        await p.enviar(a.id, persona.id, a.pedir_visto_bueno === true);
+        return `Listo, le envié «${ficha.title}» a ${persona.nombre}${a.pedir_visto_bueno ? ", con visto bueno al cerrar" : ""}.`;
+      }),
+  );
+
+  /** Algo que envié, ya cerraron y espera mi respuesta. */
+  const laQueEspera = async (id: string): Promise<Enviado> => {
+    const enviada = (await p.enviados()).find((e) => e.id === id);
+    if (!enviada) throw new ErrorParaClaude("No encontré esa ficha en lo que enviaste. Usa ver_enviados para ver los ids.");
+    if (!esperaVistoBueno(enviada)) throw new ErrorParaClaude(`«${enviada.title}» no está esperando tu visto bueno.`);
+    return enviada;
+  };
+
+  servidor.registerTool(
+    "dar_visto_bueno",
+    {
+      title: "Dar mi visto bueno",
+      description:
+        "«Sí, quedó»: aprueba algo que enviaste pidiendo tu visto bueno y que la otra persona ya cerró (en ver_enviados dice «falta tu visto bueno»).",
+      inputSchema: { id: idFicha },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        const [enviada, equipo] = await Promise.all([laQueEspera(a.id), p.equipo()]);
+        await p.vistoBueno(a.id);
+        return `Listo, diste tu visto bueno a «${enviada.title}» de ${nombreDe(equipo, enviada.para)}.`;
+      }),
+  );
+
+  servidor.registerTool(
+    "regresar_ficha",
+    {
+      title: "Regresar algo que ya cerraron",
+      description:
+        "«Regresarlo»: algo que enviaste y ya cerraron no quedó. Vuelve al Hoy de la otra persona y el motivo le llega como comentario.",
+      inputSchema: { id: idFicha, motivo: z.string().min(1).max(500).describe("Qué le falta.") },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        const motivo = motivoDeRegreso(a.motivo);
+        if (!motivo) throw new ErrorParaClaude("Di qué le falta.");
+        const [enviada, equipo] = await Promise.all([laQueEspera(a.id), p.equipo()]);
+        await p.regresar(a.id, motivo);
+        return `Listo, regresé «${enviada.title}» a ${nombreDe(equipo, enviada.para)} con el motivo.`;
       }),
   );
 

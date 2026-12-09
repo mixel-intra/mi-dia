@@ -103,6 +103,7 @@ export function HojaFicha({
   const [corta, setCorta] = useState(arriba);
   const dialogo = useRef<HTMLDialogElement>(null);
   const titulo = useRef<HTMLTextAreaElement>(null);
+  const notas = useRef<HTMLTextAreaElement>(null);
   const listo = useRef<HTMLButtonElement>(null);
   const detalles = useRef<HTMLDetailsElement>(null);
   const cuerpoDetalles = useRef<HTMLDivElement>(null);
@@ -165,6 +166,25 @@ export function HojaFicha({
   }, [crear]);
 
   useLayoutEffect(ajustarAlto, [v.title]);
+
+  // Las notas crecen con lo escrito (hasta el tope de su CSS; de ahí, se recorren por dentro).
+  const ajustarNotas = () => {
+    const ta = notas.current;
+    if (!ta || !ta.offsetParent) return;
+    ta.style.height = "auto";
+    ta.style.height = `${ta.scrollHeight + 2}px`;
+  };
+  useLayoutEffect(ajustarNotas, [v.notes]);
+  useEffect(() => {
+    const det = detalles.current;
+    if (!det) return;
+    det.addEventListener("toggle", ajustarNotas);
+    det.addEventListener("despliegue", ajustarNotas);
+    return () => {
+      det.removeEventListener("toggle", ajustarNotas);
+      det.removeEventListener("despliegue", ajustarNotas);
+    };
+  }, []);
 
   // La tarjeta de arriba, ya completa, no pasa de lo que el teclado deja ver: se desplaza por dentro.
   useEffect(() => {
@@ -588,6 +608,7 @@ export function HojaFicha({
               Notas
             </label>
             <textarea
+              ref={notas}
               className="f-notes"
               id="fNotes"
               rows={3}

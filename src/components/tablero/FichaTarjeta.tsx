@@ -11,7 +11,7 @@
 
 import { memo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { vencimiento } from "@/lib/tiempo/tiempo";
-import type { Conversacion } from "@/lib/tablero/delegar";
+import { enEspera, type Conversacion } from "@/lib/tablero/delegar";
 import { avanceEnBarra, partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
 import { MarcaEtiqueta } from "./MarcaEtiqueta";
@@ -48,6 +48,8 @@ interface Props {
 
 function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alTecla, alAvanzar }: Props) {
   const hecha = ficha.col === "done";
+  // Ya la cerré, pero quien me la envió pidió su visto bueno y no lo ha dado (docs/02, sección 29).
+  const espera = enEspera(ficha);
   const vence = ficha.dueOn ? vencimiento(ficha.dueOn, hoy, hecha) : null;
   const de = ficha.col === "inbox" && remitente ? remitente.split(" ")[0] : "";
   const urge = Boolean(conversacion?.urgePor) && !hecha;
@@ -92,12 +94,12 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
 
   return (
     <article
-      className={`card${hecha ? " is-done" : ""}${esOrigen ? " is-source" : ""}`}
+      className={`card${hecha ? " is-done" : ""}${espera ? " is-waiting" : ""}${esOrigen ? " is-source" : ""}`}
       role="listitem"
       tabIndex={0}
       data-id={ficha.id}
       style={etiqueta ? ({ "--tag": etiqueta.color } as CSSProperties) : undefined}
-      aria-label={`${ficha.title}. ${columna(ficha.col).nombre}${remitente ? `. Enviado por ${remitente}` : ""}. Enter para abrir, Mayús más flechas para mover.`}
+      aria-label={`${ficha.title}. ${columna(ficha.col).nombre}${remitente ? `. Enviado por ${remitente}` : ""}${espera ? ". En espera de su visto bueno" : ""}. Enter para abrir, Mayús más flechas para mover.`}
       onClick={() => alAbrir(ficha.id)}
       onKeyDown={(e) => alTecla(e, ficha.id)}
     >
@@ -133,6 +135,11 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
             {seRepite ? (
               <span className="rec-chip" role="img" title="Se repite" aria-label="Se repite">
                 <IconoRepetir />
+              </span>
+            ) : null}
+            {espera ? (
+              <span className="wait" title={remitente ? `Falta el visto bueno de ${remitente.split(" ")[0]}` : undefined}>
+                En espera
               </span>
             ) : null}
             {urge ? (

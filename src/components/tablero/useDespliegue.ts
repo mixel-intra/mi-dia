@@ -29,7 +29,11 @@ export function useDespliegue(detalles: RefObject<HTMLDetailsElement | null>, cu
         return;
       }
       body.style.overflow = "hidden";
-      if (abrir) det.open = true;
+      if (abrir) {
+        det.open = true;
+        // Lo de adentro que se mide al verse (las notas que crecen) se acomoda antes de medir el alto.
+        det.dispatchEvent(new Event("despliegue"));
+      }
       const alto = abrir ? body.scrollHeight : body.offsetHeight;
       const cerrado = { height: "0px", opacity: 0 };
       const abierto = { height: `${alto}px`, opacity: 1 };

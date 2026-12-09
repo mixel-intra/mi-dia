@@ -187,6 +187,7 @@ interface FilaAviso {
   titulo: string;
   falta_ok?: boolean | null;
   leido?: boolean | null;
+  actor_nombre?: string | null;
 }
 
 /**
@@ -203,6 +204,7 @@ export async function cargarAvisos({ supabase }: Sesion): Promise<Aviso[]> {
       tipo: f.kind as Aviso["tipo"],
       fichaId: f.task_id,
       actor: f.actor_id,
+      actorNombre: f.actor_nombre ?? undefined,
       texto: f.body,
       aCol: f.to_col ? validarColumna(f.to_col) : null,
       at: f.created_at,

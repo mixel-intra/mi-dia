@@ -41,6 +41,12 @@ describe("04 · Textos", () => {
     expect(tituloAviso(aviso("reply", "x", { actor: "ana" }), nombre)).toBe('Ana respondió en "Aprobar el presupuesto"');
     expect(tituloAviso(aviso("status", "x", { actor: "ana", aCol: "doing" }), nombre)).toBe("Ana pasó un pendiente tuyo a Hoy");
   });
+  it("si mi lista del equipo no trae a esa persona, vale el nombre que manda la base; nunca queda en blanco", () => {
+    const sinLista = () => "";
+    expect(tituloAviso(aviso("done", "x", { actorNombre: "Lourdes Pérez" }), sinLista)).toBe("Lourdes terminó un pendiente tuyo");
+    expect(tituloAviso(aviso("done", "x"), sinLista)).toBe("Alguien terminó un pendiente tuyo");
+    expect(tituloAviso(aviso("done", "x", { actorNombre: "Otro" }), nombre)).toBe("Diego terminó un pendiente tuyo");
+  });
   it("segunda línea: el mensaje en comment y reply; si no, el título", () => {
     expect(segundaLinea(aviso("reply", "x", { texto: "Hoy queda." }))).toBe("Hoy queda.");
     expect(segundaLinea(aviso("done", "x"))).toBe("Aprobar el presupuesto");

@@ -208,6 +208,14 @@ describe("Avisos con historial", () => {
   });
 });
 
+describe("El aviso dice quién", () => {
+  it("mis_avisos() trae el nombre de quien lo provocó", async () => {
+    const id = await enviada(eyder, lou, "Con nombre");
+    const filas = await consultarComo<{ actor_nombre: string }>(db, lou, "select actor_nombre from public.mis_avisos() where task_id = $1", [id]);
+    expect(filas).toEqual([{ actor_nombre: "Eyder Carrillo" }]);
+  });
+});
+
 describe("Permisos", () => {
   it("nadie ve ni marca los avisos de otro, ni los crea a mano", async () => {
     const id = await enviada(david, eyder, "Solo para Eyder");
