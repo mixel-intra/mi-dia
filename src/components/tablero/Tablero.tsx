@@ -149,10 +149,10 @@ import "./pulido.css";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
-import { destinoAviso, marcarLeidos, separarAvisos, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
+import { destinoAviso, marcarLeidos, separarAvisos, sinMensajes, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { esperaVistoBueno, meToca, regresarRetirada, SIN_CONVERSACION, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
+import { enEspera, esperaVistoBueno, meToca, regresarRetirada, SIN_CONVERSACION, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar, type RepositorioDelegarEnMemoria } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
@@ -712,6 +712,13 @@ export function Tablero({
     anunciar(texto);
     mostrarAviso(texto);
   }
+
+  // Estable, para no repintar todas las tarjetas: siempre llama a la versión vigente.
+  const pedirOkVigente = useRef(pedirVistoBueno);
+  useEffect(() => {
+    pedirOkVigente.current = pedirVistoBueno;
+  });
+  const alPedirOk = useCallback((id: string) => pedirOkVigente.current(id), []);
 
   // ── Arrastre ──
   const ocultarPista = useCallback(() => {
@@ -2005,7 +2012,8 @@ export function Tablero({
   }));
   const totalFichas = fichas.length;
   const totalVisibles = columnasVistas.reduce((n, x) => n + x.lista.length, 0);
-  const { nuevos: avisosNuevos, leidos: avisosLeidos } = separarAvisos(avisos);
+  // Los mensajes viven en Conversaciones, no en la campana (decisión 197).
+  const { nuevos: avisosNuevos, leidos: avisosLeidos } = separarAvisos(sinMensajes(avisos));
   const campana = avisosEnConcentracion(avisosNuevos, concentrado);
   const anillo = anilloHoy(conteo);
   // «Empezar mi día» no se ofrece mientras se pule (decisión 183): el reloj queda solo.
@@ -2085,6 +2093,10 @@ export function Tablero({
             <BotonVista vista={vista} alAlternar={alternarVista} />
             <Conversaciones
               hilos={hilos}
+              porAprobar={enviados.filter(esperaVistoBueno)}
+              enEspera={fichas.filter(enEspera)}
+              alVerEnviado={(e) => setPanelEnviados({ abierto: true, persona: e.para, estado: "done", fila: e.id })}
+              alVerFicha={abrirFicha}
               yo={yo}
               nombre={nombre}
               zona={zona}
@@ -2207,6 +2219,7 @@ export function Tablero({
               }}
               alAbrir={alAbrir}
               alPalomear={alPalomear}
+              alPedirOk={alPedirOk}
               alAvanzar={avanzarDesdeTarjeta}
               alTecla={alTecla}
             />

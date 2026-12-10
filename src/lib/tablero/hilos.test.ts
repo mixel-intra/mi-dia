@@ -50,3 +50,27 @@ describe("30 · El panel", () => {
     expect([...fichasQueMeTocan([hilo("a", AHORA, true), hilo("c", AHORA, false)])]).toEqual(["a"]);
   });
 });
+
+import { marcarVistos, mensajeVisto } from "./delegar";
+import { sinMensajes } from "./avisos";
+
+describe("31 · «Visto» y la campana sin mensajes", () => {
+  const m = (id: string, autor: string, at: string, tipo: "message" | "nudge" = "message") => ({ id, autor, tipo, texto: "x", at });
+  it("mis mensajes hasta donde la otra persona leyó quedan vistos; los suyos y los toques, no", () => {
+    const lista = marcarVistos([m("1", "yo", "2026-12-09T10:00:00Z"), m("2", "ana", "2026-12-09T10:05:00Z"), m("3", "yo", "2026-12-09T11:00:00Z")], "yo", "2026-12-09T10:30:00Z");
+    expect(lista.map((x) => x.visto === true)).toEqual([true, false, false]);
+    expect(marcarVistos([m("1", "yo", "2026-12-09T10:00:00Z")], "yo", null)[0].visto).toBeUndefined();
+  });
+  it("«Visto» va solo en el último mensaje, si es mío y ya lo vieron", () => {
+    const visto = { ...m("2", "yo", "2026-12-09T10:00:00Z"), visto: true };
+    expect(mensajeVisto([m("1", "ana", "2026-12-09T09:00:00Z"), visto], "yo")).toBe("2");
+    expect(mensajeVisto([visto, m("3", "ana", "2026-12-09T11:00:00Z")], "yo")).toBeNull();
+    expect(mensajeVisto([m("2", "yo", "2026-12-09T10:00:00Z")], "yo")).toBeNull();
+    // Un toque después no le quita el «Visto».
+    expect(mensajeVisto([visto, m("4", "yo", "2026-12-09T12:00:00Z", "nudge")], "yo")).toBe("2");
+  });
+  it("los mensajes no van en la campana; lo demás sí", () => {
+    const tipos = ["nudge", "comment", "done", "reply", "new", "status"] as const;
+    expect(sinMensajes(tipos.map((tipo) => ({ tipo }))).map((a) => a.tipo)).toEqual(["nudge", "done", "new", "status"]);
+  });
+});

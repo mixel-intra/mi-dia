@@ -41,12 +41,14 @@ interface Props {
   enPlan?: boolean;
   alAbrir: (id: string) => void;
   alPalomear: (id: string, origen: { x: number; y: number }) => void;
+  /** «Pedir visto bueno», sin abrir la ficha (docs/02 §31). */
+  alPedirOk?: (id: string) => void;
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
   /** Soltó la barra de avance en `valor`, con el cursor o el dedo en `origen`. */
   alAvanzar: (id: string, valor: number, origen: { x: number; y: number }) => void;
 }
 
-function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alTecla, alAvanzar }: Props) {
+function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alPedirOk, alTecla, alAvanzar }: Props) {
   const hecha = ficha.col === "done";
   // Ya la cerré, pero quien me la envió pidió su visto bueno y no lo ha dado (docs/02, sección 29).
   const espera = enEspera(ficha);
@@ -57,10 +59,12 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
   const noLeidos = conversacion?.noLeidos ?? 0;
   // Su conversación espera mi respuesta (docs/02, sección 30).
   const teToca = conversacion?.teToca === true;
+  // Recibida, ya cerrada, sin visto bueno pedido ni dado: se puede pedir desde aquí.
+  const pedible = Boolean(alPedirOk && ficha.sentBy && hecha && !ficha.pideOk && !ficha.okAt);
   const avatar = ficha.sentBy && ficha.col !== "inbox" && remitente ? iniciales(remitente) : "";
   const marcaPlan = enPlan && !hecha && ficha.col !== "doing";
   const seRepite = Boolean(ficha.recId) && !hecha;
-  const conDatos = Boolean(de || etiqueta || seRepite || vence || urge || marcaPlan || mensajes || avatar);
+  const conDatos = Boolean(pedible || de || etiqueta || seRepite || vence || urge || marcaPlan || mensajes || avatar);
   const avance = ficha.progress !== null && !hecha ? ficha.progress : null;
   const partida = partidaDeHoy(ficha, hoy);
 
@@ -163,6 +167,19 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
               </span>
             ) : null}
             {teToca ? <span className="toca">Te toca</span> : null}
+            {pedible ? (
+              <button
+                type="button"
+                className="pedir-ok"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  alPedirOk?.(ficha.id);
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                Pedir visto bueno
+              </button>
+            ) : null}
             {mensajes ? (
               <span
                 className={`cmt${noLeidos ? " unread" : ""}`}

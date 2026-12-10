@@ -28,8 +28,13 @@ test("verla no la quita; responder ahí mismo la pasa a «Esperando respuesta»"
   await fila.getByPlaceholder(/Escríbele a Diego/).fill("Sí, hoy te confirmo");
   await page.keyboard.press("Enter");
   await expect(boton(page)).toHaveAccessibleName("Conversaciones: te toca 1");
-  await expect(panel(page)).toContainText("Esperando respuesta · 1");
-  await expect(panel(page).locator(".chat-row:not(.toca)")).toContainText("Aprobar el presupuesto de pauta");
+  await expect(panel(page)).toContainText("Esperando respuesta · 2");
+  const abajo = panel(page).locator(".chat-row:not(.toca)", { hasText: "Aprobar el presupuesto de pauta" });
+  await expect(abajo).toContainText("Tú: Sí, hoy te confirmo");
+  // Baja ya recogida; se puede volver a abrir.
+  await expect(abajo.locator(".chat-hilo")).toHaveCount(0);
+  await abajo.locator(".chat-main").click();
+  await expect(abajo.locator(".chat-hilo")).toBeVisible();
   await expect(ficha(page, "Aprobar el presupuesto de pauta").locator(".toca")).toHaveCount(0);
 });
 
@@ -74,4 +79,50 @@ test("una ficha mía ya cerrada no ofrece pedir visto bueno", async ({ page }) =
   await ficha(page, "Conciliar pagos").click();
   await expect(page.locator("dialog.hoja.ficha[open]")).toBeVisible();
   await expect(page.getByRole("button", { name: "Pedir visto bueno" })).toHaveCount(0);
+});
+
+// ── docs/02, sección 31 ──
+test("«Visto» bajo mi último mensaje cuando la otra persona ya lo vio", async ({ page }) => {
+  await abrirTablero(page);
+  await boton(page).click();
+  const fila = panel(page).locator(".chat-row", { hasText: "Probar el flujo de recuperación" });
+  await expect(fila).toContainText("Tú: ¿Lo pruebas el jueves con dos leads reales?");
+  await fila.locator(".chat-main").click();
+  await expect(fila.locator(".msg.mine small")).toHaveText(/Tú · ayer .* · Visto$/);
+  // Lo que escribo ahora todavía no lo ve nadie.
+  await fila.getByPlaceholder(/Escríbele a Sofía/).fill("¿Va?");
+  await page.keyboard.press("Enter");
+  await expect(fila.locator(".msg.mine small").last()).not.toContainText("Visto");
+  await expect(fila.locator(".msg.mine small").first()).not.toContainText("Visto");
+});
+
+test("«Te toca» también trae los vistos buenos que debo y abre esa fila en Enviados", async ({ page }) => {
+  await abrirTablero(page, "?visto");
+  await expect(boton(page)).toHaveAccessibleName("Conversaciones: te tocan 3");
+  await boton(page).click();
+  await panel(page).locator(".chat-row", { hasText: "Ya lo cerró: falta tu visto bueno" }).locator(".chat-main").click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator("dialog.drawer .sent-row.is-open", { hasText: "Reporte de leads de la semana" })).toBeVisible();
+});
+
+test("«En espera»: lo que cerré y espera su visto bueno; tocarla abre la ficha", async ({ page }) => {
+  await abrirTablero(page, "?muestra");
+  await expect(ficha(page, "Cotización del evento de enero").locator(".wait")).toHaveText("En espera");
+  await boton(page).click();
+  await expect(panel(page).locator(".chat-sec.espera")).toHaveText("En espera · 1");
+  await panel(page).locator(".chat-row", { hasText: "Ya lo cerraste: falta su visto bueno" }).locator(".chat-main").click();
+  await expect(page.locator("dialog.hoja.ficha[open]")).toContainText("En espera del visto bueno de Ana");
+});
+
+test("«Pedir visto bueno» desde la tarjeta, sin abrirla", async ({ page }) => {
+  await abrirTablero(page);
+  const tarjeta = ficha(page, "Aprobar el presupuesto de pauta");
+  await expect(tarjeta.getByRole("button", { name: "Pedir visto bueno" })).toHaveCount(0);
+  await tarjeta.getByRole("button", { name: "Marcar como hecho" }).click();
+  await tarjeta.getByRole("button", { name: "Pedir visto bueno" }).click();
+  await expect(page.locator("dialog.hoja.ficha[open]")).toHaveCount(0);
+  await expect(tarjeta.locator(".wait")).toHaveText("En espera");
+  await expect(tarjeta.getByRole("button", { name: "Pedir visto bueno" })).toHaveCount(0);
+  await boton(page).click();
+  await expect(panel(page).locator(".chat-sec.espera")).toHaveText("En espera · 1");
 });

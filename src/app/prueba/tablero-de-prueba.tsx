@@ -9,6 +9,7 @@ import {
   avisosDePrueba,
   diaDePrueba,
   enviosDePrueba,
+  fichaEnEsperaDePrueba,
   fichasDePrueba,
   historialDePrueba,
   recibidasDePrueba,
@@ -38,7 +39,11 @@ export default function TableroDePrueba() {
     // Como al abrir la app: lo que lleva 7 días o más en Hecho ya está en el archivo.
     // ?espera: quien me envió algo pidió su visto bueno; al cerrarlo queda «En espera».
     const espera = parametros.has("espera");
-    const todas = (vacio ? [] : fichasDePrueba(hoy)).map((f) => (espera && f.sentBy ? { ...f, pideOk: true, okAt: null } : f));
+    // La muestra de «En espera» sale al abrir a mano o con ?muestra; las pruebas automáticas
+    // (navigator.webdriver) parten de los datos de siempre, para no mover sus conteos.
+    const muestra = parametros.has("muestra") || !navigator.webdriver;
+    const base = vacio ? [] : [...fichasDePrueba(hoy), ...(muestra ? [fichaEnEsperaDePrueba(hoy)] : [])];
+    const todas = base.map((f) => (espera && f.sentBy ? { ...f, pideOk: true, okAt: null } : f));
     const archivo = porArchivarSolas(todas, hoy, PERFIL_INICIAL.archiveDays);
     return {
       hoy,

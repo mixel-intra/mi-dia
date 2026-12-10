@@ -9,8 +9,8 @@ Una sola campana en el encabezado. Cada aviso es un atajo: lo tocas y te lleva a
 | `nudge` | Destinatario | El remitente da un toque | "Diego te dio un toque: esto urge" | Título del pendiente | **Rojo**, icono de campana | Abre la ficha |
 | `done` | Remitente | El destinatario pasa a Hecho algo que le mandaste | "Diego terminó un pendiente tuyo" | Título del pendiente | **Verde**, palomita | Enviados, filtro "Hechos", esa persona |
 | `new` | Destinatario | Te llega un pendiente | "Ana te envió un pendiente" | Título del pendiente | Normal, iniciales | Abre la ficha |
-| `comment` | Destinatario | El remitente escribe en un pendiente que te mandó | «Diego comentó en "Título"» | El mensaje | Normal, iniciales | Abre la ficha |
-| `reply` | Remitente | El destinatario escribe en algo que mandaste | «Ana respondió en "Título"» | El mensaje | Normal, iniciales | Enviados, esa persona, con la conversación abierta |
+| `comment` | Destinatario | **Ya no sale en la campana (decisión 197, `02` §31): va en Conversaciones.** Antes: el remitente escribe en un pendiente que te mandó | — | — | — | — |
+| `reply` | Remitente | **Ya no sale en la campana: va en Conversaciones.** | — | — | — | — |
 | `status` | Remitente | El destinatario mueve tu pendiente a otra columna (que no sea Hecho) | "Ana pasó un pendiente tuyo a Hoy" | Título del pendiente | Normal, iniciales | Enviados, filtro "Abiertos", esa persona |
 
 ## Orden

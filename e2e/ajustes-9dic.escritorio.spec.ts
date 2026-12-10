@@ -3,21 +3,32 @@
 import { expect, test } from "@playwright/test";
 import { abrirTablero } from "./ayudas";
 
-test("las notas crecen con lo escrito y, pasado el tope, se recorren por dentro", async ({ page }) => {
+test("las notas crecen hasta unas ocho líneas; de ahí se recorren y se abren completas", async ({ page }) => {
   await abrirTablero(page);
   await page.locator(".card", { hasText: "Armar caso de éxito" }).click();
-  const hoja = page.getByRole("dialog");
+  const hoja = page.locator("dialog.hoja.ficha[open]");
   await hoja.locator("summary", { hasText: "Más detalles" }).click();
-  const notas = hoja.getByLabel("Notas");
+  const notas = hoja.locator("#fNotes");
   const alto = async () => (await notas.boundingBox())!.height;
   const corto = await alto();
-  await notas.fill(Array.from({ length: 12 }, (_, i) => `Línea ${i + 1} del detalle`).join("\n"));
-  await expect.poll(alto).toBeGreaterThan(corto + 120);
-  // Nada queda cortado: lo que mide por dentro cabe en lo que se ve.
+  await expect(hoja.getByRole("button", { name: "Ver las notas completas" })).toHaveCount(0);
+  await notas.fill(Array.from({ length: 6 }, (_, i) => `Línea ${i + 1} del detalle`).join("\n"));
+  await expect.poll(alto).toBeGreaterThan(corto + 40);
+  // Nada queda cortado todavía.
   expect(await notas.evaluate((t) => t.scrollHeight <= t.clientHeight + 2)).toBe(true);
-  await notas.fill(Array.from({ length: 120 }, (_, i) => `Línea ${i + 1}`).join("\n"));
-  const tope = (page.viewportSize()?.height ?? 800) * 0.55;
-  await expect.poll(alto).toBeLessThanOrEqual(tope + 2);
+  await notas.fill(Array.from({ length: 60 }, (_, i) => `Línea ${i + 1}`).join("\n"));
+  await expect.poll(alto).toBeLessThanOrEqual(198);
+  // Completas, a casi toda la pantalla; lo que se escribe ahí queda en la ficha.
+  await hoja.getByRole("button", { name: "Ver las notas completas" }).click();
+  const grande = page.locator("dialog.notas-dlg[open]");
+  await expect(grande).toContainText("Armar caso de éxito");
+  expect((await grande.boundingBox())!.height).toBeGreaterThan(600);
+  await grande.locator("textarea").fill("Nota corta desde la vista completa");
+  await page.keyboard.press("Escape");
+  await expect(grande).toHaveCount(0);
+  // La ficha sigue abierta, con lo escrito.
+  await expect(hoja).toBeVisible();
+  await expect(notas).toHaveValue("Nota corta desde la vista completa");
 });
 
 test("lo que cierro y pide visto bueno queda «En espera», sin tachar, y no se archiva", async ({ page }) => {

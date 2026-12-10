@@ -33,6 +33,7 @@ interface Props {
   alAgregar: () => void;
   alAbrir: (id: string) => void;
   alPalomear: (id: string, origen: { x: number; y: number }) => void;
+  alPedirOk: (id: string) => void;
   alAvanzar: (id: string, valor: number, origen: { x: number; y: number }) => void;
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
 }
@@ -53,6 +54,7 @@ export function Columna({
   alAgregar,
   alAbrir,
   alPalomear,
+  alPedirOk,
   alAvanzar,
   alTecla,
 }: Props) {
@@ -130,6 +132,7 @@ export function Columna({
               enPlan={enPlan?.has(f.id) ?? false}
               alAbrir={alAbrir}
               alPalomear={alPalomear}
+              alPedirOk={alPedirOk}
               alAvanzar={alAvanzar}
               alTecla={alTecla}
             />

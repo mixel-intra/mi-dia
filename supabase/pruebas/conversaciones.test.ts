@@ -105,3 +105,27 @@ describe("30 · Pedir visto bueno desde quien recibe", () => {
     await expect(consultarComo(db, null, "select public.pedir_visto_bueno($1)", [abierta])).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("31 · «Visto» y la campana sin mensajes", () => {
+  const visto = async (uid: string | null, id: string) => (await consultarComo<{ v: string | null }>(db, uid, "select public.visto_hasta($1) as v", [id]))[0].v;
+
+  it("sé hasta dónde leyó la otra persona, al abrirla o al despacharla; un tercero no", async () => {
+    const id = await enviada(eyder, lu, "Con visto");
+    await comentar(eyder, id, "¿Va?");
+    expect(await visto(eyder, id)).toBeNull();
+    await consultarComo(db, lu, "select public.despachar_conversacion($1)", [id]);
+    expect(await visto(eyder, id)).not.toBeNull();
+    // Lu ve lo mío, no lo suyo; David, nada.
+    expect(await visto(lu, id)).toBeNull();
+    expect(await visto(david, id)).toBeNull();
+    await expect(visto(null, id)).rejects.toThrow(/permission denied/);
+  });
+
+  it("un mensaje ya no sale en la campana, pero sí en Conversaciones", async () => {
+    const id = await enviada(eyder, lu, "Sin campana");
+    await comentar(eyder, id, "Hola");
+    const avisos = await consultarComo<{ kind: string }>(db, lu, "select kind from public.mis_avisos() where task_id = $1", [id]);
+    expect(avisos.map((a) => a.kind)).toEqual(["new"]);
+    expect((await hilos(lu, id))[0].te_toca).toBe(true);
+  });
+});

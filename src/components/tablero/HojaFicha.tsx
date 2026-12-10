@@ -24,7 +24,7 @@ import { vencimiento } from "@/lib/tiempo/tiempo";
 import { CampoEtiqueta } from "./CampoEtiqueta";
 import { MarcaEtiqueta } from "./MarcaEtiqueta";
 import { movimientoReducido } from "./useFlip";
-import { IconoCampana, IconoPalomita } from "./iconos";
+import { IconoCampana, IconoCerrar, IconoExpandir, IconoPalomita } from "./iconos";
 import { SelectorRepetir } from "./SelectorRepetir";
 import { enEspera } from "@/lib/tablero/delegar";
 import { useDespliegue } from "./useDespliegue";
@@ -108,6 +108,7 @@ export function HojaFicha({
   const dialogo = useRef<HTMLDialogElement>(null);
   const titulo = useRef<HTMLTextAreaElement>(null);
   const notas = useRef<HTMLTextAreaElement>(null);
+  const [notasGrandes, setNotasGrandes] = useState(false);
   const listo = useRef<HTMLButtonElement>(null);
   const detalles = useRef<HTMLDetailsElement>(null);
   const cuerpoDetalles = useRef<HTMLDivElement>(null);
@@ -611,15 +612,25 @@ export function HojaFicha({
             <label className="sr-only" htmlFor="fNotes">
               Notas
             </label>
-            <textarea
-              ref={notas}
-              className="f-notes"
-              id="fNotes"
-              rows={3}
-              placeholder="Notas"
-              value={v.notes}
-              onChange={(e) => cambiar("notes", e.target.value)}
-            />
+            <div className="f-notes-wrap">
+              <textarea
+                ref={notas}
+                className="f-notes"
+                id="fNotes"
+                rows={3}
+                placeholder="Notas"
+                value={v.notes}
+                onChange={(e) => cambiar("notes", e.target.value)}
+              />
+              {notasLargas(v.notes) ? (
+                <button type="button" className="icon-sm f-notes-exp" aria-label="Ver las notas completas" title="Ver las notas completas" onClick={() => setNotasGrandes(true)}>
+                  <IconoExpandir />
+                </button>
+              ) : null}
+            </div>
+            {notasGrandes ? (
+              <NotasCompletas titulo={v.title} valor={v.notes} alCambiar={(t) => cambiar("notes", t)} alCerrar={() => setNotasGrandes(false)} />
+            ) : null}
 
             <div className="grid2">
               <div className="field">
@@ -710,6 +721,58 @@ export function HojaFicha({
           </button>
         </div>
       ) : null}
+    </dialog>
+  );
+}
+
+/** Notas que ya no caben en la ficha: ahí se recorren y se ofrece verlas completas (docs/02 §31). */
+export function notasLargas(notas: string): boolean {
+  return notas.length > 320 || notas.split("\n").length > 7;
+}
+
+/** Las notas completas, a casi toda la pantalla; se escribe ahí mismo. */
+function NotasCompletas({ titulo, valor, alCambiar, alCerrar }: { titulo: string; valor: string; alCambiar: (texto: string) => void; alCerrar: () => void }) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = dialogo.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dialogo}
+      className="notas-dlg"
+      aria-labelledby="notasTitulo"
+      onClose={(e) => {
+        e.stopPropagation();
+        if (e.target === dialogo.current) alCerrar();
+      }}
+      onClick={(e) => {
+        // Que el clic no llegue a la hoja de abajo (cerraría por «clic fuera»).
+        e.stopPropagation();
+        if (e.target === dialogo.current) dialogo.current?.close();
+      }}
+      onKeyDown={(e) => {
+        // Enter es salto de línea aquí; no guarda ni cierra la ficha.
+        if (e.key !== "Escape") e.stopPropagation();
+      }}
+    >
+      <div className="notas-caja">
+        <div className="notas-head">
+          <div>
+            <p className="chat-kicker">Notas</p>
+            <h2 className="chat-title" id="notasTitulo">
+              {titulo || "Sin título"}
+            </h2>
+          </div>
+          <button className="icon-btn" type="button" aria-label="Cerrar las notas" onClick={() => dialogo.current?.close()}>
+            <IconoCerrar />
+          </button>
+        </div>
+        <label className="sr-only" htmlFor="fNotesGrande">
+          Notas
+        </label>
+        <textarea id="fNotesGrande" autoFocus placeholder="Notas" value={valor} onChange={(e) => alCambiar(e.target.value)} />
+      </div>
     </dialog>
   );
 }

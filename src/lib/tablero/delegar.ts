@@ -14,6 +14,21 @@ export interface Mensaje {
   at: string;
   /** Si es una nota de voz: cuántos segundos dura. El texto dice «Nota de voz». */
   voz?: number;
+  /** Mío y la otra persona ya lo vio (abrió la conversación o la despachó). */
+  visto?: boolean;
+}
+
+/** Marca como vistos mis mensajes hasta donde la otra persona leyó (docs/02, sección 31). */
+export function marcarVistos(mensajes: readonly Mensaje[], yo: string, vistoHasta: string | null): Mensaje[] {
+  if (!vistoHasta) return [...mensajes];
+  const hasta = Date.parse(vistoHasta);
+  return mensajes.map((m) => (m.autor === yo && m.tipo === "message" && Date.parse(m.at) <= hasta ? { ...m, visto: true } : m));
+}
+
+/** El mensaje que lleva «Visto»: el último de la conversación, si es mío y ya lo vieron. */
+export function mensajeVisto(mensajes: readonly Mensaje[], yo: string): string | null {
+  const ultimo = mensajes.filter((m) => m.tipo === "message").at(-1);
+  return ultimo && ultimo.autor === yo && ultimo.visto ? ultimo.id : null;
 }
 
 // ── Notas de voz (docs/02, sección 25) ──

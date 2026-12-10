@@ -3,7 +3,7 @@
 
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
-import { contarNoLeidos, esperaVistoBueno, motivoDeRegreso, TEXTO_DE_VOZ, type Conversacion, type Enviado, type Mensaje, type NotaDeVoz } from "./delegar";
+import { contarNoLeidos, esperaVistoBueno, marcarVistos, motivoDeRegreso, TEXTO_DE_VOZ, type Conversacion, type Enviado, type Mensaje, type NotaDeVoz } from "./delegar";
 import { relojDe } from "./fechas";
 import { turnoDe, type Hilo } from "./hilos";
 import type { ColumnaId, Ficha } from "./tipos";
@@ -51,6 +51,7 @@ interface Envio {
   ficha: Ficha;
   mensajes: Mensaje[];
   leidoHasta: string | null;
+  vistoHasta?: string | null;
   toques: { dia: string; activo: boolean }[];
 }
 
@@ -197,7 +198,8 @@ export function repositorioDelegarEnMemoria(
       return salida;
     },
     async conversacion(id) {
-      return [...(hilo(id) ?? [])];
+      // Las demás personas son simuladas: solo «ven» lo que la semilla diga.
+      return marcarVistos(hilo(id) ?? [], yo, envios.get(id)?.vistoHasta ?? null);
     },
     async comentar(id, texto) {
       const lista = hilo(id) ?? hiloNuevo(id);

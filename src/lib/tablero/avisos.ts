@@ -77,6 +77,11 @@ export function quienFue(a: Pick<Aviso, "actor" | "actorNombre">, nombre: (id: s
   return primerNombre(nombre(a.actor) || a.actorNombre || "") || "Alguien";
 }
 
+/** Los mensajes ya no van en la campana: viven en Conversaciones (decisión 197). */
+export function sinMensajes<T extends Pick<Aviso, "tipo">>(lista: readonly T[]): T[] {
+  return lista.filter((a) => a.tipo !== "comment" && a.tipo !== "reply");
+}
+
 /** Primera línea del aviso, con el nombre de quien lo provocó. */
 export function tituloAviso(a: Aviso, nombre: (id: string) => string): string {
   const quien = quienFue(a, nombre);

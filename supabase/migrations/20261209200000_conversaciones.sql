@@ -126,3 +126,65 @@ end;
 $$;
 revoke all on function public.pedir_visto_bueno(uuid) from public, anon;
 grant execute on function public.pedir_visto_bueno(uuid) to authenticated, service_role;
+
+-- ── 5. «Visto»: hasta dónde leyó la otra persona ───────────────────
+-- comment_reads es de cada quien (RLS); esto solo dice la hora, y solo a quien es parte.
+create function public.visto_hasta(p_tarea uuid)
+returns timestamptz
+language sql stable security definer set search_path = ''
+as $$
+  select r.last_read_at
+    from public.tasks t
+    join public.comment_reads r
+      on r.task_id = t.id
+     and r.user_id = case when t.owner_id = (select auth.uid()) then t.sent_by else t.owner_id end
+   where t.id = p_tarea
+     and t.sent_by is not null
+     and (select auth.uid()) in (t.owner_id, t.sent_by)
+$$;
+revoke all on function public.visto_hasta(uuid) from public, anon;
+grant execute on function public.visto_hasta(uuid) to authenticated, service_role;
+
+-- ── 6. Los mensajes ya no van en la campana (decisión 197) ─────────
+-- Viven en Conversaciones. Igual que la anterior, sin 'comment' ni 'reply'.
+create or replace function public.mis_avisos()
+returns table (
+  id           uuid,
+  kind         public.notif_kind,
+  task_id      uuid,
+  actor_id     uuid,
+  body         text,
+  to_col       public.task_col,
+  created_at   timestamptz,
+  titulo       text,
+  falta_ok     boolean,
+  leido        boolean,
+  actor_nombre text
+)
+language sql stable security definer set search_path = ''
+as $$
+  with mios as (
+    select n.id, n.kind, n.task_id, n.actor_id, n.body, n.to_col, n.created_at, t.title as titulo,
+           (n.kind = 'done' and t.sent_by = n.user_id and t.needs_ok and t.ok_at is null and t.col = 'done') as falta_ok,
+           n.read_at is not null as visto,
+           n.id = (select n2.id from public.notifications n2
+                    where n2.user_id = n.user_id and n2.task_id = n.task_id and n2.kind = 'done'
+                    order by n2.created_at desc, n2.id desc limit 1) as ultimo_hecho,
+           u.name as actor_nombre
+      from public.notifications n
+      join public.tasks t on t.id = n.task_id
+      left join public.users u on u.id = n.actor_id
+     where n.user_id = (select auth.uid())
+       and (t.owner_id = n.user_id or t.sent_by = n.user_id)
+       and n.kind not in ('comment', 'reply')
+  ), marcados as (
+    select m.*, (m.visto and not (m.falta_ok and m.ultimo_hecho)) as leido from mios m
+  ), contados as (
+    select c.*, row_number() over (partition by c.leido order by c.created_at desc, c.id desc) as pos from marcados c
+  )
+  select c.id, c.kind, c.task_id, c.actor_id, c.body, c.to_col, c.created_at, c.titulo, c.falta_ok, c.leido,
+         c.actor_nombre
+    from contados c
+   where not c.leido or c.pos <= 20
+   order by c.created_at desc, c.id desc
+$$;

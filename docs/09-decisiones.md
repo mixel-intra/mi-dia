@@ -225,6 +225,11 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 194 | **(9 dic) La campana y el «Te toca» de Enviados se quedan como están por ahora.** | Quitar los avisos de mensajes de la campana cambia lo que la gente ya conoce; primero se prueba el panel. Si el panel basta, se quitan después. | E |
 | 195 | **(9 dic) Quien recibe puede pedir el visto bueno al cerrar** («Pedir visto bueno» en la ficha ya cerrada). | Idea de Lu: cerró algo que Eyder le envió sin pedir visto bueno y quería su aprobación. | E |
 | 196 | **(9 dic) Los iconos de Enviados, todos del mismo trazo:** 18 px con línea de 1.5; el filtro por etiqueta es una etiqueta (no tres rayas). El bote sigue rojo (paquete 1, punto 8). | Venían de cuadrículas de 12, 16 y 18 y al escalarse quedaban unos gruesos y otros delgados. Eyder: «quedan un poquito feos». | E |
+| 197 | **(9 dic, noche) Los mensajes salen de la campana.** Cambia la 194. | Eyder, al probar: «entonces ya todo llegaría en la bolita». Dos lugares contando lo mismo confunden; la campana queda para lo que pasó y la burbuja para lo que se debe. | E |
+| 198 | **(9 dic) El panel tiene tres partes: «Te toca» (respuestas y vistos buenos que debo), «En espera» (ámbar: vistos buenos que espero) y «Esperando respuesta».** | Eyder: en Enviados «Te toca» mezclaba contestar y aprobar sin decir cuál; y faltaba ver lo suyo que espera aprobación. | E |
+| 199 | **(9 dic) «Visto» bajo mi último mensaje** cuando la otra persona lo abrió o lo despachó. | Eyder: si la palomita es «leí y no contesto», la otra persona debe saberlo. | E |
+| 200 | **(9 dic) «Pedir visto bueno» va en la tarjeta**, además de la ficha. | Eyder: cerrar y luego abrir la tarjeta eran dos pasos en dos lugares. | E |
+| 201 | **(9 dic) Las notas crecen hasta unas ocho líneas y de ahí se abren completas** en un panel grande. Cambia la 191 en el tope. | Eyder: crecían sin fin y empujaban todo lo demás. | E |
 
 ## Referencias que se consultaron
 

@@ -4,7 +4,7 @@ import "server-only";
 // Las usan la página (al cargar) y las acciones de delegar.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { contarNoLeidos, type Conversacion, type Enviado, type Mensaje } from "./delegar";
+import { contarNoLeidos, marcarVistos, type Conversacion, type Enviado, type Mensaje } from "./delegar";
 import type { ColumnaId } from "./tipos";
 
 type Supabase = SupabaseClient;
@@ -157,5 +157,13 @@ export async function enviadosDe(supabase: Supabase, uid: string): Promise<Envia
 
 /** La conversación completa de una ficha (enviada o recibida), de la más vieja a la más nueva. */
 export async function conversacionDe(supabase: Supabase, id: string): Promise<Mensaje[]> {
-  return (await comentariosDe(supabase, [id])).get(id) ?? [];
+  const [mensajes, visto, sesion] = await Promise.all([
+    comentariosDe(supabase, [id]),
+    supabase.rpc("visto_hasta", { p_tarea: id }),
+    supabase.auth.getUser(),
+  ]);
+  const yo = sesion.data.user?.id;
+  const lista = mensajes.get(id) ?? [];
+  // Sin la función (base sin migrar) o sin sesión, la conversación va igual, sin «Visto».
+  return yo && !visto.error ? marcarVistos(lista, yo, (visto.data as string | null) ?? null) : lista;
 }

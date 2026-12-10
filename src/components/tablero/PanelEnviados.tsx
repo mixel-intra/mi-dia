@@ -369,6 +369,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
             <span className="s-title">{e.title}</span>
             <span className="s-meta">
               {turno ? <b className="who">{primerNombre(e.para)} · </b> : null}
+              {turno && !porAprobar && e.noLeidos ? "Te escribió · " : null}
               {cambio && !turno ? <b>Cambió · </b> : null}
               {linea.texto}
               {e.toqueActivo && e.col !== "done" && e.toqueDia ? <span className="nudged"> · Toque {haceCuanto(e.toqueDia, hoy)}</span> : null}

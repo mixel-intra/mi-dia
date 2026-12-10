@@ -680,7 +680,7 @@ Casos de prueba:
 
 **En la tarjeta.** Lo recibido cuya conversación me toca lleva «Te toca» en azul.
 
-**La campana no cambia.** Sigue avisando de mensajes nuevos. Enviados conserva su «Te toca» (falta mi visto bueno o hay mensajes sin leer).
+**La campana ya no trae mensajes** (§31). Enviados conserva su «Te toca» (falta mi visto bueno o hay mensajes sin leer).
 
 **Pedir visto bueno (quien recibe).** Cerré algo que me enviaron y que no pedía visto bueno: en la ficha, «Pedir visto bueno». Desde ahí es igual que si lo hubiera pedido quien la envió: la tarjeta queda «En espera» (§29) y a esa persona le sale «falta tu visto bueno». No se ofrece en fichas propias, ni abiertas, ni en las que ya lo tienen.
 
@@ -691,3 +691,27 @@ Casos de prueba:
 - Espero desde hace 31 días → no sale; me toca desde hace 31 días → sí.
 - Respondo desde el panel → el número baja y la fila pasa a «Esperando respuesta»; la tarjeta pierde «Te toca».
 - Recibida, en Hecho, sin visto bueno pedido → «Pedir visto bueno» → «En espera del visto bueno de Diego». Abierta → no se puede pedir.
+
+## 31. Ajustes de la noche del 9 dic (decisiones 197 a 201)
+
+**El panel, en tres partes.** «Te toca» (azul): las conversaciones que debo y lo que envié, ya cerraron y espera mi visto bueno («Ya lo cerró: falta tu visto bueno»; tocarla abre esa fila en Enviados). «En espera» (ámbar): lo que cerré y espera el visto bueno de quien me lo envió; tocarla abre la ficha. «Esperando respuesta»: lo último es mío. El número de la burbuja es todo «Te toca». Las filas llevan una línea entre ellas y la palomita va al centro de su fila.
+
+**Al responder, la fila se recoge.** Si abrí una conversación de «Te toca» y contesté, baja a «Esperando respuesta» ya cerrada; se puede volver a abrir.
+
+**«Visto».** Bajo mi último mensaje, cuando la otra persona ya abrió la conversación o la despachó con la palomita: «Tú · hora · Visto». Solo en el último mensaje, y solo si es mío.
+
+**Los mensajes ya no van en la campana.** Viven en Conversaciones; la campana queda para toques, pendientes nuevos, terminados y cambios de columna. El motivo de «Regresarlo» llega como conversación que le toca a quien recibe.
+
+**«Pedir visto bueno» en un clic.** La tarjeta de algo recibido, ya en Hecho y sin visto bueno pedido ni dado, trae el botón «Pedir visto bueno»; no hay que abrirla. La ficha conserva el suyo.
+
+**En Enviados, «Te toca» dice por qué.** «Ya lo cerró: falta tu visto bueno» o «Te escribió».
+
+**Notas.** Crecen hasta unas ocho líneas (196 px) y de ahí se recorren. Cuando son largas (más de 7 líneas o 320 caracteres) sale un botón para verlas completas, a casi toda la pantalla, donde también se escribe.
+
+Casos de prueba:
+- Mi mensaje de las 10:00 y la otra persona leyó a las 10:30 → «Visto». Leyó a las 9:00 → sin «Visto». Me contestó después → sin «Visto».
+- Llega un comentario → la campana no cambia; la burbuja sube.
+- Envié algo con visto bueno y ya lo cerraron → sale en «Te toca» y cuenta en la burbuja.
+- Cerré algo que pedía visto bueno → sale en «En espera».
+- Recibida en Hecho sin pedirlo → la tarjeta dice «Pedir visto bueno»; un clic → «En espera».
+- Notas de 30 líneas → la caja mide 196 px y aparece «Ver las notas completas».
