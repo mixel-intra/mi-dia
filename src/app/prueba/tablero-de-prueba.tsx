@@ -10,6 +10,7 @@ import {
   diaDePrueba,
   enviosDePrueba,
   fichaEnEsperaDePrueba,
+  pedidaDePrueba,
   fichasDePrueba,
   historialDePrueba,
   recibidasDePrueba,
@@ -43,6 +44,7 @@ export default function TableroDePrueba() {
     // (navigator.webdriver) parten de los datos de siempre, para no mover sus conteos.
     const muestra = parametros.has("muestra") || !navigator.webdriver;
     const base = vacio ? [] : [...fichasDePrueba(hoy), ...(muestra ? [fichaEnEsperaDePrueba(hoy)] : [])];
+    const pedida = muestra && !vacio ? pedidaDePrueba(hoy) : null;
     const todas = base.map((f) => (espera && f.sentBy ? { ...f, pideOk: true, okAt: null } : f));
     const archivo = porArchivarSolas(todas, hoy, PERFIL_INICIAL.archiveDays);
     return {
@@ -51,9 +53,9 @@ export default function TableroDePrueba() {
       archivo,
       fichas: todas.filter((f) => !archivo.includes(f)),
       historial: vacio ? {} : historialDePrueba(hoy),
-      envios: vacio ? [] : enviosDePrueba(hoy, parametros.has("visto")),
+      envios: vacio ? [] : [...enviosDePrueba(hoy, parametros.has("visto")), ...(pedida ? [pedida.envio] : [])],
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
-      avisos: vacio ? [] : avisosDePrueba(hoy, parametros.has("visto")),
+      avisos: vacio ? [] : [...(pedida ? [pedida.aviso] : []), ...avisosDePrueba(hoy, parametros.has("visto"))],
       dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
       home: parametros.has("home"),
       empezar: parametros.has("empezar"),

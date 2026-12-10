@@ -93,6 +93,7 @@ interface FilaEnviado {
   progress: number | null;
   needs_ok?: boolean | null;
   ok_at?: string | null;
+  pedida?: boolean | null;
   progress_from?: number | null;
   progress_from_on?: string | null;
   label_id?: string | null;
@@ -146,6 +147,7 @@ export async function enviadosDe(supabase: Supabase, uid: string): Promise<Envia
       vistoCol: visto.get(f.id) ?? null,
       pideOk: f.needs_ok === true,
       okAt: f.ok_at ?? null,
+      ...(f.pedida === true ? { pedida: true } : {}),
       progressFrom: f.progress_from ?? null,
       progressFromOn: f.progress_from_on ?? null,
       tagId: f.label_id ?? null,

@@ -122,6 +122,8 @@ export interface Enviado {
   /** El detalle de la ficha, para volver a leerlo desde Enviados (decisión 153). */
   notes?: string;
   dueOn?: string | null;
+  /** No la envié yo: es de la otra persona y solo me pide el visto bueno (docs/02 §33). */
+  pedida?: boolean;
 }
 
 /** La cerraron y falta mi respuesta: «Ana ya lo cerró. ¿Quedó bien?». */
@@ -133,8 +135,13 @@ export function esperaVistoBueno(e: Pick<Enviado, "pideOk" | "okAt" | "col">): b
  * Del otro lado: ya la cerré, pero quien me la envió pidió su visto bueno y no lo ha dado.
  * La tarjeta dice «En espera» y no se archiva hasta que responda (docs/02, sección 29).
  */
-export function enEspera(f: Pick<Ficha, "sentBy" | "col" | "pideOk" | "okAt">): boolean {
-  return f.sentBy !== null && f.col === "done" && f.pideOk === true && !f.okAt;
+export function enEspera(f: Pick<Ficha, "sentBy" | "col" | "pideOk" | "okAt"> & { okBy?: string | null }): boolean {
+  return (f.sentBy !== null || Boolean(f.okBy)) && f.col === "done" && f.pideOk === true && !f.okAt;
+}
+
+/** Quién da el visto bueno de una ficha de mi tablero: quien la envió o a quien se lo pedí. */
+export function quienAprueba(f: Pick<Ficha, "sentBy"> & { okBy?: string | null }): string | null {
+  return f.sentBy ?? f.okBy ?? null;
 }
 
 /** Al regresar algo hay que decir qué le falta: ese texto llega como comentario. */

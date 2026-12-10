@@ -58,6 +58,8 @@ export interface Ficha {
   /** Quien la envió pidió su visto bueno, y cuándo lo dio (nulo: todavía no). */
   pideOk?: boolean;
   okAt?: string | null;
+  /** A quién le pedí el visto bueno de una ficha mía (docs/02 §33). */
+  okBy?: string | null;
   /** Llegó a Recibidos y no se ha abierto ni movido. */
   isNew: boolean;
   /** Último estatus (texto libre); vacío si no tiene. */

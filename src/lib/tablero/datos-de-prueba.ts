@@ -148,6 +148,27 @@ export function fichaEnEsperaDePrueba(hoy: string): Ficha {
   };
 }
 
+/**
+ * Sofía cerró algo suyo y me pide el visto bueno (docs/02 §33): sale en mi «Te toca» de Enviados
+ * sin ser mi tarea. Va aparte, como la muestra de «En espera».
+ */
+export function pedidaDePrueba(hoy: string): { envio: EnvioDePrueba; aviso: Aviso } {
+  const base = enviosDePrueba(hoy).find((e) => e.enviado.id === "enviado-4")!;
+  const ayer = sumarDias(hoy, -1);
+  const id = "pedida-1";
+  const title = "Guion del video de fin de año";
+  return {
+    envio: {
+      ...base,
+      enviado: { ...base.enviado, id, para: "sofia", title, col: "done", doneOn: ayer, sinceOn: ayer, pideOk: true, okAt: null, pedida: true, tagId: null, notes: "Dos minutos, tono cercano. Cierra con la invitación al evento de enero.", dueOn: null },
+      ficha: { ...base.ficha, id, title, sentBy: null },
+      mensajes: [],
+      leidoHasta: null,
+    },
+    aviso: { id: "aviso-pedida", tipo: "done", fichaId: id, actor: "sofia", texto: null, aCol: null, at: aLas(hoy, "09:10"), titulo: title, faltaOk: true, pedido: true },
+  };
+}
+
 export function historialDePrueba(hoy: string): Record<string, EntradaHistorial[]> {
   const todo: Record<string, EntradaHistorial[]> = {};
   semillas(hoy).forEach((s, i) => {

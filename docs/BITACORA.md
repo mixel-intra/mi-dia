@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-10 · Pedir visto bueno en lo propio
+**Hecho:** una ficha mía ya cerrada se manda a aprobar eligiendo a quién (`tasks.ok_by`). Migración `20261210090000_visto_bueno_en_lo_propio.sql`: `pedir_visto_bueno(p_tarea, p_a)`, `ficha_por_confirmar`, `regresar_ficha`, `enviados()` con `pedida`, `mis_avisos()` con `pedido`, `archivar_hechas`. Pruebas en `supabase/pruebas/conversaciones.test.ts`, `hilos.test.ts` y `e2e/conversaciones.escritorio.spec.ts`.
+**Falta de esta fase:** verlo con dos personas reales (en `/prueba` las demás son simuladas: solo se ve el lado de quien pide). El conector de Claude no pide visto bueno todavía.
+**Decisiones tomadas:** 203.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** que Eyder lo pruebe y diga si se publica.
+
+---
+
 ## 2026-12-09 (noche) · Ajustes tras la prueba de Eyder
 **Hecho:** mensajes fuera de la campana; panel en tres partes («Te toca» con respuestas y vistos buenos, «En espera», «Esperando respuesta»), palomita centrada, línea entre filas y la fila se recoge al responder; «Visto» bajo mi último mensaje (`visto_hasta`); «Pedir visto bueno» en la tarjeta; notas con tope y vista completa; en Enviados «Te toca» dice por qué; `/prueba` trae una «En espera» y un «Visto» sin parámetros.
 **Falta de esta fase:** probar en teléfono real y con dos personas reales (el «Visto» y los vistos buenos cruzados).

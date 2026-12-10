@@ -41,7 +41,8 @@ export interface RepositorioDelegar {
   /** «No necesita respuesta»: la conversación deja de tocarme hasta que escriban otra vez. */
   despachar(id: string): Promise<void>;
   /** Cerré algo que me enviaron sin pedir visto bueno y quiero que me lo aprueben. */
-  pedirOk(id: string): Promise<void>;
+  /** `a`: a quién, cuando la ficha es mía (sin remitente). */
+  pedirOk(id: string, a?: string): Promise<void>;
   /** Moví una ficha recibida: «te envió un pendiente» queda visto (en la base lo hace un trigger). */
   alMover(id: string): Promise<void>;
 }
@@ -146,13 +147,20 @@ export function repositorioDelegarEnMemoria(
     },
     async vistoBueno(id) {
       const e = porConfirmar(id);
-      e.enviado = { ...e.enviado, okAt: ahora() };
       verAvisos((a) => a.fichaId === id && a.tipo === "done");
+      // Lo que solo me pidieron aprobar no es mío: al responder sale de mi lista (docs/02 §33).
+      if (e.enviado.pedida) return void envios.delete(id);
+      e.enviado = { ...e.enviado, okAt: ahora() };
     },
     async regresar(id, motivo) {
       const e = porConfirmar(id);
       const texto = motivoDeRegreso(motivo);
       if (!texto) throw new Error("Di qué le falta");
+      if (e.enviado.pedida) {
+        envios.delete(id);
+        avisos = avisos.filter((a) => a.fichaId !== id);
+        return;
+      }
       const { hoy } = relojDe(zona);
       e.enviado = { ...e.enviado, col: "doing", sinceOn: hoy, doneOn: null };
       e.ficha = { ...e.ficha, col: "doing", sinceOn: hoy, doneAt: null, doneOn: null, prevCol: null };

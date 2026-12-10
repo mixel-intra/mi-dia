@@ -208,6 +208,8 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
   // «Te toca» va plegada: el punto verde avisa que hay algo. Abre desplegada si se llegó por
   // algo suyo: desde el home, un aviso de terminado o una respuesta.
   // Se abre desplegada cuando se llega buscando algo: desde la bienvenida, un aviso o una persona.
+  // «En espera» se pliega igual que «Te toca»; abre desplegada porque es corta.
+  const [verEspera, setVerEspera] = useState(true);
   const [verTeToca, setVerTeToca] = useState(teTocaAbierta || filaInicial !== null || estadoInicial === "done" || persona !== null);
   // La fila que se abrió estando en «Te toca» se queda ahí mientras siga abierta, aunque al
   // leerla o responderla ya no me toque: no brinca a media lectura.
@@ -356,7 +358,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
         className={`sent-row sx-row${e.col === "done" ? " is-done" : ""}${cambio ? " is-new" : ""}${abiertaEsta ? " is-open" : ""}`}
         key={e.id}
         // Cuántos iconos lleva arriba a la derecha, para que el título les deje su lugar.
-        style={{ "--iconos": 1 + (e.mensajes || e.toqueDia ? 0 : 1) + (e.col !== "done" ? 1 : 0) + (e.col === "inbox" ? 1 : 0) } as CSSProperties}
+        style={{ "--iconos": e.pedida ? 0 : 1 + (e.mensajes || e.toqueDia ? 0 : 1) + (e.col !== "done" ? 1 : 0) + (e.col === "inbox" ? 1 : 0) } as CSSProperties}
       >
         <button
           className="s-top"
@@ -406,7 +408,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
             </span>
           ) : null}
         </button>
-        {abiertaEsta && preguntando?.id !== e.id ? (
+        {abiertaEsta && preguntando?.id !== e.id && !e.pedida ? (
           <div className="s-acts sx-acts">
             {/* Con mensajes o un toque la conversación ya está a la vista; sin ellos, este icono la abre y la cierra. */}
             {e.mensajes || e.toqueDia ? null : (
@@ -469,7 +471,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                 ) : null}
               </div>
             ) : null}
-            {conChat ? (
+            {conChat && !e.pedida ? (
               <div className="s-chat">
                 <HiloConversacion
                   fichaId={e.id}
@@ -744,13 +746,14 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
             </section>
           ) : null}
           {enEspera.length ? (
-            <section className="sx-sec sx-wait" aria-label="En espera">
-              <p className="sx-h">
+            <section className={`sx-sec sx-turn sx-wait${verEspera ? " is-open" : ""}`} aria-label="En espera">
+              <button type="button" className="sx-turn-h" aria-expanded={verEspera} onClick={() => setVerEspera(!verEspera)}>
                 <i className="dot-wait" aria-hidden="true" />
                 <span>En espera</span>
                 <span className="n">{enEspera.length}</span>
-              </p>
-              {enEspera.map((f) => (
+                {flecha}
+              </button>
+              {(verEspera ? enEspera : []).map((f) => (
                 <div className="sent-row sx-row" key={f.id}>
                   <button className="s-top" type="button" onClick={() => alVerFicha?.(f.id)}>
                     <span className="s-main">

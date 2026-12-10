@@ -74,11 +74,28 @@ test("cerré algo recibido que no pedía visto bueno: lo pido y queda «En esper
   await expect(tarjeta.locator(".wait")).toHaveText("En espera");
 });
 
-test("una ficha mía ya cerrada no ofrece pedir visto bueno", async ({ page }) => {
+test("una ficha mía ya cerrada: elijo a quién le pido el visto bueno y queda «En espera»", async ({ page }) => {
   await abrirTablero(page);
-  await ficha(page, "Conciliar pagos").click();
+  const tarjeta = ficha(page, "Conciliar pagos");
+  // En la tarjeta no hay botón: solo en lo que me enviaron.
+  await expect(tarjeta.getByRole("button", { name: "Pedir visto bueno" })).toHaveCount(0);
+  await tarjeta.click();
+  const hoja = page.locator("dialog.hoja.ficha[open]");
+  await hoja.getByLabel("Pedir visto bueno a").selectOption({ label: "Ana Ríos" });
+  await expect(page.locator(".toast")).toContainText("Visto bueno pedido a Ana");
+  await expect(hoja).toContainText("En espera del visto bueno de Ana");
+  await expect(hoja.getByLabel("Pedir visto bueno a")).toHaveCount(0);
+  await expect(tarjeta.locator(".wait")).toHaveText("En espera");
+  await page.keyboard.press("Escape");
+  await page.locator(".btn-enviados").click();
+  await expect(page.locator("dialog.drawer[open]").getByRole("region", { name: "En espera" })).toContainText("Conciliar pagos de noviembre");
+});
+
+test("una ficha mía abierta no ofrece pedir visto bueno", async ({ page }) => {
+  await abrirTablero(page);
+  await ficha(page, "Armar caso de éxito").click();
   await expect(page.locator("dialog.hoja.ficha[open]")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Pedir visto bueno" })).toHaveCount(0);
+  await expect(page.getByLabel("Pedir visto bueno a")).toHaveCount(0);
 });
 
 // ── docs/02, sección 31 ──
@@ -109,7 +126,7 @@ test("Enviados: «En espera» lista lo que cerré y falta que me aprueben; «Por
   await page.locator(".btn-enviados").click();
   const enviados = page.locator("dialog.drawer[open]");
   const espera = enviados.getByRole("region", { name: "En espera" });
-  await expect(espera.locator(".sx-h")).toHaveText("En espera1");
+  await expect(espera.locator(".sx-turn-h")).toContainText("En espera1");
   await expect(espera.locator(".sent-row")).toContainText("Cotización del evento de enero");
   await expect(espera.locator(".sent-row")).toContainText("Ana · Ya lo cerraste: falta su visto bueno");
   await expect(enviados.locator(".sx-h-solo")).toHaveText("Por persona");
@@ -145,4 +162,30 @@ test("«Ver pendiente» desde el chat: lo recibido abre su ficha; lo enviado, su
   await enviada.locator(".chat-main").click();
   await enviada.getByRole("button", { name: "Ver pendiente" }).click();
   await expect(page.locator("dialog.drawer[open] .sent-row.is-open", { hasText: "Enviar accesos del pixel al cliente nuevo" })).toBeVisible();
+});
+
+// ── docs/02, sección 33: el lado de quien aprueba ──
+test("Sofía me pide visto bueno de algo suyo: aviso, fila en «Te toca» solo para aprobar o regresar, y sale al responder", async ({ page }) => {
+  await abrirTablero(page, "?muestra");
+  await page.locator(".btn-campana").click();
+  await page.locator(".menu.notif .notif-item", { hasText: "Sofía pide tu visto bueno" }).click();
+  const enviados = page.locator("dialog.drawer[open]");
+  const fila = enviados.locator(".sent-row.is-open", { hasText: "Guion del video de fin de año" });
+  await expect(fila).toContainText("Sofía ya lo cerró. ¿Quedó bien?");
+  // No es mía: ni escribirle, ni toque, ni eliminar.
+  await expect(fila.locator(".s-acts")).toHaveCount(0);
+  await fila.getByRole("button", { name: "Sí, quedó" }).click();
+  // Ya respondí: la pregunta se va.
+  await expect(enviados.locator(".sent-row", { hasText: "Guion del video de fin de año" }).getByRole("button", { name: "Sí, quedó" })).toHaveCount(0);
+});
+
+test("«En espera» de Enviados se pliega y se despliega", async ({ page }) => {
+  await abrirTablero(page, "?muestra");
+  await page.locator(".btn-enviados").click();
+  const espera = page.locator("dialog.drawer[open]").getByRole("region", { name: "En espera" });
+  await expect(espera.locator(".sent-row")).toHaveCount(1);
+  await espera.getByRole("button", { name: /En espera/ }).click();
+  await expect(espera.locator(".sent-row")).toHaveCount(0);
+  await espera.getByRole("button", { name: /En espera/ }).click();
+  await expect(espera.locator(".sent-row")).toHaveCount(1);
 });
