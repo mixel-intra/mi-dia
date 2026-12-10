@@ -130,3 +130,19 @@ test("«Pedir visto bueno» desde la tarjeta, sin abrirla", async ({ page }) => 
   await page.locator(".btn-enviados").click();
   await expect(page.locator("dialog.drawer[open]").getByRole("region", { name: "En espera" })).toContainText("Aprobar el presupuesto de pauta");
 });
+
+test("«Ver pendiente» desde el chat: lo recibido abre su ficha; lo enviado, su fila en Enviados", async ({ page }) => {
+  await abrirTablero(page);
+  await boton(page).click();
+  const recibida = panel(page).locator(".chat-row", { hasText: "Aprobar el presupuesto de pauta" });
+  await recibida.locator(".chat-main").click();
+  await recibida.getByRole("button", { name: "Ver pendiente" }).click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator("dialog.hoja.ficha[open]")).toContainText("Aprobar el presupuesto de pauta de diciembre");
+  await page.keyboard.press("Escape");
+  await boton(page).click();
+  const enviada = panel(page).locator(".chat-row", { hasText: "Enviar accesos del pixel" });
+  await enviada.locator(".chat-main").click();
+  await enviada.getByRole("button", { name: "Ver pendiente" }).click();
+  await expect(page.locator("dialog.drawer[open] .sent-row.is-open", { hasText: "Enviar accesos del pixel al cliente nuevo" })).toBeVisible();
+});

@@ -25,10 +25,12 @@ interface Props {
   /** Se leyó, se escribió o se despachó: quien lo muestra vuelve a leer. */
   alCambiar: () => void;
   alDespachar: (hilo: Hilo) => void;
+  /** Abrir el pendiente del que se habla, para acordarse de qué es. */
+  alVerPendiente: (hilo: Hilo) => void;
   alError: (texto: string) => void;
 }
 
-export function Conversaciones({ hilos, yo, nombre, zona, hoy, repo, version, alCambiar, alDespachar, alError }: Props) {
+export function Conversaciones({ hilos, yo, nombre, zona, hoy, repo, version, alCambiar, alDespachar, alVerPendiente, alError }: Props) {
   const [abierta, setAbierta] = useState(false);
   // La conversación abierta, y si se abrió estando en «Te toca»: al responder baja a «Esperando
   // respuesta» y se recoge sola.
@@ -97,6 +99,16 @@ export function Conversaciones({ hilos, yo, nombre, zona, hoy, repo, version, al
         </div>
         {abiertoAqui ? (
           <div className="chat-hilo">
+            <button
+              type="button"
+              className="chat-ver"
+              onClick={() => {
+                setAbierta(false);
+                alVerPendiente(h);
+              }}
+            >
+              Ver pendiente
+            </button>
             <HiloConversacion
               fichaId={h.fichaId}
               titulo={h.titulo}

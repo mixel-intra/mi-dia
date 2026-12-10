@@ -998,3 +998,25 @@ dialog.notas-dlg::backdrop {
   border-radius: 50%;
   background: var(--warn);
 }
+
+/* Desde el chat, al pendiente del que se habla (docs/02 §32). */
+.chat-ver {
+  display: block;
+  margin: 0 0 8px auto;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chat-ver:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.chat-ver:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

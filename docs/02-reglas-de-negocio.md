@@ -717,6 +717,7 @@ Casos de prueba:
 ## 32. Cada cosa en su lugar (9 dic, decisión 202)
 
 - **Chats (la burbuja): solo conversaciones.** Ni vistos buenos ni «En espera».
+- **Del chat al pendiente.** La conversación abierta en el panel trae «Ver pendiente»: lo recibido abre su ficha; lo enviado, su fila en Enviados.
 - **Campana:** el visto bueno que debo llega ahí («cerró un pendiente tuyo: falta tu visto bueno»).
 - **Enviados, en tres partes:** «Te toca» (lo que espera mi visto bueno o trae mensajes sin leer), «En espera» (ámbar: lo que yo cerré y falta que quien me lo envió lo apruebe; tocarla abre la ficha) y «Por persona» (el título de la lista de siempre; sale cuando hay alguna de las otras dos).
 

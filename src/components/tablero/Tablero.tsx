@@ -2106,6 +2106,11 @@ export function Tablero({
                 void recargarHilos();
               }}
               alDespachar={despacharHilo}
+              alVerPendiente={(h) => {
+                if (!h.enviada) return abrirFicha(h.fichaId);
+                const hecho = enviados.find((e) => e.id === h.fichaId)?.col === "done";
+                setPanelEnviados({ abierto: true, persona: h.otro, estado: hecho ? "done" : "open", fila: h.fichaId });
+              }}
               alError={errorDelegar}
             />
             <Campana
