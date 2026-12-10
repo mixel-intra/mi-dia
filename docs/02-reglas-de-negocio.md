@@ -694,7 +694,7 @@ Casos de prueba:
 
 ## 31. Ajustes de la noche del 9 dic (decisiones 197 a 201)
 
-**El panel, en tres partes.** «Te toca» (azul): las conversaciones que debo y lo que envié, ya cerraron y espera mi visto bueno («Ya lo cerró: falta tu visto bueno»; tocarla abre esa fila en Enviados). «En espera» (ámbar): lo que cerré y espera el visto bueno de quien me lo envió; tocarla abre la ficha. «Esperando respuesta»: lo último es mío. El número de la burbuja es todo «Te toca». Las filas llevan una línea entre ellas y la palomita va al centro de su fila.
+**El panel, solo chats** (§32): «Te toca» y «Esperando respuesta». Las filas llevan una línea entre ellas y la palomita va al centro de su fila.
 
 **Al responder, la fila se recoge.** Si abrí una conversación de «Te toca» y contesté, baja a «Esperando respuesta» ya cerrada; se puede volver a abrir.
 
@@ -711,7 +711,16 @@ Casos de prueba:
 Casos de prueba:
 - Mi mensaje de las 10:00 y la otra persona leyó a las 10:30 → «Visto». Leyó a las 9:00 → sin «Visto». Me contestó después → sin «Visto».
 - Llega un comentario → la campana no cambia; la burbuja sube.
-- Envié algo con visto bueno y ya lo cerraron → sale en «Te toca» y cuenta en la burbuja.
-- Cerré algo que pedía visto bueno → sale en «En espera».
 - Recibida en Hecho sin pedirlo → la tarjeta dice «Pedir visto bueno»; un clic → «En espera».
 - Notas de 30 líneas → la caja mide 196 px y aparece «Ver las notas completas».
+
+## 32. Cada cosa en su lugar (9 dic, decisión 202)
+
+- **Chats (la burbuja): solo conversaciones.** Ni vistos buenos ni «En espera».
+- **Campana:** el visto bueno que debo llega ahí («cerró un pendiente tuyo: falta tu visto bueno»).
+- **Enviados, en tres partes:** «Te toca» (lo que espera mi visto bueno o trae mensajes sin leer), «En espera» (ámbar: lo que yo cerré y falta que quien me lo envió lo apruebe; tocarla abre la ficha) y «Por persona» (el título de la lista de siempre; sale cuando hay alguna de las otras dos).
+
+Casos de prueba:
+- Debo un visto bueno y espero otro → la burbuja no los cuenta ni los lista.
+- Cerré algo recibido que pide visto bueno → sale en «En espera» de Enviados con «Ana · Ya lo cerraste: falta su visto bueno».
+- Hay «Te toca» o «En espera» → la lista de personas lleva el título «Por persona».

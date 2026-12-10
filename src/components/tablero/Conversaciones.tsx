@@ -6,23 +6,15 @@
 // despacha sin responder («no necesita respuesta»). El número solo baja al responder o despachar.
 
 import { useEffect, useRef, useState } from "react";
-import type { Enviado } from "@/lib/tablero/delegar";
 import { momento } from "@/lib/tablero/fechas";
 import { lineaDeHilo, partirHilos, type Hilo } from "@/lib/tablero/hilos";
 import type { RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
-import type { Ficha } from "@/lib/tablero/tipos";
 import { HiloConversacion } from "./HiloConversacion";
 import { IconoConversaciones, IconoPalomita } from "./iconos";
 import { iniciales } from "./PanelEnviados";
 
 interface Props {
   hilos: Hilo[];
-  /** Lo que envié, ya cerraron y espera mi visto bueno: también me toca. */
-  porAprobar: Enviado[];
-  /** Lo que cerré y espera el visto bueno de quien me lo envió. */
-  enEspera: Ficha[];
-  alVerEnviado: (e: Enviado) => void;
-  alVerFicha: (id: string) => void;
   yo: string;
   nombre: (id: string) => string;
   zona: string;
@@ -36,7 +28,7 @@ interface Props {
   alError: (texto: string) => void;
 }
 
-export function Conversaciones({ hilos, porAprobar, enEspera, alVerEnviado, alVerFicha, yo, nombre, zona, hoy, repo, version, alCambiar, alDespachar, alError }: Props) {
+export function Conversaciones({ hilos, yo, nombre, zona, hoy, repo, version, alCambiar, alDespachar, alError }: Props) {
   const [abierta, setAbierta] = useState(false);
   // La conversación abierta, y si se abrió estando en «Te toca»: al responder baja a «Esperando
   // respuesta» y se recoge sola.
@@ -44,7 +36,7 @@ export function Conversaciones({ hilos, porAprobar, enEspera, alVerEnviado, alVe
   const boton = useRef<HTMLButtonElement>(null);
   const caja = useRef<HTMLDivElement>(null);
   const { tocan, esperan } = partirHilos(hilos);
-  const n = tocan.length + porAprobar.length;
+  const n = tocan.length;
   const quien = (h: Hilo) => nombre(h.otro) || h.otroNombre || "Alguien";
 
   useEffect(() => {
@@ -124,33 +116,6 @@ export function Conversaciones({ hilos, porAprobar, enEspera, alVerEnviado, alVe
     );
   };
 
-  /** Una fila que no es conversación: un visto bueno que debo o que espero. */
-  const filaOk = (id: string, persona: string, titulo: string, texto: string, alTocar: () => void) => (
-    <div key={`ok-${id}`} className="chat-row">
-      <div className="chat-top">
-        <button
-          type="button"
-          className="chat-main"
-          onClick={() => {
-            setAbierta(false);
-            alTocar();
-          }}
-        >
-          <span className="avatar" aria-hidden="true">
-            {iniciales(persona)}
-          </span>
-          <span className="ct">
-            <span className="cw">
-              <b>{persona.split(" ")[0]}</b>
-            </span>
-            <span className="cf">{titulo}</span>
-            <span className="cm">{texto}</span>
-          </span>
-        </button>
-      </div>
-    </div>
-  );
-
   return (
     <div className="campana-wrap chats-wrap" ref={caja}>
       <button
@@ -168,15 +133,7 @@ export function Conversaciones({ hilos, porAprobar, enEspera, alVerEnviado, alVe
       {abierta ? (
         <div className="chats-panel" role="region" aria-label="Conversaciones">
           <p className="chat-sec toca">Te toca{n ? ` · ${n}` : ""}</p>
-          {n ? null : <p className="notif-empty">Estás al día. Nadie espera respuesta tuya.</p>}
-          {porAprobar.map((e) => filaOk(e.id, nombre(e.para) || "Alguien", e.title, "Ya lo cerró: falta tu visto bueno", () => alVerEnviado(e)))}
-          {tocan.map(fila)}
-          {enEspera.length ? (
-            <>
-              <p className="chat-sec espera">En espera · {enEspera.length}</p>
-              {enEspera.map((f) => filaOk(f.id, nombre(f.sentBy ?? "") || "Alguien", f.title, "Ya lo cerraste: falta su visto bueno", () => alVerFicha(f.id)))}
-            </>
-          ) : null}
+          {n ? tocan.map(fila) : <p className="notif-empty">Estás al día. Nadie espera respuesta tuya.</p>}
           {esperan.length ? (
             <>
               <p className="chat-sec">Esperando respuesta · {esperan.length}</p>

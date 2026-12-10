@@ -18,7 +18,7 @@ Formato de cada entrada:
 ## 2026-12-09 (noche) · Ajustes tras la prueba de Eyder
 **Hecho:** mensajes fuera de la campana; panel en tres partes («Te toca» con respuestas y vistos buenos, «En espera», «Esperando respuesta»), palomita centrada, línea entre filas y la fila se recoge al responder; «Visto» bajo mi último mensaje (`visto_hasta`); «Pedir visto bueno» en la tarjeta; notas con tope y vista completa; en Enviados «Te toca» dice por qué; `/prueba` trae una «En espera» y un «Visto» sin parámetros.
 **Falta de esta fase:** probar en teléfono real y con dos personas reales (el «Visto» y los vistos buenos cruzados).
-**Decisiones tomadas:** 197 a 201.
+**Decisiones tomadas:** 197 a 202 (la 202 corrige la 198: chats solo chats; «En espera» vive en Enviados, con el título «Por persona»).
 **Dudas para Mixel o Eyder:** si el grupo «Te toca» de Enviados sobra ya (`10-pendientes-abiertos.md`).
 **Siguiente paso:** que Eyder vuelva a probar en `/prueba`.
 

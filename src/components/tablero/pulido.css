@@ -961,3 +961,40 @@ dialog.notas-dlg::backdrop {
     animation: none;
   }
 }
+
+/* ── 12. Enviados en tres partes (docs/02 §32): «Te toca», «En espera» y «Por persona» ── */
+.sx-h {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  margin: 4px 0;
+  padding: 4px 2px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sx-h .n {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.sx-h-solo {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.sx-h-solo + .sx-sec {
+  border-top: 0;
+}
+.sx-wait {
+  padding-bottom: 14px;
+}
+.dot-wait {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}

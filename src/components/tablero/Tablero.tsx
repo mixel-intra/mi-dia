@@ -2093,10 +2093,6 @@ export function Tablero({
             <BotonVista vista={vista} alAlternar={alternarVista} />
             <Conversaciones
               hilos={hilos}
-              porAprobar={enviados.filter(esperaVistoBueno)}
-              enEspera={fichas.filter(enEspera)}
-              alVerEnviado={(e) => setPanelEnviados({ abierto: true, persona: e.para, estado: "done", fila: e.id })}
-              alVerFicha={abrirFicha}
               yo={yo}
               nombre={nombre}
               zona={zona}
@@ -2336,6 +2332,11 @@ export function Tablero({
           estadoInicial={panelEnviados.estado}
           teTocaAbierta={panelEnviados.teToca}
           filaInicial={panelEnviados.fila ?? null}
+          enEspera={fichas.filter(enEspera)}
+          alVerFicha={(id) => {
+            setPanelEnviados({ abierto: false, persona: null });
+            abrirFicha(id);
+          }}
           personas={destinatarios}
           yo={yo}
           zona={zona}

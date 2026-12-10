@@ -96,21 +96,25 @@ test("«Visto» bajo mi último mensaje cuando la otra persona ya lo vio", async
   await expect(fila.locator(".msg.mine small").first()).not.toContainText("Visto");
 });
 
-test("«Te toca» también trae los vistos buenos que debo y abre esa fila en Enviados", async ({ page }) => {
-  await abrirTablero(page, "?visto");
-  await expect(boton(page)).toHaveAccessibleName("Conversaciones: te tocan 3");
+test("en chats solo hay chats: ni vistos buenos que debo ni lo que espero", async ({ page }) => {
+  await abrirTablero(page, "?visto&muestra");
+  await expect(boton(page)).toHaveAccessibleName("Conversaciones: te tocan 2");
   await boton(page).click();
-  await panel(page).locator(".chat-row", { hasText: "Ya lo cerró: falta tu visto bueno" }).locator(".chat-main").click();
-  await expect(panel(page)).toHaveCount(0);
-  await expect(page.locator("dialog.drawer .sent-row.is-open", { hasText: "Reporte de leads de la semana" })).toBeVisible();
+  await expect(panel(page)).not.toContainText("visto bueno");
+  await expect(panel(page)).not.toContainText("En espera");
 });
 
-test("«En espera»: lo que cerré y espera su visto bueno; tocarla abre la ficha", async ({ page }) => {
+test("Enviados: «En espera» lista lo que cerré y falta que me aprueben; «Por persona» titula lo demás", async ({ page }) => {
   await abrirTablero(page, "?muestra");
-  await expect(ficha(page, "Cotización del evento de enero").locator(".wait")).toHaveText("En espera");
-  await boton(page).click();
-  await expect(panel(page).locator(".chat-sec.espera")).toHaveText("En espera · 1");
-  await panel(page).locator(".chat-row", { hasText: "Ya lo cerraste: falta su visto bueno" }).locator(".chat-main").click();
+  await page.locator(".btn-enviados").click();
+  const enviados = page.locator("dialog.drawer[open]");
+  const espera = enviados.getByRole("region", { name: "En espera" });
+  await expect(espera.locator(".sx-h")).toHaveText("En espera1");
+  await expect(espera.locator(".sent-row")).toContainText("Cotización del evento de enero");
+  await expect(espera.locator(".sent-row")).toContainText("Ana · Ya lo cerraste: falta su visto bueno");
+  await expect(enviados.locator(".sx-h-solo")).toHaveText("Por persona");
+  // Tocarla abre la ficha.
+  await espera.locator(".s-top").click();
   await expect(page.locator("dialog.hoja.ficha[open]")).toContainText("En espera del visto bueno de Ana");
 });
 
@@ -123,6 +127,6 @@ test("«Pedir visto bueno» desde la tarjeta, sin abrirla", async ({ page }) => 
   await expect(page.locator("dialog.hoja.ficha[open]")).toHaveCount(0);
   await expect(tarjeta.locator(".wait")).toHaveText("En espera");
   await expect(tarjeta.getByRole("button", { name: "Pedir visto bueno" })).toHaveCount(0);
-  await boton(page).click();
-  await expect(panel(page).locator(".chat-sec.espera")).toHaveText("En espera · 1");
+  await page.locator(".btn-enviados").click();
+  await expect(page.locator("dialog.drawer[open]").getByRole("region", { name: "En espera" })).toContainText("Aprobar el presupuesto de pauta");
 });
