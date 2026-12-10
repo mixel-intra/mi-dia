@@ -71,6 +71,7 @@ import {
   type Persona,
   type Resultado,
   type Vista,
+  type CambiosFicha,
 } from "@/lib/tablero/tipos";
 import { Cielo } from "../cielo/Cielo";
 import { celebrar, type Punto } from "../cielo/confeti";
@@ -151,12 +152,14 @@ import { Campana } from "./Campana";
 import { destinoAviso, marcarLeidos, separarAvisos, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { esperaVistoBueno, meToca, regresarRetirada, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
-import { repositorioDelegarEnMemoria, type RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
+import { esperaVistoBueno, meToca, regresarRetirada, SIN_CONVERSACION, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
+import { repositorioDelegarEnMemoria, type RepositorioDelegar, type RepositorioDelegarEnMemoria } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
 import { PanelEnviados } from "./PanelEnviados";
 import { useTiempoReal, type CambioEnVivo } from "./useTiempoReal";
+import { Conversaciones } from "./Conversaciones";
+import { fichasQueMeTocan, type Hilo } from "@/lib/tablero/hilos";
 import { comoServidor, esFallaDeRed, esperarConexion } from "@/lib/tablero/sin-conexion";
 import { VERSION_LOCAL, alQuedarVieja, debeRecargarPorVersion, versionDelServidor } from "@/lib/tablero/version";
 
@@ -410,6 +413,15 @@ export function Tablero({
       setAvisos(await repoDelegar.avisos());
     } catch {
       // sin conexión: se quedan los que había
+    }
+  }, [repoDelegar]);
+  // ── Conversaciones (docs/02, sección 30): las que me tocan y las que esperan a la otra persona ──
+  const [hilos, setHilos] = useState<Hilo[]>([]);
+  const recargarHilos = useCallback(async () => {
+    try {
+      setHilos(await repoDelegar.hilos());
+    } catch {
+      // sin conexión (o la base todavía sin la función): se queda lo que había
     }
   }, [repoDelegar]);
   /** Sube cuando llega algo en tiempo real: la conversación abierta y Enviados se vuelven a leer. */
@@ -684,6 +696,22 @@ export function Tablero({
     },
     [reloj, moverFicha],
   );
+
+  /** «Pedir visto bueno» (docs/02 §30): lo que cerré queda «En espera» hasta que quien lo envió responda. */
+  function pedirVistoBueno(id: string) {
+    const ficha = fichasRef.current.find((f) => f.id === id);
+    if (!ficha?.sentBy || ficha.col !== "done") return;
+    const pedido = { pideOk: true, okAt: null };
+    ponerFichas(fichasRef.current.map((f) => (f.id === id ? { ...f, ...pedido } : f)));
+    guardar([id], async () => {
+      await repoDelegar.pedirOk(id);
+      // En memoria la ficha vive en el repositorio del tablero: ahí también queda pedido.
+      if (modo !== "base") return repo.current!.editar(id, pedido as CambiosFicha);
+    });
+    const texto = `Visto bueno pedido a ${nombre(ficha.sentBy).split(" ")[0] || "quien la envió"}`;
+    anunciar(texto);
+    mostrarAviso(texto);
+  }
 
   // ── Arrastre ──
   const ocultarPista = useCallback(() => {
@@ -1193,6 +1221,48 @@ export function Tablero({
   );
 
   const errorDelegar = useCallback((texto: string) => mostrarAviso(texto), [mostrarAviso]);
+
+  // Conversaciones: se leen al abrir y cada vez que cambian los mensajes de lo recibido o lo enviado.
+  const clavesRecibidas = fichas
+    .filter((f) => f.sentBy)
+    .map((f) => `${f.id}:${f.title}`)
+    .join("|");
+  useEffect(() => {
+    (repoDelegar as Partial<RepositorioDelegarEnMemoria>).conFichas?.(fichasRef.current);
+    let vigente = true;
+    repoDelegar
+      .hilos()
+      .then((lista) => vigente && setHilos(lista))
+      .catch(() => undefined);
+    return () => {
+      vigente = false;
+    };
+  }, [repoDelegar, clavesRecibidas, conversaciones, enviados]);
+  // La tarjeta de una recibida cuya conversación me toca lleva «Te toca».
+  const conversacionesConTurno = useMemo(() => {
+    const tocan = fichasQueMeTocan(hilos);
+    if (!tocan.size) return conversaciones;
+    const salida = { ...conversaciones };
+    for (const id of tocan) salida[id] = { ...(salida[id] ?? SIN_CONVERSACION), teToca: true };
+    return salida;
+  }, [conversaciones, hilos]);
+  /** «No necesita respuesta»: sale de «Te toca» al instante; vuelve si escriben otra vez. */
+  const despacharHilo = useCallback(
+    (h: Hilo) => {
+      setHilos((lista) => lista.filter((x) => x.fichaId !== h.fichaId));
+      anunciar("Conversación despachada");
+      repoDelegar
+        .despachar(h.fichaId)
+        .catch(() => mostrarAviso("No se pudo guardar. Revisa tu conexión."))
+        .finally(() => {
+          void recargarHilos();
+          void recargarConversaciones();
+          void recargarAvisos();
+          void recargarEnviados();
+        });
+    },
+    [repoDelegar, anunciar, mostrarAviso, recargarHilos, recargarConversaciones, recargarAvisos, recargarEnviados],
+  );
 
   // ── Enviados: visto bueno y eliminar (paquete 1, puntos 7 y 8) ──
   // Las tres se pintan al instante y se mandan cuando el aviso ya no se puede deshacer (igual que
@@ -2013,6 +2083,23 @@ export function Tablero({
               {enviados.some(meToca) ? <span className="badge" /> : null}
             </button>
             <BotonVista vista={vista} alAlternar={alternarVista} />
+            <Conversaciones
+              hilos={hilos}
+              yo={yo}
+              nombre={nombre}
+              zona={zona}
+              hoy={hoy}
+              repo={repoDelegar}
+              version={versionVivo}
+              alCambiar={() => {
+                void recargarConversaciones();
+                void recargarAvisos();
+                void recargarEnviados();
+                void recargarHilos();
+              }}
+              alDespachar={despacharHilo}
+              alError={errorDelegar}
+            />
             <Campana
               avisos={campana.visibles}
               leidos={avisosLeidos}
@@ -2093,7 +2180,7 @@ export function Tablero({
               filtrando={filtrando}
               etiquetas={porId}
               nombre={nombre}
-              conversaciones={conversaciones}
+              conversaciones={conversacionesConTurno}
               enPlan={enPlan}
               hoy={hoy}
               arrastre={arrastre}
@@ -2218,6 +2305,7 @@ export function Tablero({
               />
             ) : undefined
           }
+          alPedirOk={hoja.tipo === "editar" ? () => pedirVistoBueno(hoja.id) : undefined}
           alTocarFuera={(x, y) => {
             // Tocar otra tarjeta con una ficha abierta: se guarda esta y se abre la otra (decisión 164).
             requestAnimationFrame(() => {

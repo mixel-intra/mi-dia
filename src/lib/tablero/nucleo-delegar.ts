@@ -7,6 +7,7 @@ import "server-only";
 
 import { conversacionDe, conversacionesRecibidas, enviadosDe, filaAMensaje } from "./conversaciones-servidor";
 import { esTipoAviso, type Aviso } from "./avisos";
+import type { Hilo } from "./hilos";
 import { MAX_BYTES_DE_VOZ, MAX_SEGUNDOS_DE_VOZ, motivoDeRegreso, tipoDeVoz, type Conversacion, type Enviado, type Mensaje, type NotaDeVoz } from "./delegar";
 import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } from "./filas";
 import type { Sesion } from "./nucleo";
@@ -218,4 +219,47 @@ export async function cargarAvisos({ supabase }: Sesion): Promise<Aviso[]> {
 export async function marcarTodoVisto({ supabase, uid }: Sesion): Promise<void> {
   const { error } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", uid).is("read_at", null);
   falla("marcar todo como visto", error);
+}
+
+interface FilaHilo {
+  task_id: string;
+  titulo: string;
+  otro_id: string;
+  otro_nombre: string | null;
+  enviada: boolean;
+  autor_id: string;
+  body: string;
+  created_at: string;
+  segundos: number | null;
+  te_toca: boolean;
+}
+
+/** Mis conversaciones (public.mis_conversaciones()): las que me tocan y las que esperan a la otra persona. */
+export async function cargarHilos({ supabase }: Sesion): Promise<Hilo[]> {
+  const { data, error } = await supabase.rpc("mis_conversaciones");
+  falla("leer las conversaciones", error);
+  return ((Array.isArray(data) ? data : []) as FilaHilo[]).map((f) => ({
+    fichaId: f.task_id,
+    titulo: f.titulo,
+    otro: f.otro_id,
+    otroNombre: f.otro_nombre ?? undefined,
+    enviada: f.enviada === true,
+    autor: f.autor_id,
+    texto: f.body,
+    at: f.created_at,
+    ...(f.segundos ? { voz: Number(f.segundos) } : {}),
+    teToca: f.te_toca === true,
+  }));
+}
+
+/** «No necesita respuesta»: deja de tocarme hasta que escriban otra vez. */
+export async function despacharConversacion({ supabase }: Sesion, idFicha: string): Promise<void> {
+  const { error } = await supabase.rpc("despachar_conversacion", { p_tarea: validarId(idFicha) });
+  falla("despachar la conversación", error);
+}
+
+/** Cerré algo que me enviaron y pido el visto bueno de quien lo envió. */
+export async function pedirVistoBueno({ supabase }: Sesion, idFicha: string): Promise<void> {
+  const { error } = await supabase.rpc("pedir_visto_bueno", { p_tarea: validarId(idFicha) });
+  falla("pedir el visto bueno", error);
 }

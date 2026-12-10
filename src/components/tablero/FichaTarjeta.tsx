@@ -55,6 +55,8 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
   const urge = Boolean(conversacion?.urgePor) && !hecha;
   const mensajes = conversacion?.total ?? 0;
   const noLeidos = conversacion?.noLeidos ?? 0;
+  // Su conversación espera mi respuesta (docs/02, sección 30).
+  const teToca = conversacion?.teToca === true;
   const avatar = ficha.sentBy && ficha.col !== "inbox" && remitente ? iniciales(remitente) : "";
   const marcaPlan = enPlan && !hecha && ficha.col !== "doing";
   const seRepite = Boolean(ficha.recId) && !hecha;
@@ -99,7 +101,7 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
       tabIndex={0}
       data-id={ficha.id}
       style={etiqueta ? ({ "--tag": etiqueta.color } as CSSProperties) : undefined}
-      aria-label={`${ficha.title}. ${columna(ficha.col).nombre}${remitente ? `. Enviado por ${remitente}` : ""}${espera ? ". En espera de su visto bueno" : ""}. Enter para abrir, Mayús más flechas para mover.`}
+      aria-label={`${ficha.title}. ${columna(ficha.col).nombre}${remitente ? `. Enviado por ${remitente}` : ""}${espera ? ". En espera de su visto bueno" : ""}${teToca ? ". Te toca responder" : ""}. Enter para abrir, Mayús más flechas para mover.`}
       onClick={() => alAbrir(ficha.id)}
       onKeyDown={(e) => alTecla(e, ficha.id)}
     >
@@ -160,6 +162,7 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
                 Hoy
               </span>
             ) : null}
+            {teToca ? <span className="toca">Te toca</span> : null}
             {mensajes ? (
               <span
                 className={`cmt${noLeidos ? " unread" : ""}`}

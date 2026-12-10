@@ -68,6 +68,8 @@ export interface Conversacion {
   urgePor: string | null;
   /** El toque activo todavía no se ve (la ficha no se ha abierto). */
   urgeSinVer: boolean;
+  /** El último mensaje es de la otra persona y no lo he despachado (docs/02, sección 30). */
+  teToca?: boolean;
 }
 
 export const SIN_CONVERSACION: Conversacion = { total: 0, noLeidos: 0, urgePor: null, urgeSinVer: false };

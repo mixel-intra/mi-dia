@@ -34,7 +34,7 @@ import { partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Persona } from "@/lib/tablero/tipos";
 import { diaYMes, haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
-import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoFiltros, IconoLupa, IconoPalomita, IconoPersonas, IconoQuitar, IconoRegresar } from "./iconos";
+import { IconoBasurero, IconoBurbuja, IconoCampana, IconoConversaciones, IconoEstatus, IconoEtiqueta, IconoLupa, IconoPalomita, IconoPersonas, IconoQuitar, IconoRegresar } from "./iconos";
 import { movimientoReducido } from "./useFlip";
 
 type TipoPregunta = "toque" | "retirar" | "eliminar";
@@ -414,7 +414,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                 title="Escribirle"
                 onClick={() => setEscribiendo(escribiendo === e.id ? null : e.id)}
               >
-                <IconoBurbuja />
+                <IconoConversaciones />
               </button>
             )}
             {e.col !== "done" ? (
@@ -680,7 +680,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                   title="Mi etiqueta"
                   onClick={() => setEligiendoEtiqueta(!eligiendoEtiqueta)}
                 >
-                  <IconoFiltros tam={18} />
+                  <IconoEtiqueta />
                 </button>
               )}
               {eligiendoEtiqueta ? (

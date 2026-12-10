@@ -145,6 +145,25 @@ export function IconoCampana() {
   );
 }
 
+/** Conversaciones: la burbuja del encabezado, del mismo trazo que la campana. */
+export function IconoConversaciones() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 2.2c3.4 0 6 2.3 6 5.2s-2.6 5.2-6 5.2c-.7 0-1.4-.1-2-.3L3 13.6l.7-2.5A4.9 4.9 0 0 1 2 7.4c0-2.9 2.600-5.200 6-5.200z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Mi etiqueta: una etiqueta de línea, para el filtro de Enviados. */
+export function IconoEtiqueta() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 3.3v4.1c0 .3.1.5.3.7l5.600 5.600c.4.4 1 .4 1.400 0l3.900-3.900c.4-.4.4-1 0-1.400L8.100 2.800a1 1 0 0 0-.7-.3H3.300a.8.8 0 0 0-.8.800z" />
+      <circle cx="5.400" cy="5.400" r=".6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export function IconoBurbuja() {
   return (
     <svg viewBox="0 0 12 12" aria-hidden="true">

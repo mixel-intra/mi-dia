@@ -669,3 +669,25 @@ Casos de prueba:
 - Recibida con visto bueno pedido → Hecho → «En espera», sin tachar. Sin visto bueno pedido → hecha como siempre.
 - En espera y cerrada hace 10 días, con archivo a 3 días → no se archiva; después del visto bueno, sí.
 - `dar_visto_bueno` sobre algo que no espera mi visto bueno → no hace nada y lo dice. `regresar_ficha` sin motivo → error.
+
+## 30. Conversaciones y pedir visto bueno (9 dic 2026)
+
+**De quién es el turno.** Una conversación (la de una ficha enviada, con al menos un mensaje) **me toca** cuando su último mensaje es de la otra persona y no la he despachado. Si el último es mío, **espero** a la otra persona. Los toques no cuentan como mensaje. Leerla no cambia nada: solo sale de «Te toca» al responder o al despacharla.
+
+**Despachar.** La palomita de una fila dice «no necesita respuesta» (un «gracias», un «va»): sale de «Te toca» sin escribir, y a la otra persona le sale de «Esperando respuesta». Si vuelven a escribir, regresa.
+
+**El panel.** Una burbuja en el encabezado, junto a la campana, con el número de las que me tocan (azul; solo baja al responder o despachar). Adentro: «Te toca» (la que lleva más esperando, arriba) y «Esperando respuesta» (lo más nuevo arriba; lo que lleva más de 30 días ya no sale). Cada fila: quién, cuándo, el pendiente y el último mensaje («Tú: …» si es mío). Tocar una fila abre la conversación ahí mismo para contestar. Sin nada: «Estás al día. Nadie espera respuesta tuya.». En teléfono abre a lo ancho, bajo el encabezado.
+
+**En la tarjeta.** Lo recibido cuya conversación me toca lleva «Te toca» en azul.
+
+**La campana no cambia.** Sigue avisando de mensajes nuevos. Enviados conserva su «Te toca» (falta mi visto bueno o hay mensajes sin leer).
+
+**Pedir visto bueno (quien recibe).** Cerré algo que me enviaron y que no pedía visto bueno: en la ficha, «Pedir visto bueno». Desde ahí es igual que si lo hubiera pedido quien la envió: la tarjeta queda «En espera» (§29) y a esa persona le sale «falta tu visto bueno». No se ofrece en fichas propias, ni abiertas, ni en las que ya lo tienen.
+
+Casos de prueba:
+- Último mensaje de Ana → me toca. Último mío → espero a Ana. Solo un toque → no hay conversación.
+- La leo → sigue en «Te toca». La despacho → sale; Ana escribe otra vez → regresa.
+- Ana despacha mi último mensaje → ya no la espero.
+- Espero desde hace 31 días → no sale; me toca desde hace 31 días → sí.
+- Respondo desde el panel → el número baja y la fila pasa a «Esperando respuesta»; la tarjeta pierde «Te toca».
+- Recibida, en Hecho, sin visto bueno pedido → «Pedir visto bueno» → «En espera del visto bueno de Diego». Abierta → no se puede pedir.

@@ -5,6 +5,7 @@ import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
 import { contarNoLeidos, esperaVistoBueno, motivoDeRegreso, TEXTO_DE_VOZ, type Conversacion, type Enviado, type Mensaje, type NotaDeVoz } from "./delegar";
 import { relojDe } from "./fechas";
+import { turnoDe, type Hilo } from "./hilos";
 import type { ColumnaId, Ficha } from "./tipos";
 
 export interface RepositorioDelegar {
@@ -35,6 +36,12 @@ export interface RepositorioDelegar {
   avisos(): Promise<Aviso[]>;
   /** «Marcar todo como visto». */
   marcarTodoVisto(): Promise<void>;
+  /** Mis conversaciones: las que me tocan y las que esperan a la otra persona (docs/02 §30). */
+  hilos(): Promise<Hilo[]>;
+  /** «No necesita respuesta»: la conversación deja de tocarme hasta que escriban otra vez. */
+  despachar(id: string): Promise<void>;
+  /** Cerré algo que me enviaron sin pedir visto bueno y quiero que me lo aprueben. */
+  pedirOk(id: string): Promise<void>;
   /** Moví una ficha recibida: «te envió un pendiente» queda visto (en la base lo hace un trigger). */
   alMover(id: string): Promise<void>;
 }
@@ -47,13 +54,18 @@ interface Envio {
   toques: { dia: string; activo: boolean }[];
 }
 
+/** En memoria: la pantalla le cuenta qué fichas hay, para el título y el remitente de las recibidas. */
+export interface RepositorioDelegarEnMemoria extends RepositorioDelegar {
+  conFichas(fichas: readonly Ficha[]): void;
+}
+
 export function repositorioDelegarEnMemoria(
   yo: string,
   zona: string,
   enviosIniciales: readonly EnvioDePrueba[] = [],
   recibidasIniciales: Record<string, RecibidaDePrueba> = {},
   avisosIniciales: readonly Aviso[] = [],
-): RepositorioDelegar {
+): RepositorioDelegarEnMemoria {
   let avisos = [...avisosIniciales];
   // Lo visto no se borra: baja a «Ya leídas» (paquete 1, punto 11).
   const verAvisos = (cumple: (a: Aviso) => boolean) => {
@@ -83,6 +95,19 @@ export function repositorioDelegarEnMemoria(
     return e;
   };
   const hilo = (id: string) => envios.get(id)?.mensajes ?? recibidas.get(id)?.mensajes;
+  /** Las recibidas de las que se sabe título y remitente (los pone la pantalla: `conFichas`). */
+  let fichasRecibidas: readonly Ficha[] = [];
+  /** Una recibida que todavía no tenía mensajes: su conversación empieza vacía. */
+  const hiloNuevo = (id: string) => {
+    if (!fichasRecibidas.some((f) => f.id === id && f.sentBy)) return undefined;
+    const r: RecibidaDePrueba = { mensajes: [], leidoHasta: null, toque: null };
+    recibidas.set(id, r);
+    return r.mensajes;
+  };
+  /** Hasta dónde despaché cada conversación. Las demás personas (simuladas) nunca despachan. */
+  const despachadas = new Map<string, string>();
+  /** Las recibidas de las que se sabe título y remitente (los pone la pantalla: `conFichas`). */
+
 
   return {
     async enviar(ficha, para, vistoBueno = false) {
@@ -175,7 +200,7 @@ export function repositorioDelegarEnMemoria(
       return [...(hilo(id) ?? [])];
     },
     async comentar(id, texto) {
-      const lista = hilo(id);
+      const lista = hilo(id) ?? hiloNuevo(id);
       if (!lista) throw new Error("Esa ficha no tiene conversación");
       const mensaje: Mensaje = { id: `m-${++siguiente}`, autor: yo, tipo: "message", texto: texto.replace(/\s+/g, " ").trim(), at: ahora() };
       lista.push(mensaje);
@@ -183,7 +208,7 @@ export function repositorioDelegarEnMemoria(
       return mensaje;
     },
     async mandarVoz(id, nota) {
-      const lista = hilo(id);
+      const lista = hilo(id) ?? hiloNuevo(id);
       if (!lista) throw new Error("Esa ficha no tiene conversación");
       const mensaje: Mensaje = { id: `m-${++siguiente}`, autor: yo, tipo: "message", texto: TEXTO_DE_VOZ, at: ahora(), voz: nota.segundos };
       audios.set(mensaje.id, { mime: nota.mime, audio: nota.audio });
@@ -241,6 +266,32 @@ export function repositorioDelegarEnMemoria(
     },
     async marcarTodoVisto() {
       verAvisos(() => true);
+    },
+    async hilos() {
+      const salida: Hilo[] = [];
+      const agregar = (fichaId: string, titulo: string, otro: string, enviada: boolean, mensajes: readonly Mensaje[]) => {
+        const turno = turnoDe(mensajes, yo, despachadas.get(fichaId) ?? null, null, ahora());
+        if (!turno) return;
+        const u = turno.ultimo;
+        salida.push({ fichaId, titulo, otro, enviada, autor: u.autor, texto: u.texto, at: u.at, ...(u.voz ? { voz: u.voz } : {}), teToca: turno.teToca });
+      };
+      for (const e of envios.values()) agregar(e.enviado.id, e.enviado.title, e.enviado.para, true, e.mensajes);
+      for (const [id, r] of recibidas) {
+        const f = fichasRecibidas.find((x) => x.id === id);
+        if (f?.sentBy) agregar(id, f.title, f.sentBy, false, r.mensajes);
+      }
+      return salida.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    },
+    async despachar(id) {
+      if (!hilo(id)) throw new Error("No existe esa conversación");
+      despachadas.set(id, ahora());
+      await this.leer(id);
+    },
+    async pedirOk() {
+      // La ficha es de la pantalla (repositorio del tablero); aquí no hay nada más que guardar.
+    },
+    conFichas(fichas: readonly Ficha[]) {
+      fichasRecibidas = fichas;
     },
     async alMover(id) {
       verAvisos((a) => a.fichaId === id && a.tipo === "new");

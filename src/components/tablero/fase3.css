@@ -412,7 +412,7 @@ html.dragging .pbar i b::after {
   font-size: 0;
   gap: 0;
 }
-.board.compact .meta:not(:has(.from-txt, .urge, .wait, .due.is-late, .due.is-today, .prio, .cmt.unread)) {
+.board.compact .meta:not(:has(.from-txt, .urge, .wait, .toca, .due.is-late, .due.is-today, .prio, .cmt.unread)) {
   display: none;
 }
 /* Al alternar: lo que reaparece entra con fundido mientras la ficha crece. */

@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-09 · Conversaciones, pedir visto bueno e iconos de Enviados
+**Hecho:** panel de Conversaciones (burbuja junto a la campana): «Te toca» y «Esperando respuesta», responder ahí mismo y despachar con una palomita; marca «Te toca» en la tarjeta; «Pedir visto bueno» en una recibida ya cerrada; iconos de Enviados del mismo trazo. Migración `20261209200000_conversaciones.sql` (`mis_conversaciones`, `despachar_conversacion`, `pedir_visto_bueno`, `comment_reads.cleared_at`). Pruebas: `hilos.test.ts`, `supabase/pruebas/conversaciones.test.ts`, `e2e/conversaciones.escritorio.spec.ts`. Visto en `/prueba` a 1280 y 375 px.
+**Falta de esta fase:** probar en teléfono real y contra la base real (en `localhost`, `/` usa la base real y ahí todavía no existen estas funciones: el panel sale vacío hasta publicar). El conector de Claude no tiene todavía herramienta para ver conversaciones ni pedir visto bueno.
+**Decisiones tomadas:** 193 a 196. La campana y el «Te toca» de Enviados no cambian por ahora.
+**Dudas para Mixel o Eyder:** si los mensajes salen de la campana (`10-pendientes-abiertos.md`).
+**Siguiente paso:** que Eyder lo pruebe en `/prueba` y diga si se publica.
+
+---
+
 ## 2026-12-09 · Ajustes del 9 dic · avisos con nombre, «En espera», notas que crecen y visto bueno desde Claude
 **Hecho:** (1) el aviso siempre dice quién: `mis_avisos()` trae `actor_nombre` y la página lo usa si su lista del equipo no tiene a esa persona; (2) las notas de «Más detalles» crecen con lo escrito hasta 55 % de la pantalla; (3) lo que cerré y espera el visto bueno de quien me lo envió dice «En espera» en ámbar, sin tachar, y no se archiva; (4) el conector de Claude tiene `dar_visto_bueno` y `regresar_ficha`, y `enviar_ficha` puede pedir visto bueno. Migración `20261209180000_avisos_con_nombre_y_en_espera.sql`. Pruebas: unitarias, `pnpm db:probar` (nombre del actor, no archivar lo que espera) y `e2e/ajustes-9dic.escritorio.spec.ts`. Visto en el navegador en `/prueba?espera` a 1280 px.
 **Falta de esta fase:** cómo se ven los chats que esperan respuesta: hay propuesta en un artefacto, sin construir. No se probó en teléfono real ni contra la base real.

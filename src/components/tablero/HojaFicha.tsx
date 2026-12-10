@@ -26,6 +26,7 @@ import { MarcaEtiqueta } from "./MarcaEtiqueta";
 import { movimientoReducido } from "./useFlip";
 import { IconoCampana, IconoPalomita } from "./iconos";
 import { SelectorRepetir } from "./SelectorRepetir";
+import { enEspera } from "@/lib/tablero/delegar";
 import { useDespliegue } from "./useDespliegue";
 
 export interface ValoresHoja {
@@ -71,6 +72,8 @@ interface Props {
   urgePor?: string;
   /** La conversación (solo en fichas recibidas). */
   conversacion?: ReactNode;
+  /** «Pedir visto bueno»: cerré algo que me enviaron y quiero que me lo aprueben (docs/02 §30). */
+  alPedirOk?: () => void;
   /** Clic fuera de una ficha abierta, ya guardada: dónde cayó, por si fue en otra tarjeta. */
   alTocarFuera?: (x: number, y: number) => void;
   alCerrar: (cierre: CierreHoja) => void;
@@ -93,6 +96,7 @@ export function HojaFicha({
   remitente,
   urgePor,
   conversacion,
+  alPedirOk,
   alTocarFuera,
   alCerrar,
 }: Props) {
@@ -669,6 +673,15 @@ export function HojaFicha({
           <button className="big-btn" type="button" onClick={marcarHecho}>
             Marcar como hecho
           </button>
+        ) : null}
+        {ficha && ficha.sentBy && ficha.col === "done" && v.col === "done" ? (
+          enEspera(ficha) ? (
+            <p className="ok-nota">En espera del visto bueno de {(remitente ?? "").split(" ")[0] || "quien la envió"}</p>
+          ) : !ficha.okAt && alPedirOk ? (
+            <button className="big-btn quiet" type="button" onClick={alPedirOk}>
+              Pedir visto bueno
+            </button>
+          ) : null
         ) : null}
       </form>
 
