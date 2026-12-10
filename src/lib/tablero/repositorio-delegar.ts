@@ -147,13 +147,20 @@ export function repositorioDelegarEnMemoria(
     },
     async vistoBueno(id) {
       const e = porConfirmar(id);
-      e.enviado = { ...e.enviado, okAt: ahora() };
       verAvisos((a) => a.fichaId === id && a.tipo === "done");
+      // Lo que solo me pidieron aprobar no es mío: al responder sale de mi lista (docs/02 §33).
+      if (e.enviado.pedida) return void envios.delete(id);
+      e.enviado = { ...e.enviado, okAt: ahora() };
     },
     async regresar(id, motivo) {
       const e = porConfirmar(id);
       const texto = motivoDeRegreso(motivo);
       if (!texto) throw new Error("Di qué le falta");
+      if (e.enviado.pedida) {
+        envios.delete(id);
+        avisos = avisos.filter((a) => a.fichaId !== id);
+        return;
+      }
       const { hoy } = relojDe(zona);
       e.enviado = { ...e.enviado, col: "doing", sinceOn: hoy, doneOn: null };
       e.ficha = { ...e.ficha, col: "doing", sinceOn: hoy, doneAt: null, doneOn: null, prevCol: null };

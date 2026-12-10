@@ -208,6 +208,8 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
   // «Te toca» va plegada: el punto verde avisa que hay algo. Abre desplegada si se llegó por
   // algo suyo: desde el home, un aviso de terminado o una respuesta.
   // Se abre desplegada cuando se llega buscando algo: desde la bienvenida, un aviso o una persona.
+  // «En espera» se pliega igual que «Te toca»; abre desplegada porque es corta.
+  const [verEspera, setVerEspera] = useState(true);
   const [verTeToca, setVerTeToca] = useState(teTocaAbierta || filaInicial !== null || estadoInicial === "done" || persona !== null);
   // La fila que se abrió estando en «Te toca» se queda ahí mientras siga abierta, aunque al
   // leerla o responderla ya no me toque: no brinca a media lectura.
@@ -744,13 +746,14 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
             </section>
           ) : null}
           {enEspera.length ? (
-            <section className="sx-sec sx-wait" aria-label="En espera">
-              <p className="sx-h">
+            <section className={`sx-sec sx-turn sx-wait${verEspera ? " is-open" : ""}`} aria-label="En espera">
+              <button type="button" className="sx-turn-h" aria-expanded={verEspera} onClick={() => setVerEspera(!verEspera)}>
                 <i className="dot-wait" aria-hidden="true" />
                 <span>En espera</span>
                 <span className="n">{enEspera.length}</span>
-              </p>
-              {enEspera.map((f) => (
+                {flecha}
+              </button>
+              {(verEspera ? enEspera : []).map((f) => (
                 <div className="sent-row sx-row" key={f.id}>
                   <button className="s-top" type="button" onClick={() => alVerFicha?.(f.id)}>
                     <span className="s-main">
