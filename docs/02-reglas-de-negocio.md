@@ -725,3 +725,18 @@ Casos de prueba:
 - Debo un visto bueno y espero otro → la burbuja no los cuenta ni los lista.
 - Cerré algo recibido que pide visto bueno → sale en «En espera» de Enviados con «Ana · Ya lo cerraste: falta su visto bueno».
 - Hay «Te toca» o «En espera» → la lista de personas lleva el título «Por persona».
+
+## 33. Pedir visto bueno en lo propio (10 dic, decisión 203)
+
+- **Qué.** Una ficha mía (nadie me la envió), ya en Hecho, se puede mandar a aprobar: en la ficha, «Pedir visto bueno a…» y elijo a alguien de mi equipo. Nunca es automático.
+- **Dónde.** Solo dentro de la ficha. La tarjeta lleva botón únicamente en lo que me enviaron, donde ya se sabe quién aprueba.
+- **En mi tablero.** Queda «En espera» (ámbar), como cualquier otra; no se archiva mientras espere.
+- **A la otra persona.** Aviso en la campana, «Lu pide tu visto bueno», y una fila en su «Te toca» de Enviados con «Visto bueno» y «Regresar». No es tarea suya: no aparece en su tablero, y en esa fila no puede escribir, dar toque ni eliminar. Al responder, sale de su lista.
+- **Si la regresa.** Vuelve arriba de mi Hoy; el porqué queda como estatus de la ficha («Eyder lo regresó: falta el precio») y en su historial, me llega un aviso que abre la ficha, y la petición se cierra: al cerrarla otra vez decido si la vuelvo a pedir.
+
+Casos de prueba:
+- Ficha mía en Hecho → «Pedir visto bueno a…» → elijo a Ana → «En espera del visto bueno de Ana».
+- Ficha mía abierta → no se ofrece.
+- A quien se lo pedí la ve en `enviados()` con `pedida`; no en `tasks`. Un tercero no la ve ni puede responder.
+- Da el visto bueno → `ok_at` y sale de su lista. La regresa → `doing`, estatus con el porqué, aviso `status` para mí, `ok_by` nulo.
+- Pedírmelo a mí, a nadie o a alguien de otro equipo → error.

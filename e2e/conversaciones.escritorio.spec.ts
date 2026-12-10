@@ -74,11 +74,28 @@ test("cerré algo recibido que no pedía visto bueno: lo pido y queda «En esper
   await expect(tarjeta.locator(".wait")).toHaveText("En espera");
 });
 
-test("una ficha mía ya cerrada no ofrece pedir visto bueno", async ({ page }) => {
+test("una ficha mía ya cerrada: elijo a quién le pido el visto bueno y queda «En espera»", async ({ page }) => {
   await abrirTablero(page);
-  await ficha(page, "Conciliar pagos").click();
+  const tarjeta = ficha(page, "Conciliar pagos");
+  // En la tarjeta no hay botón: solo en lo que me enviaron.
+  await expect(tarjeta.getByRole("button", { name: "Pedir visto bueno" })).toHaveCount(0);
+  await tarjeta.click();
+  const hoja = page.locator("dialog.hoja.ficha[open]");
+  await hoja.getByLabel("Pedir visto bueno a").selectOption({ label: "Ana Ríos" });
+  await expect(page.locator(".toast")).toContainText("Visto bueno pedido a Ana");
+  await expect(hoja).toContainText("En espera del visto bueno de Ana");
+  await expect(hoja.getByLabel("Pedir visto bueno a")).toHaveCount(0);
+  await expect(tarjeta.locator(".wait")).toHaveText("En espera");
+  await page.keyboard.press("Escape");
+  await page.locator(".btn-enviados").click();
+  await expect(page.locator("dialog.drawer[open]").getByRole("region", { name: "En espera" })).toContainText("Conciliar pagos de noviembre");
+});
+
+test("una ficha mía abierta no ofrece pedir visto bueno", async ({ page }) => {
+  await abrirTablero(page);
+  await ficha(page, "Armar caso de éxito").click();
   await expect(page.locator("dialog.hoja.ficha[open]")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Pedir visto bueno" })).toHaveCount(0);
+  await expect(page.getByLabel("Pedir visto bueno a")).toHaveCount(0);
 });
 
 // ── docs/02, sección 31 ──

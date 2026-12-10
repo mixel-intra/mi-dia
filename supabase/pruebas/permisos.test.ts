@@ -135,7 +135,7 @@ describe("el remitente solo lee lo que envió", () => {
     const [fila] = await consultarComo(db, eyder, "select * from public.enviados() where title like 'Enviar accesos%'");
     expect(Object.keys(fila).sort()).toEqual(
       // Paquete 1, bloque 3: además, el visto bueno y el punto de partida del avance de hoy.
-      ["col", "done_on", "id", "owner_id", "progress", "sent_at", "since_on", "status_at", "status_text", "title", "needs_ok", "ok_at", "progress_from", "progress_from_on", "label_id", "notes", "due_on"].sort(),
+      ["col", "done_on", "id", "owner_id", "progress", "sent_at", "since_on", "status_at", "status_text", "title", "needs_ok", "ok_at", "progress_from", "progress_from_on", "label_id", "notes", "due_on", "pedida"].sort(),
     );
     expect(fila).toMatchObject({ progress: 60 });
     expect(typeof (fila as { notes: unknown }).notes).toBe("string");

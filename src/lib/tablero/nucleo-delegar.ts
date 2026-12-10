@@ -189,6 +189,7 @@ interface FilaAviso {
   falta_ok?: boolean | null;
   leido?: boolean | null;
   actor_nombre?: string | null;
+  pedido?: boolean | null;
 }
 
 /**
@@ -211,6 +212,7 @@ export async function cargarAvisos({ supabase }: Sesion): Promise<Aviso[]> {
       at: f.created_at,
       titulo: f.titulo,
       faltaOk: f.falta_ok === true,
+      ...(f.pedido === true ? { pedido: true } : {}),
       leido: f.leido === true,
     }));
 }
@@ -259,7 +261,7 @@ export async function despacharConversacion({ supabase }: Sesion, idFicha: strin
 }
 
 /** Cerré algo que me enviaron y pido el visto bueno de quien lo envió. */
-export async function pedirVistoBueno({ supabase }: Sesion, idFicha: string): Promise<void> {
-  const { error } = await supabase.rpc("pedir_visto_bueno", { p_tarea: validarId(idFicha) });
+export async function pedirVistoBueno({ supabase }: Sesion, idFicha: string, a?: string): Promise<void> {
+  const { error } = await supabase.rpc("pedir_visto_bueno", { p_tarea: validarId(idFicha), ...(a ? { p_a: validarId(a) } : {}) });
   falla("pedir el visto bueno", error);
 }

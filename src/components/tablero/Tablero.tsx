@@ -698,17 +698,19 @@ export function Tablero({
   );
 
   /** «Pedir visto bueno» (docs/02 §30): lo que cerré queda «En espera» hasta que quien lo envió responda. */
-  function pedirVistoBueno(id: string) {
+  function pedirVistoBueno(id: string, a?: string) {
     const ficha = fichasRef.current.find((f) => f.id === id);
-    if (!ficha?.sentBy || ficha.col !== "done") return;
-    const pedido = { pideOk: true, okAt: null };
+    // Lo que me enviaron lo aprueba quien lo envió; lo mío, a quien yo elija (docs/02 §33).
+    const quien = ficha?.sentBy ?? a;
+    if (!ficha || !quien || ficha.col !== "done") return;
+    const pedido = { pideOk: true, okAt: null, ...(ficha.sentBy ? {} : { okBy: quien }) };
     ponerFichas(fichasRef.current.map((f) => (f.id === id ? { ...f, ...pedido } : f)));
     guardar([id], async () => {
-      await repoDelegar.pedirOk(id);
+      await repoDelegar.pedirOk(id, ficha.sentBy ? undefined : quien);
       // En memoria la ficha vive en el repositorio del tablero: ahí también queda pedido.
       if (modo !== "base") return repo.current!.editar(id, pedido as CambiosFicha);
     });
-    const texto = `Visto bueno pedido a ${nombre(ficha.sentBy).split(" ")[0] || "quien la envió"}`;
+    const texto = `Visto bueno pedido a ${nombre(quien).split(" ")[0] || "quien la envió"}`;
     anunciar(texto);
     mostrarAviso(texto);
   }
@@ -1141,7 +1143,9 @@ export function Tablero({
   /** Cada aviso es un atajo a su lugar (docs/04). */
   function elegirAviso(a: AvisoCampana) {
     const destino = destinoAviso(a);
-    if (destino.tipo === "enviados") {
+    // Un cambio de columna en algo de mi tablero (me lo regresaron) abre la ficha, no Enviados.
+    const esMia = a.tipo === "status" && fichasRef.current.some((x) => x.id === a.fichaId);
+    if (destino.tipo === "enviados" && !esMia) {
       setPanelEnviados({ abierto: true, persona: destino.persona, estado: destino.estado, fila: destino.fila ? a.fichaId : null });
       return;
     }
@@ -2294,6 +2298,7 @@ export function Tablero({
           cargarHistorial={hoja.tipo === "editar" ? cargarHistorial : undefined}
           destinatarios={destinatarios}
           remitente={fichaAbierta?.sentBy ? nombre(fichaAbierta.sentBy) : undefined}
+          aprueba={fichaAbierta?.okBy ? nombre(fichaAbierta.okBy) : undefined}
           urgePor={
             fichaAbierta?.sentBy && conversaciones[fichaAbierta.id]?.urgePor
               ? nombre(conversaciones[fichaAbierta.id].urgePor!).split(" ")[0]
@@ -2319,7 +2324,7 @@ export function Tablero({
               />
             ) : undefined
           }
-          alPedirOk={hoja.tipo === "editar" ? () => pedirVistoBueno(hoja.id) : undefined}
+          alPedirOk={hoja.tipo === "editar" ? (a) => pedirVistoBueno(hoja.id, a) : undefined}
           alTocarFuera={(x, y) => {
             // Tocar otra tarjeta con una ficha abierta: se guarda esta y se abre la otra (decisión 164).
             requestAnimationFrame(() => {

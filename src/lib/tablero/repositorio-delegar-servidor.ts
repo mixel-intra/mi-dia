@@ -45,7 +45,7 @@ export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
   marcarTodoVisto: () => marcarTodoVisto(),
   hilos: () => cargarHilos(),
   despachar: (id) => despacharConversacion(id),
-  pedirOk: (id) => pedirVistoBueno(id),
+  pedirOk: (id, a) => pedirVistoBueno(id, a),
   // En la base, mover la ficha ya lo da por visto (trigger avisar_por_ficha).
   alMover: async () => undefined,
 });

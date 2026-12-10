@@ -231,6 +231,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 200 | **(9 dic) «Pedir visto bueno» va en la tarjeta**, además de la ficha. | Eyder: cerrar y luego abrir la tarjeta eran dos pasos en dos lugares. | E |
 | 201 | **(9 dic) Las notas crecen hasta unas ocho líneas y de ahí se abren completas** en un panel grande. Cambia la 191 en el tope. | Eyder: crecían sin fin y empujaban todo lo demás. | E |
 | 202 | **(9 dic) Cada cosa en su lugar: chats solo chats; el visto bueno que debo, en la campana; «En espera», en Enviados, que queda en «Te toca», «En espera» y «Por persona».** Corrige la 198. | Eyder: «en chats solo debe ser chats»; mezclar aprobaciones en la burbuja confundía, y en Enviados no se veía lo que él espera ni dónde empezaba la lista de personas. | E |
+| 203 | **(10 dic) El visto bueno también se pide en lo propio:** en la ficha ya cerrada se elige a quién (`tasks.ok_by`). Esa persona lo ve en su campana y en «Te toca» de Enviados, sin que la ficha entre a su tablero. Al regresarla, el porqué va como estatus (no hay conversación en lo propio) y la petición se cierra. | Eyder: quien se asigna sus propias tareas no tenía cómo pedir aprobación. No va en la tarjeta para no llenar de botones todo lo hecho. | E |
 
 ## Referencias que se consultaron
 

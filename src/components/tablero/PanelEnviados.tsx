@@ -356,7 +356,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
         className={`sent-row sx-row${e.col === "done" ? " is-done" : ""}${cambio ? " is-new" : ""}${abiertaEsta ? " is-open" : ""}`}
         key={e.id}
         // Cuántos iconos lleva arriba a la derecha, para que el título les deje su lugar.
-        style={{ "--iconos": 1 + (e.mensajes || e.toqueDia ? 0 : 1) + (e.col !== "done" ? 1 : 0) + (e.col === "inbox" ? 1 : 0) } as CSSProperties}
+        style={{ "--iconos": e.pedida ? 0 : 1 + (e.mensajes || e.toqueDia ? 0 : 1) + (e.col !== "done" ? 1 : 0) + (e.col === "inbox" ? 1 : 0) } as CSSProperties}
       >
         <button
           className="s-top"
@@ -406,7 +406,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
             </span>
           ) : null}
         </button>
-        {abiertaEsta && preguntando?.id !== e.id ? (
+        {abiertaEsta && preguntando?.id !== e.id && !e.pedida ? (
           <div className="s-acts sx-acts">
             {/* Con mensajes o un toque la conversación ya está a la vista; sin ellos, este icono la abre y la cierra. */}
             {e.mensajes || e.toqueDia ? null : (
@@ -469,7 +469,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                 ) : null}
               </div>
             ) : null}
-            {conChat ? (
+            {conChat && !e.pedida ? (
               <div className="s-chat">
                 <HiloConversacion
                   fichaId={e.id}

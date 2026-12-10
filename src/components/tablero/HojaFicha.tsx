@@ -73,7 +73,9 @@ interface Props {
   /** La conversación (solo en fichas recibidas). */
   conversacion?: ReactNode;
   /** «Pedir visto bueno»: cerré algo que me enviaron y quiero que me lo aprueben (docs/02 §30). */
-  alPedirOk?: () => void;
+  alPedirOk?: (a?: string) => void;
+  /** A quién le pedí el visto bueno de esta ficha mía (su nombre). */
+  aprueba?: string;
   /** Clic fuera de una ficha abierta, ya guardada: dónde cayó, por si fue en otra tarjeta. */
   alTocarFuera?: (x: number, y: number) => void;
   alCerrar: (cierre: CierreHoja) => void;
@@ -97,6 +99,7 @@ export function HojaFicha({
   urgePor,
   conversacion,
   alPedirOk,
+  aprueba,
   alTocarFuera,
   alCerrar,
 }: Props) {
@@ -685,13 +688,23 @@ export function HojaFicha({
             Marcar como hecho
           </button>
         ) : null}
-        {ficha && ficha.sentBy && ficha.col === "done" && v.col === "done" ? (
+        {ficha && ficha.col === "done" && v.col === "done" ? (
           enEspera(ficha) ? (
-            <p className="ok-nota">En espera del visto bueno de {(remitente ?? "").split(" ")[0] || "quien la envió"}</p>
-          ) : !ficha.okAt && alPedirOk ? (
-            <button className="big-btn quiet" type="button" onClick={alPedirOk}>
+            <p className="ok-nota">En espera del visto bueno de {(remitente ?? aprueba ?? "").split(" ")[0] || "quien la envió"}</p>
+          ) : ficha.okAt || !alPedirOk ? null : ficha.sentBy ? (
+            <button className="big-btn quiet" type="button" onClick={() => alPedirOk()}>
               Pedir visto bueno
             </button>
+          ) : destinatarios.length ? (
+            // Lo mío no tiene remitente: elijo a quién se lo pido (docs/02 §33).
+            <select className="pedir-a" aria-label="Pedir visto bueno a" value="" onChange={(e) => e.target.value && alPedirOk(e.target.value)}>
+              <option value="">Pedir visto bueno a…</option>
+              {destinatarios.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
           ) : null
         ) : null}
       </form>

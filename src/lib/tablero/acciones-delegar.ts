@@ -115,6 +115,6 @@ export async function despacharConversacion(idFicha: string): Promise<void> {
 }
 
 /** Pedir el visto bueno de quien me envió algo que ya cerré. */
-export async function pedirVistoBueno(idFicha: string): Promise<void> {
-  return nucleo.pedirVistoBueno(await sesion(), idFicha);
+export async function pedirVistoBueno(idFicha: string, a?: string): Promise<void> {
+  return nucleo.pedirVistoBueno(await sesion(), idFicha, a);
 }

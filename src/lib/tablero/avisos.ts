@@ -23,6 +23,8 @@ export interface Aviso {
   titulo: string;
   /** La cerraron y falta mi visto bueno (paquete 1, punto 7): el aviso se queda hasta responder. */
   faltaOk?: boolean;
+  /** No es algo que envié: la otra persona me pide el visto bueno de algo suyo (docs/02 §33). */
+  pedido?: boolean;
   /** Ya lo vi (paquete 1, punto 11): se queda bajo «Ya leídas». Sin valor, es nuevo. */
   leido?: boolean;
 }
@@ -89,6 +91,7 @@ export function tituloAviso(a: Aviso, nombre: (id: string) => string): string {
     case "nudge":
       return `${quien} te dio un toque: esto urge`;
     case "done":
+      if (a.pedido) return a.faltaOk ? `${quien} pide tu visto bueno` : `${quien} pidió tu visto bueno`;
       return a.faltaOk ? `${quien} cerró un pendiente tuyo: falta tu visto bueno` : `${quien} terminó un pendiente tuyo`;
     case "new":
       return `${quien} te envió un pendiente`;
@@ -97,13 +100,15 @@ export function tituloAviso(a: Aviso, nombre: (id: string) => string): string {
     case "reply":
       return `${quien} respondió en "${a.titulo}"`;
     case "status":
+      // Me regresaron algo mío a lo que le pedí visto bueno: el texto es qué le falta.
+      if (a.texto) return `${quien} te regresó un pendiente`;
       return `${quien} pasó un pendiente tuyo a ${a.aCol ? columna(a.aCol).nombre : "otra columna"}`;
   }
 }
 
 /** Segunda línea: el mensaje (comment, reply) o el título del pendiente. */
 export function segundaLinea(a: Aviso): string {
-  return (a.tipo === "comment" || a.tipo === "reply") && a.texto ? a.texto : a.titulo;
+  return (a.tipo === "comment" || a.tipo === "reply" || a.tipo === "status") && a.texto ? a.texto : a.titulo;
 }
 
 export type DestinoAviso =

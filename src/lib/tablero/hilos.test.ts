@@ -74,3 +74,24 @@ describe("31 · «Visto» y la campana sin mensajes", () => {
     expect(sinMensajes(tipos.map((tipo) => ({ tipo }))).map((a) => a.tipo)).toEqual(["nudge", "done", "new", "status"]);
   });
 });
+
+import { enEspera, quienAprueba } from "./delegar";
+import { tituloAviso } from "./avisos";
+
+describe("33 · Pedir visto bueno en lo propio", () => {
+  const f = { sentBy: null as string | null, col: "done" as const, pideOk: true, okAt: null as string | null };
+  it("lo mío queda «En espera» cuando se lo pedí a alguien; sin pedirlo, no", () => {
+    expect(enEspera({ ...f, okBy: "ana" })).toBe(true);
+    expect(enEspera({ ...f, okBy: null })).toBe(false);
+    expect(enEspera({ ...f, okBy: "ana", okAt: "2026-12-10T10:00:00Z" })).toBe(false);
+    expect(quienAprueba({ sentBy: null, okBy: "ana" })).toBe("ana");
+    expect(quienAprueba({ sentBy: "diego", okBy: null })).toBe("diego");
+  });
+  it("el aviso dice «pide tu visto bueno», y el regreso trae qué le falta", () => {
+    const base = { id: "1", fichaId: "x", actor: "lu", aCol: null, at: "2026-12-10T10:00:00Z", titulo: "Propuesta" };
+    const nombre = () => "Lu";
+    expect(tituloAviso({ ...base, tipo: "done", texto: null, faltaOk: true, pedido: true }, nombre)).toBe("Lu pide tu visto bueno");
+    expect(tituloAviso({ ...base, tipo: "done", texto: null, faltaOk: false, pedido: true }, nombre)).toBe("Lu pidió tu visto bueno");
+    expect(tituloAviso({ ...base, tipo: "status", texto: "Falta el precio", aCol: "doing" }, nombre)).toBe("Lu te regresó un pendiente");
+  });
+});

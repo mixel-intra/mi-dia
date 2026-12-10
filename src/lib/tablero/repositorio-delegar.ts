@@ -41,7 +41,8 @@ export interface RepositorioDelegar {
   /** «No necesita respuesta»: la conversación deja de tocarme hasta que escriban otra vez. */
   despachar(id: string): Promise<void>;
   /** Cerré algo que me enviaron sin pedir visto bueno y quiero que me lo aprueben. */
-  pedirOk(id: string): Promise<void>;
+  /** `a`: a quién, cuando la ficha es mía (sin remitente). */
+  pedirOk(id: string, a?: string): Promise<void>;
   /** Moví una ficha recibida: «te envió un pendiente» queda visto (en la base lo hace un trigger). */
   alMover(id: string): Promise<void>;
 }
