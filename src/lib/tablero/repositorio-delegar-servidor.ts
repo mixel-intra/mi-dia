@@ -2,6 +2,9 @@
 
 import {
   abrirRecibida,
+  cargarHilos,
+  despacharConversacion,
+  pedirVistoBueno,
   darVistoBueno,
   eliminarEnviada,
   regresarFicha,
@@ -40,6 +43,9 @@ export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
   abrir: (id) => abrirRecibida(id),
   avisos: () => cargarAvisos(),
   marcarTodoVisto: () => marcarTodoVisto(),
+  hilos: () => cargarHilos(),
+  despachar: (id) => despacharConversacion(id),
+  pedirOk: (id) => pedirVistoBueno(id),
   // En la base, mover la ficha ya lo da por visto (trigger avisar_por_ficha).
   alMover: async () => undefined,
 });

@@ -31,10 +31,10 @@ import {
 import { coincideEnviado } from "@/lib/tablero/configuracion";
 import type { RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
-import { columna, type Persona } from "@/lib/tablero/tipos";
+import { columna, type Ficha, type Persona } from "@/lib/tablero/tipos";
 import { diaYMes, haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
-import { IconoBasurero, IconoBurbuja, IconoCampana, IconoEstatus, IconoFiltros, IconoLupa, IconoPalomita, IconoPersonas, IconoQuitar, IconoRegresar } from "./iconos";
+import { IconoBasurero, IconoBurbuja, IconoCampana, IconoConversaciones, IconoEstatus, IconoEtiqueta, IconoLupa, IconoPalomita, IconoPersonas, IconoQuitar, IconoRegresar } from "./iconos";
 import { movimientoReducido } from "./useFlip";
 
 type TipoPregunta = "toque" | "retirar" | "eliminar";
@@ -57,6 +57,9 @@ interface Props {
   filaInicial?: string | null;
   /** «Te toca» abre desplegada (se llegó desde el home). Si no, plegada: el punto avisa. */
   teTocaAbierta?: boolean;
+  /** Lo que yo cerré y espera el visto bueno de quien me lo envió (docs/02 §32). */
+  enEspera?: Ficha[];
+  alVerFicha?: (id: string) => void;
   personas: Persona[];
   yo: string;
   zona: string;
@@ -168,7 +171,7 @@ function PreguntaVistoBueno({
   );
 }
 
-export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, teTocaAbierta = false, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, etiqueta, alError, alCambiar, alCerrar }: Props) {
+export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, teTocaAbierta = false, enEspera = [], alVerFicha, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, etiqueta, alError, alCambiar, alCerrar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [lista, setLista] = useState<Enviado[] | null>(null);
   const [cambiaron, setCambiaron] = useState<Set<string>>(new Set());
@@ -369,6 +372,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
             <span className="s-title">{e.title}</span>
             <span className="s-meta">
               {turno ? <b className="who">{primerNombre(e.para)} · </b> : null}
+              {turno && !porAprobar && e.noLeidos ? "Te escribió · " : null}
               {cambio && !turno ? <b>Cambió · </b> : null}
               {linea.texto}
               {e.toqueActivo && e.col !== "done" && e.toqueDia ? <span className="nudged"> · Toque {haceCuanto(e.toqueDia, hoy)}</span> : null}
@@ -414,7 +418,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                 title="Escribirle"
                 onClick={() => setEscribiendo(escribiendo === e.id ? null : e.id)}
               >
-                <IconoBurbuja />
+                <IconoConversaciones />
               </button>
             )}
             {e.col !== "done" ? (
@@ -680,7 +684,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                   title="Mi etiqueta"
                   onClick={() => setEligiendoEtiqueta(!eligiendoEtiqueta)}
                 >
-                  <IconoFiltros tam={18} />
+                  <IconoEtiqueta />
                 </button>
               )}
               {eligiendoEtiqueta ? (
@@ -738,6 +742,33 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
               </button>
               {verTeToca ? teToca.map((e) => fila(e, true)) : null}
             </section>
+          ) : null}
+          {enEspera.length ? (
+            <section className="sx-sec sx-wait" aria-label="En espera">
+              <p className="sx-h">
+                <i className="dot-wait" aria-hidden="true" />
+                <span>En espera</span>
+                <span className="n">{enEspera.length}</span>
+              </p>
+              {enEspera.map((f) => (
+                <div className="sent-row sx-row" key={f.id}>
+                  <button className="s-top" type="button" onClick={() => alVerFicha?.(f.id)}>
+                    <span className="s-main">
+                      <span className="s-title">{f.title}</span>
+                      <span className="s-meta">
+                        <b className="who">{primerNombre(f.sentBy ?? "") || "Alguien"} · </b>
+                        Ya lo cerraste: falta su visto bueno
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </section>
+          ) : null}
+          {grupos.length && (teToca.length || enEspera.length) ? (
+            <p className="sx-h sx-h-solo">
+              <span>Por persona</span>
+            </p>
           ) : null}
           {lista && !todos.length ? (
             <p className="sent-empty">Aún no envías nada. Crea un pendiente con el botón Nuevo y elige a quién va en &quot;Para&quot;.</p>

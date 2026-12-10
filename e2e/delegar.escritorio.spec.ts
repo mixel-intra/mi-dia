@@ -98,7 +98,7 @@ test("Enviados: encabezado, «Abiertos» por defecto, «Hechos», «Todos» y «
   await expect(panel(page).locator(".sx-turn-h")).toHaveAttribute("aria-expanded", "false");
   await expect(fila(page, "Enviar accesos del pixel")).toHaveCount(0);
   await panel(page).locator(".sx-turn-h").click();
-  await expect(panel(page).locator(".sx-turn .sent-row .s-meta")).toHaveText("Ana · Hoy · enviado hace 3 días");
+  await expect(panel(page).locator(".sx-turn .sent-row .s-meta")).toHaveText("Ana · Te escribió · Hoy · enviado hace 3 días");
   await expect(fila(page, "Reporte de leads")).toHaveCount(0); // está en Hecho
   await expect(fila(page, "Agendar llamada").locator(".s-meta")).not.toHaveClass(/is-late/); // sin rojo (decisión 165)
   await expect(fila(page, "Agendar llamada").locator(".s-meta")).toHaveText("Sin acomodar · enviado hace 3 días");

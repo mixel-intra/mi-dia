@@ -6,7 +6,7 @@
 // La línea del toque («Diste un toque: esto urge · hoy 9:46 a.m.») no cuenta como mensaje.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { duracionDeVoz, MAX_SEGUNDOS_DE_VOZ, soloMensajes, TEXTO_DE_VOZ, type Mensaje, type NotaDeVoz } from "@/lib/tablero/delegar";
+import { duracionDeVoz, MAX_SEGUNDOS_DE_VOZ, mensajeVisto, soloMensajes, TEXTO_DE_VOZ, type Mensaje, type NotaDeVoz } from "@/lib/tablero/delegar";
 import { momento } from "@/lib/tablero/fechas";
 import type { RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { IconoCampana, IconoCerrar, IconoExpandir, IconoMandar, IconoMicrofono } from "./iconos";
@@ -180,6 +180,7 @@ function Hilo({
     const c = caja.current;
     if (c) c.scrollTop = c.scrollHeight;
   }, [mensajes]);
+  const visto = mensajeVisto(mensajes ?? [], yo);
   return (
     <div className={`thread${completa ? " chat-thread" : ""}`} ref={caja}>
       {mensajes && !mensajes.length ? <p className="thread-empty">Sin comentarios todavía. Escribe el primero.</p> : null}
@@ -203,6 +204,7 @@ function Hilo({
             )}
             <small>
               {m.autor === yo ? "Tú" : primerNombre(nombre(m.autor))} · {momento(m.at, zona, hoy)}
+              {m.id === visto ? " · Visto" : ""}
             </small>
           </div>
         ),

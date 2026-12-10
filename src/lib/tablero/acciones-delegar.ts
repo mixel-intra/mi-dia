@@ -7,6 +7,7 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Aviso } from "./avisos";
 import type { Conversacion, Enviado, Mensaje, NotaDeVoz } from "./delegar";
+import type { Hilo } from "./hilos";
 import type { Sesion } from "./nucleo";
 import * as nucleo from "./nucleo-delegar";
 import type { ColumnaId, Ficha } from "./tipos";
@@ -101,4 +102,19 @@ export async function cargarAvisos(): Promise<Aviso[]> {
 /** «Marcar todo como visto». */
 export async function marcarTodoVisto(): Promise<void> {
   return nucleo.marcarTodoVisto(await sesion());
+}
+
+/** Mis conversaciones: las que me tocan y las que esperan a la otra persona (docs/02 §30). */
+export async function cargarHilos(): Promise<Hilo[]> {
+  return nucleo.cargarHilos(await sesion());
+}
+
+/** «No necesita respuesta». */
+export async function despacharConversacion(idFicha: string): Promise<void> {
+  return nucleo.despacharConversacion(await sesion(), idFicha);
+}
+
+/** Pedir el visto bueno de quien me envió algo que ya cerré. */
+export async function pedirVistoBueno(idFicha: string): Promise<void> {
+  return nucleo.pedirVistoBueno(await sesion(), idFicha);
 }

@@ -9,8 +9,8 @@ Una sola campana en el encabezado. Cada aviso es un atajo: lo tocas y te lleva a
 | `nudge` | Destinatario | El remitente da un toque | "Diego te dio un toque: esto urge" | Título del pendiente | **Rojo**, icono de campana | Abre la ficha |
 | `done` | Remitente | El destinatario pasa a Hecho algo que le mandaste | "Diego terminó un pendiente tuyo" | Título del pendiente | **Verde**, palomita | Enviados, filtro "Hechos", esa persona |
 | `new` | Destinatario | Te llega un pendiente | "Ana te envió un pendiente" | Título del pendiente | Normal, iniciales | Abre la ficha |
-| `comment` | Destinatario | El remitente escribe en un pendiente que te mandó | «Diego comentó en "Título"» | El mensaje | Normal, iniciales | Abre la ficha |
-| `reply` | Remitente | El destinatario escribe en algo que mandaste | «Ana respondió en "Título"» | El mensaje | Normal, iniciales | Enviados, esa persona, con la conversación abierta |
+| `comment` | Destinatario | **Ya no sale en la campana (decisión 197, `02` §31): va en Conversaciones.** Antes: el remitente escribe en un pendiente que te mandó | — | — | — | — |
+| `reply` | Remitente | **Ya no sale en la campana: va en Conversaciones.** | — | — | — | — |
 | `status` | Remitente | El destinatario mueve tu pendiente a otra columna (que no sea Hecho) | "Ana pasó un pendiente tuyo a Hoy" | Título del pendiente | Normal, iniciales | Enviados, filtro "Abiertos", esa persona |
 
 ## Orden
@@ -28,6 +28,8 @@ Una sola campana en el encabezado. Cada aviso es un atajo: lo tocas y te lleva a
 | `comment`, `reply` | Se abre la conversación. |
 | `status`, `done` | El remitente abre Enviados. |
 | Todos | "Marcar todo como leído" en la campana. |
+
+**Quién (9 dic, decisión 190).** El nombre de la primera línea viene de la lista del equipo o, si ahí no está, del que manda la base con el aviso; si no hay ninguno, «Alguien».
 
 **Falta tu visto bueno (paquete 1, punto 7).** Si el remitente pidió su visto bueno, el aviso de terminado dice «Ana cerró un pendiente tuyo: falta tu visto bueno» (verde, con los terminados) y **no se da por visto**: se queda hasta que responda «Sí, quedó» o «Regresarlo» en Enviados, o hasta que la otra persona la reabra. Al tocarlo abre Enviados en «Hechos», en esa tarea. No es un tipo nuevo: es el aviso `done` con `falta_ok` (lo calcula `mis_avisos()`). Cuando el remitente regresa la ficha, no recibe aviso de su propio movimiento; a la otra persona le llega el del comentario.
 

@@ -131,7 +131,9 @@ describe("Paquete 1 · 7. Visto bueno", () => {
     const mensajes = await consultarComo<{ author_id: string; body: string }>(db, ana, "select author_id, body from public.comments where task_id = $1", [id]);
     expect(mensajes).toEqual([{ author_id: eyder, body: "Falta el anexo." }]);
     expect(await avisos(eyder, id)).toEqual([]);
-    expect((await avisos(ana, id)).map((a) => a.kind)).toContain("comment");
+    // El motivo le llega como conversación que le toca, no en la campana (decisión 197).
+    expect((await avisos(ana, id)).map((a) => a.kind)).not.toContain("comment");
+    expect(await consultarComo(db, ana, "select body, te_toca from public.mis_conversaciones() where task_id = $1", [id])).toEqual([{ body: "Falta el anexo.", te_toca: true }]);
     // Ana la cierra otra vez: se vuelve a preguntar.
     await mover(ana, id, "done");
     expect(await avisos(eyder, id)).toEqual([{ kind: "done", task_id: id, actor_id: ana, falta_ok: true }]);

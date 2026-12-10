@@ -622,3 +622,401 @@
     animation: none;
   }
 }
+
+/* ── 8. «En espera» (docs/02 §29): ya la cerré y falta el visto bueno de quien la envió ── */
+/* Ámbar: no está hecha del todo. Sin tachar, para que no se pierda entre lo terminado. */
+.card .wait {
+  color: color-mix(in srgb, var(--warn) 78%, var(--ink));
+  font-weight: 600;
+}
+.card.is-waiting .title {
+  color: var(--ink);
+  text-decoration: none;
+}
+.card.is-waiting .check .ring {
+  border-color: var(--warn);
+  background: var(--warn);
+}
+
+/* ── 9. Conversaciones (docs/02 §30): a quién le debo respuesta y quién me la debe ── */
+.btn-chats svg {
+  width: 16px;
+  height: 16px;
+}
+/* Caja propia (no «.menu»): así los botones de la conversación de adentro conservan su forma. */
+.chats-panel {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  z-index: 30;
+  width: 400px;
+  max-height: min(78vh, 640px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--sheet);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-glass);
+  transform-origin: top right;
+  animation: menu-in 0.2s var(--ease);
+}
+.chats-panel .notif-empty {
+  margin: 0;
+}
+.chat-sec {
+  margin: 0;
+  padding: 8px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.chat-sec.toca {
+  color: var(--accent);
+}
+.chat-row + .chat-sec,
+.notif-empty + .chat-sec {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.chat-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.chats-panel .chat-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: auto;
+  min-height: 0;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.chats-panel .chat-main:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.chat-main .avatar {
+  flex: none;
+  opacity: 1;
+}
+.chat-main .ct {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+.chat-main .cw {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 14px;
+}
+.chat-main .cw b {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.chat-row.toca .cw b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.chat-main .cq {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.chat-main .cf,
+.chat-main .cm {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-main .cf {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.chat-main .cm {
+  margin-top: 1px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.chat-row.toca .cm {
+  color: var(--ink);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.chats-panel .chat-ok {
+  flex: none;
+  width: 30px;
+  min-height: 0;
+  height: 30px;
+  margin: 9px 4px 0 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.chats-panel .chat-ok:hover {
+  color: var(--ok);
+  box-shadow: inset 0 0 0 1px var(--ok);
+}
+.chat-ok svg {
+  width: 12px;
+  height: 12px;
+}
+.chat-hilo {
+  padding: 0 4px 10px;
+}
+/* La marca en la tarjeta: azul, el acento. */
+.card .toca {
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 759px), (max-height: 500px) {
+  .chats-panel {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    top: 72px;
+    width: auto;
+    max-height: calc(100dvh - 96px);
+  }
+  .chat-hilo {
+    padding-left: 8px;
+  }
+}
+
+/* «Pedir visto bueno» en una recibida ya cerrada: botón callado; y la nota de que ya se pidió. */
+.big-btn.quiet {
+  background: var(--field);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.ok-nota {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--warn) 78%, var(--ink));
+}
+
+/* ── 10. Enviados: iconos del mismo trazo (decisión 196) ──
+   Venían de cuadrículas distintas (12, 16 y 18) y al escalarse quedaban unos gruesos y otros
+   delgados. Aquí todos miden 18 px con línea de 1.5. */
+.sx-acts .s-act svg,
+.sent-who svg {
+  width: 18px;
+  height: 18px;
+}
+.sx-acts .s-act svg *,
+.sent-who svg * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5px;
+}
+.btn-chats svg *,
+.btn-campana svg * {
+  vector-effect: non-scaling-stroke;
+}
+
+/* ── 11. Ajustes de la noche del 9 dic (docs/02 §31, decisiones 197 a 201) ── */
+
+/* Conversaciones: la palomita al centro de su fila y una línea entre filas. */
+.chat-top {
+  align-items: center;
+}
+.chat-row + .chat-row {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.chats-panel .chat-ok {
+  margin-right: 4px;
+}
+.chat-sec.espera {
+  color: color-mix(in srgb, var(--warn) 78%, var(--ink));
+}
+
+/* «Pedir visto bueno» en la tarjeta: un clic, sin abrirla. */
+.card .pedir-ok {
+  margin: 0;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.card .pedir-ok:hover {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.card .pedir-ok:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Notas: crecen hasta unas ocho líneas; de ahí se recorren y se pueden ver completas. */
+.f-notes-wrap {
+  position: relative;
+}
+.hoja .f-notes {
+  max-height: 196px;
+}
+.f-notes-wrap:has(.f-notes-exp) .f-notes {
+  padding-right: 46px;
+}
+.f-notes-exp {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+dialog.notas-dlg {
+  width: min(860px, calc(100vw - 32px));
+  height: min(88dvh, 920px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: var(--sheet);
+  color: var(--ink);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-glass);
+  overflow: hidden;
+}
+dialog.notas-dlg[open] {
+  animation: notas-in 0.24s var(--ease);
+}
+dialog.notas-dlg::backdrop {
+  background: rgba(8, 10, 16, 0.32);
+}
+@keyframes notas-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.notas-caja {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 22px 26px 26px;
+  gap: 16px;
+}
+.notas-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.notas-caja textarea {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.notas-caja textarea::placeholder {
+  color: var(--ink-3);
+}
+@media (max-width: 759px) {
+  dialog.notas-dlg {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .notas-caja {
+    padding: 18px 18px 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.notas-dlg[open] {
+    animation: none;
+  }
+}
+
+/* ── 12. Enviados en tres partes (docs/02 §32): «Te toca», «En espera» y «Por persona» ── */
+.sx-h {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  margin: 4px 0;
+  padding: 4px 2px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sx-h .n {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.sx-h-solo {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.sx-h-solo + .sx-sec {
+  border-top: 0;
+}
+.sx-wait {
+  padding-bottom: 14px;
+}
+.dot-wait {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+/* Desde el chat, al pendiente del que se habla (docs/02 §32). */
+.chat-ver {
+  display: block;
+  margin: 0 0 8px auto;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chat-ver:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.chat-ver:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

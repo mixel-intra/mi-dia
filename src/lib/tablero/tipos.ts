@@ -55,6 +55,9 @@ export interface Ficha {
   /** Quién la envió; nulo si es propia. */
   sentBy: string | null;
   sentAt: string | null;
+  /** Quien la envió pidió su visto bueno, y cuándo lo dio (nulo: todavía no). */
+  pideOk?: boolean;
+  okAt?: string | null;
   /** Llegó a Recibidos y no se ha abierto ni movido. */
   isNew: boolean;
   /** Último estatus (texto libre); vacío si no tiene. */

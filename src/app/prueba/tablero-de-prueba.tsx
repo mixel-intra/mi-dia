@@ -9,6 +9,7 @@ import {
   avisosDePrueba,
   diaDePrueba,
   enviosDePrueba,
+  fichaEnEsperaDePrueba,
   fichasDePrueba,
   historialDePrueba,
   recibidasDePrueba,
@@ -24,6 +25,7 @@ import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 // ?vista=compact abre en la vista compacta (en memoria la vista no se guarda al recargar).
 // ?dia=nuevo|empezado|cerrado elige cómo empieza el día (ver diaDePrueba).
 // ?visto: lo que Diego ya cerró espera mi visto bueno (paquete 1, punto 7).
+// ?espera: lo que me enviaron pide visto bueno: al cerrarlo, la tarjeta dice «En espera» (docs/02 §29).
 // ?empezar: deja ver «Empezar mi día» en el pie y en el menú (oculto mientras se pule, decisión 183).
 // ?home: abre con el home de bienvenida, como la app real (paquete 2). Sin él, entra directo al tablero.
 export default function TableroDePrueba() {
@@ -35,7 +37,13 @@ export default function TableroDePrueba() {
     const modoDia = parametros.get("dia");
     const dia = (["nuevo", "empezado", "cerrado"].includes(modoDia ?? "") ? modoDia : "abierto") as ModoDiaDePrueba;
     // Como al abrir la app: lo que lleva 7 días o más en Hecho ya está en el archivo.
-    const todas = vacio ? [] : fichasDePrueba(hoy);
+    // ?espera: quien me envió algo pidió su visto bueno; al cerrarlo queda «En espera».
+    const espera = parametros.has("espera");
+    // La muestra de «En espera» sale al abrir a mano o con ?muestra; las pruebas automáticas
+    // (navigator.webdriver) parten de los datos de siempre, para no mover sus conteos.
+    const muestra = parametros.has("muestra") || !navigator.webdriver;
+    const base = vacio ? [] : [...fichasDePrueba(hoy), ...(muestra ? [fichaEnEsperaDePrueba(hoy)] : [])];
+    const todas = base.map((f) => (espera && f.sentBy ? { ...f, pideOk: true, okAt: null } : f));
     const archivo = porArchivarSolas(todas, hoy, PERFIL_INICIAL.archiveDays);
     return {
       hoy,

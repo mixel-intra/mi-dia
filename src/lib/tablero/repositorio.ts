@@ -2,6 +2,7 @@
 // la base real (acciones de servidor) que en memoria (pruebas y la página /prueba).
 // Cada operación regresa las fichas como quedaron guardadas.
 
+import { enEspera } from "./delegar";
 import { porArchivarAMano, porArchivarSolas, type Perfil } from "./configuracion";
 import { cambiarAvance, cambiarEstatus, colocar, crear, estatusYAvance, type LineaHistorial } from "./reglas";
 import { relojDe } from "./fechas";
@@ -167,7 +168,7 @@ export function repositorioEnMemoria(
       const { hoy } = relojDe(zona);
       const todas = [...guardadas.values()];
       const idas = Array.isArray(que)
-        ? todas.filter((f) => f.col === "done" && que.includes(f.id))
+        ? todas.filter((f) => f.col === "done" && que.includes(f.id) && !enEspera(f))
         : que === "todo"
           ? porArchivarAMano(todas, hoy)
           : porArchivarSolas(todas, hoy, diasDeArchivo);

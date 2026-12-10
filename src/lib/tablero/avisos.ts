@@ -11,6 +11,8 @@ export interface Aviso {
   fichaId: string;
   /** Quién lo provocó. */
   actor: string;
+  /** Su nombre, como lo trae la base: sirve aunque mi lista del equipo esté vieja. */
+  actorNombre?: string;
   /** El mensaje (comment, reply). */
   texto: string | null;
   /** A qué columna la pasó (status). */
@@ -67,9 +69,22 @@ export function hayToque(lista: readonly Aviso[]): boolean {
 
 const primerNombre = (n: string) => n.split(" ")[0] ?? n;
 
+/**
+ * Quién provocó el aviso. Si mi lista del equipo no lo trae (entró después de que abrí la página),
+ * vale el nombre que manda la base; nunca queda en blanco.
+ */
+export function quienFue(a: Pick<Aviso, "actor" | "actorNombre">, nombre: (id: string) => string): string {
+  return primerNombre(nombre(a.actor) || a.actorNombre || "") || "Alguien";
+}
+
+/** Los mensajes ya no van en la campana: viven en Conversaciones (decisión 197). */
+export function sinMensajes<T extends Pick<Aviso, "tipo">>(lista: readonly T[]): T[] {
+  return lista.filter((a) => a.tipo !== "comment" && a.tipo !== "reply");
+}
+
 /** Primera línea del aviso, con el nombre de quien lo provocó. */
 export function tituloAviso(a: Aviso, nombre: (id: string) => string): string {
-  const quien = primerNombre(nombre(a.actor));
+  const quien = quienFue(a, nombre);
   switch (a.tipo) {
     case "nudge":
       return `${quien} te dio un toque: esto urge`;

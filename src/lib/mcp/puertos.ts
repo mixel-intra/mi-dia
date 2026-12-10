@@ -29,7 +29,10 @@ export interface Puertos {
   estatus(id: string, texto: string): Promise<Ficha[]>;
   avance(id: string, valor: number | null): Promise<Ficha[]>;
   historial(id: string): Promise<EntradaHistorial[]>;
-  enviar(id: string, para: string): Promise<void>;
+  enviar(id: string, para: string, vistoBueno?: boolean): Promise<void>;
+  /** «Sí, quedó» y «Regresarlo» sobre algo que envié y ya cerraron. */
+  vistoBueno(id: string): Promise<void>;
+  regresar(id: string, motivo: string): Promise<void>;
   retirar(id: string): Promise<Ficha[]>;
   enviados(): Promise<Enviado[]>;
   conversacion(id: string): Promise<Mensaje[]>;

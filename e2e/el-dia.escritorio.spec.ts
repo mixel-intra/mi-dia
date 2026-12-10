@@ -180,19 +180,19 @@ test("concentración: solo Hoy; la campana deja pasar el toque; se sale con Esc 
   await expect(columna(page, "doing")).toBeVisible();
   for (const col of ["inbox", "todo", "review", "done"] as const) await expect(columna(page, col)).toBeHidden();
   await expect(page.locator(".filters")).toBeHidden();
-  // 4 avisos normales y 1 toque → la campana muestra 1, roja.
+  // 2 avisos normales y 1 toque → la campana muestra 1, roja.
   const campana = page.locator(".btn-campana");
   await expect(campana.locator(".n")).toHaveText("1");
   await expect(campana.locator(".n")).toHaveClass(/hot/);
   await campana.click();
   await expect(page.locator(".menu.notif .notif-item:not(.is-read)")).toHaveCount(1);
-  await expect(page.locator(".menu.notif")).toContainText("4 avisos más te esperan al salir de concentración.");
+  await expect(page.locator(".menu.notif")).toContainText("2 avisos más te esperan al salir de concentración.");
   await page.keyboard.press("Escape"); // cierra la campana, no la concentración
   await expect(page.locator(".menu.notif")).toHaveCount(0);
   await expect(page.locator("html")).toHaveClass(/focus/);
   await page.keyboard.press("Escape");
   await expect(page.locator("html")).not.toHaveClass(/focus/);
-  await expect(campana.locator(".n")).toHaveText("5");
+  await expect(campana.locator(".n")).toHaveText("3");
   await expect(columna(page, "todo")).toBeVisible();
   await anilloHoy(page).click();
   await page.getByRole("button", { name: "Salir de concentración" }).click();

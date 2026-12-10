@@ -85,6 +85,8 @@ Están implementados en el prototipo; revísalos.
 - **Seguridad y privacidad.** Nada definido más allá de "cada quien ve lo suyo".
 - **Idiomas.** Solo español de México.
 
+- **«Te toca» de Enviados (9 dic).** Los mensajes ya salieron de la campana (decisión 197). Enviados conserva su grupo «Te toca» con su regla vieja (mensajes sin leer, no «último mensaje»): falta decidir si se quita ahora que el panel lo cubre.
+
 - **Notas de voz en un iPhone real.** Grabar y oír solo se probó en Chrome con un micrófono de mentira. Safari graba en otro formato (mp4) y a veces pide un segundo toque para reproducir.
 
 ## E. Estratégico (no bloquea, pero conviene tenerlo presente)

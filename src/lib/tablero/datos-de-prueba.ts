@@ -54,6 +54,8 @@ interface Semilla {
   done?: string;
   notes?: string;
   from?: string;
+  /** Recibida que pide visto bueno. */
+  ok?: boolean;
   isNew?: boolean;
   status?: string;
   /** Historial: [texto, días desde hoy, hora local, columna]. Sin él, el estatus queda a las 9:30 del día en que entró. */
@@ -126,6 +128,26 @@ function historialDe(s: Semilla, hoy: string, id: string): EntradaHistorial[] {
   }));
 }
 
+/** De Ana, ya la cerré y pidió visto bueno: «En espera» (docs/02 §29). Va aparte: es la muestra de `/prueba`. */
+export function fichaEnEsperaDePrueba(hoy: string): Ficha {
+  const dia = habilAtras(hoy, 1);
+  return {
+    ...fichasDePrueba(hoy)[0],
+    id: "prueba-espera",
+    col: "done",
+    position: 99,
+    title: "Cotización del evento de enero",
+    dueOn: null,
+    prevCol: "doing",
+    doneAt: `${dia}T18:00:00.000Z`,
+    doneOn: dia,
+    sinceOn: dia,
+    isNew: false,
+    pideOk: true,
+    okAt: null,
+  };
+}
+
 export function historialDePrueba(hoy: string): Record<string, EntradaHistorial[]> {
   const todo: Record<string, EntradaHistorial[]> = {};
   semillas(hoy).forEach((s, i) => {
@@ -163,6 +185,7 @@ export function fichasDePrueba(hoy: string): Ficha[] {
       progressOn: s.prog === undefined ? null : sumarDias(hoy, -1),
       progressFrom: null,
       progressFromOn: null,
+      ...(s.ok ? { pideOk: true, okAt: null } : {}),
     };
   });
 }
@@ -176,6 +199,8 @@ export interface EnvioDePrueba {
   ficha: Ficha;
   mensajes: Mensaje[];
   leidoHasta: string | null;
+  /** Hasta dónde leyó la otra persona (para «Visto»). */
+  vistoHasta?: string | null;
 }
 
 /** La conversación de una ficha recibida (solo pruebas). */
@@ -208,6 +233,7 @@ export function enviosDePrueba(hoy: string, vistoBueno = false): EnvioDePrueba[]
     o: { sent: number; col: ColumnaId; since?: number; done?: number; status?: string; prog?: number; visto: ColumnaId; tag?: string; due?: number; ok?: boolean; notes?: string },
     mensajes: Mensaje[] = [],
     leidoHasta: string | null = null,
+    vistoHasta: string | null = null,
   ): EnvioDePrueba => {
     const id = `enviado-${n}`;
     const sinceOn = sumarDias(hoy, o.since ?? o.sent);
@@ -261,7 +287,7 @@ export function enviosDePrueba(hoy: string, vistoBueno = false): EnvioDePrueba[]
       progressFrom: null,
       progressFromOn: null,
     };
-    return { enviado, ficha, mensajes, leidoHasta };
+    return { enviado, ficha, mensajes, leidoHasta, vistoHasta };
   };
   const ayer = sumarDias(hoy, -1);
   return [
@@ -287,7 +313,16 @@ export function enviosDePrueba(hoy: string, vistoBueno = false): EnvioDePrueba[]
       due: 1,
     }),
     envio(4, "diego", "Reporte de leads de la semana", { sent: -5, col: "done", since: -1, done: -1, visto: "review", tag: "etq-marketing", ok: vistoBueno }),
-    envio(5, "sofia", "Probar el flujo de recuperación en WhatsApp", { sent: -1, col: "todo", since: 0, visto: "todo", tag: "etq-producto", due: 2 }),
+    envio(
+      5,
+      "sofia",
+      "Probar el flujo de recuperación en WhatsApp",
+      { sent: -1, col: "todo", since: 0, visto: "todo", tag: "etq-producto", due: 2 },
+      // Lo último es mío y Sofía ya lo vio: «Esperando respuesta», con «Visto».
+      [{ id: "m-e5-1", autor: YO_DE_PRUEBA, tipo: "message", texto: "¿Lo pruebas el jueves con dos leads reales?", at: aLas(ayer, "16:10") }],
+      aLas(ayer, "16:10"),
+      aLas(ayer, "16:45"),
+    ),
     envio(6, "luis", "Fotos del equipo: confirmar fecha y lugar", { sent: 0, col: "inbox", visto: "inbox", tag: "etq-operacion" }),
   ];
 }

@@ -110,15 +110,15 @@ describe("Sin duplicados y cuándo se da por visto", () => {
     expect(de(await avisos(eyder), id).map((a) => a.kind)).toEqual(["done"]);
   });
 
-  it("un solo comment/reply vivo por pendiente, con el último mensaje; los toques no son mensajes", async () => {
+  it("los mensajes no salen en la campana: viven en Conversaciones (decisión 197)", async () => {
     const id = await enviada(eyder, david, "Copy de diciembre");
     await comentar(eyder, id, "¿Cómo vas?");
     await comentar(eyder, id, "El cliente ya preguntó");
-    expect(de(await avisos(david), id).filter((a) => a.kind === "comment")).toMatchObject([{ body: "El cliente ya preguntó", actor_id: eyder }]);
+    expect(de(await avisos(david), id).map((a) => a.kind)).toEqual(["new"]);
     await comentar(david, id, "Hoy queda");
-    expect(de(await avisos(eyder), id)).toMatchObject([{ kind: "reply", body: "Hoy queda", actor_id: david, titulo: "Copy de diciembre" }]);
-    await consultarComo(db, eyder, "select public.dar_toque($1)", [id]);
-    expect(de(await avisos(david), id).filter((a) => a.kind === "comment")).toHaveLength(1);
+    expect(de(await avisos(eyder), id)).toEqual([]);
+    const hilo = await consultarComo<{ body: string; te_toca: boolean }>(db, eyder, "select body, te_toca from public.mis_conversaciones() where task_id = $1", [id]);
+    expect(hilo).toEqual([{ body: "Hoy queda", te_toca: true }]);
   });
 
   it("mover la recibida da por visto «te envió un pendiente»", async () => {
@@ -131,7 +131,7 @@ describe("Sin duplicados y cuándo se da por visto", () => {
   it("retirar borra los avisos de ese pendiente", async () => {
     const id = await enviada(eyder, david, "Fotos del equipo");
     await comentar(eyder, id, "¿Te late el viernes?");
-    expect(de(await avisos(david), id).length).toBe(2);
+    expect(de(await avisos(david), id).length).toBe(1);
     await consultarComo(db, eyder, "select public.retirar_ficha($1)", [id]);
     expect(de(await avisos(david), id)).toEqual([]);
   });
@@ -174,13 +174,13 @@ describe("Avisos con historial", () => {
     expect(fechas).toEqual([...fechas].sort((a, b) => b - a));
   });
 
-  it("un aviso leído vuelve a salir como nuevo si su condición revive: otro comentario es otro aviso", async () => {
+  it("los comentarios tampoco salen entre lo ya leído", async () => {
     const id = await enviada(eyder, lou, "Con dos comentarios");
     await comentar(eyder, id, "Primero");
     await marcarTodo(lou);
     await comentar(eyder, id, "Segundo");
     const lista = (await todos(lou)).filter((a) => a.task_id === id && a.kind === "comment");
-    expect(lista.map((a) => a.leido).sort()).toEqual([false, true]);
+    expect(lista).toEqual([]);
   });
 
   it("se muestran 20 leídos a lo mucho y se guardan 40 por persona: se borran los leídos más viejos", async () => {
@@ -205,6 +205,14 @@ describe("Avisos con historial", () => {
     expect((await todos(eyder)).filter((a) => a.task_id === id)).toMatchObject([{ kind: "done", leido: false }]);
     await consultarComo(db, eyder, "select public.dar_visto_bueno($1)", [id]);
     expect((await todos(eyder)).filter((a) => a.task_id === id)).toMatchObject([{ kind: "done", leido: true }]);
+  });
+});
+
+describe("El aviso dice quién", () => {
+  it("mis_avisos() trae el nombre de quien lo provocó", async () => {
+    const id = await enviada(eyder, lou, "Con nombre");
+    const filas = await consultarComo<{ actor_nombre: string }>(db, lou, "select actor_nombre from public.mis_avisos() where task_id = $1", [id]);
+    expect(filas).toEqual([{ actor_nombre: "Eyder Carrillo" }]);
   });
 });
 

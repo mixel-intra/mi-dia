@@ -14,6 +14,21 @@ export interface Mensaje {
   at: string;
   /** Si es una nota de voz: cuántos segundos dura. El texto dice «Nota de voz». */
   voz?: number;
+  /** Mío y la otra persona ya lo vio (abrió la conversación o la despachó). */
+  visto?: boolean;
+}
+
+/** Marca como vistos mis mensajes hasta donde la otra persona leyó (docs/02, sección 31). */
+export function marcarVistos(mensajes: readonly Mensaje[], yo: string, vistoHasta: string | null): Mensaje[] {
+  if (!vistoHasta) return [...mensajes];
+  const hasta = Date.parse(vistoHasta);
+  return mensajes.map((m) => (m.autor === yo && m.tipo === "message" && Date.parse(m.at) <= hasta ? { ...m, visto: true } : m));
+}
+
+/** El mensaje que lleva «Visto»: el último de la conversación, si es mío y ya lo vieron. */
+export function mensajeVisto(mensajes: readonly Mensaje[], yo: string): string | null {
+  const ultimo = mensajes.filter((m) => m.tipo === "message").at(-1);
+  return ultimo && ultimo.autor === yo && ultimo.visto ? ultimo.id : null;
 }
 
 // ── Notas de voz (docs/02, sección 25) ──
@@ -68,6 +83,8 @@ export interface Conversacion {
   urgePor: string | null;
   /** El toque activo todavía no se ve (la ficha no se ha abierto). */
   urgeSinVer: boolean;
+  /** El último mensaje es de la otra persona y no lo he despachado (docs/02, sección 30). */
+  teToca?: boolean;
 }
 
 export const SIN_CONVERSACION: Conversacion = { total: 0, noLeidos: 0, urgePor: null, urgeSinVer: false };
@@ -110,6 +127,14 @@ export interface Enviado {
 /** La cerraron y falta mi respuesta: «Ana ya lo cerró. ¿Quedó bien?». */
 export function esperaVistoBueno(e: Pick<Enviado, "pideOk" | "okAt" | "col">): boolean {
   return e.pideOk && e.col === "done" && e.okAt === null;
+}
+
+/**
+ * Del otro lado: ya la cerré, pero quien me la envió pidió su visto bueno y no lo ha dado.
+ * La tarjeta dice «En espera» y no se archiva hasta que responda (docs/02, sección 29).
+ */
+export function enEspera(f: Pick<Ficha, "sentBy" | "col" | "pideOk" | "okAt">): boolean {
+  return f.sentBy !== null && f.col === "done" && f.pideOk === true && !f.okAt;
 }
 
 /** Al regresar algo hay que decir qué le falta: ese texto llega como comentario. */

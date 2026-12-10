@@ -167,6 +167,13 @@ describe("archivo", () => {
     expect(porArchivarAMano([fichas[0], fichas[4]], HOY)).toEqual([]);
   });
 
+  it("lo que cerré y espera el visto bueno de quien me lo envió no se archiva hasta que lo dé", () => {
+    const espera = ficha("espera", "done", { doneOn: "2026-11-01", sentBy: "ana", pideOk: true, okAt: null });
+    const conOk = ficha("con-ok", "done", { doneOn: "2026-11-01", sentBy: "ana", pideOk: true, okAt: "2026-11-02T10:00:00Z" });
+    expect(porArchivarSolas([espera, conOk], HOY, 7).map((f) => f.id)).toEqual(["con-ok"]);
+    expect(porArchivarAMano([espera, conOk], HOY).map((f) => f.id)).toEqual(["con-ok"]);
+  });
+
   it("los avisos", () => {
     expect(textoArchivadas(1)).toBe("Se archivó 1. Búscalos con F.");
     expect(textoArchivadas(3)).toBe("Se archivaron 3. Búscalos con F.");

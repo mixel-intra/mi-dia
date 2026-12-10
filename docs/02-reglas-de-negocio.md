@@ -650,3 +650,78 @@ Casos de prueba:
 - Viendo Recibidos no hay caja de archivar; viendo Hecho sale a la derecha del título, en su renglón.
 - A 390 px, el campo de fecha termina antes de donde empieza «Mi etiqueta».
 - La primera opción de «Enviar a» es «Nadie».
+
+## 29. Ajustes del 9 de diciembre de 2026
+
+(Las secciones 27 y 28 son los ajustes de la tarde del 6 dic y Clientes.)
+
+**El aviso siempre dice quién.** El nombre de quien provocó un aviso lo trae la base (`mis_avisos().actor_nombre`). Si la lista del equipo de la página no lo tiene (esa persona entró por primera vez después de abrirla), vale ese; si tampoco, «Alguien». Nunca queda en blanco.
+
+**Las notas crecen.** En «Más detalles», las notas crecen con lo escrito hasta 55 % del alto de la pantalla; de ahí en adelante se recorren por dentro.
+
+**«En espera» (del lado de quien recibe).** Si quien me envió algo pidió su visto bueno, al pasarlo a Hecho la tarjeta dice «En espera» en ámbar, con la palomita en ámbar y el título sin tachar, hasta que responda. Mientras tanto no se archiva (ni sola, ni con la caja de Hecho, ni por id). Con «Sí, quedó» queda hecha como cualquier otra; con «Regresarlo» vuelve a Hoy.
+
+**Visto bueno desde Claude.** El conector tiene `dar_visto_bueno` y `regresar_ficha` (con motivo), y `enviar_ficha` acepta `pedir_visto_bueno`. `ver_enviados` dice qué espera mi visto bueno y `ver_tablero` qué está en espera del de otro.
+
+Casos de prueba:
+- Aviso `done` de alguien que no está en mi lista, con `actorNombre` «Lourdes Pérez» → «Lourdes terminó un pendiente tuyo»; sin nombre → «Alguien terminó un pendiente tuyo».
+- 12 líneas en las notas → el campo crece y nada queda cortado; 120 líneas → no pasa de 55 % de la pantalla.
+- Recibida con visto bueno pedido → Hecho → «En espera», sin tachar. Sin visto bueno pedido → hecha como siempre.
+- En espera y cerrada hace 10 días, con archivo a 3 días → no se archiva; después del visto bueno, sí.
+- `dar_visto_bueno` sobre algo que no espera mi visto bueno → no hace nada y lo dice. `regresar_ficha` sin motivo → error.
+
+## 30. Conversaciones y pedir visto bueno (9 dic 2026)
+
+**De quién es el turno.** Una conversación (la de una ficha enviada, con al menos un mensaje) **me toca** cuando su último mensaje es de la otra persona y no la he despachado. Si el último es mío, **espero** a la otra persona. Los toques no cuentan como mensaje. Leerla no cambia nada: solo sale de «Te toca» al responder o al despacharla.
+
+**Despachar.** La palomita de una fila dice «no necesita respuesta» (un «gracias», un «va»): sale de «Te toca» sin escribir, y a la otra persona le sale de «Esperando respuesta». Si vuelven a escribir, regresa.
+
+**El panel.** Una burbuja en el encabezado, junto a la campana, con el número de las que me tocan (azul; solo baja al responder o despachar). Adentro: «Te toca» (la que lleva más esperando, arriba) y «Esperando respuesta» (lo más nuevo arriba; lo que lleva más de 30 días ya no sale). Cada fila: quién, cuándo, el pendiente y el último mensaje («Tú: …» si es mío). Tocar una fila abre la conversación ahí mismo para contestar. Sin nada: «Estás al día. Nadie espera respuesta tuya.». En teléfono abre a lo ancho, bajo el encabezado.
+
+**En la tarjeta.** Lo recibido cuya conversación me toca lleva «Te toca» en azul.
+
+**La campana ya no trae mensajes** (§31). Enviados conserva su «Te toca» (falta mi visto bueno o hay mensajes sin leer).
+
+**Pedir visto bueno (quien recibe).** Cerré algo que me enviaron y que no pedía visto bueno: en la ficha, «Pedir visto bueno». Desde ahí es igual que si lo hubiera pedido quien la envió: la tarjeta queda «En espera» (§29) y a esa persona le sale «falta tu visto bueno». No se ofrece en fichas propias, ni abiertas, ni en las que ya lo tienen.
+
+Casos de prueba:
+- Último mensaje de Ana → me toca. Último mío → espero a Ana. Solo un toque → no hay conversación.
+- La leo → sigue en «Te toca». La despacho → sale; Ana escribe otra vez → regresa.
+- Ana despacha mi último mensaje → ya no la espero.
+- Espero desde hace 31 días → no sale; me toca desde hace 31 días → sí.
+- Respondo desde el panel → el número baja y la fila pasa a «Esperando respuesta»; la tarjeta pierde «Te toca».
+- Recibida, en Hecho, sin visto bueno pedido → «Pedir visto bueno» → «En espera del visto bueno de Diego». Abierta → no se puede pedir.
+
+## 31. Ajustes de la noche del 9 dic (decisiones 197 a 201)
+
+**El panel, solo chats** (§32): «Te toca» y «Esperando respuesta». Las filas llevan una línea entre ellas y la palomita va al centro de su fila.
+
+**Al responder, la fila se recoge.** Si abrí una conversación de «Te toca» y contesté, baja a «Esperando respuesta» ya cerrada; se puede volver a abrir.
+
+**«Visto».** Bajo mi último mensaje, cuando la otra persona ya abrió la conversación o la despachó con la palomita: «Tú · hora · Visto». Solo en el último mensaje, y solo si es mío.
+
+**Los mensajes ya no van en la campana.** Viven en Conversaciones; la campana queda para toques, pendientes nuevos, terminados y cambios de columna. El motivo de «Regresarlo» llega como conversación que le toca a quien recibe.
+
+**«Pedir visto bueno» en un clic.** La tarjeta de algo recibido, ya en Hecho y sin visto bueno pedido ni dado, trae el botón «Pedir visto bueno»; no hay que abrirla. La ficha conserva el suyo.
+
+**En Enviados, «Te toca» dice por qué.** «Ya lo cerró: falta tu visto bueno» o «Te escribió».
+
+**Notas.** Crecen hasta unas ocho líneas (196 px) y de ahí se recorren. Cuando son largas (más de 7 líneas o 320 caracteres) sale un botón para verlas completas, a casi toda la pantalla, donde también se escribe.
+
+Casos de prueba:
+- Mi mensaje de las 10:00 y la otra persona leyó a las 10:30 → «Visto». Leyó a las 9:00 → sin «Visto». Me contestó después → sin «Visto».
+- Llega un comentario → la campana no cambia; la burbuja sube.
+- Recibida en Hecho sin pedirlo → la tarjeta dice «Pedir visto bueno»; un clic → «En espera».
+- Notas de 30 líneas → la caja mide 196 px y aparece «Ver las notas completas».
+
+## 32. Cada cosa en su lugar (9 dic, decisión 202)
+
+- **Chats (la burbuja): solo conversaciones.** Ni vistos buenos ni «En espera».
+- **Del chat al pendiente.** La conversación abierta en el panel trae «Ver pendiente»: lo recibido abre su ficha; lo enviado, su fila en Enviados.
+- **Campana:** el visto bueno que debo llega ahí («cerró un pendiente tuyo: falta tu visto bueno»).
+- **Enviados, en tres partes:** «Te toca» (lo que espera mi visto bueno o trae mensajes sin leer), «En espera» (ámbar: lo que yo cerré y falta que quien me lo envió lo apruebe; tocarla abre la ficha) y «Por persona» (el título de la lista de siempre; sale cuando hay alguna de las otras dos).
+
+Casos de prueba:
+- Debo un visto bueno y espero otro → la burbuja no los cuenta ni los lista.
+- Cerré algo recibido que pide visto bueno → sale en «En espera» de Enviados con «Ana · Ya lo cerraste: falta su visto bueno».
+- Hay «Te toca» o «En espera» → la lista de personas lleva el título «Por persona».

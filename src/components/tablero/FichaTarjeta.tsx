@@ -11,7 +11,7 @@
 
 import { memo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { vencimiento } from "@/lib/tiempo/tiempo";
-import type { Conversacion } from "@/lib/tablero/delegar";
+import { enEspera, type Conversacion } from "@/lib/tablero/delegar";
 import { avanceEnBarra, partidaDeHoy, textosDeAvance } from "@/lib/tablero/reglas";
 import { columna, type Etiqueta, type Ficha } from "@/lib/tablero/tipos";
 import { MarcaEtiqueta } from "./MarcaEtiqueta";
@@ -41,22 +41,30 @@ interface Props {
   enPlan?: boolean;
   alAbrir: (id: string) => void;
   alPalomear: (id: string, origen: { x: number; y: number }) => void;
+  /** «Pedir visto bueno», sin abrir la ficha (docs/02 §31). */
+  alPedirOk?: (id: string) => void;
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
   /** Soltó la barra de avance en `valor`, con el cursor o el dedo en `origen`. */
   alAvanzar: (id: string, valor: number, origen: { x: number; y: number }) => void;
 }
 
-function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alTecla, alAvanzar }: Props) {
+function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alPedirOk, alTecla, alAvanzar }: Props) {
   const hecha = ficha.col === "done";
+  // Ya la cerré, pero quien me la envió pidió su visto bueno y no lo ha dado (docs/02, sección 29).
+  const espera = enEspera(ficha);
   const vence = ficha.dueOn ? vencimiento(ficha.dueOn, hoy, hecha) : null;
   const de = ficha.col === "inbox" && remitente ? remitente.split(" ")[0] : "";
   const urge = Boolean(conversacion?.urgePor) && !hecha;
   const mensajes = conversacion?.total ?? 0;
   const noLeidos = conversacion?.noLeidos ?? 0;
+  // Su conversación espera mi respuesta (docs/02, sección 30).
+  const teToca = conversacion?.teToca === true;
+  // Recibida, ya cerrada, sin visto bueno pedido ni dado: se puede pedir desde aquí.
+  const pedible = Boolean(alPedirOk && ficha.sentBy && hecha && !ficha.pideOk && !ficha.okAt);
   const avatar = ficha.sentBy && ficha.col !== "inbox" && remitente ? iniciales(remitente) : "";
   const marcaPlan = enPlan && !hecha && ficha.col !== "doing";
   const seRepite = Boolean(ficha.recId) && !hecha;
-  const conDatos = Boolean(de || etiqueta || seRepite || vence || urge || marcaPlan || mensajes || avatar);
+  const conDatos = Boolean(pedible || de || etiqueta || seRepite || vence || urge || marcaPlan || mensajes || avatar);
   const avance = ficha.progress !== null && !hecha ? ficha.progress : null;
   const partida = partidaDeHoy(ficha, hoy);
 
@@ -92,12 +100,12 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
 
   return (
     <article
-      className={`card${hecha ? " is-done" : ""}${esOrigen ? " is-source" : ""}`}
+      className={`card${hecha ? " is-done" : ""}${espera ? " is-waiting" : ""}${esOrigen ? " is-source" : ""}`}
       role="listitem"
       tabIndex={0}
       data-id={ficha.id}
       style={etiqueta ? ({ "--tag": etiqueta.color } as CSSProperties) : undefined}
-      aria-label={`${ficha.title}. ${columna(ficha.col).nombre}${remitente ? `. Enviado por ${remitente}` : ""}. Enter para abrir, Mayús más flechas para mover.`}
+      aria-label={`${ficha.title}. ${columna(ficha.col).nombre}${remitente ? `. Enviado por ${remitente}` : ""}${espera ? ". En espera de su visto bueno" : ""}${teToca ? ". Te toca responder" : ""}. Enter para abrir, Mayús más flechas para mover.`}
       onClick={() => alAbrir(ficha.id)}
       onKeyDown={(e) => alTecla(e, ficha.id)}
     >
@@ -135,6 +143,11 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
                 <IconoRepetir />
               </span>
             ) : null}
+            {espera ? (
+              <span className="wait" title={remitente ? `Falta el visto bueno de ${remitente.split(" ")[0]}` : undefined}>
+                En espera
+              </span>
+            ) : null}
             {urge ? (
               <span className="urge" title={urgeNombre ? `${urgeNombre.split(" ")[0]} te dio un toque` : undefined}>
                 <IconoCampana />
@@ -152,6 +165,20 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
                 <IconoSol />
                 Hoy
               </span>
+            ) : null}
+            {teToca ? <span className="toca">Te toca</span> : null}
+            {pedible ? (
+              <button
+                type="button"
+                className="pedir-ok"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  alPedirOk?.(ficha.id);
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                Pedir visto bueno
+              </button>
             ) : null}
             {mensajes ? (
               <span
