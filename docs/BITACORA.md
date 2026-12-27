@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-27 · Diseño nuevo, etapa 2: Chats por persona, Equipo, Buscar y Archivo
+**Hecho:** los cuatro ya son los de la muestra. Migración `20261227120000_chat_por_persona.sql` (solo agrega). Reglas en `src/lib/tablero/chats.ts`; interfaz en `src/components/nuevo/` (`ListaChats`, `PanelesChat`, `Platica`, `Equipo`, `PanelEnviada`, `Buscar`, `chats.css`) con el contexto `mundo.ts`. Pruebas: `chats.test.ts`, `chat-por-persona.test.ts` y `e2e/nuevo.*.spec.ts` (axe en claro y oscuro). Comparado con la muestra a 1440 px; en teléfono, revisado a 390 px.
+**Falta de esta fase:** probarlo en un iPhone real y entre dos personas reales. Configuración sigue siendo la de siempre con la paleta nueva.
+**Decisiones tomadas:** 210 a 214.
+**Dudas para Mixel o Eyder:** si extrañan «Visto»; el nombre.
+**Siguiente paso:** quitar el diseño anterior (`/?antes`) cuando el nuevo se asiente.
+
+---
+
 ## 2026-12-27 · Diseño nuevo, etapa 1: tablero, menú, ficha e inicio; publicado
 **Hecho:** el diseño de la muestra «Mi día, desde cero» sobre la misma lógica: `src/components/nuevo/`, reglas en `src/lib/tablero/nuevo.ts`, prop `nuevo` de `Tablero`. `guardarFicha` salió de `cerrarHoja` para guardar sin cerrar. Sin cambios en la base. Pruebas: `nuevo.test.ts`, `e2e/nuevo.escritorio.spec.ts` y `e2e/nuevo.telefono.spec.ts` (con axe en claro y oscuro).
 **Falta de esta fase:** Equipo, Chats, Buscar y Configuración todavía abren los paneles de siempre con la paleta nueva. No se ha probado en un iPhone real.

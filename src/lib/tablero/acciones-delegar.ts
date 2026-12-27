@@ -6,7 +6,8 @@
 
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Aviso } from "./avisos";
-import type { Conversacion, Enviado, Mensaje, NotaDeVoz } from "./delegar";
+import type { Movimiento } from "./chats";
+import type { CambiosEnviada, Conversacion, Enviado, Mensaje, MensajeNuevo, NotaDeVoz } from "./delegar";
 import type { Hilo } from "./hilos";
 import type { Sesion } from "./nucleo";
 import * as nucleo from "./nucleo-delegar";
@@ -117,4 +118,29 @@ export async function despacharConversacion(idFicha: string): Promise<void> {
 /** Pedir el visto bueno de quien me envió algo que ya cerré. */
 export async function pedirVistoBueno(idFicha: string, a?: string): Promise<void> {
   return nucleo.pedirVistoBueno(await sesion(), idFicha, a);
+}
+
+/** Todo mi chat, con todas las personas (docs/02, sección 35). */
+export async function cargarChat(): Promise<Movimiento[]> {
+  return nucleo.cargarChat(await sesion());
+}
+
+/** Escribirle a alguien del equipo, sobre una ficha o no. */
+export async function escribirle(idOtro: string, mensaje: MensajeNuevo): Promise<{ id: string; at: string }> {
+  return nucleo.escribirle(await sesion(), idOtro, mensaje);
+}
+
+/** Leí el chat con alguien, o solo lo de una ficha. */
+export async function leerChat(idOtro: string, idFicha?: string | null): Promise<void> {
+  return nucleo.leerChat(await sesion(), idOtro, idFicha);
+}
+
+/** Destacar un mensaje, o quitarlo. */
+export async function destacar(idMensaje: string, si: boolean): Promise<void> {
+  return nucleo.destacar(await sesion(), idMensaje, si);
+}
+
+/** Corregir algo que envié. */
+export async function editarEnviada(idFicha: string, cambios: CambiosEnviada): Promise<void> {
+  return nucleo.editarEnviada(await sesion(), idFicha, cambios);
 }

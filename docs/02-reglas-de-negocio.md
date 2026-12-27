@@ -749,7 +749,7 @@ Manda la muestra «Mi día, desde cero» sobre lo anterior. Es el de la app real
 - **Menú.** A la izquierda (abajo en teléfono): Mi día, Equipo, Chats, Buscar, claro u oscuro, y yo. Arriba a la derecha, el filtro por etiqueta y los avisos.
 - **Tarjeta.** Título, quién la mandó, «Urge», fecha, etiqueta y punto si hay mensaje; último estatus en dos renglones y una línea de avance si tiene. Vencida dice «Era para ayer».
 - **Ficha.** Panel a la derecha, sin tapar el tablero (en teléfono, la pantalla). **No hay «Guardar»:** cada cambio se guarda al elegirlo o al salir del campo, también si se abre otra ficha o se cierra a medio escribir. Etiqueta, avance y repetir están en «Más detalles» mientras no tengan valor.
-- **«+».** Qué, para quién y para cuándo; etiqueta y repetir a un toque. Con otra persona, el botón dice «Enviar a Ana».
+- **«+».** Qué, para quién y para cuándo; etiqueta y repetir a un toque. Con otra persona, el botón dice «Pedírselo a Ana».
 - **Urge.** No se habla de «toque»: «Avisar que urge», «Diego avisó que urge». La regla es la misma (una vez al día).
 - **Visto bueno.** Solo lo decide quien manda la tarea, con «Lo reviso yo al terminar». En lo que ya está en Hecho no se ofrece pedirlo.
 - **Archivo.** Icono en Hecho para archivar, y «Archivo N» al final de la columna.
@@ -763,3 +763,23 @@ Casos de prueba (`nuevo.test.ts`, `e2e/nuevo.*.spec.ts`):
 - Marco algo mío como hecho → la ficha no ofrece pedir visto bueno.
 - Aviso que urge → la fila dice «Urge» y en ningún lado aparece «toque».
 - Apago las animaciones y recargo → siguen apagadas.
+
+## 35. Chats por persona, Equipo y Buscar (27 dic 2026, decisiones 210 a 214)
+
+- **Un chat por persona.** Junta todo lo que se han escrito: lo suelto y lo de cada ficha, con lo que fue pasando (se pidió, urge, lo terminó, quedó). Los mensajes de antes aparecen ahí, cada uno con el nombre de su ficha. Lo que se escribe en una ficha se queda en esa ficha; responder a un mensaje de una ficha, también.
+- **La ficha** trae «Plática»: solo lo de esa ficha.
+- **Responder y destacar.** Con el cursor, los botones salen junto al mensaje; en teléfono, deslizarlo responde y dejarlo presionado da las dos opciones. Lo destacado es solo mío.
+- **Leído.** Abrir el chat o la ficha marca leído lo que enseña, si la pestaña está a la vista. El número de Chats cuenta mensajes sin leer.
+- **La columna de Chats** se abre junto al menú sin tapar el tablero (en teléfono, la pantalla). Busca personas y mensajes. Punto azul: sin leer. Punto ámbar: algo por revisar.
+- **Equipo.** Una columna por persona con lo que le pedí. Primero quien tiene algo por revisar, luego lo atrasado y los mensajes; el orden no cambia mientras se mira. Si no caben, las demás esperan en «Más personas»; tocar a una la trae al frente. Filtros «Por revisar» y «Atrasados», solo si hay.
+- **¿Quedó bien?** «Sí, quedó» aprueba y enseña «Quedó» un momento, con «Deshacer». «Le falta» pregunta qué y se la regresa a Hoy.
+- **Lo que pedí se edita ahí mismo:** título, notas, fecha, «Lo reviso yo» y mi etiqueta. Una petición de visto bueno sobre lo de otra persona solo se aprueba o se regresa.
+- **Buscar.** Una caja: personas (a su chat) y pendientes míos, pedidos o archivados (a su lugar). Enter abre el primero.
+- **Panel.** Una página lleva a otra con «Regresar». Esc: lo que esté encima, luego regresa, luego cierra; después la columna de Chats y al final el inicio.
+
+Casos de prueba (`chats.test.ts`, `chat-por-persona.test.ts`, `e2e/nuevo.*.spec.ts`):
+- Le escribo a alguien sin ficha → solo esa persona y yo lo leemos.
+- Respondo desde el chat a algo de una ficha → sale también en la «Plática» de la ficha.
+- Apruebo y deshago antes de que se guarde → vuelve a «Por revisar».
+- «Le falta» con motivo → regresa a «Lo trabaja hoy» y el motivo queda en la plática.
+- Nora está en «Más personas» y la toco → su columna queda a la vista.

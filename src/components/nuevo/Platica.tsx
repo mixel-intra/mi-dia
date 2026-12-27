@@ -1,0 +1,514 @@
+"use client";
+
+// La plática: burbujas, lo que pasó con cada ficha, notas de voz y el campo para escribir. La usan
+// el chat con una persona y la ficha (ahí, solo lo de esa ficha).
+
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
+import { citaDe, horaDe, partesDelChat, textoDeEvento, type Movimiento } from "@/lib/tablero/chats";
+import { duracionDeVoz, type MensajeNuevo } from "@/lib/tablero/delegar";
+import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
+import { movimientoReducido } from "../tablero/useFlip";
+import { Icono, type NombreIcono } from "./iconos";
+import { Menu } from "./Menu";
+import { primero, useMundo } from "./mundo";
+
+// ── Notas de voz ──
+
+/** Una onda parecida para cada nota: el dibujo sale de su id. */
+function Onda({ de, n = 26 }: { de: string; n?: number }) {
+  let semilla = 3;
+  for (const c of de) semilla = (semilla * 31 + c.charCodeAt(0)) % 997;
+  return Array.from({ length: n }, (_, i) => (
+    <i key={i} style={{ height: `${Math.round(18 + 72 * Math.abs(Math.sin((i + 1) * 1.9 + semilla) * Math.cos(i * 0.7 + 1)))}%` }} />
+  ));
+}
+
+function Voz({ m }: { m: Movimiento }) {
+  const { audioDe, alError } = useMundo();
+  const { estado, avance, dice, tocar } = useReproductor({ segundos: m.voz ?? 0, cargar: () => audioDe(m.id), alError });
+  return (
+    <span className="n-voz">
+      <button
+        type="button"
+        aria-label={estado === "sonando" ? "Pausar" : "Oír nota de voz"}
+        aria-busy={estado === "cargando"}
+        onClick={(e) => {
+          e.stopPropagation();
+          void tocar();
+        }}
+      >
+        <Icono i={estado === "sonando" ? "pausa" : "tocar"} />
+      </button>
+      <span className="n-onda" aria-hidden="true">
+        <Onda de={m.id} />
+        <span style={{ clipPath: `inset(0 ${100 - avance * 100}% 0 0)` }}>
+          <Onda de={m.id} />
+        </span>
+      </span>
+      <small>{dice}</small>
+    </span>
+  );
+}
+
+// ── Lo que pasó ──
+
+const DE_EVENTO: Record<string, [NombreIcono, string]> = {
+  pide: ["sube", ""],
+  fin: ["ok", " v"],
+  ok: ["ok", " v"],
+  falta: ["regresa", ""],
+  urge: ["urge", " r"],
+};
+
+export function IconoEvento({ m, espera }: { m: Movimiento; espera?: boolean }) {
+  const [i, color] = DE_EVENTO[m.tipo] ?? ["burbuja", ""];
+  return (
+    <i className={`n-ic${espera ? " a" : color}`}>
+      <Icono i={i} />
+    </i>
+  );
+}
+
+/** «Sí, quedó» y «Le falta»; al aprobar, un momento dice «Quedó». */
+export function QuedoBien({ id }: { id: string }) {
+  const { recien, enviados, aprobar, ir, pila } = useMundo();
+  if (recien === id)
+    return (
+      <div className="n-sello" role="status">
+        <i>
+          <Icono i="ok" />
+        </i>
+        <span>Quedó</span>
+      </div>
+    );
+  return (
+    <div className="n-ok">
+      <button
+        type="button"
+        className="n-bt si"
+        onClick={() => {
+          const e = enviados.find((x) => x.id === id);
+          if (e) aprobar(e);
+        }}
+      >
+        Sí, quedó
+      </button>
+      <button type="button" className="n-bt" onClick={(e) => ir({ k: "enviada", id, falta: true }, pila.length > 0 && Boolean(e.currentTarget.closest(".n-panel")))}>
+        Le falta
+      </button>
+    </div>
+  );
+}
+
+// ── Burbujas ──
+
+interface PropsBurbujas {
+  lista: Movimiento[];
+  otro: string;
+  /** En el chat cada mensaje dice de qué ficha es; dentro de la ficha ya se sabe. */
+  conTitulo: boolean;
+  vacio: string;
+  alResponder: (m: Movimiento) => void;
+  /** A dónde saltar si el original no está aquí. */
+  alBuscar?: (m: Movimiento) => void;
+}
+
+export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar }: PropsBurbujas) {
+  const { yo, zona, hoy, nombre, porRevisar, recien, irAFicha, destacar } = useMundo();
+  const caja = useRef<HTMLDivElement>(null);
+  const [alLlegar] = useState(() => new Set(lista.map((m) => m.id)));
+  const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento } | null>(null);
+  const seMovio = useRef(false);
+  const quien = primero(nombre(otro));
+  const partes = partesDelChat(lista, { yo, zona, hoy, porRevisar: conTitulo ? porRevisar : NADA, recien: conTitulo ? recien : null, juntar: conTitulo });
+
+  // En teléfono: deslizar un mensaje lo responde; dejarlo presionado da Responder y Destacar.
+  const alTocar = (e: PuntaReact) => {
+    const g = e.pointerType !== "mouse" && (e.target as Element).closest<HTMLElement>(".n-g[data-m]");
+    const m = g && lista.find((x) => x.id === g.dataset.m);
+    if (!g || !m) return;
+    const { clientX: x, clientY: y, pointerId } = e;
+    let d = 0;
+    let desliza = false;
+    const fin = (ev?: PointerEvent) => {
+      if (ev && ev.pointerId !== pointerId) return;
+      clearTimeout(largo);
+      window.removeEventListener("pointermove", mover);
+      window.removeEventListener("pointerup", fin);
+      window.removeEventListener("pointercancel", fin);
+      if (desliza) {
+        g.style.transform = "";
+        if (!movimientoReducido()) g.animate([{ transform: `translateX(${d}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.32,.72,0,1)" });
+        if (d >= 52 && ev?.type === "pointerup") alResponder(m);
+      }
+      window.setTimeout(() => (seMovio.current = false), 30);
+    };
+    const mover = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      const a = ev.clientX - x;
+      const b = ev.clientY - y;
+      if (!desliza) {
+        if (Math.hypot(a, b) <= 9) return;
+        clearTimeout(largo);
+        if (seMovio.current || a <= 0 || Math.abs(b) > a) return fin();
+        desliza = seMovio.current = true;
+      }
+      const n = Math.max(0, Math.min(72, a * 0.8));
+      if (d < 52 && n >= 52) navigator.vibrate?.(8);
+      d = n;
+      g.style.transform = `translateX(${d}px)`;
+    };
+    const largo = window.setTimeout(() => {
+      seMovio.current = true;
+      navigator.vibrate?.(8);
+      setMenu({ ancla: g, m });
+    }, 430);
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", fin);
+    window.addEventListener("pointercancel", fin);
+  };
+
+  const burbuja = (m: Movimiento, conQue: boolean) => {
+    const mio = m.autor === yo;
+    const cita = citaDe(m, lista);
+    const nueva = !alLlegar.has(m.id) && (!mio || m.id.startsWith("tmp-"));
+    const enCamino = m.id.startsWith("tmp-");
+    return (
+      <div
+        key={m.id}
+        className={`n-g${mio ? " yo" : ""}${nueva ? " nueva" : ""}${conTitulo && m.fichaId ? " va" : ""}`}
+        data-m={m.id}
+        onClick={conTitulo && m.fichaId ? () => !window.getSelection()?.toString() && irAFicha(m.fichaId!, true) : undefined}
+      >
+        <span className="sr-only">{mio ? "Tú" : quien}: </span>
+        {conQue && m.fichaId ? (
+          <button
+            type="button"
+            className="n-ci te"
+            aria-label={`Abrir ${m.titulo}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              irAFicha(m.fichaId!, true);
+            }}
+          >
+            <b>{m.titulo}</b>
+          </button>
+        ) : null}
+        {cita ? (
+          <button
+            type="button"
+            className="n-ci"
+            aria-label="Ver el mensaje original"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!lucir(caja.current, cita.id)) alBuscar?.(cita);
+            }}
+          >
+            <b>{cita.autor === yo ? "Tú" : primero(nombre(cita.autor))}</b>
+            <span>{cita.texto}</span>
+          </button>
+        ) : null}
+        {m.voz === null ? m.texto : <Voz m={m} />}
+        {enCamino ? null : (
+          <span className="n-acs" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="n-fav rsp" aria-label="Responder" title="Responder" onClick={() => alResponder(m)}>
+              <Icono i="regresa" />
+            </button>
+            <Estrella m={m} alTocar={() => destacar(m)} />
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  const frena = (e: MouseEvent) => {
+    if (!seMovio.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  return (
+    <div className="n-tl" ref={caja} onPointerDown={alTocar} onClickCapture={frena}>
+      {partes.map((p) => {
+        if (p.tipo === "dia") return <p className="n-dia" key={p.clave}>{p.texto}</p>;
+        if (p.tipo === "mensajes") {
+          const cuerpo = p.mensajes.map((m, i) => burbuja(m, conTitulo && i === 0));
+          return [
+            conTitulo && p.fichaId ? (
+              <div className={`n-gp${p.mio ? " yo" : ""}`} key={p.clave}>
+                {cuerpo}
+              </div>
+            ) : (
+              cuerpo
+            ),
+            p.hora ? <p className={`n-h${p.mio ? " yo" : ""}`} key={`h-${p.clave}`}>{p.hora}</p> : null,
+          ];
+        }
+        const dice = textoDeEvento(p.m, yo, nombre(otro));
+        const hora = horaDe(p.m.at, zona);
+        if (!conTitulo)
+          return (
+            <p className="n-ev" key={p.clave}>
+              <IconoEvento m={p.m} />
+              {dice} · {hora}
+            </p>
+          );
+        if (p.tipo === "revisar") {
+          const ya = recien === p.m.fichaId;
+          return (
+            <div className={`n-rev${ya ? " fin" : ""}`} key={p.clave}>
+              <button type="button" className="n-tq" onClick={() => irAFicha(p.m.fichaId!, true)}>
+                {p.m.titulo}
+                <small>{ya ? "Lo aprobaste" : `${quien} ya lo terminó. ¿Quedó bien?`}</small>
+              </button>
+              <QuedoBien id={p.m.fichaId!} />
+            </div>
+          );
+        }
+        return (
+          <button type="button" className="n-sx" key={p.clave} onClick={() => p.m.fichaId && irAFicha(p.m.fichaId, true)}>
+            <IconoEvento m={p.m} />
+            <span>
+              <b>{p.m.titulo}</b>
+              {dice} · {hora}
+            </span>
+          </button>
+        );
+      })}
+      {partes.length ? null : <p className="n-ev">{vacio}</p>}
+      {menu ? (
+        <Menu
+          ancla={menu.ancla}
+          nombre="Mensaje"
+          alCerrar={() => setMenu(null)}
+          opciones={[
+            { texto: "Responder", alElegir: () => alResponder(menu.m) },
+            { texto: menu.m.destacado ? "Quitar de destacados" : "Destacar", alElegir: () => destacar(menu.m) },
+          ]}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+const NADA: ReadonlySet<string> = new Set();
+
+export function Estrella({ m, alTocar }: { m: Movimiento; alTocar: () => void }) {
+  const dice = m.destacado ? "Quitar de destacados" : "Destacar";
+  return (
+    <button type="button" className="n-fav" aria-pressed={m.destacado} aria-label={dice} title={dice} onClick={alTocar}>
+      <Icono i="estrella" />
+    </button>
+  );
+}
+
+/** Lleva a un mensaje y lo señala un momento. */
+function lucir(donde: HTMLElement | null, id: string): boolean {
+  const el = donde?.querySelector<HTMLElement>(`[data-m="${CSS.escape(id)}"]`);
+  if (!el) return false;
+  for (let c = el.parentElement; c && !c.classList.contains("n-panel"); c = c.parentElement) {
+    if (c.scrollHeight <= c.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(c).overflowY)) continue;
+    const a = el.getBoundingClientRect();
+    const b = c.getBoundingClientRect();
+    c.scrollTop += a.top - b.top - (b.height - a.height) / 2;
+  }
+  const azul = getComputedStyle(el).getPropertyValue("--n-azul") || "#7db7ff";
+  el.animate(
+    [{ boxShadow: "0 0 0 0 transparent" }, { boxShadow: `0 0 0 3px ${azul}`, offset: 0.25 }, { boxShadow: `0 0 0 3px ${azul}`, offset: 0.6 }, { boxShadow: "0 0 0 6px transparent" }],
+    { duration: 1700, delay: movimientoReducido() ? 0 : 350 },
+  );
+  return true;
+}
+
+/** Empieza hasta abajo (o en el mensaje pedido) y baja cuando llega algo. */
+export function useAlFondo(ref: RefObject<HTMLElement | null>, cuantos: number, salto?: { mensaje?: string; n?: number }) {
+  const antes = useRef(-1);
+  const mensaje = salto?.mensaje;
+  const n = salto?.n;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const primera = antes.current < 0;
+    if (cuantos > antes.current) el.scrollTo({ top: el.scrollHeight, behavior: primera || movimientoReducido() ? "auto" : "smooth" });
+    antes.current = cuantos;
+  }, [ref, cuantos]);
+  useLayoutEffect(() => {
+    if (mensaje) lucir(ref.current, mensaje);
+  }, [ref, mensaje, n]);
+}
+
+// ── Escribir ──
+
+interface PropsEscribir {
+  placeholder: string;
+  respuesta?: Movimiento | null;
+  alQuitarRespuesta?: () => void;
+  sinVoz?: boolean;
+  /** Cada vez que cambia, el campo toma el foco. */
+  foco?: number;
+  alMandar: (m: MensajeNuevo) => Promise<boolean> | void;
+}
+
+export function Escribir({ placeholder, respuesta, alQuitarRespuesta, sinVoz, foco = 0, alMandar }: PropsEscribir) {
+  const { yo, nombre, alError } = useMundo();
+  const [texto, setTexto] = useState("");
+  const campo = useRef<HTMLInputElement>(null);
+  const puede = usePuedeGrabar();
+  const grabadora = useGrabadora((nota) => void alMandar({ nota }), alError);
+  const graba = grabadora.ms !== null;
+  useEffect(() => {
+    if (foco) campo.current?.focus({ preventScroll: true });
+  }, [foco]);
+
+  const vivo = useRef({ graba, cancelar: grabadora.cancelar, alQuitarRespuesta });
+  useEffect(() => {
+    vivo.current = { graba, cancelar: grabadora.cancelar, alQuitarRespuesta };
+  });
+  const algoAbierto = graba || Boolean(respuesta);
+  useEffect(() => {
+    if (!algoAbierto) return;
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector(".n-pop, dialog[open]")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (vivo.current.graba) vivo.current.cancelar();
+      else vivo.current.alQuitarRespuesta?.();
+    };
+    window.addEventListener("keydown", tecla, true);
+    return () => window.removeEventListener("keydown", tecla, true);
+  }, [algoAbierto]);
+
+  const mandar = async () => {
+    const t = texto.trim();
+    if (!t) return;
+    setTexto("");
+    campo.current?.focus({ preventScroll: true });
+    // Si no salió, lo escrito regresa al campo.
+    if ((await alMandar({ texto: t })) === false) setTexto((x) => x || t);
+  };
+
+  return (
+    <>
+      {respuesta && !graba ? (
+        <div className="n-cita">
+          <Icono i="regresa" />
+          <span>
+            <b>{respuesta.autor === yo ? "Respondes a tu mensaje" : `Respondes a ${primero(nombre(respuesta.autor))}`}</b>
+            <span>{respuesta.texto}</span>
+          </span>
+          <button type="button" className="n-x" aria-label="Cancelar respuesta" onClick={alQuitarRespuesta}>
+            <Icono i="x" />
+          </button>
+        </div>
+      ) : null}
+      {graba ? (
+        <div className="n-pie n-grab">
+          <button type="button" className="n-x" aria-label="Descartar nota de voz" title="Descartar" onClick={grabadora.cancelar}>
+            <Icono i="x" />
+          </button>
+          <i className="n-rj" />
+          <time>{duracionDeVoz(Math.floor((grabadora.ms ?? 0) / 1000))}</time>
+          <span className="n-onda viva" aria-hidden="true">
+            <Onda de="viva" n={30} />
+          </span>
+          <button type="button" className="n-env" aria-label="Enviar nota de voz" onClick={grabadora.mandar}>
+            <Icono i="sube" />
+          </button>
+        </div>
+      ) : (
+        <form
+          className="n-pie"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void mandar();
+          }}
+        >
+          <input ref={campo} value={texto} placeholder={placeholder} aria-label={placeholder} autoComplete="off" enterKeyHint="send" maxLength={2000} onChange={(e) => setTexto(e.target.value)} />
+          {texto.trim() ? (
+            <button className="n-env" aria-label="Enviar">
+              <Icono i="sube" />
+            </button>
+          ) : puede && !sinVoz ? (
+            <button type="button" className="n-mic" aria-label="Grabar nota de voz" title="Nota de voz" onClick={() => void grabadora.empezar()}>
+              <Icono i="micro" />
+            </button>
+          ) : null}
+        </form>
+      )}
+    </>
+  );
+}
+
+// ── La plática de una ficha ──
+
+/**
+ * Va al final de la ficha: el acordeón se queda con el espacio que sobra y el campo, abajo.
+ * `children` es lo de arriba. Con «Le falta», lo escrito la regresa.
+ */
+export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, children }: { fichaId: string; otro: string; falta?: boolean; sinChat?: boolean; alFaltar?: (motivo: string) => void; children: ReactNode }) {
+  const { chat, nombre, escribir, pila, irAMensaje } = useMundo();
+  const [si, setSi] = useState(true);
+  const [respuesta, setRespuesta] = useState<Movimiento | null>(null);
+  const [foco, setFoco] = useState(0);
+  const lista = chat.filter((m) => m.fichaId === fichaId);
+  const cuantos = lista.filter((m) => m.tipo === "mensaje").length;
+  const cima = pila.at(-1);
+  const rollo = useRef<HTMLDivElement>(null);
+  const hoja = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useAlFondo(rollo, lista.length, cima);
+  const quien = primero(nombre(otro));
+  useEffect(() => {
+    if (!falta) return;
+    const el = hoja.current;
+    el?.scrollTo({ top: el.scrollHeight, behavior: movimientoReducido() ? "auto" : "smooth" });
+  }, [falta]);
+  return (
+    <>
+      <div className="n-sc n-fc" ref={hoja}>
+        {children}
+        {sinChat ? null : (
+          <div className={`n-ac n-pla${si ? " si" : ""}`}>
+            <button type="button" aria-expanded={si} aria-controls={id} onClick={() => setSi(!si)}>
+              Plática
+              <small>{cuantos || ""}</small>
+              <Icono i="abajo" />
+            </button>
+            <div className={`n-ple${si ? " si" : ""}`} id={id}>
+              <div ref={rollo}>
+                <Burbujas
+                  lista={lista}
+                  otro={otro}
+                  conTitulo={false}
+                  vacio="Aún no hablan de esto"
+                  alResponder={(m) => {
+                    setRespuesta(m);
+                    setFoco((n) => n + 1);
+                  }}
+                  alBuscar={(m) => irAMensaje(m, true)}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      {sinChat && !falta ? null : (
+        <Escribir
+          key={falta ? "falta" : "chat"}
+          placeholder={falta ? "¿Qué le falta?" : respuesta ? "Tu respuesta" : `Escríbele a ${quien} sobre esto`}
+          respuesta={falta ? null : respuesta}
+          alQuitarRespuesta={() => setRespuesta(null)}
+          sinVoz={falta}
+          foco={falta ? 1 : foco}
+          alMandar={(m) => {
+            if (falta) return alFaltar?.(m.texto ?? "");
+            setRespuesta(null);
+            setSi(true);
+            return escribir(otro, { ...m, fichaId, respondeA: respuesta?.id ?? null });
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+export const estiloDeBarra = (pct: number): CSSProperties => ({ transform: `scaleX(${pct / 100})` });

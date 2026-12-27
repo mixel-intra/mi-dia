@@ -183,7 +183,7 @@ export async function desarchivar({ supabase }: Sesion, idsPedidos: string[]): P
 }
 
 /** Pone, cambia o quita (nulo) mi etiqueta de una ficha. La de otra persona no se toca. */
-async function ponerEtiqueta({ supabase, uid }: Sesion, idFicha: string, idEtiqueta: string | null): Promise<void> {
+export async function ponerEtiqueta({ supabase, uid }: Sesion, idFicha: string, idEtiqueta: string | null): Promise<void> {
   const { error } = idEtiqueta
     ? await supabase.from("task_labels").upsert({ task_id: idFicha, user_id: uid, label_id: idEtiqueta }, { onConflict: "task_id,user_id" })
     : await supabase.from("task_labels").delete().eq("task_id", idFicha).eq("user_id", uid);

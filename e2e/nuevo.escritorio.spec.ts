@@ -3,8 +3,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { abrirTablero, alFinalDe, arrastrarConRaton, aviso, columna, ficha, titulos } from "./ayudas";
 
-const panel = (page: Page) => page.locator(".n-panel");
+const panel = (page: Page) => page.locator(".n-panel .n-pg:not([inert])"); // la que se va sigue un momento, inerte
 const elegir = (page: Page, texto: string) => page.locator(".n-pop [role^=menuitem]", { hasText: texto }).first().click();
+const carta = (page: Page, titulo: string) => page.locator(".n-equipo .n-carta", { hasText: titulo });
 const dato = (page: Page, nombre: string) => panel(page).locator(".n-dato", { hasText: nombre }).first();
 
 async function axe(page: Page, donde: string) {
@@ -25,11 +26,16 @@ test("el inicio dice qué espera, lleva a su lugar y Esc va y viene", async ({ p
   await page.keyboard.press("Escape");
   await expect(inicio).toBeVisible();
   await inicio.getByRole("button", { name: /por revisar/ }).click();
-  await expect(page.locator("dialog.drawer[open]")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(inicio).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Equipo");
+  await expect(page.locator(".n-seg [aria-pressed=true]")).toHaveText("Por revisar 1");
   await page.locator(".n-logo").click();
   await inicio.getByRole("button", { name: /mensaje/ }).click();
-  await expect(page.locator(".chats-panel")).toBeVisible();
+  await expect(page.locator(".n-chats")).toBeVisible();
+  // Esc cierra primero los chats y luego regresa al inicio.
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".n-chats")).toBeHidden();
+  await expect(inicio).toHaveCount(0);
 });
 
 test("«+» crea con título, fecha y etiqueta, y se deshace", async ({ page }) => {
@@ -59,9 +65,11 @@ test("«+» para otra persona la envía", async ({ page }) => {
   await d.getByLabel("Título").fill("Mandar el logo en vectores");
   await d.getByRole("button", { name: /^Para quién/ }).click();
   await elegir(page, "Sofía");
-  await d.getByRole("button", { name: "Enviar a Sofía" }).click();
-  await expect(aviso(page)).toContainText("Sofía");
+  await d.getByRole("button", { name: "Pedírselo a Sofía" }).click();
+  await expect(aviso(page)).toContainText("Se lo pediste a Sofía");
   await expect(ficha(page, "Mandar el logo en vectores")).toHaveCount(0);
+  await aviso(page).getByRole("button", { name: "Ver" }).click();
+  await expect(panel(page).getByLabel("Título")).toHaveValue("Mandar el logo en vectores");
 });
 
 test("la ficha guarda cada cambio sin botón de guardar", async ({ page }) => {
@@ -152,7 +160,17 @@ test("palomear y archivar", async ({ page }) => {
   await expect(columna(page, "done").locator(".card", { hasText: "Conectar API" })).toHaveCount(0);
   await expect(ficha(page, "Cotizar licencias")).toBeVisible(); // lo de hoy se queda hasta mañana
   await columna(page, "done").getByRole("button", { name: /^Archivo/ }).click();
-  await expect(page.locator("dialog.find[open]")).toContainText("Conectar API");
+  const guardada = panel(page).locator(".n-ds", { hasText: "Conectar API" });
+  await guardada.locator(".n-ir").click();
+  await expect(panel(page).getByRole("heading", { name: /Conectar API/ })).toBeVisible();
+  await panel(page).getByRole("button", { name: "Regresar" }).click();
+  await guardada.getByRole("button", { name: "Sacar del archivo" }).click();
+  await expect(columna(page, "done")).toContainText("Conectar API");
+  // Una sola también se archiva, desde su ficha.
+  await ficha(page, "Conectar API").click();
+  await panel(page).getByRole("button", { name: "Más opciones" }).click();
+  await elegir(page, "Archivar");
+  await expect(ficha(page, "Conectar API")).toHaveCount(0);
 });
 
 test("avisos a la derecha: cada uno lleva a su lugar", async ({ page }) => {
@@ -162,7 +180,7 @@ test("avisos a la derecha: cada uno lleva a su lugar", async ({ page }) => {
   await expect(p.getByRole("heading", { name: "Avisos" })).toBeVisible();
   await p.locator(".n-aviso", { hasText: "Diego te avisó que urge" }).click();
   await expect(p.getByLabel("Título")).toHaveValue(/Aprobar el presupuesto/);
-  await expect(p.locator(".msg-sys")).toContainText("Diego avisó que urge");
+  await expect(p.locator(".n-pla .n-ev", { hasText: "urge" })).toContainText("Diego avisó que urge");
   await p.getByRole("button", { name: "Cerrar" }).click();
   await page.locator(".n-campana").click();
   await p.getByRole("button", { name: "Marcar todo visto" }).click();
@@ -173,12 +191,12 @@ test("avisos a la derecha: cada uno lleva a su lugar", async ({ page }) => {
 test("nunca dice «toque»: se avisa que urge", async ({ page }) => {
   await abrirTablero(page, "?nuevo");
   await page.locator(".n-dos").click();
-  const d = page.locator("dialog.drawer[open]");
-  await d.locator(".s-row, .srow, [class*=row]").filter({ hasText: "Probar el flujo" }).first().click();
-  await d.getByRole("button", { name: "Avisar que urge" }).first().click();
-  await expect(d.getByRole("alertdialog")).toContainText("que urge?");
-  await d.getByRole("alertdialog").getByRole("button", { name: "Avisar", exact: true }).click();
-  await expect(d.locator(".nudged")).toContainText("Urge");
+  await carta(page, "Probar el flujo").locator(".n-ir").click();
+  await panel(page).getByRole("button", { name: "Más opciones" }).click();
+  await elegir(page, "Avisar que urge");
+  await expect(aviso(page)).toContainText("ya sabe que urge");
+  await panel(page).getByRole("button", { name: "Más opciones" }).click();
+  await expect(page.locator(".n-pop")).toContainText("Hoy ya avisaste que urge");
   expect(await page.locator("body").innerText()).not.toMatch(/toque/i);
 });
 
@@ -239,9 +257,132 @@ test("con movimiento reducido no hay animaciones de fondo", async ({ page }) => 
   await expect(page.locator(".n-detalles")).toBeHidden();
 });
 
+test("Equipo: aprobar enseña «Quedó» y se deshace", async ({ page }) => {
+  await abrirTablero(page, "?nuevo&visto");
+  await page.locator(".n-dos").click();
+  await expect(page.locator(".n-persona").first()).toHaveAttribute("aria-label", "Diego Lara");
+  const leads = carta(page, "Reporte de leads");
+  await expect(leads).toContainText("Ya lo terminó, revísalo");
+  await leads.getByRole("button", { name: "Sí, quedó" }).click();
+  await expect(leads.locator(".n-sello")).toHaveText("Quedó");
+  await expect(aviso(page)).toContainText("Diego ya lo sabe");
+  await expect(leads).toHaveCount(0);
+  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
+  await expect(leads.getByRole("button", { name: "Sí, quedó" })).toBeVisible();
+});
+
+test("Equipo: «Le falta» pregunta qué y la regresa", async ({ page }) => {
+  await abrirTablero(page, "?nuevo&visto");
+  await page.locator(".n-dos").click();
+  await carta(page, "Reporte de leads").getByRole("button", { name: "Le falta" }).click();
+  const campo = panel(page).getByLabel("¿Qué le falta?");
+  await expect(campo).toBeFocused();
+  await campo.fill("Falta la semana pasada");
+  await campo.press("Enter");
+  await expect(aviso(page)).toContainText("Se lo regresaste a Diego");
+  await expect(panel(page).locator(".n-g", { hasText: "Falta la semana pasada" })).toBeVisible();
+  await expect(panel(page).locator(".n-rev")).toHaveCount(0);
+  await expect(carta(page, "Reporte de leads")).toContainText("Lo trabaja hoy");
+  await expect(page.locator(".n-seg")).toHaveCount(0);
+});
+
+test("Equipo: con mucha gente, las demás esperan y se traen al frente", async ({ page }) => {
+  await abrirTablero(page, "?nuevo&muchos");
+  await page.locator(".n-dos").click();
+  const resto = page.getByRole("region", { name: "Más personas" });
+  await resto.getByRole("button", { name: "Buscar persona" }).click();
+  await page.keyboard.type("nora");
+  await page.keyboard.press("Enter");
+  await expect(page.locator('.n-persona[aria-label="Nora Paz"]')).toBeInViewport();
+  await page.getByRole("button", { name: "Atrasados 1" }).click();
+  await expect(page.locator(".n-persona")).toHaveCount(1);
+  await expect(page.locator(".n-persona")).toHaveAttribute("aria-label", "Iván Mora");
+});
+
+test("lo que pedí se edita ahí mismo", async ({ page }) => {
+  await abrirTablero(page, "?nuevo");
+  await page.locator(".n-dos").click();
+  await carta(page, "Agendar llamada").locator(".n-ir").click();
+  await panel(page).getByLabel("Título").fill("Agendar la llamada");
+  await panel(page).getByLabel("Título").press("Enter");
+  await dato(page, "Para").getByRole("button").click();
+  await elegir(page, "Mañana");
+  await expect(carta(page, "Agendar la llamada")).toContainText("Mañana");
+  const sw = panel(page).getByRole("switch");
+  const antes = await sw.getAttribute("aria-checked");
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", antes === "true" ? "false" : "true");
+});
+
+test("un chat por persona: leer, escribir, responder y destacar", async ({ page }) => {
+  await abrirTablero(page, "?nuevo");
+  const chats = page.locator(".n-tres");
+  await expect(chats.locator(".n-num")).toHaveText("3");
+  await chats.click();
+  const lista = page.locator(".n-chats");
+  await lista.getByRole("button", { name: /Ana Ríos/ }).click();
+  const p = panel(page);
+  await expect(p.locator(".n-g", { hasText: "¿Te mando la liga?" })).toBeInViewport();
+  await expect(chats.locator(".n-num")).toHaveText("1");
+
+  const campo = p.getByLabel("Escríbele a Ana");
+  await campo.fill("Sí, mándamela");
+  await campo.press("Enter");
+  await expect(p.locator(".n-g.yo", { hasText: "Sí, mándamela" })).toHaveCount(1);
+  await expect(lista.locator(".n-cv").first()).toContainText("Tú: Sí, mándamela");
+
+  // Responder a algo de una ficha se queda en esa ficha.
+  const suyo = p.locator(".n-g", { hasText: "Hoy queda" }).first();
+  await suyo.hover();
+  await suyo.getByRole("button", { name: "Responder" }).click();
+  await expect(p.locator(".n-cita")).toContainText("Respondes a Ana");
+  await page.keyboard.press("Escape");
+  await expect(p.locator(".n-cita")).toHaveCount(0);
+  await suyo.hover();
+  await suyo.getByRole("button", { name: "Responder" }).click();
+  await p.getByLabel("Tu respuesta").fill("Va, gracias");
+  await page.keyboard.press("Enter");
+  const mia = p.locator(".n-g.yo", { hasText: "Va, gracias" });
+  await expect(mia).toContainText("Enviar accesos del pixel");
+  await expect(mia).toContainText("Hoy queda");
+
+  await suyo.hover();
+  await suyo.getByRole("button", { name: "Destacar", exact: true }).click();
+  await lista.getByRole("button", { name: /Destacados/ }).click();
+  await p.locator(".n-ds", { hasText: "Hoy queda" }).locator(".n-ir").click();
+  await expect(p.getByLabel("Título")).toHaveValue(/Enviar accesos/);
+  await expect(p.locator(".n-pla .n-g", { hasText: "Va, gracias" })).toBeVisible();
+  await p.getByRole("button", { name: "Regresar" }).click();
+  await expect(p.getByRole("heading", { name: "Destacados" })).toBeVisible();
+});
+
+test("buscar en chats encuentra mensajes, y ⌘K personas y pendientes", async ({ page }) => {
+  await abrirTablero(page, "?nuevo");
+  await page.locator(".n-tres").click();
+  await page.locator(".n-chats").getByLabel("Buscar persona o mensaje").fill("les gusto");
+  await expect(page.locator(".n-chats .n-cv")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(panel(page).locator(".n-g", { hasText: "les gustó la idea" })).toBeInViewport();
+  await panel(page).getByRole("button", { name: "Cerrar" }).click();
+
+  await page.keyboard.press("ControlOrMeta+k");
+  const d = page.locator("dialog.n-buscar");
+  await page.keyboard.type("sofia");
+  await page.keyboard.press("Enter");
+  await expect(d).toHaveCount(0);
+  await expect(panel(page).getByRole("heading", { name: "Sofía Méndez" })).toBeVisible();
+  await panel(page).getByRole("button", { name: "Cerrar" }).click();
+  await expect(panel(page)).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("confirmar fecha y lugar");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Equipo");
+  await expect(panel(page).getByLabel("Título")).toHaveValue(/Fotos del equipo/);
+});
+
 for (const tema of ["oscuro", "claro"]) {
   test(`accesibilidad en ${tema}`, async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     await page.addInitScript((t) => localStorage.setItem("mi-dia:n-tema", t), tema);
     await abrirTablero(page, "?nuevo&home&espera");
     await axe(page, "inicio");
@@ -259,5 +400,19 @@ for (const tema of ["oscuro", "claro"]) {
     await page.keyboard.press("Escape");
     await page.keyboard.press("n");
     await axe(page, "crear");
+    await page.keyboard.press("Escape");
+    await abrirTablero(page, "?nuevo&visto&muchos");
+    await page.locator(".n-dos").click();
+    await axe(page, "equipo");
+    await page.locator(".n-tres").click();
+    await page.locator(".n-chats").getByRole("button", { name: /Diego Lara/ }).click();
+    await axe(page, "chat");
+    await panel(page).getByRole("button", { name: /^Pendientes con/ }).click();
+    await axe(page, "pendientes con");
+    await panel(page).locator(".n-carta .n-ir").first().click();
+    await axe(page, "enviada");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("ana");
+    await axe(page, "buscar");
   });
 }

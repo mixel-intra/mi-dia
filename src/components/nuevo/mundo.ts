@@ -1,0 +1,72 @@
+"use client";
+
+// Lo que comparten Chats, Equipo y las páginas del panel: datos ya listos y qué se puede hacer.
+// Lo arma Tablero.tsx; aquí no se guarda nada.
+
+import { createContext, useContext } from "react";
+import type { Movimiento } from "@/lib/tablero/chats";
+import type { CambiosEnviada, Enviado, MensajeNuevo } from "@/lib/tablero/delegar";
+import type { Etiqueta, Ficha, Persona } from "@/lib/tablero/tipos";
+
+/** Lo que puede enseñar el panel de la derecha. */
+export interface Pagina {
+  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos";
+  /** De la ficha o de la persona. */
+  id: string;
+  /** Se tocó «Le falta»: el campo de abajo pregunta qué. */
+  falta?: boolean;
+  /** Llegar a este mensaje. `n` distingue dos saltos al mismo. */
+  mensaje?: string;
+  n?: number;
+}
+
+export interface Mundo {
+  yo: string;
+  zona: string;
+  hoy: string;
+  minutos: number | null;
+  personas: Persona[];
+  nombre: (id: string) => string;
+  etiquetas: Etiqueta[];
+  porId: Map<string, Etiqueta>;
+  /** Del más viejo al más nuevo. */
+  chat: Movimiento[];
+  enviados: Enviado[];
+  fichas: Ficha[];
+  archivo: Ficha[];
+  /** La que acabo de aprobar: un momento enseña «Quedó». */
+  recien: string | null;
+  porRevisar: ReadonlySet<string>;
+  /** Lo que está abierto a la derecha. */
+  pila: readonly Pagina[];
+  /** Abrir algo desde fuera del panel; `encima`, desde dentro: se puede regresar. */
+  ir: (p: Pagina, encima?: boolean) => void;
+  /** Cambia algo de la página abierta sin salir de ella. */
+  enEsta: (c: Partial<Pagina>) => void;
+  irAMensaje: (m: Movimiento, encima?: boolean) => void;
+  irAFicha: (id: string, encima?: boolean) => void;
+  aprobar: (e: Enviado) => void;
+  regresar: (e: Enviado, motivo: string) => void;
+  editar: (e: Enviado, c: CambiosEnviada) => void;
+  urge: (e: Enviado) => void;
+  retirar: (e: Enviado) => void;
+  eliminar: (e: Enviado) => void;
+  pedir: (persona: string) => void;
+  crearEtiqueta: (nombre: string) => Etiqueta;
+  escribir: (otro: string, m: MensajeNuevo) => Promise<boolean>;
+  destacar: (m: Movimiento) => void;
+  sacarDelArchivo: (f: Ficha) => void;
+  audioDe: (idMensaje: string) => Promise<string>;
+  alError: (texto: string) => void;
+}
+
+const Contexto = createContext<Mundo | null>(null);
+export const DarMundo = Contexto.Provider;
+
+export function useMundo(): Mundo {
+  const m = useContext(Contexto);
+  if (!m) throw new Error("Falta DarMundo");
+  return m;
+}
+
+export const primero = (n: string) => n.split(" ")[0] ?? n;

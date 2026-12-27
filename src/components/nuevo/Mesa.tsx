@@ -12,6 +12,7 @@ import type { EstadoArrastre } from "../tablero/useArrastre";
 import { useEnNavegador, useMedio } from "../tablero/useGuardado";
 import { movimientoReducido } from "../tablero/useFlip";
 import { BotonMenu, MenuEtiqueta } from "./campos";
+import { Pastilla } from "./Equipo";
 import { Detalles, estiloFoto, rutaMini } from "./Escena";
 import { Cara, Icono, Isotipo } from "./iconos";
 import { Menu } from "./Menu";
@@ -47,8 +48,14 @@ interface Props {
   archivadas: number;
   /** Está el inicio encima. */
   oculta: boolean;
-  /** Las conversaciones, por ahora las de siempre. */
+  /** Qué se ve en medio. */
+  vista: "dia" | "equipo";
+  equipo: ReactNode;
+  filtrosEquipo: ReactNode;
+  /** La columna de Chats, junto al menú. */
   chats: ReactNode;
+  chatsAbiertos: boolean;
+  sinLeer: number;
   /** Lo que esté abierto a la derecha. */
   panel: ReactNode;
   alPresionar: (e: PointerEvent<HTMLElement>) => void;
@@ -58,7 +65,8 @@ interface Props {
   alFiltrar: (etiqueta: string | null) => void;
   alCrear: () => void;
   alInicio: () => void;
-  alEquipo: () => void;
+  alVista: (v: "dia" | "equipo") => void;
+  alChats: () => void;
   alBuscar: () => void;
   alAvisos: () => void;
   alArchivar: () => void;
@@ -75,15 +83,18 @@ export function Mesa({ tablero, ...p }: Props) {
   const enNavegador = useEnNavegador();
   const foto = enNavegador ? estiloFoto(fondo, p.noche) : undefined;
   // La ficha abierta se queda a la vista, junto a su panel.
-  const { abierta } = p;
+  const { abierta, vista } = p;
   useEffect(() => {
-    if (!abierta || window.innerWidth <= 700) return;
+    if (!abierta || vista !== "dia" || window.innerWidth <= 700) return;
     tablero.current?.querySelector(`.card[data-id="${abierta}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: movimientoReducido() ? "auto" : "smooth" });
-  }, [abierta, tablero]);
+  }, [abierta, vista, tablero]);
+  // Al volver de Equipo las columnas entran como allá; al abrir la app ya tienen su entrada.
+  const [volvio, setVolvio] = useState(false);
+  if (vista === "equipo" && !volvio) setVolvio(true);
   return (
     <>
       <div className="n-foto" style={foto} aria-hidden="true" />
-      <div className={`app n-win${p.panel ? " con-panel" : ""}${p.oculta ? " oculta" : ""}`} inert={p.oculta}>
+      <div className={`app n-win${p.panel ? " con-panel" : ""}${p.chatsAbiertos ? " con-chats" : ""}${p.oculta ? " oculta" : ""}`} inert={p.oculta}>
         <div className="n-foto n-vid" style={foto} aria-hidden="true" />
         <div className="n-tinte" aria-hidden="true" />
         {a.anima ? <Detalles fondo={fondo.id} dentro /> : null}
@@ -92,14 +103,18 @@ export function Mesa({ tablero, ...p }: Props) {
           <button type="button" className="n-logo" aria-label="Ir al inicio" title="Inicio" onClick={p.alInicio}>
             <Isotipo />
           </button>
-          <button type="button" className="n-uno" aria-current="page" aria-label="Mi día" title="Mi día">
+          <Pastilla de="[aria-current]" clave={vista} />
+          <button type="button" className="n-uno" aria-current={vista === "dia" ? "page" : undefined} aria-label="Mi día" title="Mi día" onClick={() => p.alVista("dia")}>
             <Icono i="tablero" />
           </button>
-          <button type="button" className="n-dos" aria-label={`Equipo${p.porRevisar ? `: ${p.porRevisar} por revisar` : ""}`} title="Equipo" aria-haspopup="dialog" onClick={p.alEquipo}>
+          <button type="button" className="n-dos" aria-label={`Equipo${p.porRevisar ? `: ${p.porRevisar} por revisar` : ""}`} title="Equipo" aria-current={vista === "equipo" ? "page" : undefined} onClick={() => p.alVista("equipo")}>
             <Icono i="equipo" />
             {p.porRevisar ? <span className="n-num a">{p.porRevisar}</span> : null}
           </button>
-          <div className="n-tres">{p.chats}</div>
+          <button type="button" className="n-tres" aria-label={`Chats${p.sinLeer ? `: ${p.sinLeer} sin leer` : ""}`} title="Chats" aria-pressed={p.chatsAbiertos} onClick={p.alChats}>
+            <Icono i="burbuja" />
+            {p.sinLeer ? <span className="n-num">{p.sinLeer}</span> : null}
+          </button>
           <button type="button" className="n-cuatro" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={p.alBuscar}>
             <Icono i="lupa" />
           </button>
@@ -112,9 +127,11 @@ export function Mesa({ tablero, ...p }: Props) {
           <MenuYo yo={p.yo} apariencia={a} alInicio={p.alInicio} alConfigurar={p.alConfigurar} />
         </nav>
 
+        {p.chats}
         <div className="n-esc" onClick={(e) => p.panel && !(e.target as Element).closest("button, .card, input") && p.alTocarFuera()}>
           <header>
-            <h1>Mi día</h1>
+            <h1 key={vista}>{vista === "dia" ? "Mi día" : "Equipo"}</h1>
+            {vista === "equipo" ? p.filtrosEquipo : null}
             <BotonMenu
               nombre="Filtrar"
               className={`n-chip${filtrada ? " si" : ""}`}
@@ -127,11 +144,12 @@ export function Mesa({ tablero, ...p }: Props) {
               {p.avisos.n ? <i className={`n-punto${p.avisos.urge ? " r" : ""}`} /> : null}
             </button>
           </header>
-          <main className="n-tablero" id="board" ref={tablero} aria-label="Tablero" onPointerDown={p.alPresionar}>
+          <main className={`n-tablero${volvio ? " vuelve" : ""}`} id="board" ref={tablero} hidden={vista !== "dia"} aria-label="Tablero" onPointerDown={p.alPresionar}>
             {p.columnas.map(({ c, lista }) => (
               <UnaColumna key={c.id} {...p} c={c} lista={lista} />
             ))}
           </main>
+          {vista === "equipo" ? p.equipo : null}
         </div>
         {p.panel}
         <button type="button" className="n-fab" aria-label="Nuevo pendiente" title="Nuevo pendiente" onClick={p.alCrear}>

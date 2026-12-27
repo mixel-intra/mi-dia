@@ -3,7 +3,8 @@
 
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
-import { contarNoLeidos, esperaVistoBueno, marcarVistos, motivoDeRegreso, TEXTO_DE_VOZ, type Conversacion, type Enviado, type Mensaje, type NotaDeVoz } from "./delegar";
+import { MOVIMIENTO_VACIO, type Movimiento } from "./chats";
+import { contarNoLeidos, esperaVistoBueno, marcarVistos, motivoDeRegreso, TEXTO_DE_VOZ, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { relojDe } from "./fechas";
 import { turnoDe, type Hilo } from "./hilos";
 import type { ColumnaId, Ficha } from "./tipos";
@@ -43,6 +44,14 @@ export interface RepositorioDelegar {
   /** Cerré algo que me enviaron sin pedir visto bueno y quiero que me lo aprueben. */
   /** `a`: a quién, cuando la ficha es mía (sin remitente). */
   pedirOk(id: string, a?: string): Promise<void>;
+  /** Todo mi chat, con todas las personas (docs/02 §35). */
+  chat(): Promise<Movimiento[]>;
+  escribirle(otro: string, m: MensajeNuevo): Promise<{ id: string; at: string }>;
+  /** Con ficha, solo lo de esa ficha; sin ella, todo el chat con esa persona. */
+  leerChat(otro: string, fichaId?: string | null): Promise<void>;
+  destacar(idMensaje: string, si: boolean): Promise<void>;
+  /** Corregir algo que envié; la etiqueta es la mía. */
+  editarEnviada(id: string, cambios: CambiosEnviada): Promise<void>;
   /** Moví una ficha recibida: «te envió un pendiente» queda visto (en la base lo hace un trigger). */
   alMover(id: string): Promise<void>;
 }
@@ -67,6 +76,7 @@ export function repositorioDelegarEnMemoria(
   enviosIniciales: readonly EnvioDePrueba[] = [],
   recibidasIniciales: Record<string, RecibidaDePrueba> = {},
   avisosIniciales: readonly Aviso[] = [],
+  directosIniciales: readonly Movimiento[] = [],
 ): RepositorioDelegarEnMemoria {
   let avisos = [...avisosIniciales];
   // Lo visto no se borra: baja a «Ya leídas» (paquete 1, punto 11).
@@ -77,6 +87,11 @@ export function repositorioDelegarEnMemoria(
     enviosIniciales.map((e) => [e.enviado.id, { ...e, mensajes: [...e.mensajes], toques: [] }]),
   );
   const recibidas = new Map(Object.entries(recibidasIniciales).map(([id, r]) => [id, { ...r, mensajes: [...r.mensajes] }]));
+  const directos = [...directosIniciales];
+  const chatLeido = new Map<string, string>();
+  const destacados = new Set(directos.filter((m) => m.destacado).map((m) => m.id));
+  const respuestas = new Map<string, string>();
+  const regresos = new Set<string>();
   let siguiente = 0;
   const audios = new Map<string, { mime: string; audio: string }>();
   const ahora = () => new Date().toISOString();
@@ -165,6 +180,7 @@ export function repositorioDelegarEnMemoria(
       e.enviado = { ...e.enviado, col: "doing", sinceOn: hoy, doneOn: null };
       e.ficha = { ...e.ficha, col: "doing", sinceOn: hoy, doneAt: null, doneOn: null, prevCol: null };
       e.mensajes.push({ id: `m-${++siguiente}`, autor: yo, tipo: "message", texto, at: ahora() });
+      regresos.add(`m-${siguiente}`);
       e.leidoHasta = ahora();
       verAvisos((a) => a.fichaId === id && (a.tipo === "done" || a.tipo === "status"));
     },
@@ -299,6 +315,84 @@ export function repositorioDelegarEnMemoria(
     },
     async pedirOk() {
       // La ficha es de la pantalla (repositorio del tablero); aquí no hay nada más que guardar.
+    },
+    async chat() {
+      const salida: Movimiento[] = [];
+      const de = (otro: string, f: { id: string; title: string }, mensajes: readonly Mensaje[], leidoHasta: string | null) => {
+        const hasta = Math.max(...[leidoHasta, chatLeido.get(otro)].map((x) => (x ? Date.parse(x) : -Infinity)));
+        for (const m of mensajes)
+          salida.push({
+            ...MOVIMIENTO_VACIO,
+            id: m.id,
+            tipo: m.tipo === "nudge" ? "urge" : "mensaje",
+            otro,
+            autor: m.autor,
+            fichaId: f.id,
+            titulo: f.title,
+            texto: m.texto,
+            at: m.at,
+            respondeA: respuestas.get(m.id) ?? null,
+            voz: m.voz ?? null,
+            destacado: destacados.has(m.id),
+            sinLeer: m.tipo === "message" && m.autor !== yo && Date.parse(m.at) > hasta,
+            regreso: regresos.has(m.id),
+          });
+      };
+      const evento = (tipo: "pide" | "fin" | "ok", otro: string, autor: string, f: { id: string; title: string }, at: string | null | undefined) => {
+        if (at) salida.push({ ...MOVIMIENTO_VACIO, id: `${tipo}-${f.id}`, tipo, otro, autor, fichaId: f.id, titulo: f.title, at });
+      };
+      for (const { enviado: e, ficha, mensajes, leidoHasta } of envios.values()) {
+        if (e.pedida) continue;
+        de(e.para, e, mensajes, leidoHasta);
+        evento("pide", e.para, yo, e, e.sentAt);
+        evento("fin", e.para, e.para, e, e.col === "done" ? ficha.doneAt : null);
+        evento("ok", e.para, yo, e, e.okAt);
+      }
+      for (const f of fichasRecibidas) {
+        if (!f.sentBy) continue;
+        const r = recibidas.get(f.id);
+        de(f.sentBy, f, r?.mensajes ?? [], r?.leidoHasta ?? null);
+        evento("pide", f.sentBy, f.sentBy, f, f.sentAt);
+        evento("fin", f.sentBy, yo, f, f.doneAt);
+        evento("ok", f.sentBy, f.sentBy, f, f.okAt);
+      }
+      for (const m of directos) {
+        const hasta = chatLeido.get(m.otro);
+        salida.push({ ...m, destacado: destacados.has(m.id), sinLeer: m.sinLeer && !(hasta && Date.parse(m.at) <= Date.parse(hasta)) });
+      }
+      return salida;
+    },
+    async escribirle(otro, m) {
+      const texto = m.nota ? TEXTO_DE_VOZ : (m.texto ?? "").replace(/\s+/g, " ").trim();
+      if (!texto) throw new Error("Escribe algo");
+      const id = `m-${++siguiente}`;
+      const at = ahora();
+      const original = m.respondeA ? (await this.chat()).find((x) => x.id === m.respondeA) : undefined;
+      const fichaId = m.fichaId ?? original?.fichaId ?? null;
+      if (fichaId) {
+        const lista = hilo(fichaId) ?? hiloNuevo(fichaId);
+        if (!lista) throw new Error("No existe esa ficha");
+        lista.push({ id, autor: yo, tipo: "message", texto, at, ...(m.nota ? { voz: m.nota.segundos } : {}) });
+      } else directos.push({ ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro, autor: yo, texto, at, voz: m.nota?.segundos ?? null, respondeA: m.respondeA ?? null });
+      if (m.respondeA) respuestas.set(id, m.respondeA);
+      if (m.nota) audios.set(id, { mime: m.nota.mime, audio: m.nota.audio });
+      return { id, at };
+    },
+    async leerChat(otro, fichaId) {
+      if (!fichaId) chatLeido.set(otro, ahora());
+      for (const e of envios.values()) if (e.enviado.para === otro && (!fichaId || e.enviado.id === fichaId)) await this.leer(e.enviado.id);
+      for (const f of fichasRecibidas) if (f.sentBy === otro && (!fichaId || f.id === fichaId)) await this.leer(f.id);
+    },
+    async destacar(idMensaje, si) {
+      if (si) destacados.add(idMensaje);
+      else destacados.delete(idMensaje);
+    },
+    async editarEnviada(id, { title, notes, dueOn, pideOk, tagId }) {
+      const e = envios.get(id);
+      if (!e || e.enviado.pedida) throw new Error("No existe esa ficha");
+      const comun = { ...(title !== undefined ? { title } : {}), ...(notes !== undefined ? { notes } : {}), ...(dueOn !== undefined ? { dueOn } : {}), ...(pideOk !== undefined ? { pideOk } : {}), ...(tagId !== undefined ? { tagId } : {}) };
+      e.enviado = { ...e.enviado, ...comun };
+      e.ficha = { ...e.ficha, ...comun };
     },
     conFichas(fichas: readonly Ficha[]) {
       fichasRecibidas = fichas;

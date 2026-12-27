@@ -8,11 +8,14 @@ import {
   YO_DE_PRUEBA,
   avisosDePrueba,
   diaDePrueba,
+  directosDePrueba,
   enviosDePrueba,
   fichaEnEsperaDePrueba,
   pedidaDePrueba,
   fichasDePrueba,
   historialDePrueba,
+  MAS_PERSONAS,
+  masEnvios,
   recibidasDePrueba,
   type ModoDiaDePrueba,
 } from "@/lib/tablero/datos-de-prueba";
@@ -29,6 +32,7 @@ import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 // ?espera: lo que me enviaron pide visto bueno: al cerrarlo, la tarjeta dice «En espera» (docs/02 §29).
 // ?empezar: deja ver «Empezar mi día» en el pie y en el menú (oculto mientras se pule, decisión 183).
 // ?home: abre con el home de bienvenida, como la app real (paquete 2). Sin él, entra directo al tablero.
+// ?muchos: más gente y más pendientes, para ver Equipo cuando no caben todas (docs/02 §35).
 // ?nuevo / ?antes: el diseño nuevo (docs/02 §34) sale al abrir a mano, desde su inicio (?tablero lo
 // salta); las pruebas de siempre ven el publicado y las suyas lo piden con ?nuevo.
 export default function TableroDePrueba() {
@@ -58,8 +62,10 @@ export default function TableroDePrueba() {
       archivo,
       fichas: todas.filter((f) => !archivo.includes(f)),
       historial: vacio ? {} : historialDePrueba(hoy),
-      envios: vacio ? [] : [...enviosDePrueba(hoy, parametros.has("visto")), ...(pedida ? [pedida.envio] : [])],
+      envios: vacio ? [] : [...enviosDePrueba(hoy, parametros.has("visto")), ...(pedida ? [pedida.envio] : []), ...(parametros.has("muchos") ? masEnvios(hoy) : [])],
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
+      directos: vacio ? [] : directosDePrueba(hoy),
+      personas: parametros.has("muchos") ? [...PERSONAS_DE_PRUEBA, ...MAS_PERSONAS] : PERSONAS_DE_PRUEBA,
       avisos: vacio ? [] : [...(pedida ? [pedida.aviso] : []), ...avisosDePrueba(hoy, parametros.has("visto"))],
       dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
       home: parametros.has("home") || (nuevo && !navigator.webdriver && !parametros.has("tablero")),
@@ -71,7 +77,7 @@ export default function TableroDePrueba() {
       modo="memoria"
       fichasIniciales={inicio.fichas}
       etiquetas={ETIQUETAS_DE_PRUEBA}
-      personas={PERSONAS_DE_PRUEBA}
+      personas={inicio.personas}
       yo={YO_DE_PRUEBA}
       perfil={{ ...PERFIL_INICIAL, role: "Dirección General" }}
       archivoInicial={inicio.archivo}
@@ -79,6 +85,7 @@ export default function TableroDePrueba() {
       historialInicial={inicio.historial}
       enviosIniciales={inicio.envios}
       recibidasIniciales={inicio.recibidas}
+      directosIniciales={inicio.directos}
       avisosIniciales={inicio.avisos}
       diaInicial={inicio.dia}
       zona={ZONA_DEL_EQUIPO}

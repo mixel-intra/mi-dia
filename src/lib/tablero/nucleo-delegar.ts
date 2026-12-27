@@ -7,10 +7,11 @@ import "server-only";
 
 import { conversacionDe, conversacionesRecibidas, enviadosDe, filaAMensaje } from "./conversaciones-servidor";
 import { esTipoAviso, type Aviso } from "./avisos";
+import type { Movimiento } from "./chats";
 import type { Hilo } from "./hilos";
-import { MAX_BYTES_DE_VOZ, MAX_SEGUNDOS_DE_VOZ, motivoDeRegreso, tipoDeVoz, type Conversacion, type Enviado, type Mensaje, type NotaDeVoz } from "./delegar";
+import { MAX_BYTES_DE_VOZ, MAX_SEGUNDOS_DE_VOZ, motivoDeRegreso, tipoDeVoz, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } from "./filas";
-import type { Sesion } from "./nucleo";
+import { ponerEtiqueta, type Sesion } from "./nucleo";
 import type { ColumnaId, Ficha } from "./tipos";
 
 function falla(que: string, error: { message: string } | null): void {
@@ -116,18 +117,23 @@ export async function comentar(sesion: Sesion, idFicha: string, textoPedido: str
 export async function mandarNotaDeVoz(sesion: Sesion, idFicha: string, nota: NotaDeVoz): Promise<Mensaje> {
   const { supabase } = sesion;
   const id = validarId(idFicha);
-  const mime = typeof nota?.mime === "string" ? tipoDeVoz(nota.mime) : null;
-  const segundos = Number(nota?.segundos);
-  const audio = typeof nota?.audio === "string" ? nota.audio : "";
-  if (!mime || !Number.isInteger(segundos) || segundos < 1 || segundos > MAX_SEGUNDOS_DE_VOZ) throw new Error("Dato inválido: nota de voz");
-  // base64: 4 letras por cada 3 bytes.
-  if (!audio || !/^[A-Za-z0-9+/]+=*$/.test(audio) || audio.length > Math.ceil(MAX_BYTES_DE_VOZ / 3) * 4) throw new Error("Dato inválido: nota de voz");
+  const { mime, segundos, audio } = validarNota(nota);
   const { data, error } = await supabase
     .rpc("mandar_nota_de_voz", { p_tarea: id, p_audio: audio, p_mime: mime, p_segundos: segundos })
     .single<{ id: string; task_id: string; author_id: string; kind: "message"; body: string; created_at: string }>();
   falla("mandar la nota de voz", error);
   await marcarLeida(sesion, id);
   return { ...filaAMensaje(data!), voz: segundos };
+}
+
+function validarNota(nota: NotaDeVoz): NotaDeVoz {
+  const mime = typeof nota?.mime === "string" ? tipoDeVoz(nota.mime) : null;
+  const segundos = Number(nota?.segundos);
+  const audio = typeof nota?.audio === "string" ? nota.audio : "";
+  if (!mime || !Number.isInteger(segundos) || segundos < 1 || segundos > MAX_SEGUNDOS_DE_VOZ) throw new Error("Dato inválido: nota de voz");
+  // base64: 4 letras por cada 3 bytes.
+  if (!audio || !/^[A-Za-z0-9+/]+=*$/.test(audio) || audio.length > Math.ceil(MAX_BYTES_DE_VOZ / 3) * 4) throw new Error("Dato inválido: nota de voz");
+  return { mime, segundos, audio };
 }
 
 /** El audio de una nota, para oírla: solo quien está en esa conversación. */
@@ -264,4 +270,108 @@ export async function despacharConversacion({ supabase }: Sesion, idFicha: strin
 export async function pedirVistoBueno({ supabase }: Sesion, idFicha: string, a?: string): Promise<void> {
   const { error } = await supabase.rpc("pedir_visto_bueno", { p_tarea: validarId(idFicha), ...(a ? { p_a: validarId(a) } : {}) });
   falla("pedir el visto bueno", error);
+}
+
+// ── Un chat por persona (docs/02, sección 35) ──
+
+interface FilaChat {
+  id: string;
+  tipo: string;
+  otro_id: string;
+  autor_id: string;
+  tarea_id: string | null;
+  titulo: string | null;
+  texto: string;
+  creado: string;
+  responde_a: string | null;
+  segundos: number | null;
+  destacado: boolean;
+  sin_leer: boolean;
+  regreso: boolean;
+}
+
+const TIPOS_DE_CHAT: readonly string[] = ["mensaje", "urge", "pide", "fin", "ok"];
+
+/** Todo mi chat (public.mi_chat()): mensajes y lo que pasó con las fichas, con todas las personas. */
+export async function cargarChat({ supabase }: Sesion): Promise<Movimiento[]> {
+  const { data, error } = await supabase.rpc("mi_chat");
+  falla("leer el chat", error);
+  return ((Array.isArray(data) ? data : []) as FilaChat[])
+    .filter((f) => TIPOS_DE_CHAT.includes(f.tipo))
+    .map((f) => ({
+      id: f.id,
+      tipo: f.tipo as Movimiento["tipo"],
+      otro: f.otro_id,
+      autor: f.autor_id,
+      fichaId: f.tarea_id,
+      titulo: f.titulo ?? "",
+      texto: f.texto ?? "",
+      at: f.creado,
+      respondeA: f.responde_a,
+      voz: f.segundos === null ? null : Number(f.segundos),
+      destacado: f.destacado === true,
+      sinLeer: f.sin_leer === true,
+      regreso: f.regreso === true,
+    }));
+}
+
+/** Escribirle a alguien del equipo. Devuelve el id y la hora que le puso la base. */
+export async function escribirle({ supabase }: Sesion, idOtro: string, m: MensajeNuevo): Promise<{ id: string; at: string }> {
+  const nota = m?.nota ? validarNota(m.nota) : null;
+  const texto = typeof m?.texto === "string" ? m.texto.replace(/\s+/g, " ").trim() : "";
+  if (!nota && (!texto || texto.length > 2000)) throw new Error("Dato inválido: mensaje");
+  const { data, error } = await supabase
+    .rpc("escribirle", {
+      p_otro: validarId(idOtro),
+      p_texto: nota ? null : texto,
+      p_tarea: m.fichaId ? validarId(m.fichaId) : null,
+      p_responde: m.respondeA ? validarId(m.respondeA) : null,
+      ...(nota ? { p_audio: nota.audio, p_mime: nota.mime, p_segundos: nota.segundos } : {}),
+    })
+    .single<{ id: string; created_at: string }>();
+  falla("mandar el mensaje", error);
+  return { id: data!.id, at: data!.created_at };
+}
+
+/** Leí el chat con alguien, o solo lo de una ficha. */
+export async function leerChat({ supabase }: Sesion, idOtro: string, idFicha?: string | null): Promise<void> {
+  const { error } = await supabase.rpc("leer_chat", { p_otro: validarId(idOtro), p_tarea: idFicha ? validarId(idFicha) : null });
+  falla("marcar como leído", error);
+}
+
+/** Destacar un mensaje, o quitarlo de destacados. Solo lo veo yo. */
+export async function destacar({ supabase, uid }: Sesion, idMensaje: string, si: boolean): Promise<void> {
+  const id = validarId(idMensaje);
+  if (!si) {
+    const { error } = await supabase.from("message_stars").delete().eq("user_id", uid).eq("comment_id", id);
+    return falla("quitarlo de destacados", error);
+  }
+  const { error } = await supabase.from("message_stars").insert({ user_id: uid, comment_id: id });
+  // Ya estaba destacado: es lo que se quería.
+  if (error?.code !== "23505") falla("destacarlo", error);
+}
+
+/** Corregir algo que envié. La etiqueta es mía; lo demás lo ve también quien lo hace. */
+export async function editarEnviada(sesion: Sesion, idFicha: string, c: CambiosEnviada): Promise<void> {
+  const id = validarId(idFicha);
+  const cambios: Record<string, unknown> = {};
+  if (c?.title !== undefined) {
+    const titulo = String(c.title).replace(/\s+/g, " ").trim();
+    if (!titulo || titulo.length > 500) throw new Error("Dato inválido: título");
+    cambios.title = titulo;
+  }
+  if (c?.notes !== undefined) {
+    if (typeof c.notes !== "string" || c.notes.length > 20_000) throw new Error("Dato inválido: notas");
+    cambios.notes = c.notes;
+  }
+  if (c?.dueOn !== undefined) {
+    if (c.dueOn !== null && !/^\d{4}-\d{2}-\d{2}$/.test(c.dueOn)) throw new Error("Dato inválido: fecha");
+    cambios.due_on = c.dueOn;
+  }
+  if (c?.pideOk !== undefined) cambios.needs_ok = c.pideOk === true;
+  if (Object.keys(cambios).length) {
+    const { error } = await sesion.supabase.rpc("editar_enviada", { p_tarea: id, p_cambios: cambios });
+    falla("guardar el cambio", error);
+  }
+  if (c?.tagId !== undefined) await ponerEtiqueta(sesion, id, c.tagId === null ? null : validarId(c.tagId));
 }
