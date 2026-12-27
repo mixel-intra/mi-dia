@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-27 · Diseño nuevo, etapa 1: tablero, menú, ficha e inicio en `/prueba`
+**Hecho:** el diseño de la muestra «Mi día, desde cero» sobre la misma lógica: `src/components/nuevo/`, reglas en `src/lib/tablero/nuevo.ts`, prop `nuevo` de `Tablero`. `guardarFicha` salió de `cerrarHoja` para guardar sin cerrar. Sin cambios en la base. Pruebas: `nuevo.test.ts`, `e2e/nuevo.escritorio.spec.ts` y `e2e/nuevo.telefono.spec.ts` (con axe en claro y oscuro).
+**Falta de esta fase:** Equipo, Chats, Buscar y Configuración todavía abren los paneles de siempre con la paleta nueva. No se ha probado en un iPhone real.
+**Decisiones tomadas:** 204 a 208.
+**Dudas para Mixel o Eyder:** permiso de uso de las fotos y el nombre (`10-pendientes-abiertos.md`).
+**Siguiente paso:** etapa 2, Equipo; después los chats por persona, que sí llevan migración.
+
+---
+
 ## 2026-12-10 · Pedir visto bueno en lo propio
 **Hecho:** una ficha mía ya cerrada se manda a aprobar eligiendo a quién (`tasks.ok_by`). Migración `20261210090000_visto_bueno_en_lo_propio.sql`: `pedir_visto_bueno(p_tarea, p_a)`, `ficha_por_confirmar`, `regresar_ficha`, `enviados()` con `pedida`, `mis_avisos()` con `pedido`, `archivar_hechas`. Pruebas en `supabase/pruebas/conversaciones.test.ts`, `hilos.test.ts` y `e2e/conversaciones.escritorio.spec.ts`.
 **Falta de esta fase:** verlo con dos personas reales (en `/prueba` las demás son simuladas: solo se ve el lado de quien pide). El conector de Claude no pide visto bueno todavía.

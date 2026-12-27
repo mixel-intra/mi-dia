@@ -1,0 +1,252 @@
+"use client";
+
+// El tablero del diseño nuevo: el menú de la izquierda (abajo en teléfono), el encabezado y las
+// cinco columnas sobre el vidrio. Aquí no hay reglas ni guardado: todo llega de Tablero.tsx.
+
+import { Fragment, useEffect, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import type { Conversacion } from "@/lib/tablero/delegar";
+import { quienAprueba } from "@/lib/tablero/delegar";
+import { etiquetaFiltrada, FONDOS, type Tema } from "@/lib/tablero/nuevo";
+import type { Columna, Etiqueta, Ficha, Filtros } from "@/lib/tablero/tipos";
+import type { EstadoArrastre } from "../tablero/useArrastre";
+import { useMedio } from "../tablero/useGuardado";
+import { movimientoReducido } from "../tablero/useFlip";
+import { BotonMenu, MenuEtiqueta } from "./campos";
+import { Detalles, estiloFoto, rutaMini } from "./Escena";
+import { Cara, Icono, Isotipo } from "./iconos";
+import { Menu } from "./Menu";
+import { Tarjeta } from "./Tarjeta";
+
+export interface Apariencia {
+  fondo: string;
+  tema: Tema;
+  ver: number;
+  anima: boolean;
+  alFondo: (id: string) => void;
+  alTema: () => void;
+  alVer: (v: number) => void;
+  alAnima: () => void;
+}
+
+interface Props {
+  columnas: { c: Columna; lista: Ficha[] }[];
+  tablero: RefObject<HTMLElement | null>;
+  arrastre: EstadoArrastre | null;
+  etiquetas: Etiqueta[];
+  porId: Map<string, Etiqueta>;
+  nombre: (id: string) => string;
+  conversaciones: Record<string, Conversacion>;
+  hoy: string;
+  filtros: Filtros;
+  abierta: string | null;
+  yo: { nombre: string; foto: string | null };
+  apariencia: Apariencia;
+  noche: boolean;
+  porRevisar: number;
+  avisos: { n: number; urge: boolean };
+  archivadas: number;
+  /** Está el inicio encima. */
+  oculta: boolean;
+  /** Las conversaciones, por ahora las de siempre. */
+  chats: ReactNode;
+  /** Lo que esté abierto a la derecha. */
+  panel: ReactNode;
+  alPresionar: (e: PointerEvent<HTMLElement>) => void;
+  alAbrir: (id: string) => void;
+  alPalomear: (id: string, origen: { x: number; y: number }) => void;
+  alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
+  alFiltrar: (etiqueta: string | null) => void;
+  alCrear: () => void;
+  alInicio: () => void;
+  alEquipo: () => void;
+  alBuscar: () => void;
+  alAvisos: () => void;
+  alArchivar: () => void;
+  alArchivo: () => void;
+  alConfigurar: () => void;
+  alTocarFuera: () => void;
+}
+
+export function Mesa({ tablero, ...p }: Props) {
+  const { apariencia: a } = p;
+  const fondo = FONDOS.find((f) => f.id === a.fondo) ?? FONDOS[0];
+  const filtrada = etiquetaFiltrada(p.filtros);
+  const foto = estiloFoto(fondo, p.noche);
+  // La ficha abierta se queda a la vista, junto a su panel.
+  const { abierta } = p;
+  useEffect(() => {
+    if (!abierta || window.innerWidth <= 700) return;
+    tablero.current?.querySelector(`.card[data-id="${abierta}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: movimientoReducido() ? "auto" : "smooth" });
+  }, [abierta, tablero]);
+  return (
+    <>
+      <div className="n-foto" style={foto} aria-hidden="true" />
+      <div className={`app n-win${p.panel ? " con-panel" : ""}${p.oculta ? " oculta" : ""}`} inert={p.oculta}>
+        <div className="n-foto n-vid" style={foto} aria-hidden="true" />
+        <div className="n-tinte" aria-hidden="true" />
+        {a.anima ? <Detalles fondo={fondo.id} dentro /> : null}
+
+        <nav className="n-riel" aria-label="Principal">
+          <button type="button" className="n-logo" aria-label="Ir al inicio" title="Inicio" onClick={p.alInicio}>
+            <Isotipo />
+          </button>
+          <button type="button" className="n-uno" aria-current="page" aria-label="Mi día" title="Mi día">
+            <Icono i="tablero" />
+          </button>
+          <button type="button" className="n-dos" aria-label={`Equipo${p.porRevisar ? `: ${p.porRevisar} por revisar` : ""}`} title="Equipo" aria-haspopup="dialog" onClick={p.alEquipo}>
+            <Icono i="equipo" />
+            {p.porRevisar ? <span className="n-num a">{p.porRevisar}</span> : null}
+          </button>
+          <div className="n-tres">{p.chats}</div>
+          <button type="button" className="n-cuatro" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={p.alBuscar}>
+            <Icono i="lupa" />
+          </button>
+          <button type="button" className="n-mas" aria-label="Nuevo pendiente" onClick={p.alCrear}>
+            <Icono i="mas" />
+          </button>
+          <button type="button" className="n-luz" aria-label={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} title={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} onClick={a.alTema}>
+            <Icono i={a.tema === "claro" ? "sol" : "luna"} />
+          </button>
+          <MenuYo yo={p.yo} apariencia={a} alInicio={p.alInicio} alConfigurar={p.alConfigurar} />
+        </nav>
+
+        <div className="n-esc" onClick={(e) => p.panel && !(e.target as Element).closest("button, .card, input") && p.alTocarFuera()}>
+          <header>
+            <h1>Mi día</h1>
+            <BotonMenu
+              nombre="Filtrar"
+              className={`n-chip${filtrada ? " si" : ""}`}
+              menu={(m) => <MenuEtiqueta {...m} etiquetas={p.etiquetas} valor={filtrada} vacio="Todas" alElegir={p.alFiltrar} />}
+            >
+              {(filtrada && p.porId.get(filtrada)?.name) || "Etiqueta"}
+            </BotonMenu>
+            <button type="button" className="n-x n-campana" aria-label={`Avisos${p.avisos.n ? `: ${p.avisos.n} ${p.avisos.n === 1 ? "nuevo" : "nuevos"}` : ""}`} title="Avisos" onClick={p.alAvisos}>
+              <Icono i="campana" />
+              {p.avisos.n ? <i className={`n-punto${p.avisos.urge ? " r" : ""}`} /> : null}
+            </button>
+          </header>
+          <main className="n-tablero" id="board" ref={tablero} aria-label="Tablero" onPointerDown={p.alPresionar}>
+            {p.columnas.map(({ c, lista }) => (
+              <UnaColumna key={c.id} {...p} c={c} lista={lista} />
+            ))}
+          </main>
+        </div>
+        {p.panel}
+        <button type="button" className="n-fab" aria-label="Nuevo pendiente" title="Nuevo pendiente" onClick={p.alCrear}>
+          <Icono i="mas" />
+        </button>
+      </div>
+    </>
+  );
+}
+
+function UnaColumna({ c, lista, ...p }: Omit<Props, "tablero"> & { c: Columna; lista: Ficha[] }) {
+  const aqui = p.arrastre?.col === c.id ? p.arrastre : null;
+  const hueco = aqui ? <div className="placeholder" style={{ height: aqui.alto }} aria-hidden="true" /> : null;
+  const hecho = c.id === "done";
+  return (
+    <section className={`column n-col${aqui ? " is-target" : ""}`} id={`col-${c.id}`} data-col={c.id} aria-labelledby={`h-${c.id}`}>
+      <div className="n-ct">
+        <h2 id={`h-${c.id}`}>{c.nombre}</h2>
+        <small className="count">{lista.length || ""}</small>
+        {hecho && lista.length ? (
+          <button type="button" className="n-x" aria-label="Archivar lo hecho" title="Archivar lo hecho" onClick={p.alArchivar}>
+            <Icono i="caja" />
+          </button>
+        ) : null}
+      </div>
+      <div className="list n-lista" role="list">
+          {lista.map((f) => {
+            const aprueba = quienAprueba(f);
+            return (
+              <Fragment key={f.id}>
+                {aqui && aqui.antesDe === f.id && f.id !== aqui.id ? hueco : null}
+                <Tarjeta
+                  ficha={f}
+                  etiqueta={f.tagId ? p.porId.get(f.tagId) : undefined}
+                  remitente={f.sentBy ? p.nombre(f.sentBy) : ""}
+                  aprueba={aprueba ? p.nombre(aprueba) : ""}
+                  conversacion={f.sentBy ? p.conversaciones[f.id] : undefined}
+                  hoy={p.hoy}
+                  esOrigen={p.arrastre?.id === f.id}
+                  abierta={p.abierta === f.id}
+                  alAbrir={p.alAbrir}
+                  alPalomear={p.alPalomear}
+                  alTecla={p.alTecla}
+                />
+              </Fragment>
+            );
+          })}
+          {aqui && aqui.antesDe === null ? hueco : null}
+        {hecho && p.archivadas ? (
+          <div role="listitem">
+            <button type="button" className="n-arch" onClick={p.alArchivo}>
+              Archivo <small>{p.archivadas}</small>
+              <Icono i="adelante" />
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function MenuYo({ yo, apariencia: a, alInicio, alConfigurar }: { yo: Props["yo"]; apariencia: Apariencia; alInicio: () => void; alConfigurar: () => void }) {
+  const [ancla, setAncla] = useState<HTMLElement | null>(null);
+  const telefono = useMedio("(max-width: 700px)");
+  return (
+    <>
+      <button
+        type="button"
+        className="n-yo"
+        aria-label={`${yo.nombre}: fondo y configuración`}
+        title={yo.nombre}
+        aria-haspopup="menu"
+        aria-expanded={ancla !== null}
+        onClick={(e) => {
+          const b = e.currentTarget;
+          setAncla((x) => (x ? null : b));
+        }}
+      >
+        <Cara nombre={yo.nombre} foto={yo.foto} />
+      </button>
+      {ancla ? (
+        <Menu
+          ancla={ancla}
+          nombre="Fondo y configuración"
+          ancho
+          alCerrar={() => setAncla(null)}
+          cabeza={
+            <>
+              <div className="n-fondos" role="group" aria-label="Fondo">
+                {FONDOS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={f.id === a.fondo}
+                    aria-label={f.nombre}
+                    title={f.nombre}
+                    style={{ backgroundImage: `url("${rutaMini(f.id)}")` }}
+                    onClick={() => a.alFondo(f.id)}
+                  />
+                ))}
+              </div>
+              <label className="n-ver">
+                Cuánto se ve el fondo
+                <input type="range" className="n-rango" min={0} max={100} value={a.ver} style={{ "--p": `${a.ver}%` } as CSSProperties} onChange={(e) => a.alVer(Number(e.target.value))} />
+              </label>
+              <div className="n-anima">
+                <span id="n-anima">Animaciones de fondo</span>
+                <button type="button" className="n-sw" role="switch" aria-checked={a.anima} aria-labelledby="n-anima" onClick={a.alAnima} />
+              </div>
+            </>
+          }
+          opciones={[
+            ...(telefono ? [{ texto: a.tema === "claro" ? "Modo oscuro" : "Modo claro", alElegir: a.alTema }, { texto: "Inicio", alElegir: alInicio }] : []),
+            { texto: "Configuración", alElegir: alConfigurar },
+          ]}
+        />
+      ) : null}
+    </>
+  );
+}

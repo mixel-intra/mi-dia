@@ -36,14 +36,15 @@ import { diaYMes, haceCuanto } from "@/lib/tiempo/tiempo";
 import { HiloConversacion } from "./HiloConversacion";
 import { IconoBasurero, IconoBurbuja, IconoCampana, IconoConversaciones, IconoEstatus, IconoEtiqueta, IconoLupa, IconoPalomita, IconoPersonas, IconoQuitar, IconoRegresar } from "./iconos";
 import { movimientoReducido } from "./useFlip";
+import { usePalabras, type PalabrasUrge } from "./palabras";
 
 type TipoPregunta = "toque" | "retirar" | "eliminar";
 /** Cada acción de la fila pregunta con palabras antes de hacerse (decisión 153). */
-const PREGUNTAS: Record<TipoPregunta, { nombre: string; texto: (el: string) => string; si: string }> = {
-  toque: { nombre: "Confirmar toque", texto: (el) => `¿Darle un toque a ${el}? Le avisa que urge.`, si: "Dar toque" },
+const preguntas = (p: PalabrasUrge): Record<TipoPregunta, { nombre: string; texto: (el: string) => string; si: string }> => ({
+  toque: { nombre: p.dialogo, texto: p.pregunta, si: p.si },
   retirar: { nombre: "Confirmar retiro", texto: () => "¿Retirarlo y regresarlo a tu tablero?", si: "Retirar" },
   eliminar: { nombre: "Confirmar eliminación", texto: (el) => `¿Eliminarlo del tablero de ${el}?`, si: "Eliminar" },
-};
+});
 
 /** Mientras el panel está abierto, se vuelve a leer cada tanto: lo que mueve el otro no llega por tiempo real. */
 const CADA_CUANTO = 15_000;
@@ -173,6 +174,8 @@ function PreguntaVistoBueno({
 
 export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, teTocaAbierta = false, enEspera = [], alVerFicha, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, etiqueta, alError, alCambiar, alCerrar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const palabras = usePalabras();
+  const PREGUNTAS = preguntas(palabras);
   const [lista, setLista] = useState<Enviado[] | null>(null);
   const [cambiaron, setCambiaron] = useState<Set<string>>(new Set());
   const [filtro, setFiltro] = useState<{ personas: string[]; estado: FiltroEstadoEnviados }>({
@@ -311,7 +314,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
       await leer();
       setVersionHilo((v) => v + 1);
     } catch {
-      alError("No se pudo dar el toque. Revisa tu conexión.");
+      alError(palabras.falla);
     } finally {
       setTocando(null);
     }
@@ -377,7 +380,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
               {turno && !porAprobar && e.noLeidos ? "Te escribió · " : null}
               {cambio && !turno ? <b>Cambió · </b> : null}
               {linea.texto}
-              {e.toqueActivo && e.col !== "done" && e.toqueDia ? <span className="nudged"> · Toque {haceCuanto(e.toqueDia, hoy)}</span> : null}
+              {e.toqueActivo && e.col !== "done" && e.toqueDia ? <span className="nudged"> · {palabras.fila(haceCuanto(e.toqueDia, hoy))}</span> : null}
             </span>
             {e.statusText ? (
               <span className="s-note">
@@ -428,8 +431,8 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
                 className="s-act s-urge"
                 type="button"
                 disabled={!puedoDarToque(e, hoy) || tocando === e.id}
-                aria-label={puedoDarToque(e, hoy) ? "Dar un toque: esto urge" : "Toque enviado hoy"}
-                title={puedoDarToque(e, hoy) ? "Dar un toque: esto urge" : "Toque enviado hoy"}
+                aria-label={puedoDarToque(e, hoy) ? palabras.boton : palabras.yaHoy}
+                title={puedoDarToque(e, hoy) ? palabras.boton : palabras.yaHoy}
                 onClick={() => setPreguntando({ id: e.id, tipo: "toque" })}
               >
                 <IconoCampana />

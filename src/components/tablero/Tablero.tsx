@@ -118,6 +118,7 @@ import { HojaFiltros } from "./HojaFiltros";
 import { IconoEnviados, IconoFiltros, IconoLupa, IconoMas } from "./iconos";
 import { useArrastre } from "./useArrastre";
 import { movimientoReducido, useFlip } from "./useFlip";
+import { Palabras, TOQUE, URGE } from "./palabras";
 import { Buscador } from "./Buscador";
 import { Configuracion, type SeccionConfig } from "./Configuracion";
 import { ListaRepetidas } from "./ListaRepetidas";
@@ -146,6 +147,16 @@ import "./fase8.css";
 import "./paquete1.css";
 import "./paquete2.css";
 import "./pulido.css";
+import "../nuevo/nuevo.css";
+import { Crear } from "../nuevo/Crear";
+import { useEscena } from "../nuevo/Escena";
+import { Inicio } from "../nuevo/Inicio";
+import { Mesa } from "../nuevo/Mesa";
+import { Panel } from "../nuevo/Panel";
+import { PanelAvisos } from "../nuevo/PanelAvisos";
+import { PanelFicha } from "../nuevo/PanelFicha";
+import { cieloA } from "@/lib/cielo/cielo";
+import { cuantoSeVe, filtroPorEtiqueta, fondoDe, temaDe, type DestinoInicio, type Tema } from "@/lib/tablero/nuevo";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
@@ -256,11 +267,20 @@ export interface PropsTablero {
   bienvenida?: boolean;
   /** Deja ver «Empezar mi día» en el pie y en el menú. Oculto mientras se pule (decisión 183); en `/prueba`, con `?empezar`. */
   empezar?: boolean;
+  /** El diseño nuevo (docs/02, sección 34). Mientras se prueba, solo en `/prueba`. */
+  nuevo?: boolean;
 }
 
 /** En este equipo, no en la cuenta: la foto del día y cuánto se nota la columna (paquete 2). */
 const CLAVE_FOTO = "mi-dia:fondo";
 const CLAVE_FONDO = "mi-dia:fondo-columna";
+/** Lo del diseño nuevo, también de este equipo. */
+const CLAVES_NUEVO = { fondo: "mi-dia:n-fondo", tema: "mi-dia:n-tema", ver: "mi-dia:n-ver", anima: "mi-dia:n-anima" };
+
+function Escena({ fondo, tema, ver, noche }: { fondo: string; tema: Tema; ver: number; noche: boolean }) {
+  useEscena(fondo, tema, ver, noche);
+  return null;
+}
 
 type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId };
 
@@ -296,6 +316,7 @@ export function Tablero({
   archivoInicial,
   bienvenida: conBienvenida = false,
   empezar: conEmpezar = false,
+  nuevo = false,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   // Configuración, archivo y buscador (paquete 1, puntos 12 y 13).
@@ -382,6 +403,12 @@ export function Tablero({
   }, [hoy]);
   const [fondoGuardado, guardarFondo] = useGuardado(CLAVE_FONDO);
   const fondoColumna = leerFondo(fondoGuardado);
+  // ── El diseño nuevo ──
+  const [nFondo, ponerNFondo] = useGuardado(CLAVES_NUEVO.fondo);
+  const [nTema, ponerNTema] = useGuardado(CLAVES_NUEVO.tema);
+  const [nVer, ponerNVer] = useGuardado(CLAVES_NUEVO.ver);
+  const [nAnima, ponerNAnima] = useGuardado(CLAVES_NUEVO.anima);
+  const [avisosAbiertos, setAvisosAbiertos] = useState(false);
 
   // ── Delegar (Fase 4) ──
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
@@ -1129,6 +1156,7 @@ export function Tablero({
 
   /** Abre la hoja. Si me la enviaron: deja de ser nueva y el toque queda visto («Urge» sigue). */
   function abrirFicha(id: string) {
+    setAvisosAbiertos(false);
     setHoja({ tipo: "editar", id });
     const f = fichasRef.current.find((x) => x.id === id);
     if (!f?.sentBy) return;
@@ -1397,8 +1425,7 @@ export function Tablero({
       return;
     }
     const id = h.id;
-    const previas = fichasRef.current;
-    let ficha = previas.find((f) => f.id === id);
+    const ficha = fichasRef.current.find((f) => f.id === id);
     if (!ficha) return;
     if (cierre.tipo === "eliminar") {
       const r = eliminar(fichasRef.current, id);
@@ -1424,8 +1451,14 @@ export function Tablero({
       borrado.current = { id, timer: window.setTimeout(confirmarBorrado, DURACION_AVISO) };
       return;
     }
-    if (cierre.tipo !== "guardar") return;
-    const v = cierre.valores;
+    if (cierre.tipo === "guardar") guardarFicha(id, cierre.valores);
+  }
+
+  /** Guarda lo que cambió de una ficha. `enVivo`: el panel sigue abierto, así que no se mueve el foco. */
+  function guardarFicha(id: string, v: ValoresHoja, enVivo = false) {
+    const previas = fichasRef.current;
+    let ficha = previas.find((f) => f.id === id);
+    if (!ficha) return;
     // «Repetir» primero y aparte: no depende de que algo más haya cambiado.
     aplicarRepetir(id, v);
     ficha = fichasRef.current.find((f) => f.id === id) ?? ficha;
@@ -1458,7 +1491,7 @@ export function Tablero({
     const cambiaCol = destino !== ficha.col && destino !== "inbox";
     const m = cambiaCol ? mover(base, id, destino, primeraDe(base, destino, id), ahora) : null;
     if (!e && !m) {
-      enfocar.current = id;
+      if (!enVivo) enfocar.current = id;
       if (ce || ca) {
         ponerFichas(conEstatusOAvance);
         if (ca) pulso.current = id;
@@ -1470,7 +1503,7 @@ export function Tablero({
     }
     const r = e && m ? combinar(e, m) : (e ?? m)!;
     prepararFlip(280, true);
-    enfocar.current = id;
+    if (!enVivo) enfocar.current = id;
     if (m || ca) pulso.current = id;
     ponerFichas(r.fichas);
     if (e) {
@@ -1849,7 +1882,7 @@ export function Tablero({
     if (!t || !c || t.scrollWidth <= t.clientWidth) return;
     // En teléfono la columna se alinea a la izquierda, bajo el título (decisión 168); si no, al centro.
     const alInicio = getComputedStyle(t).scrollSnapType !== "none";
-    t.scrollTo({ left: alInicio ? c.offsetLeft - 16 : c.offsetLeft - (t.clientWidth - c.offsetWidth) / 2, behavior: movimientoReducido() ? "auto" : "smooth" });
+    t.scrollTo({ left: alInicio ? c.offsetLeft - (nuevo ? 18 : 16) : c.offsetLeft - (t.clientWidth - c.offsetWidth) / 2, behavior: movimientoReducido() ? "auto" : "smooth" });
   }
 
   const sincronizarSelector = useCallback(() => {
@@ -2031,8 +2064,191 @@ export function Tablero({
     novedades: avisosNuevos.filter((a) => destinoAviso(a).tipo === "enviados").length,
   };
 
+  // ── El diseño nuevo: lo mismo, pintado de otra forma ──
+  const fondoNuevo = fondoDe(nFondo);
+  const temaNuevo = temaDe(nTema);
+  const animado = nAnima !== "0";
+  const nochePlena = minutos !== null && cieloA(minutos).noche;
+  const alCambiarHilos = () => {
+    void recargarConversaciones();
+    void recargarAvisos();
+    void recargarEnviados();
+    void recargarHilos();
+  };
+  const verPendienteDeHilo = (h: Hilo) => {
+    if (!h.enviada) return abrirFicha(h.fichaId);
+    const hecho = enviados.find((e) => e.id === h.fichaId)?.col === "done";
+    setPanelEnviados({ abierto: true, persona: h.otro, estado: hecho ? "done" : "open", fila: h.fichaId });
+  };
+  const chats = (
+    <Conversaciones
+      hilos={hilos}
+      yo={yo}
+      nombre={nombre}
+      zona={zona}
+      hoy={hoy}
+      repo={repoDelegar}
+      version={versionVivo}
+      alCambiar={alCambiarHilos}
+      alDespachar={despacharHilo}
+      alVerPendiente={verPendienteDeHilo}
+      alError={errorDelegar}
+    />
+  );
+  const hiloDeLaFicha = fichaAbierta?.sentBy ? (
+    <HiloConversacion
+      fichaId={fichaAbierta.id}
+      titulo={fichaAbierta.title}
+      otro={fichaAbierta.sentBy}
+      yo={yo}
+      nombre={nombre}
+      zona={zona}
+      hoy={hoy}
+      repo={repoDelegar}
+      version={versionVivo}
+      alCambiar={() => {
+        void recargarConversaciones();
+        void recargarAvisos();
+      }}
+      alError={errorDelegar}
+    />
+  ) : undefined;
+  const cerrarPanel = () => {
+    if (idAbierta) enfocar.current = idAbierta;
+    setHoja(null);
+    setAvisosAbiertos(false);
+  };
+  const entrarNuevo = (a: DestinoInicio) => {
+    entrarAlTablero(a === "equipo" ? "enviados" : "tablero");
+    // Los chats siguen siendo los de siempre: se abren con su botón.
+    if (a === "chats") requestAnimationFrame(() => document.querySelector<HTMLElement>(".n-riel .btn-chats")?.click());
+  };
+  const panelNuevo =
+    fichaAbierta && valoresHoja ? (
+      <Panel key="panel" nombre="Pendiente" de={hoja} alCerrar={cerrarPanel}>
+          <PanelFicha
+            key={fichaAbierta.id}
+            ficha={fichaAbierta}
+            etiquetas={etiquetas}
+            personas={destinatarios}
+            remitente={fichaAbierta.sentBy ? nombre(fichaAbierta.sentBy) : ""}
+            aprueba={fichaAbierta.sentBy ? nombre(fichaAbierta.sentBy) : fichaAbierta.okBy ? nombre(fichaAbierta.okBy) : ""}
+            repetir={valoresHoja.repetir}
+            conversacion={hiloDeLaFicha}
+            zona={zona}
+            hoy={hoy}
+            minutos={minutos}
+            cargarHistorial={cargarHistorial}
+            alCambiar={(cambios) => {
+              if (cambios.para) setHoja(null);
+              guardarFicha(fichaAbierta.id, { ...valoresHoja, ...cambios }, true);
+            }}
+            alMover={(col) => moverFicha(fichaAbierta.id, col, primeraDe(fichasRef.current, col, fichaAbierta.id))}
+            alCrearEtiqueta={crearEtiqueta}
+            alEliminar={() => cerrarHoja({ tipo: "editar", id: fichaAbierta.id }, { tipo: "eliminar" })}
+          />
+      </Panel>
+    ) : avisosAbiertos ? (
+      <Panel key="panel" nombre="Avisos" de="avisos" alCerrar={cerrarPanel}>
+          <PanelAvisos
+            nuevos={avisosNuevos}
+            leidos={avisosLeidos}
+            nombre={nombre}
+            cuando={(at) => momento(at, zona, hoy)}
+            alElegir={(a) => {
+              setAvisosAbiertos(false);
+              elegirAviso(a);
+            }}
+            alMarcarTodo={marcarTodoVisto}
+          />
+      </Panel>
+    ) : null;
+
   return (
-    <>
+    <Palabras.Provider value={nuevo ? URGE : TOQUE}>
+      {nuevo ? (
+        <>
+          <Escena fondo={fondoNuevo.id} tema={temaNuevo} ver={cuantoSeVe(nVer)} noche={nochePlena} />
+          <Mesa
+            columnas={columnasVistas}
+            tablero={tablero}
+            arrastre={arrastre}
+            etiquetas={etiquetas}
+            porId={porId}
+            nombre={nombre}
+            conversaciones={conversacionesConTurno}
+            hoy={hoy}
+            filtros={filtros}
+            abierta={idAbierta}
+            yo={{ nombre: nombre(yo), foto: perfil.photo }}
+            apariencia={{
+              fondo: fondoNuevo.id,
+              tema: temaNuevo,
+              ver: cuantoSeVe(nVer),
+              anima: animado,
+              alFondo: ponerNFondo,
+              alTema: () => ponerNTema(temaNuevo === "claro" ? "oscuro" : "claro"),
+              alVer: (v) => ponerNVer(String(v)),
+              alAnima: () => ponerNAnima(animado ? "0" : "1"),
+            }}
+            noche={nochePlena}
+            porRevisar={enviados.filter(esperaVistoBueno).length}
+            avisos={{ n: avisosNuevos.length, urge: avisosNuevos.some((a) => a.tipo === "nudge") }}
+            archivadas={archivo.length}
+            oculta={enHome}
+            chats={chats}
+            panel={panelNuevo}
+            alPresionar={alPresionar}
+            alAbrir={alAbrir}
+            alPalomear={alPalomear}
+            alTecla={alTecla}
+            alFiltrar={(id) => cambiarFiltros(filtroPorEtiqueta(id))}
+            alCrear={() => setHoja({ tipo: "crear", col: colActual === "doing" && window.innerWidth <= 700 ? "doing" : "todo" })}
+            alInicio={() => {
+              setHoja(null);
+              setAvisosAbiertos(false);
+              enHomeRef.current = true;
+              setEnHome(true);
+            }}
+            alEquipo={() => setPanelEnviados({ abierto: true, persona: null })}
+            alBuscar={() => setBuscador("todo")}
+            alAvisos={() => {
+              setHoja(null);
+              setAvisosAbiertos((a) => !a);
+            }}
+            alArchivar={archivarHecho}
+            alArchivo={() => setBuscador("archivo")}
+            alConfigurar={() => setConfig({})}
+            alTocarFuera={cerrarPanel}
+          />
+          {enHome ? (
+            <Inicio
+              fecha={fechaDeBienvenida(fechaLarga(hoy))}
+              titulo={minutos === null ? "" : tituloDeBienvenida(saludo(zona, new Date()), primerNombre, yaEntroHoy)}
+              cuentas={{
+                hoy: fichas.filter((f) => f.col === "doing").length,
+                revisar: enviados.filter(esperaVistoBueno).length,
+                mensajes: hilos.filter((h) => h.teToca).length,
+              }}
+              fondo={fondoNuevo.id}
+              anima={animado}
+              alEntrar={entrarNuevo}
+            />
+          ) : null}
+          {hoja?.tipo === "crear" && valoresHoja ? (
+            <Crear
+              inicial={valoresHoja}
+              etiquetas={etiquetas}
+              personas={destinatarios}
+              hoy={hoy}
+              alCrearEtiqueta={crearEtiqueta}
+              alGuardar={(valores) => cerrarHoja(hoja, { tipo: "guardar", valores })}
+              alCerrar={() => setHoja(null)}
+            />
+          ) : null}
+        </>
+      ) : (
+        <>
       <Cielo zona={zona} />
       <Fondo indice={foto.indice} parte={minutos === null ? null : parteDelDia(minutos)} nitida={enHome} />
       {enHome ? (
@@ -2095,28 +2311,7 @@ export function Tablero({
               {enviados.some(meToca) ? <span className="badge" /> : null}
             </button>
             <BotonVista vista={vista} alAlternar={alternarVista} />
-            <Conversaciones
-              hilos={hilos}
-              yo={yo}
-              nombre={nombre}
-              zona={zona}
-              hoy={hoy}
-              repo={repoDelegar}
-              version={versionVivo}
-              alCambiar={() => {
-                void recargarConversaciones();
-                void recargarAvisos();
-                void recargarEnviados();
-                void recargarHilos();
-              }}
-              alDespachar={despacharHilo}
-              alVerPendiente={(h) => {
-                if (!h.enviada) return abrirFicha(h.fichaId);
-                const hecho = enviados.find((e) => e.id === h.fichaId)?.col === "done";
-                setPanelEnviados({ abierto: true, persona: h.otro, estado: hecho ? "done" : "open", fila: h.fichaId });
-              }}
-              alError={errorDelegar}
-            />
+            {chats}
             <Campana
               avisos={campana.visibles}
               leidos={avisosLeidos}
@@ -2271,6 +2466,8 @@ export function Tablero({
           </RelojDelDia>
         </footer>
       </div>
+        </>
+      )}
 
       {!enLinea || esperandoRed ? (
         <p className="sin-red glass" role="status">
@@ -2286,7 +2483,7 @@ export function Tablero({
         {anuncio}
       </div>
 
-      {hoja && valoresHoja ? (
+      {!nuevo && hoja && valoresHoja ? (
         <HojaFicha
           key={hoja.tipo === "editar" ? hoja.id : `nueva-${hoja.col}`}
           ficha={hoja.tipo === "editar" ? fichaAbierta : null}
@@ -2304,26 +2501,7 @@ export function Tablero({
               ? nombre(conversaciones[fichaAbierta.id].urgePor!).split(" ")[0]
               : undefined
           }
-          conversacion={
-            fichaAbierta?.sentBy ? (
-              <HiloConversacion
-                fichaId={fichaAbierta.id}
-                titulo={fichaAbierta.title}
-                otro={fichaAbierta.sentBy}
-                yo={yo}
-                nombre={nombre}
-                zona={zona}
-                hoy={hoy}
-                repo={repoDelegar}
-                version={versionVivo}
-                alCambiar={() => {
-                  void recargarConversaciones();
-                  void recargarAvisos();
-                }}
-                alError={errorDelegar}
-              />
-            ) : undefined
-          }
+          conversacion={hiloDeLaFicha}
           alPedirOk={hoja.tipo === "editar" ? (a) => pedirVistoBueno(hoja.id, a) : undefined}
           alTocarFuera={(x, y) => {
             // Tocar otra tarjeta con una ficha abierta: se guarda esta y se abre la otra (decisión 164).
@@ -2456,6 +2634,6 @@ export function Tablero({
           alCerrar={() => setHojaFiltros(false)}
         />
       ) : null}
-    </>
+    </Palabras.Provider>
   );
 }
