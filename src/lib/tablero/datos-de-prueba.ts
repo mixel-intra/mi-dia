@@ -245,6 +245,17 @@ export function recibidasDePrueba(hoy: string): Record<string, RecibidaDePrueba>
   };
 }
 
+/** Lo que se platica sin pendiente de por medio, por persona (prototipo del chat por persona). */
+export function sueltosDePrueba(hoy: string): Record<string, Mensaje[]> {
+  const ayer = sumarDias(hoy, -1);
+  return {
+    ana: [
+      { id: "m-s1", autor: YO_DE_PRUEBA, tipo: "message", texto: "¿Mañana sí hay junta con el hotel?", at: aLas(ayer, "17:32") },
+      { id: "m-s2", autor: "ana", tipo: "message", texto: "Sí, a las 10. ¿Te mando la liga?", at: aLas(hoy, "07:52") },
+    ],
+  };
+}
+
 /** `vistoBueno`: el «Reporte de leads» que Diego ya cerró espera mi visto bueno (/prueba?visto). */
 export function enviosDePrueba(hoy: string, vistoBueno = false): EnvioDePrueba[] {
   const envio = (

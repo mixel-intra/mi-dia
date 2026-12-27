@@ -146,18 +146,22 @@ import "./fase8.css";
 import "./paquete1.css";
 import "./paquete2.css";
 import "./pulido.css";
+import "./chat.css";
+import "./limpio.css";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
 import { destinoAviso, marcarLeidos, separarAvisos, sinMensajes, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { enEspera, esperaVistoBueno, meToca, regresarRetirada, SIN_CONVERSACION, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
+import { tareasEntreNosotros } from "@/lib/tablero/chats";
+import { aplicarPendiente, enEspera, esperaVistoBueno, meToca, regresarRetirada, SIN_CONVERSACION, type Conversacion, type Enviado, type Mensaje, type PendienteEnviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar, type RepositorioDelegarEnMemoria } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
 import { PanelEnviados } from "./PanelEnviados";
 import { useTiempoReal, type CambioEnVivo } from "./useTiempoReal";
+import { ChatPorPersona, type ControlChat } from "./ChatPorPersona";
 import { Conversaciones } from "./Conversaciones";
 import { fichasQueMeTocan, type Hilo } from "@/lib/tablero/hilos";
 import { comoServidor, esFallaDeRed, esperarConexion } from "@/lib/tablero/sin-conexion";
@@ -256,6 +260,10 @@ export interface PropsTablero {
   bienvenida?: boolean;
   /** Deja ver «Empezar mi día» en el pie y en el menú. Oculto mientras se pule (decisión 183); en `/prueba`, con `?empezar`. */
   empezar?: boolean;
+  /** Prototipo, solo `/prueba`: un chat por persona en lugar de uno por ficha, con estos mensajes sueltos. */
+  chatPorPersona?: Record<string, Mensaje[]>;
+  /** Prototipo (solo /prueba, docs/10): el tablero con lo menos posible a la vista. */
+  limpio?: boolean;
 }
 
 /** En este equipo, no en la cuenta: la foto del día y cuánto se nota la columna (paquete 2). */
@@ -289,6 +297,8 @@ export function Tablero({
   conversacionesIniciales,
   enviosIniciales,
   recibidasIniciales,
+  chatPorPersona,
+  limpio = false,
   avisosIniciales,
   diaInicial,
   enviadosIniciales,
@@ -387,7 +397,7 @@ export function Tablero({
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
     modo === "base"
       ? repositorioDelegarServidor
-      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [])),
+      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [], chatPorPersona)),
   );
   const [conversaciones, setConversaciones] = useState<Record<string, Conversacion>>(conversacionesIniciales ?? {});
   const [panelEnviados, setPanelEnviados] = useState<{
@@ -1146,6 +1156,14 @@ export function Tablero({
     // Un cambio de columna en algo de mi tablero (me lo regresaron) abre la ficha, no Enviados.
     const esMia = a.tipo === "status" && fichasRef.current.some((x) => x.id === a.fichaId);
     if (destino.tipo === "enviados" && !esMia) {
+      // Con chat por persona, el aviso lleva a la carpeta de esa tarea: ahí se responde.
+      const e = enviados.find((x) => x.id === a.fichaId);
+      if (controlChat.current && e) {
+        setAvisos((lista) => lista.map((x) => (x.fichaId === e.id ? { ...x, leido: true } : x)));
+        void repoDelegar.marcarVistos([{ id: e.id, col: e.col }]).catch(() => undefined);
+        controlChat.current.abrir(e.para, e.id);
+        return;
+      }
       setPanelEnviados({ abierto: true, persona: destino.persona, estado: destino.estado, fila: destino.fila ? a.fichaId : null });
       return;
     }
@@ -1252,11 +1270,12 @@ export function Tablero({
   // La tarjeta de una recibida cuya conversación me toca lleva «Te toca».
   const conversacionesConTurno = useMemo(() => {
     const tocan = fichasQueMeTocan(hilos);
-    if (!tocan.size) return conversaciones;
+    // Con chat por persona no hay turnos: la tarjeta solo cuenta sus mensajes.
+    if (chatPorPersona || !tocan.size) return conversaciones;
     const salida = { ...conversaciones };
     for (const id of tocan) salida[id] = { ...(salida[id] ?? SIN_CONVERSACION), teToca: true };
     return salida;
-  }, [conversaciones, hilos]);
+  }, [conversaciones, hilos, chatPorPersona]);
   /** «No necesita respuesta»: sale de «Te toca» al instante; vuelve si escriben otra vez. */
   const despacharHilo = useCallback(
     (h: Hilo) => {
@@ -1279,6 +1298,7 @@ export function Tablero({
   // Las tres se pintan al instante y se mandan cuando el aviso ya no se puede deshacer (igual que
   // el borrado de una ficha propia): así «Deshacer» no tiene que reconstruir nada en el tablero
   // de la otra persona.
+  const controlChat = useRef<ControlChat>(null);
   const [pendienteEnviado, setPendienteEnviado] = useState<PendienteEnviado | null>(null);
   /** La operación ya se guardó: el panel la suelta en cuanto vuelve a leer la lista. */
   const pendienteGuardado = useRef(false);
@@ -2005,6 +2025,22 @@ export function Tablero({
         : null;
   const idAbierta = hoja?.tipo === "editar" ? hoja.id : null;
   const destinatarios = personas.filter((p) => p.id !== yo);
+  const alCambiarChats = () => {
+    void recargarConversaciones();
+    void recargarAvisos();
+    void recargarEnviados();
+    void recargarHilos();
+  };
+  /** Del chat al pendiente: lo recibido abre su ficha; lo enviado, su fila en Enviados. */
+  const verDesdeChat = (id: string, enviada: boolean, persona: string) => {
+    if (!enviada) return abrirFicha(id);
+    const hecho = enviados.find((e) => e.id === id)?.col === "done";
+    setPanelEnviados({ abierto: true, persona, estado: hecho ? "done" : "open", fila: id });
+  };
+  const conEnviado = (id: string, hacer: (e: Enviado) => void) => {
+    const e = enviados.find((x) => x.id === id);
+    if (e) hacer(e);
+  };
   const cargarHistorial = useCallback(
     () => (idAbierta ? repo.current!.historial(idAbierta) : Promise.resolve([])),
     [idAbierta],
@@ -2031,6 +2067,25 @@ export function Tablero({
     novedades: avisosNuevos.filter((a) => destinoAviso(a).tipo === "enviados").length,
   };
 
+  const chat = chatPorPersona ? (
+    <ChatPorPersona
+      control={controlChat}
+      tareas={tareasEntreNosotros(aplicarPendiente(enviados, pendienteEnviado, hoy, new Date().toISOString()), fichas)}
+      personas={destinatarios}
+      yo={yo}
+      zona={zona}
+      hoy={hoy}
+      repo={repoDelegar as RepositorioDelegarEnMemoria}
+      senal={hilos}
+      alCambiar={alCambiarChats}
+      alVerTarea={(t) => verDesdeChat(t.id, t.suya, t.persona)}
+      alAprobar={(t) => conEnviado(t.id, darVistoBueno)}
+      alRegresar={(t, motivo) => conEnviado(t.id, (e) => regresarEnviada(e, motivo))}
+      alVerEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
+      alError={errorDelegar}
+    />
+  ) : null;
+
   return (
     <>
       <Cielo zona={zona} />
@@ -2049,7 +2104,7 @@ export function Tablero({
         />
       ) : null}
       <div
-        className={`app${enHome ? " tras-home" : ""}${entrando ? " rise" : ""}`}
+        className={`app${limpio ? " limpio" : ""}${enHome ? " tras-home" : ""}${entrando ? " rise" : ""}`}
         inert={enHome}
         style={{ "--colfill": fondoColumna / 100 } as CSSProperties}
       >
@@ -2083,40 +2138,43 @@ export function Tablero({
               <IconoFiltros tam={16} />
               {filtrando ? <span className="badge" /> : null}
             </button>
-            <button
-              className="btn-ghost glass btn-enviados"
-              type="button"
-              aria-haspopup="dialog"
-              aria-label="Enviados"
-              onClick={() => setPanelEnviados({ abierto: true, persona: null })}
-            >
-              <IconoEnviados />
-              <span className="lbl">Enviados</span>
-              {enviados.some(meToca) ? <span className="badge" /> : null}
-            </button>
-            <BotonVista vista={vista} alAlternar={alternarVista} />
-            <Conversaciones
-              hilos={hilos}
-              yo={yo}
-              nombre={nombre}
-              zona={zona}
-              hoy={hoy}
-              repo={repoDelegar}
-              version={versionVivo}
-              alCambiar={() => {
-                void recargarConversaciones();
-                void recargarAvisos();
-                void recargarEnviados();
-                void recargarHilos();
-              }}
-              alDespachar={despacharHilo}
-              alVerPendiente={(h) => {
-                if (!h.enviada) return abrirFicha(h.fichaId);
-                const hecho = enviados.find((e) => e.id === h.fichaId)?.col === "done";
-                setPanelEnviados({ abierto: true, persona: h.otro, estado: hecho ? "done" : "open", fila: h.fichaId });
-              }}
-              alError={errorDelegar}
-            />
+            {limpio ? (
+              <button className="barra-buscar glass" type="button" aria-label="Buscar" aria-haspopup="dialog" onClick={() => setBuscador("todo")}>
+                <IconoLupa />
+                <span>Buscar</span>
+              </button>
+            ) : null}
+            {limpio ? null : (
+              <button
+                className="btn-ghost glass btn-enviados"
+                type="button"
+                aria-haspopup="dialog"
+                aria-label="Enviados"
+                onClick={() => setPanelEnviados({ abierto: true, persona: null })}
+              >
+                <IconoEnviados />
+                <span className="lbl">Enviados</span>
+                {enviados.some(chatPorPersona ? esperaVistoBueno : meToca) ? <span className="badge" /> : null}
+              </button>
+            )}
+            {limpio ? null : <BotonVista vista={vista} alAlternar={alternarVista} />}
+            {chatPorPersona ? (
+              limpio ? null : chat
+            ) : (
+              <Conversaciones
+                hilos={hilos}
+                yo={yo}
+                nombre={nombre}
+                zona={zona}
+                hoy={hoy}
+                repo={repoDelegar}
+                version={versionVivo}
+                alCambiar={alCambiarChats}
+                alDespachar={despacharHilo}
+                alVerPendiente={(h) => verDesdeChat(h.fichaId, h.enviada, h.otro)}
+                alError={errorDelegar}
+              />
+            )}
             <Campana
               avisos={campana.visibles}
               leidos={avisosLeidos}
@@ -2146,40 +2204,47 @@ export function Tablero({
               }
               alBuscar={() => setHojaFiltros(true)}
             />
-            <button
-              className="btn-primary"
-              type="button"
-              aria-label="Nuevo pendiente"
-              onClick={() => {
-                setCompositor(null);
-                setHoja({ tipo: "crear", col: "todo" });
-              }}
-            >
-              <IconoMas tam={14} grosor={2} />
-              <span className="lbl">Nuevo</span>
-            </button>
+            {limpio ? null : (
+              <button
+                className="btn-primary"
+                type="button"
+                aria-label="Nuevo pendiente"
+                onClick={() => {
+                  setCompositor(null);
+                  setHoja({ tipo: "crear", col: "todo" });
+                }}
+              >
+                <IconoMas tam={14} grosor={2} />
+                <span className="lbl">Nuevo</span>
+              </button>
+            )}
           </div>
         </header>
 
-        <Anillos
-          hoy={anillo}
-          racha={racha}
-          enviados={anilloEnviados}
-          concentrado={concentrado}
-          atras={atras}
-          alConcentrar={() => concentrar(!concentrado)}
-          alAbrirEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
-        />
+        {limpio ? null : (
+          <Anillos
+            hoy={anillo}
+            racha={racha}
+            enviados={anilloEnviados}
+            concentrado={concentrado}
+            atras={atras}
+            alConcentrar={() => concentrar(!concentrado)}
+            alAbrirEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
+          />
+        )}
 
-        <BarraFiltros
-          filtros={filtros}
-          grupos={grupos}
-          visibles={totalVisibles}
-          total={totalFichas}
-          alCambiar={cambiarFiltros}
-          alLimpiar={limpiarFiltros}
-          alAbrir={() => setHojaFiltros(true)}
-        />
+        {/* En limpio, la barra solo sale mientras hay algo filtrado. */}
+        {limpio && !filtrando ? null : (
+          <BarraFiltros
+            filtros={filtros}
+            grupos={grupos}
+            visibles={totalVisibles}
+            total={totalFichas}
+            alCambiar={cambiarFiltros}
+            alLimpiar={limpiarFiltros}
+            alAbrir={() => setHojaFiltros(true)}
+          />
+        )}
 
         <main
           className={`board${vista === "compact" ? " compact" : ""}`}
@@ -2199,6 +2264,7 @@ export function Tablero({
               nombre={nombre}
               conversaciones={conversacionesConTurno}
               enPlan={enPlan}
+              textoEspera={limpio ? "Falta su visto bueno" : undefined}
               hoy={hoy}
               arrastre={arrastre}
               alArchivar={c.id === "done" ? archivarHecho : undefined}
@@ -2232,17 +2298,21 @@ export function Tablero({
         </main>
 
         {/* Teléfono: un solo «+» flotante. Crea en Hoy si estás viendo Hoy; si no, en Por hacer. */}
-        <button
-          className="btn-primary fab"
-          type="button"
-          aria-label="Nuevo pendiente"
-          onClick={() => {
-            setCompositor(null);
-            setHoja({ tipo: "crear", col: colActual === "doing" ? "doing" : "todo" });
-          }}
-        >
-          <IconoMas tam={18} grosor={1.8} />
-        </button>
+        {/* En limpio va igual en escritorio, con el chat a un lado: arriba se mira, abajo se hace. */}
+        <div className={limpio ? "flota" : "sin-caja"}>
+          {limpio && chatPorPersona ? chat : null}
+          <button
+            className="btn-primary fab"
+            type="button"
+            aria-label="Nuevo pendiente"
+            onClick={() => {
+              setCompositor(null);
+              setHoja({ tipo: "crear", col: colActual === "doing" ? "doing" : "todo" });
+            }}
+          >
+            <IconoMas tam={18} grosor={1.8} />
+          </button>
+        </div>
 
         {/* Teléfono: la lupa, abajo a la izquierda, abre el buscador a pantalla completa (decisión 171). */}
         <button className="icon-btn glass fab-buscar" type="button" aria-label="Buscar" aria-haspopup="dialog" onClick={() => setBuscador("todo")}>
@@ -2266,9 +2336,12 @@ export function Tablero({
               Salir de concentración
             </button>
           ) : null}
-          <RelojDelDia zona={zona}>
-            <BotonDelDia estado={pie} alEmpezar={abrirEmpezar} alAdelantar={abrirAdelantar} alCerrar={abrirCerrar} />
-          </RelojDelDia>
+          {/* En limpio, el pie sale solo cuando hay algo que hacer en él. */}
+          {limpio && (pie.tipo === "reloj" || pie.tipo === "vacio") ? null : (
+            <RelojDelDia zona={zona}>
+              <BotonDelDia estado={pie} alEmpezar={abrirEmpezar} alAdelantar={abrirAdelantar} alCerrar={abrirCerrar} />
+            </RelojDelDia>
+          )}
         </footer>
       </div>
 
@@ -2343,6 +2416,7 @@ export function Tablero({
           teTocaAbierta={panelEnviados.teToca}
           filaInicial={panelEnviados.fila ?? null}
           enEspera={fichas.filter(enEspera)}
+          soloVistoBueno={Boolean(chatPorPersona)}
           alVerFicha={(id) => {
             setPanelEnviados({ abierto: false, persona: null });
             abrirFicha(id);
@@ -2413,6 +2487,7 @@ export function Tablero({
           alNuevaEtiqueta={() => crearEtiqueta(nombreEtiquetaNueva(etiquetasRef.current)).id}
           fondo={fondoColumna}
           alFondo={(v) => guardarFondo(String(acomodarFondo(v)))}
+          vista={limpio ? { actual: vista, alCambiar: ponerVista } : undefined}
           archivadas={archivo}
           alRegresar={regresarDelArchivo}
           hoy={hoy}
@@ -2442,6 +2517,14 @@ export function Tablero({
           hoy={hoy}
           alElegir={elegirResultado}
           alCerrar={() => setBuscador(null)}
+          alFiltrar={
+            limpio && buscador === "todo"
+              ? () => {
+                  setBuscador(null);
+                  setHojaFiltros(true);
+                }
+              : undefined
+          }
         />
       ) : null}
 

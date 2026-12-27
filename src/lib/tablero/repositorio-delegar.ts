@@ -4,6 +4,7 @@
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
 import { contarNoLeidos, esperaVistoBueno, marcarVistos, motivoDeRegreso, TEXTO_DE_VOZ, type Conversacion, type Enviado, type Mensaje, type NotaDeVoz } from "./delegar";
+import { estatusDeEnviado, type FichaDeChat, type Renglon } from "./chats";
 import { relojDe } from "./fechas";
 import { turnoDe, type Hilo } from "./hilos";
 import type { ColumnaId, Ficha } from "./tipos";
@@ -47,6 +48,17 @@ export interface RepositorioDelegar {
   alMover(id: string): Promise<void>;
 }
 
+/** Chat por persona (prototipo): por ahora solo existe en memoria, para /prueba. */
+export interface RepositorioChats {
+  /** Todo lo que se ha dicho con cada persona. */
+  chats(): Promise<Renglon[]>;
+  /** Un mensaje o una nota de voz, sobre un pendiente o suelto (`fichaId` nulo). */
+  escribir(persona: string, que: { texto: string } | { nota: NotaDeVoz }, fichaId: string | null): Promise<void>;
+  /** Abrí la plática suelta con esta persona: queda leída. Lo de cada tarea se lee al abrir su carpeta (`leer`). */
+  leerSueltos(persona: string): Promise<void>;
+  audioDeVoz(idMensaje: string): Promise<{ mime: string; audio: string }>;
+}
+
 interface Envio {
   enviado: Enviado;
   ficha: Ficha;
@@ -57,7 +69,7 @@ interface Envio {
 }
 
 /** En memoria: la pantalla le cuenta qué fichas hay, para el título y el remitente de las recibidas. */
-export interface RepositorioDelegarEnMemoria extends RepositorioDelegar {
+export interface RepositorioDelegarEnMemoria extends RepositorioDelegar, RepositorioChats {
   conFichas(fichas: readonly Ficha[]): void;
 }
 
@@ -67,6 +79,7 @@ export function repositorioDelegarEnMemoria(
   enviosIniciales: readonly EnvioDePrueba[] = [],
   recibidasIniciales: Record<string, RecibidaDePrueba> = {},
   avisosIniciales: readonly Aviso[] = [],
+  sueltosIniciales: Record<string, Mensaje[]> = {},
 ): RepositorioDelegarEnMemoria {
   let avisos = [...avisosIniciales];
   // Lo visto no se borra: baja a «Ya leídas» (paquete 1, punto 11).
@@ -108,8 +121,9 @@ export function repositorioDelegarEnMemoria(
   };
   /** Hasta dónde despaché cada conversación. Las demás personas (simuladas) nunca despachan. */
   const despachadas = new Map<string, string>();
-  /** Las recibidas de las que se sabe título y remitente (los pone la pantalla: `conFichas`). */
-
+  /** Mensajes sin pendiente y hasta dónde leí a cada persona (chat por persona). */
+  const sueltos = new Map(Object.entries(sueltosIniciales).map(([p, l]) => [p, [...l]]));
+  const leidoDe = new Map<string, string>();
 
   return {
     async enviar(ficha, para, vistoBueno = false) {
@@ -184,7 +198,7 @@ export function repositorioDelegarEnMemoria(
       return [...envios.values()].map(resumen);
     },
     async marcarVistos(vistos) {
-      verAvisos((a) => a.tipo === "status" || a.tipo === "done");
+      verAvisos((a) => (a.tipo === "status" || a.tipo === "done") && vistos.some((v) => v.id === a.fichaId));
       for (const v of vistos) {
         const e = envios.get(v.id);
         if (e) e.enviado = { ...e.enviado, vistoCol: v.col };
@@ -299,6 +313,56 @@ export function repositorioDelegarEnMemoria(
     },
     async pedirOk() {
       // La ficha es de la pantalla (repositorio del tablero); aquí no hay nada más que guardar.
+    },
+    async chats() {
+      const renglones: Renglon[] = [];
+      const leido = (at: string, hasta: string | null) => hasta !== null && Date.parse(at) <= Date.parse(hasta);
+      const agregar = (persona: string, ficha: FichaDeChat | null, mensajes: readonly Mensaje[], hasta: string | null) => {
+        for (const m of mensajes) {
+          renglones.push({
+            id: m.id,
+            persona,
+            autor: m.autor,
+            tipo: m.tipo === "nudge" ? "toque" : "mensaje",
+            texto: m.texto,
+            at: m.at,
+            ...(m.voz ? { voz: m.voz } : {}),
+            ficha,
+            leido: leido(m.at, hasta),
+            ...(m.visto ? { visto: true } : {}),
+          });
+        }
+      };
+      for (const e of envios.values()) {
+        const x = e.enviado;
+        // Lo que solo me pidieron aprobar no tiene conversación (docs/02 §33).
+        if (x.pedida) continue;
+        agregar(x.para, { id: x.id, titulo: x.title, enviada: true }, marcarVistos(e.mensajes, yo, e.vistoHasta ?? null), e.leidoHasta);
+        const estatus = estatusDeEnviado(x, e.leidoHasta);
+        if (estatus) renglones.push(estatus);
+      }
+      for (const f of fichasRecibidas) {
+        if (!f.sentBy) continue;
+        const r = recibidas.get(f.id);
+        agregar(f.sentBy, { id: f.id, titulo: f.title, enviada: false }, r?.mensajes ?? [], r?.leidoHasta ?? null);
+      }
+      for (const [persona, lista] of sueltos) agregar(persona, null, lista, leidoDe.get(persona) ?? null);
+      return renglones;
+    },
+    async escribir(persona, que, fichaId) {
+      if (fichaId) {
+        await ("nota" in que ? this.mandarVoz(fichaId, que.nota) : this.comentar(fichaId, que.texto));
+        return;
+      }
+      const mensaje: Mensaje = { id: `m-${++siguiente}`, autor: yo, tipo: "message", texto: TEXTO_DE_VOZ, at: ahora() };
+      if ("nota" in que) {
+        mensaje.voz = que.nota.segundos;
+        audios.set(mensaje.id, { mime: que.nota.mime, audio: que.nota.audio });
+      } else mensaje.texto = que.texto.replace(/\s+/g, " ").trim();
+      sueltos.set(persona, [...(sueltos.get(persona) ?? []), mensaje]);
+    },
+    async leerSueltos(persona) {
+      leidoDe.set(persona, ahora());
     },
     conFichas(fichas: readonly Ficha[]) {
       fichasRecibidas = fichas;

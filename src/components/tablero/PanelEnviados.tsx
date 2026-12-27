@@ -60,6 +60,8 @@ interface Props {
   /** Lo que yo cerré y espera el visto bueno de quien me lo envió (docs/02 §32). */
   enEspera?: Ficha[];
   alVerFicha?: (id: string) => void;
+  /** Con chat por persona (prototipo), «Te toca» es solo lo que espera mi visto bueno. */
+  soloVistoBueno?: boolean;
   personas: Persona[];
   yo: string;
   zona: string;
@@ -99,7 +101,7 @@ export function iniciales(nombre: string): string {
  * «¿Quedó bien?»: «Sí, quedó» lo aprueba. «Regresarlo» abre un renglón para decir qué le falta;
  * sin ese texto no se puede regresar.
  */
-function PreguntaVistoBueno({
+export function PreguntaVistoBueno({
   texto,
   alAprobar,
   alRegresar,
@@ -171,7 +173,7 @@ function PreguntaVistoBueno({
   );
 }
 
-export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, teTocaAbierta = false, enEspera = [], alVerFicha, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, etiqueta, alError, alCambiar, alCerrar }: Props) {
+export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, teTocaAbierta = false, enEspera = [], alVerFicha, soloVistoBueno = false, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, etiqueta, alError, alCambiar, alCerrar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [lista, setLista] = useState<Enviado[] | null>(null);
   const [cambiaron, setCambiaron] = useState<Set<string>>(new Set());
@@ -210,7 +212,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
   // Se abre desplegada cuando se llega buscando algo: desde la bienvenida, un aviso o una persona.
   // «En espera» se pliega igual que «Te toca»; abre desplegada porque es corta.
   const [verEspera, setVerEspera] = useState(true);
-  const [verTeToca, setVerTeToca] = useState(teTocaAbierta || filaInicial !== null || estadoInicial === "done" || persona !== null);
+  const [verTeToca, setVerTeToca] = useState(soloVistoBueno || teTocaAbierta || filaInicial !== null || estadoInicial === "done" || persona !== null);
   // La fila que se abrió estando en «Te toca» se queda ahí mientras siga abierta, aunque al
   // leerla o responderla ya no me toque: no brinca a media lectura.
   const [fijaEnTurno, setFijaEnTurno] = useState<string | null>(null);
@@ -334,9 +336,10 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     (!etiquetaActiva || e.tagId === etiquetaActiva.id) && coincideEnviado(e, texto, nombre(e.para), e.tagId && etiqueta ? etiqueta(e.tagId) : "");
   // «Te toca» va arriba con cualquier filtro de avance (para mí sigue abierto) y no se repite abajo.
   const laAbierta = abierta ? todos.find((e) => e.id === abierta) : undefined;
-  const fija = laAbierta && (fijaEnTurno === laAbierta.id || meToca(laAbierta)) ? laAbierta.id : null;
+  const toca = soloVistoBueno ? esperaVistoBueno : meToca;
+  const fija = laAbierta && (fijaEnTurno === laAbierta.id || toca(laAbierta)) ? laAbierta.id : null;
   if (fija !== fijaEnTurno && (lista || !abierta)) setFijaEnTurno(fija);
-  const teToca = todos.filter((e) => (meToca(e) || e.id === fija) && (!filtro.personas.length || filtro.personas.includes(e.para)) && pasa(e));
+  const teToca = todos.filter((e) => (toca(e) || e.id === fija) && (!filtro.personas.length || filtro.personas.includes(e.para)) && pasa(e));
   const enTeToca = new Set(teToca.map((e) => e.id));
   const grupos = agruparEnviados(
     todos,
@@ -537,7 +540,7 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
   return (
     <dialog
       ref={dialogo}
-      className="drawer"
+      className={`drawer${soloVistoBueno ? " claro" : ""}`}
       aria-labelledby="sentTitle"
       onCancel={(ev) => {
         // React pasa hacia arriba el Esc y el «close» de la conversación completa: solo los míos.
@@ -735,10 +738,10 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
 
         <div className="sent-body">
           {teToca.length ? (
-            <section className={`sx-sec sx-turn${verTeToca ? " is-open" : ""}`} aria-label="Te toca">
+            <section className={`sx-sec sx-turn${verTeToca ? " is-open" : ""}`} aria-label={soloVistoBueno ? "Falta tu visto bueno" : "Te toca"}>
               <button type="button" className="sx-turn-h" aria-expanded={verTeToca} onClick={() => setVerTeToca(!verTeToca)}>
                 <i className="live" aria-hidden="true" />
-                <span>Te toca</span>
+                <span>{soloVistoBueno ? "Falta tu visto bueno" : "Te toca"}</span>
                 <span className="n">{teToca.length}</span>
                 {flecha}
               </button>
@@ -746,10 +749,10 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
             </section>
           ) : null}
           {enEspera.length ? (
-            <section className={`sx-sec sx-turn sx-wait${verEspera ? " is-open" : ""}`} aria-label="En espera">
+            <section className={`sx-sec sx-turn sx-wait${verEspera ? " is-open" : ""}`} aria-label={soloVistoBueno ? "Esperas su visto bueno" : "En espera"}>
               <button type="button" className="sx-turn-h" aria-expanded={verEspera} onClick={() => setVerEspera(!verEspera)}>
                 <i className="dot-wait" aria-hidden="true" />
-                <span>En espera</span>
+                <span>{soloVistoBueno ? "Esperas su visto bueno" : "En espera"}</span>
                 <span className="n">{enEspera.length}</span>
                 {flecha}
               </button>

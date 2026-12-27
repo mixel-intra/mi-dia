@@ -25,7 +25,7 @@ import {
   type Perfil,
 } from "@/lib/tablero/configuracion";
 import { MAX_ETIQUETA, PALETA_ETIQUETAS } from "@/lib/tablero/etiquetas";
-import type { Etiqueta, Ficha } from "@/lib/tablero/tipos";
+import type { Etiqueta, Ficha, Vista } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { IconoBasurero, IconoCamara, IconoLupa, IconoPalomita, IconoVolver } from "./iconos";
 import { DibujoEtiqueta, MarcaEtiqueta, nombreIcono } from "./MarcaEtiqueta";
@@ -133,6 +133,8 @@ interface Props {
   /** Qué tanto se nota la columna detrás de las fichas, de 0 a 100 (paquete 2, punto 4). Se guarda en este equipo. */
   fondo: number;
   alFondo: (valor: number) => void;
+  /** Expandida o compacta, en lugar del fondo de columna (prototipo limpio: ya no hay marco de columna). */
+  vista?: { actual: Vista; alCambiar: (v: Vista) => void };
   /** Lo archivado, para la sección Archivo. */
   archivadas: readonly Ficha[];
   /** «Regresar al tablero»: la ficha vuelve a Hecho. */
@@ -159,6 +161,7 @@ export function Configuracion({
   alNuevaEtiqueta,
   fondo,
   alFondo,
+  vista,
   archivadas,
   alRegresar,
   hoy,
@@ -426,22 +429,35 @@ export function Configuracion({
             {seccion === "day" ? (
               <div className="pane">
                 <h4 className="pf-h">Tablero</h4>
-                <p className="pf-note">Qué tanto se nota la columna detrás de las fichas.</p>
-                <label className="pf-range" htmlFor="skinFill">
-                  <span>Sin fondo</span>
-                  <input
-                    type="range"
-                    id="skinFill"
-                    min={0}
-                    max={100}
-                    step={5}
-                    value={fondo}
-                    aria-label="Qué tanto se nota la columna detrás de las fichas"
-                    aria-valuetext={textoDeFondo(fondo)}
-                    onChange={(e) => alFondo(Number(e.target.value))}
-                  />
-                  <output htmlFor="skinFill">{textoDeFondo(fondo)}</output>
-                </label>
+                {vista ? (
+                  <div className="seg" role="radiogroup" aria-label="Vista de las fichas">
+                    {(["full", "compact"] as const).map((v) => (
+                      <label key={v}>
+                        <input type="radio" name="vista" checked={vista.actual === v} onChange={() => vista.alCambiar(v)} />
+                        <span>{v === "full" ? "Expandida" : "Compacta"}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <p className="pf-note">Qué tanto se nota la columna detrás de las fichas.</p>
+                    <label className="pf-range" htmlFor="skinFill">
+                      <span>Sin fondo</span>
+                      <input
+                        type="range"
+                        id="skinFill"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={fondo}
+                        aria-label="Qué tanto se nota la columna detrás de las fichas"
+                        aria-valuetext={textoDeFondo(fondo)}
+                        onChange={(e) => alFondo(Number(e.target.value))}
+                      />
+                      <output htmlFor="skinFill">{textoDeFondo(fondo)}</output>
+                    </label>
+                  </>
+                )}
                 <h4 className="pf-h">Se repiten</h4>
                 <p className="pf-note">Las tareas que se crean solas en tu Hoy cuando les toca.</p>
                 <button className="more-btn" type="button" disabled={!repetidas} onClick={alVerRepetidas}>
