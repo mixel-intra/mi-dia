@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-26 · Prototipo: un chat por persona
+**Hecho:** prototipo en `/prueba` (`ChatPorPersona.tsx`, `chat.css`, `chats.ts`). El tablero real no cambia.
+**Falta de esta fase:** que Eyder lo pruebe y decida; la base (mensajes sin ficha y lo leído por persona).
+**Decisiones tomadas:** ninguna todavía; la pregunta está en `docs/10`.
+**Dudas para Mixel o Eyder:** si se queda, ¿se van los turnos («Te toca», «Esperando respuesta») de los mensajes?
+**Siguiente paso:** ajustar con lo que diga Eyder y pasarlo a la base.
+
+---
+
 ## 2026-12-10 · Pedir visto bueno en lo propio
 **Hecho:** una ficha mía ya cerrada se manda a aprobar eligiendo a quién (`tasks.ok_by`). Migración `20261210090000_visto_bueno_en_lo_propio.sql`: `pedir_visto_bueno(p_tarea, p_a)`, `ficha_por_confirmar`, `regresar_ficha`, `enviados()` con `pedida`, `mis_avisos()` con `pedido`, `archivar_hechas`. Pruebas en `supabase/pruebas/conversaciones.test.ts`, `hilos.test.ts` y `e2e/conversaciones.escritorio.spec.ts`.
 **Falta de esta fase:** verlo con dos personas reales (en `/prueba` las demás son simuladas: solo se ve el lado de quien pide). El conector de Claude no pide visto bueno todavía.

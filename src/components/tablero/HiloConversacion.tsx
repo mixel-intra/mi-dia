@@ -213,7 +213,7 @@ function Hilo({
   );
 }
 
-function Responder({
+export function Responder({
   otro,
   nombreCompleto,
   id,

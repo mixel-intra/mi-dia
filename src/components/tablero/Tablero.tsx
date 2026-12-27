@@ -146,18 +146,20 @@ import "./fase8.css";
 import "./paquete1.css";
 import "./paquete2.css";
 import "./pulido.css";
+import "./chat.css";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
 import { destinoAviso, marcarLeidos, separarAvisos, sinMensajes, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { enEspera, esperaVistoBueno, meToca, regresarRetirada, SIN_CONVERSACION, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
+import { enEspera, esperaVistoBueno, meToca, regresarRetirada, SIN_CONVERSACION, type Conversacion, type Enviado, type Mensaje, type PendienteEnviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar, type RepositorioDelegarEnMemoria } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
 import { PanelEnviados } from "./PanelEnviados";
 import { useTiempoReal, type CambioEnVivo } from "./useTiempoReal";
+import { ChatPorPersona } from "./ChatPorPersona";
 import { Conversaciones } from "./Conversaciones";
 import { fichasQueMeTocan, type Hilo } from "@/lib/tablero/hilos";
 import { comoServidor, esFallaDeRed, esperarConexion } from "@/lib/tablero/sin-conexion";
@@ -256,6 +258,8 @@ export interface PropsTablero {
   bienvenida?: boolean;
   /** Deja ver «Empezar mi día» en el pie y en el menú. Oculto mientras se pule (decisión 183); en `/prueba`, con `?empezar`. */
   empezar?: boolean;
+  /** Prototipo, solo `/prueba`: un chat por persona en lugar de uno por ficha, con estos mensajes sueltos. */
+  chatPorPersona?: Record<string, Mensaje[]>;
 }
 
 /** En este equipo, no en la cuenta: la foto del día y cuánto se nota la columna (paquete 2). */
@@ -289,6 +293,7 @@ export function Tablero({
   conversacionesIniciales,
   enviosIniciales,
   recibidasIniciales,
+  chatPorPersona,
   avisosIniciales,
   diaInicial,
   enviadosIniciales,
@@ -387,7 +392,7 @@ export function Tablero({
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
     modo === "base"
       ? repositorioDelegarServidor
-      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [])),
+      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [], chatPorPersona)),
   );
   const [conversaciones, setConversaciones] = useState<Record<string, Conversacion>>(conversacionesIniciales ?? {});
   const [panelEnviados, setPanelEnviados] = useState<{
@@ -1252,11 +1257,12 @@ export function Tablero({
   // La tarjeta de una recibida cuya conversación me toca lleva «Te toca».
   const conversacionesConTurno = useMemo(() => {
     const tocan = fichasQueMeTocan(hilos);
-    if (!tocan.size) return conversaciones;
+    // Con chat por persona no hay turnos: la tarjeta solo cuenta sus mensajes.
+    if (chatPorPersona || !tocan.size) return conversaciones;
     const salida = { ...conversaciones };
     for (const id of tocan) salida[id] = { ...(salida[id] ?? SIN_CONVERSACION), teToca: true };
     return salida;
-  }, [conversaciones, hilos]);
+  }, [conversaciones, hilos, chatPorPersona]);
   /** «No necesita respuesta»: sale de «Te toca» al instante; vuelve si escriben otra vez. */
   const despacharHilo = useCallback(
     (h: Hilo) => {
@@ -2005,6 +2011,18 @@ export function Tablero({
         : null;
   const idAbierta = hoja?.tipo === "editar" ? hoja.id : null;
   const destinatarios = personas.filter((p) => p.id !== yo);
+  const alCambiarChats = () => {
+    void recargarConversaciones();
+    void recargarAvisos();
+    void recargarEnviados();
+    void recargarHilos();
+  };
+  /** Del chat al pendiente: lo recibido abre su ficha; lo enviado, su fila en Enviados. */
+  const verDesdeChat = (id: string, enviada: boolean, persona: string) => {
+    if (!enviada) return abrirFicha(id);
+    const hecho = enviados.find((e) => e.id === id)?.col === "done";
+    setPanelEnviados({ abierto: true, persona, estado: hecho ? "done" : "open", fila: id });
+  };
   const cargarHistorial = useCallback(
     () => (idAbierta ? repo.current!.historial(idAbierta) : Promise.resolve([])),
     [idAbierta],
@@ -2092,31 +2110,36 @@ export function Tablero({
             >
               <IconoEnviados />
               <span className="lbl">Enviados</span>
-              {enviados.some(meToca) ? <span className="badge" /> : null}
+              {enviados.some(chatPorPersona ? esperaVistoBueno : meToca) ? <span className="badge" /> : null}
             </button>
             <BotonVista vista={vista} alAlternar={alternarVista} />
-            <Conversaciones
-              hilos={hilos}
-              yo={yo}
-              nombre={nombre}
-              zona={zona}
-              hoy={hoy}
-              repo={repoDelegar}
-              version={versionVivo}
-              alCambiar={() => {
-                void recargarConversaciones();
-                void recargarAvisos();
-                void recargarEnviados();
-                void recargarHilos();
-              }}
-              alDespachar={despacharHilo}
-              alVerPendiente={(h) => {
-                if (!h.enviada) return abrirFicha(h.fichaId);
-                const hecho = enviados.find((e) => e.id === h.fichaId)?.col === "done";
-                setPanelEnviados({ abierto: true, persona: h.otro, estado: hecho ? "done" : "open", fila: h.fichaId });
-              }}
-              alError={errorDelegar}
-            />
+            {chatPorPersona ? (
+              <ChatPorPersona
+                personas={destinatarios}
+                yo={yo}
+                zona={zona}
+                hoy={hoy}
+                repo={repoDelegar as RepositorioDelegarEnMemoria}
+                senal={hilos}
+                alCambiar={alCambiarChats}
+                alVerFicha={(f, persona) => verDesdeChat(f.id, f.enviada, persona)}
+                alError={errorDelegar}
+              />
+            ) : (
+              <Conversaciones
+                hilos={hilos}
+                yo={yo}
+                nombre={nombre}
+                zona={zona}
+                hoy={hoy}
+                repo={repoDelegar}
+                version={versionVivo}
+                alCambiar={alCambiarChats}
+                alDespachar={despacharHilo}
+                alVerPendiente={(h) => verDesdeChat(h.fichaId, h.enviada, h.otro)}
+                alError={errorDelegar}
+              />
+            )}
             <Campana
               avisos={campana.visibles}
               leidos={avisosLeidos}
@@ -2343,6 +2366,7 @@ export function Tablero({
           teTocaAbierta={panelEnviados.teToca}
           filaInicial={panelEnviados.fila ?? null}
           enEspera={fichas.filter(enEspera)}
+          soloVistoBueno={Boolean(chatPorPersona)}
           alVerFicha={(id) => {
             setPanelEnviados({ abierto: false, persona: null });
             abrirFicha(id);

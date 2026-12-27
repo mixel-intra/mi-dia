@@ -85,6 +85,7 @@ Están implementados en el prototipo; revísalos.
 - **Seguridad y privacidad.** Nada definido más allá de "cada quien ve lo suyo".
 - **Idiomas.** Solo español de México.
 
+- **¿Un chat por persona en lugar de uno por ficha? (26 dic, prototipo).** Diagnóstico: los mensajes quedan partidos en muchos hilos de 2 o 3, una conversación contestada y despachada ya no se encuentra, el estatus lleva preguntas que no avisan, y no se puede escribir sin ficha. Prototipo en `/prueba` (a mano ya sale; `?chat=ficha` enseña lo de hoy): un hilo por persona, cada mensaje con su pendiente, mensajes sueltos, estatus y movimientos en el hilo, y un solo número (sin leer; el estatus escrito cuenta). Sin turnos ni palomita; «Te toca» de Enviados queda solo para vistos buenos. Vive en `ChatPorPersona.tsx`, `chat.css` y `src/lib/tablero/chats.ts`; no toca la base ni `/`. Falta que Eyder decida; si va, hay que guardar mensajes sin ficha y lo leído por persona (migración con RLS).
 - **«Te toca» de Enviados (9 dic).** Los mensajes ya salieron de la campana (decisión 197). Enviados conserva su grupo «Te toca» con su regla vieja (mensajes sin leer, no «último mensaje»): falta decidir si se quita ahora que el panel lo cubre.
 
 - **Notas de voz en un iPhone real.** Grabar y oír solo se probó en Chrome con un micrófono de mentira. Safari graba en otro formato (mp4) y a veces pide un segundo toque para reproducir.

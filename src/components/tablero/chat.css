@@ -1,0 +1,271 @@
+/* Chat por persona (prototipo, solo /prueba). La navegación va en vidrio; lo que se lee, sólido. */
+.cp {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  width: 700px;
+  height: min(76vh, 580px);
+  overflow: hidden;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--sheet) 62%, transparent);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-glass);
+  transform-origin: top right;
+  animation: menu-in 0.2s var(--ease);
+}
+.cp-gente {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 10px;
+}
+.cp .cp-p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cp .cp-p:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.cp .cp-p[aria-current] {
+  background: var(--cp-solido);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+}
+.cp {
+  --cp-solido: #fff;
+}
+:root[data-night] .cp,
+:root[data-theme="dark"] .cp {
+  --cp-solido: #1b1c20;
+}
+.cp-p .avatar {
+  flex: none;
+  opacity: 1;
+}
+.cp-t {
+  flex: 1;
+  min-width: 0;
+}
+.cp-t b,
+.cp-t span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cp-t b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.cp-t span {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.cp-n {
+  flex: none;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.cp-platica {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--cp-solido);
+}
+.cp-platica header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 20px 8px;
+}
+.cp-platica h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+.cp .cp-volver {
+  display: none;
+}
+.cp-hilo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 20px 12px;
+}
+/* Pocos mensajes: abajo, junto a donde se escribe. */
+.cp-hilo::before {
+  content: "";
+  margin-top: auto;
+}
+.cp-hilo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.cp-hilo .msg:not(.mine) {
+  background: color-mix(in srgb, var(--ink) 6%, var(--cp-solido));
+  box-shadow: none;
+}
+.cp .cp-ficha {
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: 14px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cp .cp-ficha:hover {
+  color: var(--accent);
+}
+.cp-corte {
+  height: 12px;
+  flex: none;
+}
+.cp-ev {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.cp-ev b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.cp-ev.toque {
+  color: var(--danger);
+}
+.cp-nuevos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.cp-nuevos::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.cp-platica footer {
+  padding: 8px 16px 16px;
+}
+.cp-platica .reply input {
+  background: color-mix(in srgb, var(--ink) 5%, var(--cp-solido));
+}
+.cp-sobre {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 4px 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.cp-sobre select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.cp-sobre select option {
+  color: #111;
+}
+.cp button:focus-visible,
+.cp-sobre select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+@media (max-width: 759px), (max-height: 500px) {
+  .cp {
+    position: fixed;
+    inset: 72px 12px 12px;
+    top: 72px;
+    width: auto;
+    height: auto;
+    grid-template-columns: 1fr;
+  }
+  .cp:not(.con) {
+    bottom: auto;
+    max-height: calc(100dvh - 84px);
+  }
+  .cp.con .cp-gente {
+    display: none;
+  }
+  .cp .cp-volver {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -8px 0 -8px -14px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+  }
+  .cp .cp-p {
+    min-height: 60px;
+  }
+  /* 16 px: que iOS no acerque la pantalla al elegir. */
+  .cp-sobre,
+  .cp-sobre select {
+    font-size: 16px;
+  }
+  .cp-sobre select {
+    min-height: 36px;
+    font-weight: 500;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp {
+    animation: none;
+  }
+}
+/* Abierto, va encima de los puntos de la columna y de los botones flotantes del teléfono. */
+.top:has(.cp) {
+  z-index: 8;
+}
+.cp {
+  z-index: 32;
+}

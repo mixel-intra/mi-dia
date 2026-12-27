@@ -60,6 +60,8 @@ interface Props {
   /** Lo que yo cerré y espera el visto bueno de quien me lo envió (docs/02 §32). */
   enEspera?: Ficha[];
   alVerFicha?: (id: string) => void;
+  /** Con chat por persona (prototipo), «Te toca» es solo lo que espera mi visto bueno. */
+  soloVistoBueno?: boolean;
   personas: Persona[];
   yo: string;
   zona: string;
@@ -171,7 +173,7 @@ function PreguntaVistoBueno({
   );
 }
 
-export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, teTocaAbierta = false, enEspera = [], alVerFicha, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, etiqueta, alError, alCambiar, alCerrar }: Props) {
+export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = null, teTocaAbierta = false, enEspera = [], alVerFicha, soloVistoBueno = false, personas, yo, zona, hoy, repo, version, refrescar, alRetirar, pendiente, alEliminar, alVistoBueno, alRegresar, aviso, etiqueta, alError, alCambiar, alCerrar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [lista, setLista] = useState<Enviado[] | null>(null);
   const [cambiaron, setCambiaron] = useState<Set<string>>(new Set());
@@ -334,9 +336,10 @@ export function PanelEnviados({ persona, estadoInicial = "open", filaInicial = n
     (!etiquetaActiva || e.tagId === etiquetaActiva.id) && coincideEnviado(e, texto, nombre(e.para), e.tagId && etiqueta ? etiqueta(e.tagId) : "");
   // «Te toca» va arriba con cualquier filtro de avance (para mí sigue abierto) y no se repite abajo.
   const laAbierta = abierta ? todos.find((e) => e.id === abierta) : undefined;
-  const fija = laAbierta && (fijaEnTurno === laAbierta.id || meToca(laAbierta)) ? laAbierta.id : null;
+  const toca = soloVistoBueno ? esperaVistoBueno : meToca;
+  const fija = laAbierta && (fijaEnTurno === laAbierta.id || toca(laAbierta)) ? laAbierta.id : null;
   if (fija !== fijaEnTurno && (lista || !abierta)) setFijaEnTurno(fija);
-  const teToca = todos.filter((e) => (meToca(e) || e.id === fija) && (!filtro.personas.length || filtro.personas.includes(e.para)) && pasa(e));
+  const teToca = todos.filter((e) => (toca(e) || e.id === fija) && (!filtro.personas.length || filtro.personas.includes(e.para)) && pasa(e));
   const enTeToca = new Set(teToca.map((e) => e.id));
   const grupos = agruparEnviados(
     todos,
