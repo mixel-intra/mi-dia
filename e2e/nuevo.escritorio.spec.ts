@@ -220,6 +220,18 @@ test("fondo, tema y animaciones se recuerdan; las animaciones vienen prendidas",
   await expect(page.locator(".n-copo").first()).toBeAttached();
 });
 
+test("Configuración no habla de lo que ya no está", async ({ page }) => {
+  await abrirTablero(page, "?nuevo");
+  await page.locator(".n-yo").click();
+  await elegir(page, "Configuración");
+  const d = page.locator("dialog.settings[open]");
+  await expect(d).not.toContainText(/racha|empiezas tu día/i);
+  await d.getByRole("button", { name: "Se repiten" }).click();
+  await expect(d).not.toContainText(/Jornada|columna/);
+  await d.getByRole("button", { name: "Atajos" }).click();
+  await expect(d).not.toContainText("Cambiar de vista");
+});
+
 test("con movimiento reducido no hay animaciones de fondo", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => localStorage.setItem("mi-dia:n-fondo", "nieve"));

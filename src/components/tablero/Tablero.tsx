@@ -156,7 +156,7 @@ import { Panel } from "../nuevo/Panel";
 import { PanelAvisos } from "../nuevo/PanelAvisos";
 import { PanelFicha } from "../nuevo/PanelFicha";
 import { cieloA } from "@/lib/cielo/cielo";
-import { cuantoSeVe, filtroPorEtiqueta, fondoDe, temaDe, type DestinoInicio, type Tema } from "@/lib/tablero/nuevo";
+import { CLAVES_NUEVO, cuantoSeVe, filtroPorEtiqueta, fondoDe, temaDe, type DestinoInicio, type Tema } from "@/lib/tablero/nuevo";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
@@ -267,15 +267,13 @@ export interface PropsTablero {
   bienvenida?: boolean;
   /** Deja ver «Empezar mi día» en el pie y en el menú. Oculto mientras se pule (decisión 183); en `/prueba`, con `?empezar`. */
   empezar?: boolean;
-  /** El diseño nuevo (docs/02, sección 34). Mientras se prueba, solo en `/prueba`. */
+  /** El diseño nuevo (docs/02, sección 34). El anterior sigue en `?antes` mientras se asienta. */
   nuevo?: boolean;
 }
 
 /** En este equipo, no en la cuenta: la foto del día y cuánto se nota la columna (paquete 2). */
 const CLAVE_FOTO = "mi-dia:fondo";
 const CLAVE_FONDO = "mi-dia:fondo-columna";
-/** Lo del diseño nuevo, también de este equipo. */
-const CLAVES_NUEVO = { fondo: "mi-dia:n-fondo", tema: "mi-dia:n-tema", ver: "mi-dia:n-ver", anima: "mi-dia:n-anima" };
 
 function Escena({ fondo, tema, ver, noche }: { fondo: string; tema: Tema; ver: number; noche: boolean }) {
   useEscena(fondo, tema, ver, noche);
@@ -1971,7 +1969,10 @@ export function Tablero({
       if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
       e.preventDefault();
       if (k === "f") setBuscador("todo");
-      else if (k === "e") alternarVistaRef.current();
+      else if (k === "e") {
+        // El diseño nuevo tiene una sola vista.
+        if (!nuevo) alternarVistaRef.current();
+      }
       else {
         setCompositor(null);
         setHoja({ tipo: "crear", col: "todo" });
@@ -1979,7 +1980,7 @@ export function Tablero({
     };
     document.addEventListener("keydown", alTeclear);
     return () => document.removeEventListener("keydown", alTeclear);
-  }, [arrastrando]);
+  }, [arrastrando, nuevo]);
 
   // Después de pintar: foco en la ficha que se movió y pulso único al cambiar de estado.
   useLayoutEffect(() => {
@@ -2579,6 +2580,7 @@ export function Tablero({
 
       {config ? (
         <Configuracion
+          nuevo={nuevo}
           seccionInicial={config.seccion}
           nombre={nombre(yo)}
           perfil={perfil}

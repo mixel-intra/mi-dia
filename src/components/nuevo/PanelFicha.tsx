@@ -12,6 +12,7 @@ import { columna, type ColumnaId, type EntradaHistorial, type Etiqueta, type Fic
 import { diaLocal, diasEntre } from "@/lib/tiempo/tiempo";
 import type { ValoresHoja } from "../tablero/HojaFicha";
 import { Acordeon, CabezaPanel } from "./Panel";
+import { AreaTexto } from "./AreaTexto";
 import { BotonMenu, MenuColumna, MenuEtiqueta, MenuFecha, MenuPersona, MenuRepetir } from "./campos";
 import { Cara, Icono, IconoEtiqueta } from "./iconos";
 import { Menu } from "./Menu";
@@ -120,7 +121,7 @@ export function PanelFicha(p: Props) {
       </CabezaPanel>
       <div className="n-sc">
         <div className="n-fi">
-          <textarea
+          <AreaTexto
             className="n-titulo"
             rows={1}
             aria-label="Título"
@@ -243,7 +244,7 @@ export function PanelFicha(p: Props) {
                 <Icono i="abajo" />
               </button>
             )}
-            <textarea className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(e) => notas.poner(e.target.value)} onBlur={notas.soltar} />
+            <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(e) => notas.poner(e.target.value)} onBlur={notas.soltar} />
           </div>
         </Acordeon>
         {p.conversacion ? (

@@ -9,7 +9,7 @@ import { quienAprueba } from "@/lib/tablero/delegar";
 import { etiquetaFiltrada, FONDOS, type Tema } from "@/lib/tablero/nuevo";
 import type { Columna, Etiqueta, Ficha, Filtros } from "@/lib/tablero/tipos";
 import type { EstadoArrastre } from "../tablero/useArrastre";
-import { useMedio } from "../tablero/useGuardado";
+import { useEnNavegador, useMedio } from "../tablero/useGuardado";
 import { movimientoReducido } from "../tablero/useFlip";
 import { BotonMenu, MenuEtiqueta } from "./campos";
 import { Detalles, estiloFoto, rutaMini } from "./Escena";
@@ -71,7 +71,9 @@ export function Mesa({ tablero, ...p }: Props) {
   const { apariencia: a } = p;
   const fondo = FONDOS.find((f) => f.id === a.fondo) ?? FONDOS[0];
   const filtrada = etiquetaFiltrada(p.filtros);
-  const foto = estiloFoto(fondo, p.noche);
+  // En el servidor no se sabe qué foto eligió: se pinta al llegar al navegador.
+  const enNavegador = useEnNavegador();
+  const foto = enNavegador ? estiloFoto(fondo, p.noche) : undefined;
   // La ficha abierta se queda a la vista, junto a su panel.
   const { abierta } = p;
   useEffect(() => {

@@ -62,6 +62,15 @@ export function vidrio(ver: number, claro: boolean): Record<string, string> {
   };
 }
 
+/** Dónde se guarda, en este equipo. */
+export const CLAVES_NUEVO = { fondo: "mi-dia:n-fondo", tema: "mi-dia:n-tema", ver: "mi-dia:n-ver", anima: "mi-dia:n-anima" } as const;
+
+/** Antes de pintar: la paleta elegida y la foto en camino, para que nada parpadee al abrir. */
+export function scriptDelNuevo(): string {
+  const ids = JSON.stringify(FONDOS.map((f) => f.id));
+  return `(function(){var r=document.documentElement,t=null,f=null;try{t=localStorage.getItem("${CLAVES_NUEVO.tema}");f=localStorage.getItem("${CLAVES_NUEVO.fondo}")}catch(e){}r.dataset.nuevo=t==="claro"?"claro":"oscuro";new Image().src="/fondos/nuevo/"+(${ids}.indexOf(f)<0?"${FONDOS[0].id}":f)+".jpg"})()`;
+}
+
 // ── Lo que dice la tarjeta y la ficha ──
 
 /** «Hoy», «Mañana», «3 dic»; ya pasada: «Era para ayer» o «Era para el 3 dic». */

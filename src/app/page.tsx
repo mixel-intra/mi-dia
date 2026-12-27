@@ -9,6 +9,7 @@ import { relojDe } from "@/lib/tablero/fechas";
 import { CAMPOS_FICHA, CAMPOS_REPETICION, filaAFicha, filaARepeticion, type FilaRepeticion, type FilaTarea } from "@/lib/tablero/filas";
 import { archivarHechas, cargarArchivo, crearRepetidas, miPerfil } from "@/lib/tablero/nucleo";
 import { PERFIL_INICIAL } from "@/lib/tablero/configuracion";
+import { scriptDelNuevo } from "@/lib/tablero/nuevo";
 import { esVista, type Etiqueta, type Persona } from "@/lib/tablero/tipos";
 import { minutosDelDia, ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 
@@ -18,7 +19,9 @@ export const dynamic = "force-dynamic";
 
 type FilaPersona = Persona & { view: string };
 
-export default async function Inicio() {
+export default async function Inicio({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  // El diseño anterior queda a la mano mientras el nuevo se asienta (decisión 209).
+  const nuevo = (await searchParams).antes === undefined;
   const supabase = await crearClienteServidor();
   const sesion = await supabase.auth.getClaims();
   const yo = typeof sesion.data?.claims?.sub === "string" ? sesion.data.claims.sub : "";
@@ -64,8 +67,8 @@ export default async function Inicio() {
   const cielo = cieloA(minutosDelDia(zonaDelUsuario, new Date()));
   return (
     <>
-      {/* El cielo de la hora antes de pintar: de noche no parpadea la paleta clara (decisión 88). */}
-      <script dangerouslySetInnerHTML={{ __html: scriptDelCielo(cielo) }} />
+      {/* La paleta antes de pintar, para que no parpadee (decisión 88). */}
+      <script dangerouslySetInnerHTML={{ __html: nuevo ? scriptDelNuevo() : scriptDelCielo(cielo) }} />
       <Tablero
         modo="base"
         fichasIniciales={fichas}
@@ -83,6 +86,7 @@ export default async function Inicio() {
         zona={zonaDelUsuario}
         hoyInicial={hoy}
         bienvenida
+        nuevo={nuevo}
       />
     </>
   );

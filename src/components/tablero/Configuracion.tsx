@@ -116,6 +116,8 @@ function recortarFoto(archivo: File): Promise<string> {
 }
 
 interface Props {
+  /** Con el diseño nuevo no hay día, columnas con fondo ni vista compacta: aquí tampoco. */
+  nuevo?: boolean;
   /** Sección con la que se abre; sin valor: Perfil en escritorio, la lista en el teléfono. */
   seccionInicial?: SeccionConfig;
   nombre: string;
@@ -147,6 +149,7 @@ interface Props {
 }
 
 export function Configuracion({
+  nuevo = false,
   seccionInicial,
   nombre,
   perfil,
@@ -213,7 +216,9 @@ export function Configuracion({
     setDentro(true);
     if (cuerpo.current) cuerpo.current.scrollTop = 0;
   };
-  const titulo = SECCIONES.find((s) => s.id === seccion)?.nombre ?? "Configuración";
+  const nombreDe = (s: (typeof SECCIONES)[number]) => (nuevo && s.id === "day" ? "Se repiten" : s.nombre);
+  const actual = SECCIONES.find((s) => s.id === seccion);
+  const titulo = actual ? nombreDe(actual) : "Configuración";
 
   return (
     <dialog
@@ -243,7 +248,7 @@ export function Configuracion({
                     {s.dibujo}
                   </svg>
                 </span>
-                <span>{s.nombre}</span>
+                <span>{nombreDe(s)}</span>
               </button>
             ))}
           </nav>
@@ -264,9 +269,9 @@ export function Configuracion({
                 <div className="pf-hero">
                   <button
                     type="button"
-                    className={`pf-av${racha >= RACHA_ROJA ? " hot" : ""}`}
+                    className={`pf-av${!nuevo && racha >= RACHA_ROJA ? " hot" : ""}`}
                     aria-label="Cambiar foto"
-                    style={{ "--p": avancePerfil(planHoy) } as CSSProperties}
+                    style={{ "--p": nuevo ? 0 : avancePerfil(planHoy) } as CSSProperties}
                     onClick={() => archivo.current?.click()}
                   >
                     <Cara clase="pf-face" foto={perfil.photo} nombre={nombre} />
@@ -322,7 +327,7 @@ export function Configuracion({
                     />
                   </div>
                 </div>
-                <p className="pf-day">{textoDiaPerfil(planHoy, racha)}</p>
+                {nuevo ? null : <p className="pf-day">{textoDiaPerfil(planHoy, racha)}</p>}
               </div>
             ) : null}
 
@@ -425,6 +430,8 @@ export function Configuracion({
 
             {seccion === "day" ? (
               <div className="pane">
+                {nuevo ? null : (
+                  <>
                 <h4 className="pf-h">Tablero</h4>
                 <p className="pf-note">Qué tanto se nota la columna detrás de las fichas.</p>
                 <label className="pf-range" htmlFor="skinFill">
@@ -443,12 +450,18 @@ export function Configuracion({
                   <output htmlFor="skinFill">{textoDeFondo(fondo)}</output>
                 </label>
                 <h4 className="pf-h">Se repiten</h4>
+                  </>
+                )}
                 <p className="pf-note">Las tareas que se crean solas en tu Hoy cuando les toca.</p>
                 <button className="more-btn" type="button" disabled={!repetidas} onClick={alVerRepetidas}>
                   {repetidas ? `Ver las tareas que se repiten (${repetidas})` : "Todavía no se repite ninguna"}
                 </button>
-                <h4 className="pf-h">Jornada</h4>
-                <p className="pf-note">{TEXTO_JORNADA}</p>
+                {nuevo ? null : (
+                  <>
+                    <h4 className="pf-h">Jornada</h4>
+                    <p className="pf-note">{TEXTO_JORNADA}</p>
+                  </>
+                )}
               </div>
             ) : null}
 
@@ -501,7 +514,7 @@ export function Configuracion({
             {seccion === "keys" ? (
               <div className="pane">
                 <dl className="keys">
-                  {ATAJOS.map(([tecla, que]) => (
+                  {ATAJOS.filter(([tecla]) => !nuevo || tecla !== "E").map(([tecla, que]) => (
                     <div key={tecla}>
                       <dt>
                         <kbd>{tecla}</kbd>

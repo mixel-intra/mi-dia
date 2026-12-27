@@ -237,6 +237,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 206 | **(27 dic) Detalles en el fondo:** nieve, navecitas y estrellas, luz y polvo; se apagan en el menú, prendidos de fábrica. | Pedido de Eyder: que se descubran, no que distraigan. | E |
 | 207 | **(27 dic) «Urge» en vez de «toque»** en el diseño nuevo. | Eyder: se ve más elegante y se entiende sin explicar. | E |
 | 208 | **(27 dic) Se quita pedir visto bueno en algo ya hecho** en el diseño nuevo (corrige la 193 a 203 en eso). Queda «Lo reviso yo al terminar», de quien manda. | Eyder: si alguien quiere un visto bueno, crea una tarea para eso. | E |
+| 209 | **(27 dic) El diseño nuevo se publica para todo el equipo**, con las seis fotos. El anterior queda en `/?antes` como regreso. | Eyder: «publica todo, usa las fotos». Se salta la semana de prueba solo con él; por eso queda la dirección de regreso. | E |
 
 ## Referencias que se consultaron
 

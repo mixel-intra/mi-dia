@@ -8,6 +8,7 @@ import type { Etiqueta, Persona } from "@/lib/tablero/tipos";
 import type { ValoresHoja } from "../tablero/HojaFicha";
 import { textoRegla } from "@/lib/tablero/repetir";
 import { Cara, Icono, IconoEtiqueta } from "./iconos";
+import { AreaTexto } from "./AreaTexto";
 import { BotonMenu, MenuEtiqueta, MenuFecha, MenuPersona, MenuRepetir } from "./campos";
 import { paraCuando } from "@/lib/tablero/nuevo";
 
@@ -54,7 +55,7 @@ export function Crear({ inicial, etiquetas, personas, hoy, alCrearEtiqueta, alGu
           guardar();
         }}
       >
-        <textarea
+        <AreaTexto
           ref={titulo}
           className="n-titulo"
           rows={1}
@@ -68,7 +69,7 @@ export function Crear({ inicial, etiquetas, personas, hoy, alCrearEtiqueta, alGu
             guardar();
           }}
         />
-        <textarea className="n-notas-crear" rows={1} placeholder="Notas" aria-label="Notas" value={v.notes} onChange={(e) => pon({ notes: e.target.value })} />
+        <AreaTexto className="n-notas-crear" rows={1} placeholder="Notas" aria-label="Notas" value={v.notes} onChange={(e) => pon({ notes: e.target.value })} />
         <div className="n-ops">
           <BotonMenu nombre="Para quién" menu={(m) => <MenuPersona {...m} personas={personas} valor={v.para} conmigo alElegir={(para) => pon({ para, vistoBueno: para ? v.vistoBueno : false })} />}>
             {persona ? <Cara nombre={persona.name} chica /> : null}

@@ -743,7 +743,7 @@ Casos de prueba:
 
 ## 34. El diseño nuevo (27 dic 2026, decisiones 204 a 208)
 
-Manda la muestra «Mi día, desde cero» sobre lo anterior. Por ahora solo se ve en `/prueba` (`?antes` enseña el publicado); la app real no cambia hasta que Eyder diga «publícalo».
+Manda la muestra «Mi día, desde cero» sobre lo anterior. Es el de la app real desde el 27 dic (decisión 209). El anterior sigue en `/?antes` mientras se asienta.
 
 - **Inicio.** La foto limpia, el saludo y hasta tres cuentas: «para hoy», «por revisar» y «mensajes»; solo las que tienen algo. Cada una lleva a su lugar. Se entra con el botón, Enter, Esc o deslizando hacia arriba; Esc en el tablero regresa.
 - **Menú.** A la izquierda (abajo en teléfono): Mi día, Equipo, Chats, Buscar, claro u oscuro, y yo. Arriba a la derecha, el filtro por etiqueta y los avisos.

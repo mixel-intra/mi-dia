@@ -89,7 +89,7 @@ Están implementados en el prototipo; revísalos.
 
 - **Notas de voz en un iPhone real.** Grabar y oír solo se probó en Chrome con un micrófono de mentira. Safari graba en otro formato (mp4) y a veces pide un segundo toque para reproducir.
 
-- **Fotos del diseño nuevo (27 dic).** Falta confirmar que se pueden usar las seis de `public/fondos/nuevo/` antes de publicarlo.
+- **Fotos del diseño nuevo (27 dic).** Eyder dio el visto bueno para usarlas (decisión 209).
 - **Nombre (27 dic).** Se propuso «Tino» en lugar de «Mi día». Sin decidir, y sin revisar marca ni dominio.
 - **Pedir visto bueno (27 dic).** Ya no está en el diseño nuevo; sigue en el publicado y en la base (`pedir_visto_bueno`). Se quita cuando el nuevo lo reemplace.
 
