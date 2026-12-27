@@ -1,0 +1,110 @@
+// Iconos de línea del diseño nuevo: una sola cuadrícula de 24 y un solo trazo. Heredan el color.
+
+import { DibujoEtiqueta } from "../tablero/MarcaEtiqueta";
+import type { Etiqueta } from "@/lib/tablero/tipos";
+
+const D = {
+  mas: "M12 5v14M5 12h14",
+  x: "M6 6l12 12M18 6L6 18",
+  atras: "M14.5 5.5L8 12l6.5 6.5",
+  adelante: "M9.5 5.5L16 12l-6.5 6.5",
+  abajo: "M5.5 9l6.5 6.5L18.5 9",
+  ok: "M5 12.5l4.5 4.5L19 7.5",
+  regresa: "M8.5 6L4.5 10l4 4M4.5 10h10a5 5 0 0 1 0 10H11",
+  urge: "M12 6.5v6.5M12 17v.4",
+  burbuja: "M20 11.5a7.5 7.5 0 0 1-11 6.6L4.5 19.5l1.4-4A7.5 7.5 0 1 1 20 11.5z",
+  sube: "M12 19V5M6 11l6-6 6 6",
+  campana: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 0 0 4 0",
+  caja: "M4 5.5h16v4H4zM5.5 9.5V18a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.5M10 13h4",
+  grande: "M14 4.5h5.5V10M19.5 4.5l-6.5 6.5M10 19.5H4.5V14M4.5 19.5L11 13",
+  chico: "M19.5 4.5L13.5 10.5M13.5 5.5v5h5M4.5 19.5l6-6M5.5 13.5h5v5",
+  repetir: "M4.5 11a7 7 0 0 1 12.5-3.5L19 9.5M19 5v4.5h-4.5M19.5 13A7 7 0 0 1 7 16.5L5 14.5M5 19v-4.5h4.5",
+  luna: "M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z",
+} as const;
+
+export type NombreIcono = keyof typeof D | "lupa" | "tablero" | "equipo" | "puntos" | "sol";
+
+export function Icono({ i, className }: { i: NombreIcono; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      {i === "lupa" ? (
+        <>
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="M16 16l4 4" />
+        </>
+      ) : i === "tablero" ? (
+        <>
+          <rect x="4" y="5" width="4.4" height="14" rx="1.5" />
+          <rect x="10.8" y="5" width="4.4" height="9.5" rx="1.5" />
+          <path d="M19 5.8v5" />
+        </>
+      ) : i === "equipo" ? (
+        <>
+          <circle cx="9" cy="8.5" r="3.2" />
+          <path d="M3.5 19c.3-3.4 2.5-5.2 5.5-5.2s5.2 1.8 5.5 5.2M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17 14.2c2 .6 3.3 2.2 3.5 4.8" />
+        </>
+      ) : i === "puntos" ? (
+        <>
+          <circle cx="5.5" cy="12" r=".6" />
+          <circle cx="12" cy="12" r=".6" />
+          <circle cx="18.5" cy="12" r=".6" />
+        </>
+      ) : i === "sol" ? (
+        <>
+          <circle cx="12" cy="12" r="3.8" />
+          <path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18" />
+        </>
+      ) : (
+        <path d={D[i]} />
+      )}
+    </svg>
+  );
+}
+
+/** El isotipo de intra, sin fondo: claro en oscuro y oscuro en claro. */
+export function Isotipo() {
+  return (
+    <svg viewBox="0 0 1494 2000" aria-hidden="true" className="n-iso">
+      <path d="M2 735A746 735 0 0 1 1494 748A728 716 0 0 1 776 1464H57A57 57 0 0 1 0 1407V1275A57 57 0 0 1 57 1218H766A500 500 0 0 0 1112 1071A480 480 0 0 0 1237 745A491 494 0 0 0 255 733V963A57 57 0 0 1 198 1020H59A57 57 0 0 1 2 963ZM57 1753H1437A57 57 0 0 1 1494 1810V1943A57 57 0 0 1 1437 2000H57A57 57 0 0 1 0 1943V1810A57 57 0 0 1 57 1753Z" />
+    </svg>
+  );
+}
+
+// Dibujo por nombre, para las etiquetas de siempre; si la persona le puso icono, manda el suyo.
+const POR_NOMBRE: Record<string, string> = {
+  marketing: "M4 10v4h3l8 4.5v-13L7 10zM18.5 9.5a4 4 0 0 1 0 5",
+  ventas: "M4 16.5l5.5-5.5 4 4L20 8.5M15 8h5v5",
+  finanzas: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM14.6 9.6c-.5-.8-1.4-1.2-2.6-1.2-1.5 0-2.6.7-2.6 1.8 0 2.6 5.3 1.1 5.3 3.7 0 1.1-1.2 1.8-2.7 1.8-1.3 0-2.3-.5-2.8-1.3M12 6.8v10.4",
+  operacion: "M4 8h9M17 8h3M4 16h3M11 16h9M17 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM11 16a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
+  producto: "M12 4l7.5 4v8L12 20l-7.5-4V8zM4.5 8l7.5 4 7.5-4M12 12v8",
+};
+const GENERICA = "M4 5.5V12l8 8 7.5-7.5-8-8H5A1 1 0 0 0 4 5.5zM8.5 9h.1";
+
+/** Sin color: el color es señal (urge, hecho), no adorno. */
+export function IconoEtiqueta({ etiqueta }: { etiqueta: Etiqueta }) {
+  if (etiqueta.icon)
+    return (
+      <span className="n-eti-ic">
+        <DibujoEtiqueta icono={etiqueta.icon} />
+      </span>
+    );
+  const clave = etiqueta.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="n-eti-ic">
+      <path d={POR_NOMBRE[clave] ?? GENERICA} />
+    </svg>
+  );
+}
+
+export function iniciales(nombre: string): string {
+  const p = nombre.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p[1]?.[0] ?? "")).toUpperCase();
+}
+
+export function Cara({ nombre, foto, chica }: { nombre: string; foto?: string | null; chica?: boolean }) {
+  return (
+    <span className={`n-cara${chica ? " s" : ""}`} aria-hidden="true" style={foto ? { backgroundImage: `url("${foto}")` } : undefined}>
+      {foto ? "" : iniciales(nombre)}
+    </span>
+  );
+}

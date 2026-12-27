@@ -740,3 +740,26 @@ Casos de prueba:
 - A quien se lo pedí la ve en `enviados()` con `pedida`; no en `tasks`. Un tercero no la ve ni puede responder.
 - Da el visto bueno → `ok_at` y sale de su lista. La regresa → `doing`, estatus con el porqué, aviso `status` para mí, `ok_by` nulo.
 - Pedírmelo a mí, a nadie o a alguien de otro equipo → error.
+
+## 34. El diseño nuevo (27 dic 2026, decisiones 204 a 208)
+
+Manda la muestra «Mi día, desde cero» sobre lo anterior. Es el de la app real desde el 27 dic (decisión 209). El anterior sigue en `/?antes` mientras se asienta.
+
+- **Inicio.** La foto limpia, el saludo y hasta tres cuentas: «para hoy», «por revisar» y «mensajes»; solo las que tienen algo. Cada una lleva a su lugar. Se entra con el botón, Enter, Esc o deslizando hacia arriba; Esc en el tablero regresa.
+- **Menú.** A la izquierda (abajo en teléfono): Mi día, Equipo, Chats, Buscar, claro u oscuro, y yo. Arriba a la derecha, el filtro por etiqueta y los avisos.
+- **Tarjeta.** Título, quién la mandó, «Urge», fecha, etiqueta y punto si hay mensaje; último estatus en dos renglones y una línea de avance si tiene. Vencida dice «Era para ayer».
+- **Ficha.** Panel a la derecha, sin tapar el tablero (en teléfono, la pantalla). **No hay «Guardar»:** cada cambio se guarda al elegirlo o al salir del campo, también si se abre otra ficha o se cierra a medio escribir. Etiqueta, avance y repetir están en «Más detalles» mientras no tengan valor.
+- **«+».** Qué, para quién y para cuándo; etiqueta y repetir a un toque. Con otra persona, el botón dice «Enviar a Ana».
+- **Urge.** No se habla de «toque»: «Avisar que urge», «Diego avisó que urge». La regla es la misma (una vez al día).
+- **Visto bueno.** Solo lo decide quien manda la tarea, con «Lo reviso yo al terminar». En lo que ya está en Hecho no se ofrece pedirlo.
+- **Archivo.** Icono en Hecho para archivar, y «Archivo N» al final de la columna.
+- **Fondo.** Seis fotos, claro u oscuro y cuánto se ve la foto; se recuerdan en ese equipo. Nieve: cae nieve. Planeta: estrellas que titilan y dos navecitas de vez en cuando. Atardecer: luz y polvo muy lentos. Montaña y las dos ciudades: nada. «Animaciones de fondo» viene prendido; con «reducir movimiento» no hay.
+- **Fuera:** empezar y cerrar el día, anillos, concentración, vista compacta.
+
+Casos de prueba (`nuevo.test.ts`, `e2e/nuevo.*.spec.ts`):
+- Esc en el tablero abre el inicio y se queda ahí; Esc en el inicio entra.
+- Escribo notas y abro otra ficha → las notas quedan en la primera.
+- Esc con la ficha abierta cierra la ficha, no el tablero, y guarda lo escrito.
+- Marco algo mío como hecho → la ficha no ofrece pedir visto bueno.
+- Aviso que urge → la fila dice «Urge» y en ningún lado aparece «toque».
+- Apago las animaciones y recargo → siguen apagadas.

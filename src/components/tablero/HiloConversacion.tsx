@@ -6,6 +6,7 @@
 // La línea del toque («Diste un toque: esto urge · hoy 9:46 a.m.») no cuenta como mensaje.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePalabras } from "./palabras";
 import { duracionDeVoz, MAX_SEGUNDOS_DE_VOZ, mensajeVisto, soloMensajes, TEXTO_DE_VOZ, type Mensaje, type NotaDeVoz } from "@/lib/tablero/delegar";
 import { momento } from "@/lib/tablero/fechas";
 import type { RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
@@ -174,6 +175,7 @@ function Hilo({
   alError: (texto: string) => void;
   completa?: boolean;
 }) {
+  const palabras = usePalabras();
   const caja = useRef<HTMLDivElement>(null);
   // Siempre se ve lo último.
   useEffect(() => {
@@ -189,7 +191,7 @@ function Hilo({
           <div className="msg-sys" key={m.id}>
             <IconoCampana />
             <span>
-              {m.autor === yo ? "Diste un toque" : `${primerNombre(nombre(m.autor))} dio un toque`}: esto urge · {momento(m.at, zona, hoy)}
+              {m.autor === yo ? palabras.mio : palabras.suyo(primerNombre(nombre(m.autor)))} · {momento(m.at, zona, hoy)}
             </span>
           </div>
         ) : (

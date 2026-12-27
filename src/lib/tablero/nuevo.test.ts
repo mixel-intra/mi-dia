@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { cuantoSeVe, cuentasDeInicio, etiquetaFiltrada, fechasRapidas, filtroPorEtiqueta, fondoDe, haceRato, paraCuando, repeticionesRapidas, temaDe, vidrio } from "./nuevo";
+import { textoRegla, toca } from "./repetir";
+import { SIN_FILTROS } from "./tipos";
+
+const HOY = "2026-12-01"; // martes
+
+describe("diseño nuevo (docs/02, sección 34)", () => {
+  it("el fondo y el tema guardados: lo desconocido regresa a lo de fábrica", () => {
+    expect(fondoDe("nieve").nombre).toBe("Nieve");
+    expect(fondoDe("otro").id).toBe("montana");
+    expect(fondoDe(null).id).toBe("montana");
+    expect(temaDe("claro")).toBe("claro");
+    expect(temaDe("x")).toBe("oscuro");
+    expect([null, "", "abc", "-5", "140", "73"].map(cuantoSeVe)).toEqual([50, 50, 50, 0, 100, 73]);
+  });
+
+  it("entre más se ve el fondo, más sólidas las tarjetas", () => {
+    expect(vidrio(50, false)).toEqual({ "--op": "0.600", "--opc": "0.700" });
+    expect(vidrio(0, false)["--op"]).toBe("0.920");
+    expect(vidrio(100, false)["--card"]).toBe("rgba(23,23,27,0.800)");
+    expect(vidrio(100, true)["--card"]).toBe("rgba(255,255,255,0.88)");
+    expect(vidrio(100, true)["--bo"]).toBe("0.0px");
+  });
+
+  it("la fecha, como se diría", () => {
+    expect(paraCuando("2026-12-01", HOY)).toEqual({ texto: "Hoy", vencida: false, esHoy: true });
+    expect(paraCuando("2026-11-30", HOY)).toEqual({ texto: "Era para ayer", vencida: true, esHoy: false });
+    expect(paraCuando("2026-11-25", HOY).texto).toBe("Era para el 25 nov");
+  });
+
+  it("hace cuánto se puso el estatus", () => {
+    const min = 60_000;
+    expect([haceRato(0, 0), haceRato(5 * min, 0), haceRato(200 * min, 0)]).toEqual(["Ahora", "Hace 5 min", "Hace 3 h"]);
+    // Pasada la medianoche, a las pocas horas todavía se dice en horas.
+    expect(haceRato(200 * min, 1)).toBe("Hace 3 h");
+    expect(haceRato(900 * min, 1)).toBe("Ayer");
+    expect(haceRato(5000 * min, 4)).toBe("Hace 4 días");
+  });
+
+  it("fechas a un toque: el lunes no se repite con mañana", () => {
+    expect(fechasRapidas(HOY).map((f) => f.valor)).toEqual(["2026-12-01", "2026-12-02", "2026-12-07"]);
+    expect(fechasRapidas("2026-12-06").map((f) => f.texto)).toEqual(["Hoy", "Mañana"]); // domingo
+    expect(fechasRapidas("2026-12-07").at(-1)!.valor).toBe("2026-12-14"); // en lunes, el que viene
+  });
+
+  it("repetir en cinco opciones, con las reglas de siempre", () => {
+    const [no, dia, semana, cada, mes] = repeticionesRapidas(HOY).map((r) => r.regla);
+    expect(no).toBeNull();
+    expect(toca(dia!, "2026-12-05")).toBe(true); // sábado
+    expect(toca(semana!, "2026-12-05")).toBe(false);
+    expect(toca(cada!, "2026-12-08")).toBe(true);
+    expect(toca(mes!, "2027-01-01")).toBe(true);
+    expect(textoRegla(cada!)).not.toBe("");
+  });
+
+  it("el filtro de arriba es solo por etiqueta", () => {
+    expect(etiquetaFiltrada(filtroPorEtiqueta("a"))).toBe("a");
+    expect(etiquetaFiltrada(filtroPorEtiqueta(null))).toBeNull();
+    expect(etiquetaFiltrada({ ...SIN_FILTROS, etiquetas: ["a"], texto: "x" })).toBeNull();
+  });
+
+  it("el inicio solo cuenta lo que hay", () => {
+    expect(cuentasDeInicio({ hoy: 3, revisar: 0, mensajes: 1 })).toEqual([
+      { n: 3, texto: "para hoy", a: "tablero" },
+      { n: 1, texto: "mensaje", a: "chats" },
+    ]);
+    expect(cuentasDeInicio({ hoy: 0, revisar: 0, mensajes: 0 })).toEqual([]);
+  });
+});

@@ -232,6 +232,12 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 201 | **(9 dic) Las notas crecen hasta unas ocho líneas y de ahí se abren completas** en un panel grande. Cambia la 191 en el tope. | Eyder: crecían sin fin y empujaban todo lo demás. | E |
 | 202 | **(9 dic) Cada cosa en su lugar: chats solo chats; el visto bueno que debo, en la campana; «En espera», en Enviados, que queda en «Te toca», «En espera» y «Por persona».** Corrige la 198. | Eyder: «en chats solo debe ser chats»; mezclar aprobaciones en la burbuja confundía, y en Enviados no se veía lo que él espera ni dónde empezaba la lista de personas. | E |
 | 203 | **(10 dic) El visto bueno también se pide en lo propio:** en la ficha ya cerrada se elige a quién (`tasks.ok_by`). Esa persona lo ve en su campana y en «Te toca» de Enviados, sin que la ficha entre a su tablero. Al regresarla, el porqué va como estatus (no hay conversación en lo propio) y la petición se cierra. | Eyder: quien se asigna sus propias tareas no tenía cómo pedir aprobación. No va en la tarjeta para no llenar de botones todo lo hecho. | E |
+| 204 | **(27 dic) Diseño nuevo, desde cero.** Se porta la muestra sobre la misma lógica con la prop `nuevo`; el publicado no cambia. | Eyder: «me gusta más como está ahora». Una sola lógica evita mantener dos tableros y deja regresar. | E |
+| 205 | **(27 dic) La ficha se guarda sola**, sin botón. | Un paso menos, y nada se pierde al cambiar de ficha. | E |
+| 206 | **(27 dic) Detalles en el fondo:** nieve, navecitas y estrellas, luz y polvo; se apagan en el menú, prendidos de fábrica. | Pedido de Eyder: que se descubran, no que distraigan. | E |
+| 207 | **(27 dic) «Urge» en vez de «toque»** en el diseño nuevo. | Eyder: se ve más elegante y se entiende sin explicar. | E |
+| 208 | **(27 dic) Se quita pedir visto bueno en algo ya hecho** en el diseño nuevo (corrige la 193 a 203 en eso). Queda «Lo reviso yo al terminar», de quien manda. | Eyder: si alguien quiere un visto bueno, crea una tarea para eso. | E |
+| 209 | **(27 dic) El diseño nuevo se publica para todo el equipo**, con las seis fotos. El anterior queda en `/?antes` como regreso. | Eyder: «publica todo, usa las fotos». Se salta la semana de prueba solo con él; por eso queda la dirección de regreso. | E |
 
 ## Referencias que se consultaron
 

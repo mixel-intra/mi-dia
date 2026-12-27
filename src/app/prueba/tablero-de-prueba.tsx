@@ -29,6 +29,8 @@ import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 // ?espera: lo que me enviaron pide visto bueno: al cerrarlo, la tarjeta dice «En espera» (docs/02 §29).
 // ?empezar: deja ver «Empezar mi día» en el pie y en el menú (oculto mientras se pule, decisión 183).
 // ?home: abre con el home de bienvenida, como la app real (paquete 2). Sin él, entra directo al tablero.
+// ?nuevo / ?antes: el diseño nuevo (docs/02 §34) sale al abrir a mano, desde su inicio (?tablero lo
+// salta); las pruebas de siempre ven el publicado y las suyas lo piden con ?nuevo.
 export default function TableroDePrueba() {
   const [inicio] = useState(() => {
     const hoy = relojDe(ZONA_DEL_EQUIPO).hoy;
@@ -44,11 +46,14 @@ export default function TableroDePrueba() {
     // (navigator.webdriver) parten de los datos de siempre, para no mover sus conteos.
     const muestra = parametros.has("muestra") || !navigator.webdriver;
     const base = vacio ? [] : [...fichasDePrueba(hoy), ...(muestra ? [fichaEnEsperaDePrueba(hoy)] : [])];
-    const pedida = muestra && !vacio ? pedidaDePrueba(hoy) : null;
+    const nuevo = parametros.has("nuevo") || (!navigator.webdriver && !parametros.has("antes"));
+    // En el nuevo ya no se pide visto bueno de lo propio (decisión 208).
+    const pedida = muestra && !vacio && !nuevo ? pedidaDePrueba(hoy) : null;
     const todas = base.map((f) => (espera && f.sentBy ? { ...f, pideOk: true, okAt: null } : f));
     const archivo = porArchivarSolas(todas, hoy, PERFIL_INICIAL.archiveDays);
     return {
       hoy,
+      nuevo,
       vista,
       archivo,
       fichas: todas.filter((f) => !archivo.includes(f)),
@@ -57,7 +62,7 @@ export default function TableroDePrueba() {
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
       avisos: vacio ? [] : [...(pedida ? [pedida.aviso] : []), ...avisosDePrueba(hoy, parametros.has("visto"))],
       dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
-      home: parametros.has("home"),
+      home: parametros.has("home") || (nuevo && !navigator.webdriver && !parametros.has("tablero")),
       empezar: parametros.has("empezar"),
     };
   });
@@ -80,6 +85,7 @@ export default function TableroDePrueba() {
       hoyInicial={inicio.hoy}
       bienvenida={inicio.home}
       empezar={inicio.empezar}
+      nuevo={inicio.nuevo}
     />
   );
 }
