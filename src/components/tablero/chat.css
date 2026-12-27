@@ -130,41 +130,69 @@
   background: color-mix(in srgb, var(--ink) 6%, var(--cp-solido));
   box-shadow: none;
 }
-.cp .cp-ficha {
-  align-self: flex-start;
-  max-width: 100%;
-  margin-top: 14px;
-  padding: 2px 0;
+.cp-m {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cp-m.mia {
+  flex-direction: row-reverse;
+}
+.cp-m .msg {
+  min-width: 0;
+  max-width: 82%;
+}
+/* La cita: de qué pendiente es este mensaje. */
+.cp .cp-cita {
+  display: block;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 1px 0 1px 8px;
   border: 0;
+  border-left: 2px solid var(--accent);
+  border-radius: 0;
   background: none;
-  color: var(--ink-2);
+  color: inherit;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   text-align: left;
+  opacity: 0.78;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
 }
-.cp .cp-ficha:hover {
-  color: var(--accent);
+.cp .cp-cita:hover {
+  opacity: 1;
 }
-.cp-corte {
-  height: 12px;
-  flex: none;
-}
-.cp-ev {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--ink-2);
-}
-.cp-ev b {
-  font-weight: 600;
-  color: var(--ink);
-}
-.cp-ev.toque {
+.cp-urge {
   color: var(--danger);
+  font-weight: 600;
+}
+.mine .cp-urge {
+  color: inherit;
+}
+.cp .cp-citar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .cp .cp-citar {
+    opacity: 0;
+  }
+  .cp-m:hover .cp-citar,
+  .cp .cp-citar:focus-visible {
+    opacity: 1;
+  }
 }
 .cp-nuevos {
   display: flex;
@@ -187,33 +215,36 @@
 .cp-platica .reply input {
   background: color-mix(in srgb, var(--ink) 5%, var(--cp-solido));
 }
+/* Lo que cito al contestar: igual que en el globo, con su equis. */
 .cp-sobre {
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin: 0 4px 6px;
-  font-size: 12px;
+  gap: 4px;
+  margin: 0 4px 8px;
+  padding-left: 8px;
+  border-left: 2px solid var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--ink-2);
 }
-.cp-sobre select {
+.cp-sobre span {
   min-width: 0;
-  max-width: 100%;
-  padding: 3px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cp-sobre button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   border: 0;
   background: none;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 600;
-  text-overflow: ellipsis;
+  color: var(--ink-2);
   cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
 }
-.cp-sobre select option {
-  color: #111;
-}
-.cp button:focus-visible,
-.cp-sobre select:focus-visible {
+.cp button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
   border-radius: 8px;
@@ -247,14 +278,10 @@
   .cp .cp-p {
     min-height: 60px;
   }
-  /* 16 px: que iOS no acerque la pantalla al elegir. */
-  .cp-sobre,
-  .cp-sobre select {
-    font-size: 16px;
-  }
-  .cp-sobre select {
-    min-height: 36px;
-    font-weight: 500;
+  .cp-sobre button,
+  .cp .cp-citar {
+    width: 40px;
+    height: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

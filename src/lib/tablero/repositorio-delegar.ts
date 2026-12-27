@@ -4,7 +4,7 @@
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
 import { contarNoLeidos, esperaVistoBueno, marcarVistos, motivoDeRegreso, TEXTO_DE_VOZ, type Conversacion, type Enviado, type Mensaje, type NotaDeVoz } from "./delegar";
-import { eventosDeEnviado, type FichaDeChat, type Renglon } from "./chats";
+import { estatusDeEnviado, type FichaDeChat, type Renglon } from "./chats";
 import { relojDe } from "./fechas";
 import { turnoDe, type Hilo } from "./hilos";
 import type { ColumnaId, Ficha } from "./tipos";
@@ -50,8 +50,8 @@ export interface RepositorioDelegar {
 
 /** Chat por persona (prototipo): por ahora solo existe en memoria, para /prueba. */
 export interface RepositorioChats {
-  /** Todo lo que se ha dicho con cada persona y de qué pendientes se puede hablar con ella. */
-  chats(): Promise<{ renglones: Renglon[]; fichas: Record<string, FichaDeChat[]> }>;
+  /** Todo lo que se ha dicho con cada persona. */
+  chats(): Promise<Renglon[]>;
   /** Un mensaje o una nota de voz, sobre un pendiente o suelto (`fichaId` nulo). */
   escribir(persona: string, que: { texto: string } | { nota: NotaDeVoz }, fichaId: string | null): Promise<void>;
   /** Abrí el chat de esta persona: todo lo suyo queda leído. */
@@ -316,11 +316,9 @@ export function repositorioDelegarEnMemoria(
     },
     async chats() {
       const renglones: Renglon[] = [];
-      const fichas: Record<string, FichaDeChat[]> = {};
       const leido = (persona: string, at: string, hasta: string | null) =>
         [hasta, leidoDe.get(persona) ?? null].some((h) => h !== null && Date.parse(at) <= Date.parse(h));
       const agregar = (persona: string, ficha: FichaDeChat | null, mensajes: readonly Mensaje[], hasta: string | null) => {
-        if (ficha) (fichas[persona] ??= []).push(ficha);
         for (const m of mensajes) {
           renglones.push({
             id: m.id,
@@ -340,19 +338,17 @@ export function repositorioDelegarEnMemoria(
         const x = e.enviado;
         // Lo que solo me pidieron aprobar no tiene conversación (docs/02 §33).
         if (x.pedida) continue;
-        agregar(x.para, { id: x.id, titulo: x.title, enviada: true, abierta: x.col !== "done" }, marcarVistos(e.mensajes, yo, e.vistoHasta ?? null), e.leidoHasta);
-        // La semilla solo trae el día del movimiento: a media mañana, y nunca en el futuro.
-        const dia = `${x.sinceOn}T15:00:00.000Z`;
-        const movido = e.ficha.doneAt ?? (dia < ahora() ? dia : ahora());
-        for (const r of eventosDeEnviado(x, e.leidoHasta, movido)) renglones.push({ ...r, leido: r.leido || leido(x.para, r.at, null) });
+        agregar(x.para, { id: x.id, titulo: x.title, enviada: true }, marcarVistos(e.mensajes, yo, e.vistoHasta ?? null), e.leidoHasta);
+        const estatus = estatusDeEnviado(x, e.leidoHasta);
+        if (estatus) renglones.push({ ...estatus, leido: estatus.leido || leido(x.para, estatus.at, null) });
       }
       for (const f of fichasRecibidas) {
         if (!f.sentBy) continue;
         const r = recibidas.get(f.id);
-        agregar(f.sentBy, { id: f.id, titulo: f.title, enviada: false, abierta: f.col !== "done" }, r?.mensajes ?? [], r?.leidoHasta ?? null);
+        agregar(f.sentBy, { id: f.id, titulo: f.title, enviada: false }, r?.mensajes ?? [], r?.leidoHasta ?? null);
       }
       for (const [persona, lista] of sueltos) agregar(persona, null, lista, null);
-      return { renglones, fichas };
+      return renglones;
     },
     async escribir(persona, que, fichaId) {
       if (fichaId) {

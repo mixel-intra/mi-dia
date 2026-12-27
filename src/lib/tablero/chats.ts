@@ -2,7 +2,6 @@
 // solo hilo, y cada renglón dice de qué pendiente es. Funciones puras.
 
 import { TEXTO_DE_VOZ, type Enviado } from "./delegar";
-import { columna } from "./tipos";
 
 /** Un pendiente del que se puede hablar con alguien: se lo envié o me lo envió. */
 export interface FichaDeChat {
@@ -10,8 +9,6 @@ export interface FichaDeChat {
   titulo: string;
   /** La envié yo (si no, me la enviaron). */
   enviada: boolean;
-  /** Sigue abierta: se ofrece al escribir. */
-  abierta: boolean;
 }
 
 /** Un renglón del hilo con una persona. */
@@ -20,8 +17,8 @@ export interface Renglon {
   /** La otra persona. */
   persona: string;
   autor: string;
-  /** Lo escrito (mensaje o estatus) puede quedar sin leer; el toque y el movimiento, no. */
-  tipo: "mensaje" | "estatus" | "movimiento" | "toque";
+  /** Lo escrito (mensaje o estatus) puede quedar sin leer; el toque, no. */
+  tipo: "mensaje" | "estatus" | "toque";
   texto: string;
   at: string;
   voz?: number;
@@ -56,12 +53,6 @@ export function chatsPorPersona(renglones: readonly Renglon[], personas: readonl
   return chats.sort((a, b) => (cuando(a) === cuando(b) ? 0 : cuando(b) - cuando(a)));
 }
 
-/** El pendiente se nombra solo cuando cambia: así el hilo no repite el título en cada mensaje. */
-export function llevaTitulo(renglones: readonly Renglon[], i: number): boolean {
-  const r = renglones[i];
-  return Boolean(r?.ficha) && renglones[i - 1]?.ficha?.id !== r.ficha!.id;
-}
-
 /** De qué va lo siguiente que escriba, si no elijo: de lo último que se dijo. */
 export function fichaPorOmision(chat: Pick<ChatDePersona, "ultimo">): string | null {
   return chat.ultimo?.ficha?.id ?? null;
@@ -73,16 +64,17 @@ export function lineaDeChat(r: Renglon, yo: string): string {
   return r.autor === yo ? `Tú: ${texto}` : texto;
 }
 
-/** Lo que la otra persona hizo con algo que le envié: su estatus y a dónde lo pasó. */
-export function eventosDeEnviado(e: Enviado, leidoHasta: string | null, movidoAt: string): Renglon[] {
-  const ficha: FichaDeChat = { id: e.id, titulo: e.title, enviada: true, abierta: e.col !== "done" };
-  const salida: Renglon[] = [];
-  const base = { persona: e.para, autor: e.para, ficha };
-  if (e.col !== "inbox") {
-    salida.push({ ...base, id: `mov-${e.id}-${e.col}`, tipo: "movimiento", texto: e.col === "done" ? "Lo terminó" : `Lo pasó a ${columna(e.col).nombre}`, at: movidoAt, leido: true });
-  }
-  if (e.statusText && e.statusAt) {
-    salida.push({ ...base, id: `est-${e.id}-${e.statusAt}`, tipo: "estatus", texto: e.statusText, at: e.statusAt, leido: leidoHasta !== null && Date.parse(e.statusAt) <= Date.parse(leidoHasta) });
-  }
-  return salida;
+/** El estatus que la otra persona escribió en algo que le envié: también es algo que me dice. */
+export function estatusDeEnviado(e: Enviado, leidoHasta: string | null): Renglon | null {
+  if (!e.statusText || !e.statusAt) return null;
+  return {
+    id: `est-${e.id}-${e.statusAt}`,
+    persona: e.para,
+    autor: e.para,
+    tipo: "estatus",
+    texto: e.statusText,
+    at: e.statusAt,
+    ficha: { id: e.id, titulo: e.title, enviada: true },
+    leido: leidoHasta !== null && Date.parse(e.statusAt) <= Date.parse(leidoHasta),
+  };
 }

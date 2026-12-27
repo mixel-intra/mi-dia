@@ -1,18 +1,19 @@
 "use client";
 
 // Chat por persona (prototipo, solo /prueba; docs/10). La burbuja abre a las personas a la
-// izquierda, sobre vidrio, y la plática a la derecha, sobre fondo sólido. Un solo hilo por persona:
-// cada mensaje dice de qué pendiente es, y sus estatus y movimientos salen en gris. El número es
-// uno: lo que no he leído. En teléfono, primero la lista y luego la plática.
+// izquierda, sobre vidrio, y la plática a la derecha, sobre fondo sólido. Es una plática normal; si
+// un mensaje es de un pendiente, lo lleva citado dentro de su globo (tocar la cita lo abre). Al
+// contestar, la cita sale arriba del campo y se quita con la equis. El número es uno: lo que no he
+// leído. En teléfono, primero la lista y luego la plática.
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { chatsPorPersona, fichaPorOmision, lineaDeChat, llevaTitulo, sinLeer, type FichaDeChat, type Renglon } from "@/lib/tablero/chats";
+import { chatsPorPersona, fichaPorOmision, lineaDeChat, sinLeer, type FichaDeChat, type Renglon } from "@/lib/tablero/chats";
 import type { NotaDeVoz } from "@/lib/tablero/delegar";
 import { momento } from "@/lib/tablero/fechas";
 import type { RepositorioChats } from "@/lib/tablero/repositorio-delegar";
 import type { Persona } from "@/lib/tablero/tipos";
 import { Responder } from "./HiloConversacion";
-import { IconoConversaciones, IconoVolver } from "./iconos";
+import { IconoConversaciones, IconoQuitar, IconoRegresar, IconoVolver } from "./iconos";
 import { ReproductorDeVoz } from "./NotaDeVoz";
 import { iniciales } from "./PanelEnviados";
 
@@ -37,7 +38,7 @@ export function ChatPorPersona({ personas, yo, zona, hoy, repo, senal, alCambiar
   const [con, setCon] = useState<string | null>(null);
   /** Desde qué mensaje era nuevo al abrir la plática: ahí va la línea «Nuevos». */
   const [nuevoDesde, setNuevoDesde] = useState<string | null>(null);
-  const [datos, setDatos] = useState<{ renglones: Renglon[]; fichas: Record<string, FichaDeChat[]> }>({ renglones: [], fichas: {} });
+  const [datos, setDatos] = useState<Renglon[]>([]);
   const boton = useRef<HTMLButtonElement>(null);
   const caja = useRef<HTMLDivElement>(null);
 
@@ -59,7 +60,7 @@ export function ChatPorPersona({ personas, yo, zona, hoy, repo, senal, alCambiar
     };
   }, [repo, senal]);
 
-  const chats = useMemo(() => chatsPorPersona(datos.renglones, personas.map((p) => p.id), yo), [datos, personas, yo]);
+  const chats = useMemo(() => chatsPorPersona(datos, personas.map((p) => p.id), yo), [datos, personas, yo]);
   const total = chats.reduce((n, c) => n + c.sinLeer, 0);
   const actual = chats.find((c) => c.persona === con) ?? null;
   const nombre = (id: string) => personas.find((p) => p.id === id)?.name ?? "Alguien";
@@ -152,7 +153,6 @@ export function ChatPorPersona({ personas, yo, zona, hoy, repo, senal, alCambiar
               nombre={nombre(actual.persona)}
               renglones={actual.renglones}
               porOmision={fichaPorOmision(actual)}
-              fichas={datos.fichas[actual.persona] ?? []}
               nuevoDesde={nuevoDesde}
               yo={yo}
               zona={zona}
@@ -181,7 +181,6 @@ function Platica({
   nombre,
   renglones,
   porOmision,
-  fichas,
   nuevoDesde,
   yo,
   zona,
@@ -196,7 +195,6 @@ function Platica({
   nombre: string;
   renglones: Renglon[];
   porOmision: string | null;
-  fichas: FichaDeChat[];
   nuevoDesde: string | null;
   yo: string;
   zona: string;
@@ -210,7 +208,12 @@ function Platica({
   // De qué va lo que escriba: lo que elegí o, si no, lo último que se dijo. «» es suelto.
   const [elegida, setElegida] = useState<string | null>(null);
   const sobre = elegida ?? porOmision ?? "";
-  const opciones = fichas.filter((f) => f.abierta || f.id === sobre);
+  const citada = renglones.find((r) => r.ficha?.id === sobre)?.ficha ?? null;
+  const pie = useRef<HTMLElement>(null);
+  const citar = (id: string) => {
+    setElegida(id);
+    pie.current?.querySelector("input")?.focus();
+  };
   const hilo = useRef<HTMLDivElement>(null);
   const cuantos = renglones.length;
   useEffect(() => {
@@ -235,6 +238,7 @@ function Platica({
   const mandar = async (que: { texto: string } | { nota: NotaDeVoz }) => {
     try {
       await repo.escribir(persona, que, sobre || null);
+      setElegida(null);
       alEscribir();
       return true;
     } catch {
@@ -253,47 +257,47 @@ function Platica({
         <h2>{nombre}</h2>
       </header>
       <div className="cp-hilo" ref={hilo} tabIndex={0} role="log" aria-label={`Mensajes con ${nombre}`}>
-        {renglones.map((r, i) => (
+        {renglones.map((r) => (
           <Fragment key={r.id}>
             {r.id === nuevoDesde ? <p className="cp-nuevos">Nuevos</p> : null}
-            {llevaTitulo(renglones, i) ? (
-              <button type="button" className="cp-ficha" title="Ver pendiente" onClick={() => alVerFicha(r.ficha!)}>
-                {r.ficha!.titulo}
-              </button>
-            ) : r.ficha === null && renglones[i - 1]?.ficha ? (
-              <span className="cp-corte" />
-            ) : null}
-            {r.tipo === "mensaje" ? (
+            <div className={`cp-m${r.autor === yo ? " mia" : ""}`}>
               <div className={`msg${r.autor === yo ? " mine" : ""}${r.voz ? " msg-voz" : ""}`}>
+                {r.ficha ? (
+                  <button type="button" className="cp-cita" title="Ver pendiente" onClick={() => alVerFicha(r.ficha!)}>
+                    {r.ficha.titulo}
+                  </button>
+                ) : null}
                 <span className="sr-only">{r.autor === yo ? "Tú: " : `${primerNombre(nombre)}: `}</span>
-                {r.voz ? <ReproductorDeVoz segundos={r.voz} cargar={() => audioDe(r.id)} alError={alError} /> : r.texto}
+                {r.voz ? (
+                  <ReproductorDeVoz segundos={r.voz} cargar={() => audioDe(r.id)} alError={alError} />
+                ) : r.tipo === "toque" ? (
+                  <b className="cp-urge">Esto urge</b>
+                ) : (
+                  r.texto
+                )}
                 <small>
+                  {r.tipo === "estatus" ? "Estatus · " : r.tipo === "toque" ? "Toque · " : ""}
                   {momento(r.at, zona, hoy)}
                   {r === ultimo && r.autor === yo && r.visto ? " · Visto" : ""}
                 </small>
               </div>
-            ) : (
-              <p className={`cp-ev${r.tipo === "toque" ? " toque" : ""}`}>
-                {r.tipo === "estatus" ? <>Estatus: <b>{r.texto}</b></> : r.tipo === "toque" ? (r.autor === yo ? "Diste un toque: esto urge" : "Dio un toque: esto urge") : r.texto}
-                <span> · {momento(r.at, zona, hoy)}</span>
-              </p>
-            )}
+              {r.ficha && r.ficha.id !== sobre ? (
+                <button type="button" className="cp-citar" aria-label={`Responder sobre ${r.ficha.titulo}`} title="Responder" onClick={() => citar(r.ficha!.id)}>
+                  <IconoRegresar />
+                </button>
+              ) : null}
+            </div>
           </Fragment>
         ))}
       </div>
-      <footer>
-        {opciones.length ? (
-          <label className="cp-sobre">
-            <span>Sobre</span>
-            <select value={sobre} aria-label="Sobre qué pendiente" onChange={(e) => setElegida(e.target.value)}>
-              <option value="">Ningún pendiente</option>
-              {opciones.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.titulo}
-                </option>
-              ))}
-            </select>
-          </label>
+      <footer ref={pie}>
+        {citada ? (
+          <p className="cp-sobre">
+            <span>{citada.titulo}</span>
+            <button type="button" aria-label="Quitar la cita del pendiente" title="Quitar" onClick={() => citar("")}>
+              <IconoQuitar />
+            </button>
+          </p>
         ) : null}
         <Responder
           otro={primerNombre(nombre)}
