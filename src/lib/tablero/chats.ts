@@ -1,7 +1,9 @@
-// Chat por persona (prototipo, solo /prueba; docs/10). Todo lo que se habla con alguien va en un
-// solo hilo, y cada renglón dice de qué pendiente es. Funciones puras.
+// Chat por persona (prototipo, solo /prueba; docs/10). Con cada quien hay una plática suelta y,
+// como carpetas, las tareas que tienen entre los dos: cada una con su propia plática.
+// Funciones puras.
 
-import { TEXTO_DE_VOZ, type Enviado } from "./delegar";
+import { enEspera, esperaVistoBueno, TEXTO_DE_VOZ, type Enviado } from "./delegar";
+import type { ColumnaId, Ficha } from "./tipos";
 
 /** Un pendiente del que se puede hablar con alguien: se lo envié o me lo envió. */
 export interface FichaDeChat {
@@ -53,11 +55,6 @@ export function chatsPorPersona(renglones: readonly Renglon[], personas: readonl
   return chats.sort((a, b) => (cuando(a) === cuando(b) ? 0 : cuando(b) - cuando(a)));
 }
 
-/** De qué va lo siguiente que escriba, si no elijo: de lo último que se dijo. */
-export function fichaPorOmision(chat: Pick<ChatDePersona, "ultimo">): string | null {
-  return chat.ultimo?.ficha?.id ?? null;
-}
-
 /** La línea de la lista: «Tú: …» si es mío. */
 export function lineaDeChat(r: Renglon, yo: string): string {
   const texto = r.voz ? TEXTO_DE_VOZ : r.texto;
@@ -79,27 +76,86 @@ export function estatusDeEnviado(e: Enviado, leidoHasta: string | null): Renglon
   };
 }
 
-/** Lo que se dijo seguido sobre lo mismo: un pendiente, o nada en particular (`ficha` nula). */
-export interface Tramo {
-  ficha: FichaDeChat | null;
-  renglones: Renglon[];
+/** Una tarea entre los dos: su carpeta en el chat. */
+export interface Tarea {
+  id: string;
+  titulo: string;
+  /** Con quién. */
+  persona: string;
+  /** La hace la otra persona (se la envié, o me pide revisar algo suyo). */
+  suya: boolean;
+  col: ColumnaId;
+  avance: number | null;
+  /** Ya está hecha y falta un visto bueno: el mío o el de la otra persona. */
+  falta: "mio" | "suyo" | null;
+  /** Solo me piden (o pido) aprobarla: no lleva plática (docs/02 §33). */
+  soloAprobar: boolean;
 }
 
-/** Parte la plática en tramos. `corte` es el primer mensaje nuevo: ahí siempre empieza otro. */
-export function enTramos(renglones: readonly Renglon[], corte: string | null = null): Tramo[] {
-  const tramos: Tramo[] = [];
-  for (const r of renglones) {
-    const t = tramos.at(-1);
-    if (t && r.id !== corte && (t.ficha?.id ?? null) === (r.ficha?.id ?? null)) t.renglones.push(r);
-    else tramos.push({ ficha: r.ficha, renglones: [r] });
-  }
-  return tramos;
+export interface Carpeta {
+  tarea: Tarea;
+  sinLeer: number;
+  ultimo: Renglon | null;
 }
 
-/** Los pendientes de los que puedo hablar con lo último que se dijo de cada uno: arriba, lo más reciente. */
-export function fichasConUltimo(fichas: readonly FichaDeChat[], renglones: readonly Renglon[]): { ficha: FichaDeChat; ultimo: Renglon | null }[] {
-  const cuando = (r: Renglon | null) => (r ? Date.parse(r.at) : -Infinity);
-  return fichas
-    .map((ficha) => ({ ficha, ultimo: renglones.filter((r) => escrito(r) && r.ficha?.id === ficha.id).at(-1) ?? null }))
-    .sort((a, b) => (cuando(a.ultimo) === cuando(b.ultimo) ? 0 : cuando(b.ultimo) - cuando(a.ultimo)));
+export function tareasEntreNosotros(enviados: readonly Enviado[], fichas: readonly Ficha[]): Tarea[] {
+  return [
+    ...enviados.map((e): Tarea => ({
+      id: e.id,
+      titulo: e.title,
+      persona: e.para,
+      suya: true,
+      col: e.col,
+      avance: e.progress,
+      falta: esperaVistoBueno(e) ? "mio" : null,
+      soloAprobar: e.pedida === true,
+    })),
+    ...fichas
+      .filter((f) => f.sentBy || (f.okBy && enEspera(f)))
+      .map((f): Tarea => ({
+        id: f.id,
+        titulo: f.title,
+        persona: (f.sentBy ?? f.okBy)!,
+        suya: false,
+        col: f.col,
+        avance: f.progress,
+        falta: enEspera(f) ? "suyo" : null,
+        soloAprobar: !f.sentBy,
+      })),
+  ];
+}
+
+/**
+ * Las carpetas de una persona. `vivas`: lo abierto, lo que espera un visto bueno y lo que tiene
+ * algo sin leer; primero lo que espera el mío, luego lo no leído y luego lo último que se habló.
+ * `otras`: lo terminado de lo que sí se habló, para que ninguna plática se pierda.
+ */
+export function carpetasDe(tareas: readonly Tarea[], renglones: readonly Renglon[], persona: string, yo: string): { vivas: Carpeta[]; otras: Carpeta[] } {
+  const todas = tareas
+    .filter((t) => t.persona === persona)
+    .map((tarea): Carpeta => {
+      const suyos = renglones.filter((r) => r.ficha?.id === tarea.id);
+      return { tarea, sinLeer: suyos.filter((r) => sinLeer(r, yo)).length, ultimo: suyos.filter(escrito).at(-1) ?? null };
+    });
+  const peso = (c: Carpeta) => (c.tarea.falta === "mio" ? 2 : c.sinLeer ? 1 : 0);
+  const cuando = (c: Carpeta) => (c.ultimo ? Date.parse(c.ultimo.at) : 0);
+  const orden = (a: Carpeta, b: Carpeta) => peso(b) - peso(a) || cuando(b) - cuando(a);
+  const viva = (c: Carpeta) => c.tarea.col !== "done" || c.tarea.falta !== null || c.sinLeer > 0;
+  return { vivas: todas.filter(viva).sort(orden), otras: todas.filter((c) => !viva(c) && c.ultimo).sort(orden) };
+}
+
+/** En qué va, dicho como se lo diría a alguien que no conoce las columnas. */
+export function comoVa(t: Tarea, nombre: string): string {
+  if (t.falta === "mio") return "Ya la terminó. Falta tu visto bueno";
+  if (t.falta === "suyo") return `Ya la terminaste. Falta el visto bueno de ${nombre}`;
+  if (t.col === "done") return "Terminada";
+  const avance = t.avance ? ` · ${t.avance}%` : "";
+  if (!t.suya) return `Te la envió ${nombre}${avance}`;
+  const texto = t.col === "doing" ? "La trabaja hoy" : t.col === "review" ? "La tiene en revisión" : "No la ha empezado";
+  return texto + avance;
+}
+
+/** La segunda línea de la carpeta: el visto bueno que falta, si no lo último que se dijo, si no en qué va. */
+export function lineaDeCarpeta(c: Carpeta, yo: string, nombre: string): string {
+  return c.tarea.falta === null && c.ultimo ? lineaDeChat(c.ultimo, yo) : comoVa(c.tarea, nombre);
 }

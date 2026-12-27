@@ -26,6 +26,7 @@ interface Props {
   /** Las fichas del plan de hoy (Fase 6). */
   enPlan?: ReadonlySet<string>;
   hoy: string;
+  textoEspera?: string;
   arrastre: EstadoArrastre | null;
   compositor: ReactNode;
   /** Solo en Hecho: la caja que archiva lo hecho (paquete 1, punto 13). */
@@ -48,6 +49,7 @@ export function Columna({
   conversaciones,
   enPlan,
   hoy,
+  textoEspera,
   arrastre,
   compositor,
   alArchivar,
@@ -130,6 +132,7 @@ export function Columna({
               hoy={hoy}
               esOrigen={arrastre?.id === f.id}
               enPlan={enPlan?.has(f.id) ?? false}
+              textoEspera={textoEspera}
               alAbrir={alAbrir}
               alPalomear={alPalomear}
               alPedirOk={alPedirOk}

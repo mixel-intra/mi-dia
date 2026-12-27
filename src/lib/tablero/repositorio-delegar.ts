@@ -52,12 +52,10 @@ export interface RepositorioDelegar {
 export interface RepositorioChats {
   /** Todo lo que se ha dicho con cada persona. */
   chats(): Promise<Renglon[]>;
-  /** Los pendientes abiertos entre los dos: de esos se puede hablar. */
-  fichasCon(persona: string): Promise<FichaDeChat[]>;
   /** Un mensaje o una nota de voz, sobre un pendiente o suelto (`fichaId` nulo). */
   escribir(persona: string, que: { texto: string } | { nota: NotaDeVoz }, fichaId: string | null): Promise<void>;
-  /** Abrí el chat de esta persona: todo lo suyo queda leído. */
-  leerPersona(persona: string): Promise<void>;
+  /** Abrí la plática suelta con esta persona: queda leída. Lo de cada tarea se lee al abrir su carpeta (`leer`). */
+  leerSueltos(persona: string): Promise<void>;
   audioDeVoz(idMensaje: string): Promise<{ mime: string; audio: string }>;
 }
 
@@ -200,7 +198,7 @@ export function repositorioDelegarEnMemoria(
       return [...envios.values()].map(resumen);
     },
     async marcarVistos(vistos) {
-      verAvisos((a) => a.tipo === "status" || a.tipo === "done");
+      verAvisos((a) => (a.tipo === "status" || a.tipo === "done") && vistos.some((v) => v.id === a.fichaId));
       for (const v of vistos) {
         const e = envios.get(v.id);
         if (e) e.enviado = { ...e.enviado, vistoCol: v.col };
@@ -318,8 +316,7 @@ export function repositorioDelegarEnMemoria(
     },
     async chats() {
       const renglones: Renglon[] = [];
-      const leido = (persona: string, at: string, hasta: string | null) =>
-        [hasta, leidoDe.get(persona) ?? null].some((h) => h !== null && Date.parse(at) <= Date.parse(h));
+      const leido = (at: string, hasta: string | null) => hasta !== null && Date.parse(at) <= Date.parse(hasta);
       const agregar = (persona: string, ficha: FichaDeChat | null, mensajes: readonly Mensaje[], hasta: string | null) => {
         for (const m of mensajes) {
           renglones.push({
@@ -331,7 +328,7 @@ export function repositorioDelegarEnMemoria(
             at: m.at,
             ...(m.voz ? { voz: m.voz } : {}),
             ficha,
-            leido: leido(persona, m.at, hasta),
+            leido: leido(m.at, hasta),
             ...(m.visto ? { visto: true } : {}),
           });
         }
@@ -342,21 +339,15 @@ export function repositorioDelegarEnMemoria(
         if (x.pedida) continue;
         agregar(x.para, { id: x.id, titulo: x.title, enviada: true }, marcarVistos(e.mensajes, yo, e.vistoHasta ?? null), e.leidoHasta);
         const estatus = estatusDeEnviado(x, e.leidoHasta);
-        if (estatus) renglones.push({ ...estatus, leido: estatus.leido || leido(x.para, estatus.at, null) });
+        if (estatus) renglones.push(estatus);
       }
       for (const f of fichasRecibidas) {
         if (!f.sentBy) continue;
         const r = recibidas.get(f.id);
         agregar(f.sentBy, { id: f.id, titulo: f.title, enviada: false }, r?.mensajes ?? [], r?.leidoHasta ?? null);
       }
-      for (const [persona, lista] of sueltos) agregar(persona, null, lista, null);
+      for (const [persona, lista] of sueltos) agregar(persona, null, lista, leidoDe.get(persona) ?? null);
       return renglones;
-    },
-    async fichasCon(persona) {
-      return [
-        ...[...envios.values()].map((e) => e.enviado).filter((x) => x.para === persona && !x.pedida && x.col !== "done").map((x) => ({ id: x.id, titulo: x.title, enviada: true })),
-        ...fichasRecibidas.filter((f) => f.sentBy === persona && f.col !== "done").map((f) => ({ id: f.id, titulo: f.title, enviada: false })),
-      ];
     },
     async escribir(persona, que, fichaId) {
       if (fichaId) {
@@ -370,10 +361,8 @@ export function repositorioDelegarEnMemoria(
       } else mensaje.texto = que.texto.replace(/\s+/g, " ").trim();
       sueltos.set(persona, [...(sueltos.get(persona) ?? []), mensaje]);
     },
-    async leerPersona(persona) {
+    async leerSueltos(persona) {
       leidoDe.set(persona, ahora());
-      for (const e of envios.values()) if (e.enviado.para === persona) await this.leer(e.enviado.id);
-      for (const f of fichasRecibidas) if (f.sentBy === persona) await this.leer(f.id);
     },
     conFichas(fichas: readonly Ficha[]) {
       fichasRecibidas = fichas;

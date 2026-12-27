@@ -39,6 +39,8 @@ interface Props {
   esOrigen: boolean;
   /** Está en el plan de hoy (Fase 6): fuera de la columna Hoy lleva la marca «Hoy». */
   enPlan?: boolean;
+  /** Lo que dice cuando falta el visto bueno de la otra persona. */
+  textoEspera?: string;
   alAbrir: (id: string) => void;
   alPalomear: (id: string, origen: { x: number; y: number }) => void;
   /** «Pedir visto bueno», sin abrir la ficha (docs/02 §31). */
@@ -48,7 +50,7 @@ interface Props {
   alAvanzar: (id: string, valor: number, origen: { x: number; y: number }) => void;
 }
 
-function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alPedirOk, alTecla, alAvanzar }: Props) {
+function FichaTarjetaSinMemo({ textoEspera = "En espera", ficha, etiqueta, remitente, conversacion, urgeNombre, hoy, esOrigen, enPlan = false, alAbrir, alPalomear, alPedirOk, alTecla, alAvanzar }: Props) {
   const hecha = ficha.col === "done";
   // Ya la cerré, pero quien me la envió pidió su visto bueno y no lo ha dado (docs/02, sección 29).
   const espera = enEspera(ficha);
@@ -145,7 +147,7 @@ function FichaTarjetaSinMemo({ ficha, etiqueta, remitente, conversacion, urgeNom
             ) : null}
             {espera ? (
               <span className="wait" title={remitente ? `Falta el visto bueno de ${remitente.split(" ")[0]}` : undefined}>
-                En espera
+                {textoEspera}
               </span>
             ) : null}
             {urge ? (

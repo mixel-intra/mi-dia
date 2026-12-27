@@ -4,8 +4,8 @@ import { expect, test } from "@playwright/test";
 import { abrirTablero } from "./ayudas";
 
 test("sin anillos, reloj, vista ni barra de búsqueda; todo lo demás se alcanza", async ({ page }) => {
-  await abrirTablero(page, "?limpio");
-  for (const x of [".dock", ".daypill", ".btn-vista", ".filters"]) await expect(page.locator(x)).toHaveCount(0);
+  await abrirTablero(page, "?limpio&chat=persona");
+  for (const x of [".btn-enviados", ".dock", ".daypill", ".btn-vista", ".filters"]) await expect(page.locator(x)).toHaveCount(0);
 
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
@@ -29,12 +29,13 @@ test("sin anillos, reloj, vista ni barra de búsqueda; todo lo demás se alcanza
   await page.keyboard.press("Escape");
   await expect(page.locator("#board")).toHaveClass(/compact/);
 
-  // El «+» de la columna aparece al acercarse; Enviados sigue en su icono.
+  // El «+» de la columna aparece al acercarse; Enviados se abre desde el chat.
   const mas = page.getByRole("button", { name: "Nuevo pendiente en Hoy" });
   await expect(mas).toHaveCSS("opacity", "0");
   await page.locator("#col-doing").hover();
   await expect(mas).toHaveCSS("opacity", "1");
-  await page.getByRole("button", { name: "Enviados" }).click();
+  await page.getByRole("button", { name: /^Chat/ }).click();
+  await page.getByRole("button", { name: "Todo lo que envié" }).click();
   await expect(page.locator("dialog.drawer[open]")).toBeVisible();
 });
 

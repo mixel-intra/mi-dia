@@ -15,6 +15,13 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-27 · Prototipo: cada tarea es una carpeta del chat
+**Hecho:** en `/prueba`. Eyder: «seis botones juntos», «te toca qué», «quiero que una persona no tecnológica pueda entenderlo». Al abrir a alguien en el chat, arriba están las tareas entre los dos como carpetas y abajo la plática suelta; tocar una carpeta entra a la plática de esa tarea (`carpetasDe`, `tareasEntreNosotros`, `comoVa` en `chats.ts`). El visto bueno se responde ahí y su aviso lleva ahí. Se van el «+» de citar, la cita y las tarjetas de tema. Encabezado: barra de buscar, campana y mi foto; chat y «+» flotan abajo a la derecha; Enviados se abre desde el chat («Todo lo que envié»). «Hoy» ya no lleva punto azul. Avisos parejos: solo lo que urge va en rojo. «Te toca» y «En espera» dicen «Falta tu visto bueno» y «Esperas su visto bueno».
+**Falta de esta fase:** que Eyder decida; pasarlo a la base; la ficha, que repite datos en «Más detalles».
+**Decisiones tomadas:** ninguna todavía; las preguntas están en `docs/10`.
+**Dudas para Mixel o Eyder:** ¿hace falta el panel de Enviados, si las carpetas ya enseñan lo que hay con cada quien?
+**Siguiente paso:** con el visto de Eyder, guardar mensajes sueltos y lo leído por carpeta (migración con RLS).
+
 ## 2026-12-26 · Prototipo: tablero limpio y chat en vidrio
 **Hecho:** en `/prueba` (prop `limpio`, `limpio.css`): fuera los anillos, el reloj, el botón de vista, la barra de búsqueda y filtros, el marco de las columnas, y los puntos de color e iconos repetidos de las fichas. Buscar y filtrar entran por la lupa; la vista compacta, por Configuración. En el chat, lo que se habla de un pendiente va junto en su tarjeta, todo en vidrio, y el «+» enseña lo último que se dijo de cada uno. El tablero real no cambia.
 **Falta de esta fase:** que Eyder decida; Enviados y la ficha, que también traen de más.

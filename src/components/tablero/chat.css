@@ -140,76 +140,12 @@
 .cp-hilo .msg {
   max-width: 82%;
 }
-/* Lo que se habla de un pendiente va dentro de su tarjeta; lo suelto, fuera. */
-.cp-tema {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 6px 0;
-  padding: 4px 10px 10px;
-  border-radius: 18px;
-  background: var(--cp-tema);
-  box-shadow: inset 0 0 0 1px var(--edge-soft);
-}
-.cp-tema-h {
-  display: flex;
-  align-items: center;
-  margin: 0;
-}
-.cp .cp-cita {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.cp .cp-cita:hover span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-/* El mismo círculo de la ficha en el tablero: esto es un pendiente. */
-.cp-cita i,
-.cp-sobre i {
-  flex: none;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--ink-3);
-}
-.cp-cita span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .cp-urge {
   color: var(--danger);
   font-weight: 600;
 }
 .mine .cp-urge {
   color: inherit;
-}
-.cp .cp-citar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--ink-2);
-  cursor: pointer;
 }
 .cp-nuevos {
   display: flex;
@@ -231,36 +167,6 @@
 }
 .cp-platica .reply input {
   background: var(--cp-globo);
-}
-/* Lo que cito al contestar: igual que en el globo, con su equis. */
-.cp-sobre {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 4px 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.cp-sobre i {
-  margin-right: 4px;
-}
-.cp-sobre span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cp-sobre button {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  cursor: pointer;
 }
 .cp button:focus-visible {
   outline: 2px solid var(--accent);
@@ -296,11 +202,6 @@
   .cp .cp-p {
     min-height: 60px;
   }
-  .cp-sobre button,
-  .cp .cp-citar {
-    width: 40px;
-    height: 40px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .cp {
@@ -315,79 +216,133 @@
   z-index: 32;
 }
 
-/* El «+»: de qué pendiente quiero hablar. */
-.cp-escribir {
+/* Las tareas entre los dos: carpetas arriba de la plática. */
+.cp-carpetas {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 16px 10px;
+}
+.cp-carpetas.todas {
+  max-height: 62%;
+  overflow-y: auto;
+}
+.cp .cp-carpeta {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-.cp-escribir .reply {
-  flex: 1;
-  min-width: 0;
-}
-.cp .cp-mas {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 12px 8px 14px;
   border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--ink-2);
+  border-radius: 16px;
+  background: var(--cp-tema);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: transform 0.2s var(--ease);
+  transition: background-color 0.18s;
 }
-.cp .cp-mas:hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-.cp .cp-mas[aria-expanded="true"] {
-  transform: rotate(45deg);
-}
-.cp-lista {
-  max-height: 208px;
-  overflow-y: auto;
-  margin: 0 0 10px;
-  padding: 4px;
-  border-radius: 14px;
+.cp .cp-carpeta:hover {
   background: var(--cp-globo);
 }
-.cp .cp-lista button {
-  display: block;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 12px;
+.cp-t .pide {
+  color: var(--ink);
+  font-weight: 600;
+}
+.cp-flecha {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cp .cp-mas-tareas,
+.cp .cp-ver,
+.cp .cp-todo {
+  min-height: 36px;
+  padding: 0 12px;
   border: 0;
   border-radius: 10px;
   background: none;
-  color: var(--ink);
+  color: var(--ink-2);
   font: inherit;
-  font-size: 13.5px;
-  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.cp .cp-mas-tareas:hover,
+.cp .cp-ver:hover,
+.cp .cp-todo:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.cp .cp-mas-tareas {
+  align-self: flex-start;
+}
+/* Dentro de una tarea: la flecha regresa a la persona. */
+.cp-platica.en-tarea {
+  animation: cp-entra 0.22s var(--ease);
+}
+@keyframes cp-entra {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+.cp-de {
+  flex: 1;
+  min-width: 0;
+}
+.cp-de h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
 }
-.cp-lista b,
-.cp-lista span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cp-lista b {
-  font-weight: 600;
-}
-.cp-lista span {
+.cp-de p {
+  margin: 1px 0 0;
   font-size: 12.5px;
   color: var(--ink-2);
 }
-.cp .cp-lista button:hover,
-.cp .cp-lista button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
+.cp .en-tarea .cp-volver {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: -6px 0 -6px -12px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+}
+.cp .cp-ver {
+  flex: none;
+  margin-right: -8px;
+}
+.cp-platica > .sx-ok {
+  padding: 4px 16px 16px;
+}
+.cp-gente {
+  display: flex;
+  flex-direction: column;
+}
+.cp .cp-p {
+  flex: none;
+}
+.cp .cp-todo {
+  margin-top: auto;
+  text-align: left;
+  flex: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cp .cp-mas {
-    transition: none;
+  .cp-platica.en-tarea {
+    animation: none;
   }
 }

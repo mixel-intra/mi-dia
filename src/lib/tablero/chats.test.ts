@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatsPorPersona, enTramos, estatusDeEnviado, fichasConUltimo, fichaPorOmision, lineaDeChat, type Renglon } from "./chats";
+import { carpetasDe, chatsPorPersona, comoVa, estatusDeEnviado, lineaDeCarpeta, lineaDeChat, tareasEntreNosotros, type Renglon, type Tarea } from "./chats";
 import { enviosDePrueba, recibidasDePrueba, sueltosDePrueba, fichasDePrueba } from "./datos-de-prueba";
 import { repositorioDelegarEnMemoria } from "./repositorio-delegar";
 
@@ -22,20 +22,30 @@ describe("chat por persona", () => {
     const [ana] = chatsPorPersona([r("1", { tipo: "estatus" }), r("3", { tipo: "toque" })], ["ana"], "yo");
     expect(ana.sinLeer).toBe(1);
   });
-  it("contesto sobre lo último que se dijo, aunque después haya un toque de otro", () => {
-    const [ana] = chatsPorPersona([r("1"), r("2", { tipo: "toque", ficha: ficha("b"), at: "2026-12-26T12:00:00Z" })], ["ana"], "yo");
-    expect(fichaPorOmision(ana)).toBe("a");
+  it("cada tarea es una carpeta: primero lo que espera mi visto bueno, luego lo no leído, luego lo último", () => {
+    const tarea = (id: string, o: Partial<Tarea> = {}): Tarea => ({ id, titulo: id, persona: "ana", suya: true, col: "doing", avance: null, falta: null, soloAprobar: false, ...o });
+    const { vivas, otras } = carpetasDe(
+      [tarea("callada"), tarea("leida"), tarea("nueva"), tarea("aprobar", { col: "done", falta: "mio" }), tarea("hecha", { col: "done" }), tarea("hecha-callada", { col: "done" }), tarea("de-luis", { persona: "luis" })],
+      [r("1", { ficha: ficha("leida"), leido: true, at: "2026-12-26T12:00:00Z" }), r("2", { ficha: ficha("nueva") }), r("3", { ficha: ficha("hecha"), leido: true })],
+      "ana",
+      "yo",
+    );
+    expect(vivas.map((c) => [c.tarea.id, c.sinLeer])).toEqual([["aprobar", 0], ["nueva", 1], ["leida", 0], ["callada", 0]]);
+    // Lo terminado de lo que sí se habló no se pierde.
+    expect(otras.map((c) => c.tarea.id)).toEqual(["hecha"]);
+    expect(vivas.map((c) => lineaDeCarpeta(c, "yo", "Ana"))).toEqual(["Ya la terminó. Falta tu visto bueno", "2", "1", "La trabaja hoy"]);
+    expect(comoVa(tarea("x", { col: "inbox" }), "Ana")).toBe("No la ha empezado");
+    expect(comoVa(tarea("x", { avance: 60 }), "Ana")).toBe("La trabaja hoy · 60%");
+    expect(comoVa(tarea("x", { suya: false, col: "done", falta: "suyo" }), "Ana")).toBe("Ya la terminaste. Falta el visto bueno de Ana");
     expect(lineaDeChat(r("x", { autor: "yo" }), "yo")).toBe("Tú: x");
   });
-  it("lo seguido sobre lo mismo va junto; lo suelto y lo nuevo abren otro tramo", () => {
-    const todos = [r("1"), r("2"), r("3", { ficha: null }), r("4"), r("5")];
-    expect(enTramos(todos).map((t) => [t.ficha?.id ?? null, t.renglones.map((x) => x.id)])).toEqual([["a", ["1", "2"]], [null, ["3"]], ["a", ["4", "5"]]]);
-    expect(enTramos(todos, "5").map((t) => t.renglones.length)).toEqual([2, 1, 1, 1]);
-    expect(enTramos([])).toEqual([]);
-  });
-  it("al elegir de qué hablar, cada pendiente trae lo último que se dijo", () => {
-    const lista = fichasConUltimo([ficha("nada"), ficha("a"), ficha("b")], [r("1"), r("2"), r("3", { ficha: ficha("b"), at: "2026-12-26T12:00:00Z" })]);
-    expect(lista.map((x) => [x.ficha.id, x.ultimo?.id ?? null])).toEqual([["b", "3"], ["a", "2"], ["nada", null]]);
+  it("las tareas salen de lo que envié y de lo que me enviaron; lo propio, solo si pedí visto bueno", () => {
+    const hoy = "2026-12-26";
+    const tareas = tareasEntreNosotros(enviosDePrueba(hoy).map((e) => e.enviado), fichasDePrueba(hoy));
+    expect(tareas.filter((t) => !t.suya).map((t) => t.persona).sort()).toEqual(["ana", "diego"]);
+    expect(tareas.every((t) => t.falta === null && !t.soloAprobar)).toBe(true);
+    const propia = { ...fichasDePrueba(hoy).find((f) => !f.sentBy)!, col: "done" as const, okBy: "ana", pideOk: true, okAt: null };
+    expect(tareasEntreNosotros([], [propia])).toMatchObject([{ persona: "ana", suya: false, falta: "suyo", soloAprobar: true }]);
   });
   it("el estatus que escribió en lo que le envié llega como algo que me dice", () => {
     const [accesos, copy] = enviosDePrueba("2026-12-26").slice(1, 3).map((x) => x.enviado);
@@ -43,18 +53,15 @@ describe("chat por persona", () => {
     expect(estatusDeEnviado(copy, null)).toMatchObject({ autor: "diego", texto: "Listo el borrador; falta tu visto bueno", leido: false });
     expect(estatusDeEnviado(copy, copy.statusAt)?.leido).toBe(true);
   });
-  it("en memoria: leer a la persona deja todo leído; escribir va a su ficha o suelto", async () => {
+  it("en memoria: la plática suelta y cada carpeta se leen por separado; escribir va a donde estoy", async () => {
     const hoy = "2026-12-26";
     const repo = repositorioDelegarEnMemoria("eyder", "America/Merida", enviosDePrueba(hoy), recibidasDePrueba(hoy), [], sueltosDePrueba(hoy));
     repo.conFichas(fichasDePrueba(hoy));
     const de = async (p: string) => chatsPorPersona(await repo.chats(), [p], "eyder")[0];
-    expect((await repo.fichasCon("ana")).map((f) => [f.titulo.slice(0, 20), f.enviada])).toEqual([
-      ["Agendar llamada de s", true],
-      ["Enviar accesos del p", true],
-      ["Revisar la propuesta", false],
-    ]);
-    expect((await de("ana")).sinLeer).toBeGreaterThan(1);
-    await repo.leerPersona("ana");
+    expect((await de("ana")).sinLeer).toBe(2);
+    await repo.leerSueltos("ana");
+    expect((await de("ana")).sinLeer).toBe(1);
+    await repo.leer("enviado-2");
     expect((await de("ana")).sinLeer).toBe(0);
     await repo.escribir("ana", { texto: "Va, gracias" }, "enviado-2");
     expect((await repo.conversacion("enviado-2")).at(-1)?.texto).toBe("Va, gracias");

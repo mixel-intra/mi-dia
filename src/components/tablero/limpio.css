@@ -1,13 +1,12 @@
-/* Tablero limpio (prototipo, solo /prueba; docs/10): lo menos posible a la vista. Las fichas van
-   directo sobre la foto y lo único con peso en el encabezado es «+». */
+/* Tablero limpio (prototipo, solo /prueba; docs/10): lo menos posible a la vista. Arriba se mira
+   (buscar, avisos, mi cuenta) y abajo se hace (chat y agregar). Las fichas van sobre la foto. */
 
-/* ── Encabezado: puros iconos, sin caja ── */
+/* ── Encabezado ── */
 .limpio .top-actions {
-  gap: 2px;
+  gap: 4px;
 }
-.limpio .top-actions .icon-btn,
-.limpio .top-actions .btn-enviados {
-  display: inline-grid;
+.limpio .top-actions .icon-btn {
+  display: grid;
   place-items: center;
   position: relative;
   width: 44px;
@@ -19,44 +18,173 @@
   box-shadow: none;
 }
 .limpio .top-actions .icon-btn:hover,
-.limpio .top-actions .btn-enviados:hover,
 .limpio .top-actions [aria-expanded="true"] {
   background: var(--glass-strong);
 }
-.limpio .top-actions > .btn-filtros,
-.limpio .btn-enviados .lbl,
-.limpio .top-actions .btn-primary .lbl {
+.limpio .top-actions > .btn-filtros {
   display: none;
 }
-.limpio .btn-enviados .badge {
-  position: absolute;
+.barra-buscar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 240px;
+  height: 40px;
+  margin-right: 8px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+.barra-buscar svg {
+  width: 16px;
+  height: 16px;
+}
+/* La campana solo dice si hay algo: azul, nuevo; rojo, urge. Cuántos, al abrirla. */
+.limpio .btn-campana .n {
   top: 9px;
   right: 9px;
-}
-.limpio .top-actions .icon-btn .n {
-  top: 0;
-  right: -2px;
-}
-.limpio .btn-enviados svg {
-  width: 19px;
-  height: 19px;
+  min-width: 0;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  font-size: 0;
 }
 .limpio .btn-perfil .menu-face {
   width: 30px;
   height: 30px;
 }
-.limpio .top-actions .btn-primary {
-  justify-content: center;
-  width: 40px;
+
+/* ── Abajo a la derecha: chat y agregar ── */
+.sin-caja {
+  display: contents;
+}
+.flota {
+  position: fixed;
+  z-index: 6;
+  right: max(24px, env(safe-area-inset-right, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 12px;
+}
+.flota:has(.cp) {
+  z-index: 8;
+}
+html.focus .flota {
+  display: none;
+}
+.flota .fab,
+.flota .btn-chats {
+  display: grid;
+  place-items: center;
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: 56px;
+  height: 56px;
   padding: 0;
-  margin-left: 10px;
+  border-radius: 50%;
+}
+.flota .btn-chats svg {
+  width: 21px;
+  height: 21px;
+}
+.flota .btn-chats .n {
+  top: -2px;
+  right: -2px;
+}
+@media (min-width: 760px) and (min-height: 501px) {
+  .flota .cp {
+    top: auto;
+    bottom: calc(100% + 14px);
+    right: -68px;
+    height: min(calc(100vh - 130px), 600px);
+    transform-origin: bottom right;
+  }
+  .limpio #col-done .list {
+    padding-bottom: 96px;
+  }
 }
 
-/* ── Columnas sin marco; el color solo señala «Hoy» ── */
+/* ── Notificaciones: renglones parejos. Solo lo urgente lleva color ── */
+.limpio .menu.notif .notif-item {
+  padding: 10px 12px;
+  background: none;
+}
+.limpio .menu.notif .notif-item:hover {
+  background: var(--hover);
+}
+.limpio .menu.notif .notif-item + .notif-item {
+  margin-top: 0;
+}
+.limpio .menu.notif .notif-item + .notif-item::before,
+.limpio .notif-item .nd {
+  display: none;
+}
+.limpio .notif-item.good b {
+  color: var(--ink);
+}
+.limpio .notif-item .nb,
+.limpio .notif-item .nb.ok {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+.limpio .notif-item .nb.ok {
+  background: var(--field);
+  color: var(--ink);
+}
+.limpio .notif-item .avatar {
+  width: 28px;
+  height: 28px;
+}
+.limpio .menu.notif .notif-head {
+  padding: 8px 12px;
+}
+.limpio .menu.notif .notif-head button {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.limpio .notif-sec {
+  padding: 14px 12px 4px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+/* ── Enviados: sin puntos de color que haya que descifrar ── */
+.drawer.claro .live,
+.drawer.claro .dot-wait,
+.drawer.claro .sx-row .sx-dot {
+  display: none;
+}
+.drawer.claro .sx-turn-h,
+.drawer.claro .sx-h {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 15px;
+  color: var(--ink);
+}
+/* Lo que espera visto bueno todavía no está hecho: sin tachar. */
+.drawer.claro .sx-turn .s-title {
+  text-decoration: none;
+  color: var(--ink);
+}
+.drawer.claro .sx-ok {
+  padding-left: 12px;
+}
+.drawer.claro .sent-who-wrap {
+  display: none;
+}
+
+/* ── Columnas sin marco ni punto ── */
 .limpio .column:not(.is-target)::before {
   display: none;
 }
-.limpio .column:not(.tone-accent) .col-head .dot {
+.limpio .col-head .dot {
   display: none;
 }
 .limpio .column .list {
@@ -116,14 +244,24 @@
   }
 }
 @media (max-width: 759px), (max-height: 500px) {
-  .limpio .btn-lupa {
-    display: none !important;
+  .barra-buscar {
+    display: none;
   }
   .limpio .top-actions > .btn-filtros:has(.badge) {
     display: grid;
   }
-  .limpio .top-actions .btn-primary {
+  .limpio .btn-perfil::before {
     display: none;
+  }
+  /* La lista de personas sale junto a su botón. */
+  .flota .cp:not(.con) {
+    top: auto;
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    transform-origin: bottom right;
+  }
+  .flota {
+    right: max(18px, env(safe-area-inset-right, 0px));
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -154,13 +154,14 @@ import { Campana } from "./Campana";
 import { destinoAviso, marcarLeidos, separarAvisos, sinMensajes, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { enEspera, esperaVistoBueno, meToca, regresarRetirada, SIN_CONVERSACION, type Conversacion, type Enviado, type Mensaje, type PendienteEnviado } from "@/lib/tablero/delegar";
+import { tareasEntreNosotros } from "@/lib/tablero/chats";
+import { aplicarPendiente, enEspera, esperaVistoBueno, meToca, regresarRetirada, SIN_CONVERSACION, type Conversacion, type Enviado, type Mensaje, type PendienteEnviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar, type RepositorioDelegarEnMemoria } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
 import { PanelEnviados } from "./PanelEnviados";
 import { useTiempoReal, type CambioEnVivo } from "./useTiempoReal";
-import { ChatPorPersona } from "./ChatPorPersona";
+import { ChatPorPersona, type ControlChat } from "./ChatPorPersona";
 import { Conversaciones } from "./Conversaciones";
 import { fichasQueMeTocan, type Hilo } from "@/lib/tablero/hilos";
 import { comoServidor, esFallaDeRed, esperarConexion } from "@/lib/tablero/sin-conexion";
@@ -1155,6 +1156,14 @@ export function Tablero({
     // Un cambio de columna en algo de mi tablero (me lo regresaron) abre la ficha, no Enviados.
     const esMia = a.tipo === "status" && fichasRef.current.some((x) => x.id === a.fichaId);
     if (destino.tipo === "enviados" && !esMia) {
+      // Con chat por persona, el aviso lleva a la carpeta de esa tarea: ahí se responde.
+      const e = enviados.find((x) => x.id === a.fichaId);
+      if (controlChat.current && e) {
+        setAvisos((lista) => lista.map((x) => (x.fichaId === e.id ? { ...x, leido: true } : x)));
+        void repoDelegar.marcarVistos([{ id: e.id, col: e.col }]).catch(() => undefined);
+        controlChat.current.abrir(e.para, e.id);
+        return;
+      }
       setPanelEnviados({ abierto: true, persona: destino.persona, estado: destino.estado, fila: destino.fila ? a.fichaId : null });
       return;
     }
@@ -1289,6 +1298,7 @@ export function Tablero({
   // Las tres se pintan al instante y se mandan cuando el aviso ya no se puede deshacer (igual que
   // el borrado de una ficha propia): así «Deshacer» no tiene que reconstruir nada en el tablero
   // de la otra persona.
+  const controlChat = useRef<ControlChat>(null);
   const [pendienteEnviado, setPendienteEnviado] = useState<PendienteEnviado | null>(null);
   /** La operación ya se guardó: el panel la suelta en cuanto vuelve a leer la lista. */
   const pendienteGuardado = useRef(false);
@@ -2027,6 +2037,10 @@ export function Tablero({
     const hecho = enviados.find((e) => e.id === id)?.col === "done";
     setPanelEnviados({ abierto: true, persona, estado: hecho ? "done" : "open", fila: id });
   };
+  const conEnviado = (id: string, hacer: (e: Enviado) => void) => {
+    const e = enviados.find((x) => x.id === id);
+    if (e) hacer(e);
+  };
   const cargarHistorial = useCallback(
     () => (idAbierta ? repo.current!.historial(idAbierta) : Promise.resolve([])),
     [idAbierta],
@@ -2052,6 +2066,25 @@ export function Tablero({
     total: enviados.length,
     novedades: avisosNuevos.filter((a) => destinoAviso(a).tipo === "enviados").length,
   };
+
+  const chat = chatPorPersona ? (
+    <ChatPorPersona
+      control={controlChat}
+      tareas={tareasEntreNosotros(aplicarPendiente(enviados, pendienteEnviado, hoy, new Date().toISOString()), fichas)}
+      personas={destinatarios}
+      yo={yo}
+      zona={zona}
+      hoy={hoy}
+      repo={repoDelegar as RepositorioDelegarEnMemoria}
+      senal={hilos}
+      alCambiar={alCambiarChats}
+      alVerTarea={(t) => verDesdeChat(t.id, t.suya, t.persona)}
+      alAprobar={(t) => conEnviado(t.id, darVistoBueno)}
+      alRegresar={(t, motivo) => conEnviado(t.id, (e) => regresarEnviada(e, motivo))}
+      alVerEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
+      alError={errorDelegar}
+    />
+  ) : null;
 
   return (
     <>
@@ -2106,35 +2139,27 @@ export function Tablero({
               {filtrando ? <span className="badge" /> : null}
             </button>
             {limpio ? (
-              <button className="icon-btn glass btn-lupa" type="button" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={() => setBuscador("todo")}>
+              <button className="barra-buscar glass" type="button" aria-label="Buscar" aria-haspopup="dialog" onClick={() => setBuscador("todo")}>
                 <IconoLupa />
+                <span>Buscar</span>
               </button>
             ) : null}
-            <button
-              title={limpio ? "Enviados" : undefined}
-              className="btn-ghost glass btn-enviados"
-              type="button"
-              aria-haspopup="dialog"
-              aria-label="Enviados"
-              onClick={() => setPanelEnviados({ abierto: true, persona: null })}
-            >
-              <IconoEnviados />
-              <span className="lbl">Enviados</span>
-              {enviados.some(chatPorPersona ? esperaVistoBueno : meToca) ? <span className="badge" /> : null}
-            </button>
+            {limpio ? null : (
+              <button
+                className="btn-ghost glass btn-enviados"
+                type="button"
+                aria-haspopup="dialog"
+                aria-label="Enviados"
+                onClick={() => setPanelEnviados({ abierto: true, persona: null })}
+              >
+                <IconoEnviados />
+                <span className="lbl">Enviados</span>
+                {enviados.some(chatPorPersona ? esperaVistoBueno : meToca) ? <span className="badge" /> : null}
+              </button>
+            )}
             {limpio ? null : <BotonVista vista={vista} alAlternar={alternarVista} />}
             {chatPorPersona ? (
-              <ChatPorPersona
-                personas={destinatarios}
-                yo={yo}
-                zona={zona}
-                hoy={hoy}
-                repo={repoDelegar as RepositorioDelegarEnMemoria}
-                senal={hilos}
-                alCambiar={alCambiarChats}
-                alVerFicha={(f, persona) => verDesdeChat(f.id, f.enviada, persona)}
-                alError={errorDelegar}
-              />
+              limpio ? null : chat
             ) : (
               <Conversaciones
                 hilos={hilos}
@@ -2179,18 +2204,20 @@ export function Tablero({
               }
               alBuscar={() => setHojaFiltros(true)}
             />
-            <button
-              className="btn-primary"
-              type="button"
-              aria-label="Nuevo pendiente"
-              onClick={() => {
-                setCompositor(null);
-                setHoja({ tipo: "crear", col: "todo" });
-              }}
-            >
-              <IconoMas tam={14} grosor={2} />
-              <span className="lbl">Nuevo</span>
-            </button>
+            {limpio ? null : (
+              <button
+                className="btn-primary"
+                type="button"
+                aria-label="Nuevo pendiente"
+                onClick={() => {
+                  setCompositor(null);
+                  setHoja({ tipo: "crear", col: "todo" });
+                }}
+              >
+                <IconoMas tam={14} grosor={2} />
+                <span className="lbl">Nuevo</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -2237,6 +2264,7 @@ export function Tablero({
               nombre={nombre}
               conversaciones={conversacionesConTurno}
               enPlan={enPlan}
+              textoEspera={limpio ? "Falta su visto bueno" : undefined}
               hoy={hoy}
               arrastre={arrastre}
               alArchivar={c.id === "done" ? archivarHecho : undefined}
@@ -2270,17 +2298,21 @@ export function Tablero({
         </main>
 
         {/* Teléfono: un solo «+» flotante. Crea en Hoy si estás viendo Hoy; si no, en Por hacer. */}
-        <button
-          className="btn-primary fab"
-          type="button"
-          aria-label="Nuevo pendiente"
-          onClick={() => {
-            setCompositor(null);
-            setHoja({ tipo: "crear", col: colActual === "doing" ? "doing" : "todo" });
-          }}
-        >
-          <IconoMas tam={18} grosor={1.8} />
-        </button>
+        {/* En limpio va igual en escritorio, con el chat a un lado: arriba se mira, abajo se hace. */}
+        <div className={limpio ? "flota" : "sin-caja"}>
+          {limpio && chatPorPersona ? chat : null}
+          <button
+            className="btn-primary fab"
+            type="button"
+            aria-label="Nuevo pendiente"
+            onClick={() => {
+              setCompositor(null);
+              setHoja({ tipo: "crear", col: colActual === "doing" ? "doing" : "todo" });
+            }}
+          >
+            <IconoMas tam={18} grosor={1.8} />
+          </button>
+        </div>
 
         {/* Teléfono: la lupa, abajo a la izquierda, abre el buscador a pantalla completa (decisión 171). */}
         <button className="icon-btn glass fab-buscar" type="button" aria-label="Buscar" aria-haspopup="dialog" onClick={() => setBuscador("todo")}>
