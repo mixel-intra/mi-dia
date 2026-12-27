@@ -147,6 +147,7 @@ import "./paquete1.css";
 import "./paquete2.css";
 import "./pulido.css";
 import "./chat.css";
+import "./limpio.css";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
@@ -260,6 +261,8 @@ export interface PropsTablero {
   empezar?: boolean;
   /** Prototipo, solo `/prueba`: un chat por persona en lugar de uno por ficha, con estos mensajes sueltos. */
   chatPorPersona?: Record<string, Mensaje[]>;
+  /** Prototipo (solo /prueba, docs/10): el tablero con lo menos posible a la vista. */
+  limpio?: boolean;
 }
 
 /** En este equipo, no en la cuenta: la foto del día y cuánto se nota la columna (paquete 2). */
@@ -294,6 +297,7 @@ export function Tablero({
   enviosIniciales,
   recibidasIniciales,
   chatPorPersona,
+  limpio = false,
   avisosIniciales,
   diaInicial,
   enviadosIniciales,
@@ -2067,7 +2071,7 @@ export function Tablero({
         />
       ) : null}
       <div
-        className={`app${enHome ? " tras-home" : ""}${entrando ? " rise" : ""}`}
+        className={`app${limpio ? " limpio" : ""}${enHome ? " tras-home" : ""}${entrando ? " rise" : ""}`}
         inert={enHome}
         style={{ "--colfill": fondoColumna / 100 } as CSSProperties}
       >
@@ -2101,7 +2105,13 @@ export function Tablero({
               <IconoFiltros tam={16} />
               {filtrando ? <span className="badge" /> : null}
             </button>
+            {limpio ? (
+              <button className="icon-btn glass btn-lupa" type="button" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={() => setBuscador("todo")}>
+                <IconoLupa />
+              </button>
+            ) : null}
             <button
+              title={limpio ? "Enviados" : undefined}
               className="btn-ghost glass btn-enviados"
               type="button"
               aria-haspopup="dialog"
@@ -2112,7 +2122,7 @@ export function Tablero({
               <span className="lbl">Enviados</span>
               {enviados.some(chatPorPersona ? esperaVistoBueno : meToca) ? <span className="badge" /> : null}
             </button>
-            <BotonVista vista={vista} alAlternar={alternarVista} />
+            {limpio ? null : <BotonVista vista={vista} alAlternar={alternarVista} />}
             {chatPorPersona ? (
               <ChatPorPersona
                 personas={destinatarios}
@@ -2184,25 +2194,30 @@ export function Tablero({
           </div>
         </header>
 
-        <Anillos
-          hoy={anillo}
-          racha={racha}
-          enviados={anilloEnviados}
-          concentrado={concentrado}
-          atras={atras}
-          alConcentrar={() => concentrar(!concentrado)}
-          alAbrirEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
-        />
+        {limpio ? null : (
+          <Anillos
+            hoy={anillo}
+            racha={racha}
+            enviados={anilloEnviados}
+            concentrado={concentrado}
+            atras={atras}
+            alConcentrar={() => concentrar(!concentrado)}
+            alAbrirEnviados={() => setPanelEnviados({ abierto: true, persona: null })}
+          />
+        )}
 
-        <BarraFiltros
-          filtros={filtros}
-          grupos={grupos}
-          visibles={totalVisibles}
-          total={totalFichas}
-          alCambiar={cambiarFiltros}
-          alLimpiar={limpiarFiltros}
-          alAbrir={() => setHojaFiltros(true)}
-        />
+        {/* En limpio, la barra solo sale mientras hay algo filtrado. */}
+        {limpio && !filtrando ? null : (
+          <BarraFiltros
+            filtros={filtros}
+            grupos={grupos}
+            visibles={totalVisibles}
+            total={totalFichas}
+            alCambiar={cambiarFiltros}
+            alLimpiar={limpiarFiltros}
+            alAbrir={() => setHojaFiltros(true)}
+          />
+        )}
 
         <main
           className={`board${vista === "compact" ? " compact" : ""}`}
@@ -2289,9 +2304,12 @@ export function Tablero({
               Salir de concentración
             </button>
           ) : null}
-          <RelojDelDia zona={zona}>
-            <BotonDelDia estado={pie} alEmpezar={abrirEmpezar} alAdelantar={abrirAdelantar} alCerrar={abrirCerrar} />
-          </RelojDelDia>
+          {/* En limpio, el pie sale solo cuando hay algo que hacer en él. */}
+          {limpio && (pie.tipo === "reloj" || pie.tipo === "vacio") ? null : (
+            <RelojDelDia zona={zona}>
+              <BotonDelDia estado={pie} alEmpezar={abrirEmpezar} alAdelantar={abrirAdelantar} alCerrar={abrirCerrar} />
+            </RelojDelDia>
+          )}
         </footer>
       </div>
 
@@ -2437,6 +2455,7 @@ export function Tablero({
           alNuevaEtiqueta={() => crearEtiqueta(nombreEtiquetaNueva(etiquetasRef.current)).id}
           fondo={fondoColumna}
           alFondo={(v) => guardarFondo(String(acomodarFondo(v)))}
+          vista={limpio ? { actual: vista, alCambiar: ponerVista } : undefined}
           archivadas={archivo}
           alRegresar={regresarDelArchivo}
           hoy={hoy}
@@ -2466,6 +2485,14 @@ export function Tablero({
           hoy={hoy}
           alElegir={elegirResultado}
           alCerrar={() => setBuscador(null)}
+          alFiltrar={
+            limpio && buscador === "todo"
+              ? () => {
+                  setBuscador(null);
+                  setHojaFiltros(true);
+                }
+              : undefined
+          }
         />
       ) : null}
 

@@ -78,3 +78,28 @@ export function estatusDeEnviado(e: Enviado, leidoHasta: string | null): Renglon
     leido: leidoHasta !== null && Date.parse(e.statusAt) <= Date.parse(leidoHasta),
   };
 }
+
+/** Lo que se dijo seguido sobre lo mismo: un pendiente, o nada en particular (`ficha` nula). */
+export interface Tramo {
+  ficha: FichaDeChat | null;
+  renglones: Renglon[];
+}
+
+/** Parte la plática en tramos. `corte` es el primer mensaje nuevo: ahí siempre empieza otro. */
+export function enTramos(renglones: readonly Renglon[], corte: string | null = null): Tramo[] {
+  const tramos: Tramo[] = [];
+  for (const r of renglones) {
+    const t = tramos.at(-1);
+    if (t && r.id !== corte && (t.ficha?.id ?? null) === (r.ficha?.id ?? null)) t.renglones.push(r);
+    else tramos.push({ ficha: r.ficha, renglones: [r] });
+  }
+  return tramos;
+}
+
+/** Los pendientes de los que puedo hablar con lo último que se dijo de cada uno: arriba, lo más reciente. */
+export function fichasConUltimo(fichas: readonly FichaDeChat[], renglones: readonly Renglon[]): { ficha: FichaDeChat; ultimo: Renglon | null }[] {
+  const cuando = (r: Renglon | null) => (r ? Date.parse(r.at) : -Infinity);
+  return fichas
+    .map((ficha) => ({ ficha, ultimo: renglones.filter((r) => escrito(r) && r.ficha?.id === ficha.id).at(-1) ?? null }))
+    .sort((a, b) => (cuando(a.ultimo) === cuando(b.ultimo) ? 0 : cuando(b.ultimo) - cuando(a.ultimo)));
+}

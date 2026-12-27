@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatsPorPersona, estatusDeEnviado, fichaPorOmision, lineaDeChat, type Renglon } from "./chats";
+import { chatsPorPersona, enTramos, estatusDeEnviado, fichasConUltimo, fichaPorOmision, lineaDeChat, type Renglon } from "./chats";
 import { enviosDePrueba, recibidasDePrueba, sueltosDePrueba, fichasDePrueba } from "./datos-de-prueba";
 import { repositorioDelegarEnMemoria } from "./repositorio-delegar";
 
@@ -26,6 +26,16 @@ describe("chat por persona", () => {
     const [ana] = chatsPorPersona([r("1"), r("2", { tipo: "toque", ficha: ficha("b"), at: "2026-12-26T12:00:00Z" })], ["ana"], "yo");
     expect(fichaPorOmision(ana)).toBe("a");
     expect(lineaDeChat(r("x", { autor: "yo" }), "yo")).toBe("Tú: x");
+  });
+  it("lo seguido sobre lo mismo va junto; lo suelto y lo nuevo abren otro tramo", () => {
+    const todos = [r("1"), r("2"), r("3", { ficha: null }), r("4"), r("5")];
+    expect(enTramos(todos).map((t) => [t.ficha?.id ?? null, t.renglones.map((x) => x.id)])).toEqual([["a", ["1", "2"]], [null, ["3"]], ["a", ["4", "5"]]]);
+    expect(enTramos(todos, "5").map((t) => t.renglones.length)).toEqual([2, 1, 1, 1]);
+    expect(enTramos([])).toEqual([]);
+  });
+  it("al elegir de qué hablar, cada pendiente trae lo último que se dijo", () => {
+    const lista = fichasConUltimo([ficha("nada"), ficha("a"), ficha("b")], [r("1"), r("2"), r("3", { ficha: ficha("b"), at: "2026-12-26T12:00:00Z" })]);
+    expect(lista.map((x) => [x.ficha.id, x.ultimo?.id ?? null])).toEqual([["b", "3"], ["a", "2"], ["nada", null]]);
   });
   it("el estatus que escribió en lo que le envié llega como algo que me dice", () => {
     const [accesos, copy] = enviosDePrueba("2026-12-26").slice(1, 3).map((x) => x.enviado);

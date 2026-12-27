@@ -1,0 +1,133 @@
+/* Tablero limpio (prototipo, solo /prueba; docs/10): lo menos posible a la vista. Las fichas van
+   directo sobre la foto y lo único con peso en el encabezado es «+». */
+
+/* ── Encabezado: puros iconos, sin caja ── */
+.limpio .top-actions {
+  gap: 2px;
+}
+.limpio .top-actions .icon-btn,
+.limpio .top-actions .btn-enviados {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.limpio .top-actions .icon-btn:hover,
+.limpio .top-actions .btn-enviados:hover,
+.limpio .top-actions [aria-expanded="true"] {
+  background: var(--glass-strong);
+}
+.limpio .top-actions > .btn-filtros,
+.limpio .btn-enviados .lbl,
+.limpio .top-actions .btn-primary .lbl {
+  display: none;
+}
+.limpio .btn-enviados .badge {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+}
+.limpio .top-actions .icon-btn .n {
+  top: 0;
+  right: -2px;
+}
+.limpio .btn-enviados svg {
+  width: 19px;
+  height: 19px;
+}
+.limpio .btn-perfil .menu-face {
+  width: 30px;
+  height: 30px;
+}
+.limpio .top-actions .btn-primary {
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+  margin-left: 10px;
+}
+
+/* ── Columnas sin marco; el color solo señala «Hoy» ── */
+.limpio .column:not(.is-target)::before {
+  display: none;
+}
+.limpio .column:not(.tone-accent) .col-head .dot {
+  display: none;
+}
+.limpio .column .list {
+  padding-left: 0;
+  padding-right: 0;
+}
+.limpio .col-slot {
+  padding: 0;
+}
+.limpio .col-head {
+  padding: 12px 6px 8px 4px;
+}
+
+/* ── Ficha: texto, sin iconos que repiten lo que ya dice ── */
+.limpio .card .tag > :first-child,
+.limpio .card .due svg {
+  display: none;
+}
+
+/* ── Buscar y filtrar entran por la misma lupa ── */
+.find-filtrar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+}
+.find-filtrar:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+@media (min-width: 760px) and (min-height: 501px) {
+  .limpio .board {
+    grid-column: 1 / -1;
+    padding: 4px 24px 24px;
+    margin: 0;
+    gap: 20px;
+  }
+  .limpio .foot:not(:has(.daypill, button, .hint:not([hidden]))) {
+    display: none;
+  }
+}
+/* «+» y archivar de cada columna aparecen al acercarse (con mouse) o con el teclado. */
+@media (hover: hover) and (min-width: 760px) {
+  .limpio .col-add {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .limpio .column:hover .col-add,
+  .limpio .col-add:focus-visible {
+    opacity: 1;
+  }
+}
+@media (max-width: 759px), (max-height: 500px) {
+  .limpio .btn-lupa {
+    display: none !important;
+  }
+  .limpio .top-actions > .btn-filtros:has(.badge) {
+    display: grid;
+  }
+  .limpio .top-actions .btn-primary {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .limpio .col-add {
+    transition: none;
+  }
+}

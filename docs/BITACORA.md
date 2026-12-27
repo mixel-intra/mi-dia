@@ -15,6 +15,13 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-26 · Prototipo: tablero limpio y chat en vidrio
+**Hecho:** en `/prueba` (prop `limpio`, `limpio.css`): fuera los anillos, el reloj, el botón de vista, la barra de búsqueda y filtros, el marco de las columnas, y los puntos de color e iconos repetidos de las fichas. Buscar y filtrar entran por la lupa; la vista compacta, por Configuración. En el chat, lo que se habla de un pendiente va junto en su tarjeta, todo en vidrio, y el «+» enseña lo último que se dijo de cada uno. El tablero real no cambia.
+**Falta de esta fase:** que Eyder decida; Enviados y la ficha, que también traen de más.
+**Decisiones tomadas:** ninguna todavía; la pregunta está en `docs/10`.
+**Dudas para Mixel o Eyder:** si se queda, ¿la racha y «Empezar mi día» se borran o se guardan para después?
+**Siguiente paso:** con el visto de Eyder, limpiar Enviados y la ficha.
+
 ## 2026-12-26 · Prototipo: un chat por persona
 **Hecho:** prototipo en `/prueba` (`ChatPorPersona.tsx`, `chat.css`, `chats.ts`). El tablero real no cambia.
 **Falta de esta fase:** que Eyder lo pruebe y decida; la base (mensajes sin ficha y lo leído por persona).

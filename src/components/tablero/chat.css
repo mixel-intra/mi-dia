@@ -1,4 +1,4 @@
-/* Chat por persona (prototipo, solo /prueba). La navegación va en vidrio; lo que se lee, sólido. */
+/* Chat por persona (prototipo, solo /prueba). Todo en vidrio, como el tablero. */
 .cp {
   position: absolute;
   right: 0;
@@ -10,7 +10,7 @@
   height: min(76vh, 580px);
   overflow: hidden;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--sheet) 62%, transparent);
+  background: var(--cp-fondo);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
   box-shadow: inset 0 1px 0 var(--edge), inset 0 0 0 1px var(--edge-soft), var(--shadow-glass);
@@ -41,15 +41,22 @@
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .cp .cp-p[aria-current] {
-  background: var(--cp-solido);
+  background: var(--cp-globo);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
 }
+/* Todo es el mismo vidrio; cambia cuánto deja pasar. */
 .cp {
-  --cp-solido: #fff;
+  --cp-fondo: rgb(255 255 255 / 0.5);
+  --cp-lectura: rgb(255 255 255 / 0.34);
+  --cp-tema: rgb(255 255 255 / 0.42);
+  --cp-globo: rgb(255 255 255 / 0.86);
 }
 :root[data-night] .cp,
 :root[data-theme="dark"] .cp {
-  --cp-solido: #1b1c20;
+  --cp-fondo: rgb(28 29 34 / 0.62);
+  --cp-lectura: rgb(16 17 21 / 0.3);
+  --cp-tema: rgb(255 255 255 / 0.06);
+  --cp-globo: rgb(255 255 255 / 0.13);
 }
 .cp-p .avatar {
   flex: none;
@@ -91,7 +98,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--cp-solido);
+  background: var(--cp-lectura);
 }
 .cp-platica header {
   display: flex;
@@ -127,44 +134,63 @@
   outline-offset: -2px;
 }
 .cp-hilo .msg:not(.mine) {
-  background: color-mix(in srgb, var(--ink) 6%, var(--cp-solido));
+  background: var(--cp-globo);
   box-shadow: none;
 }
-.cp-m {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.cp-m.mia {
-  flex-direction: row-reverse;
-}
-.cp-m .msg {
-  min-width: 0;
+.cp-hilo .msg {
   max-width: 82%;
 }
-/* La cita: de qué pendiente es este mensaje. */
+/* Lo que se habla de un pendiente va dentro de su tarjeta; lo suelto, fuera. */
+.cp-tema {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+  padding: 4px 10px 10px;
+  border-radius: 18px;
+  background: var(--cp-tema);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+.cp-tema-h {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
 .cp .cp-cita {
-  display: block;
-  width: 100%;
-  margin: 0 0 6px;
-  padding: 1px 0 1px 8px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 4px;
   border: 0;
-  border-left: 2px solid var(--accent);
-  border-radius: 0;
   background: none;
-  color: inherit;
+  color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   text-align: left;
-  opacity: 0.78;
+  cursor: pointer;
+}
+.cp .cp-cita:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* El mismo círculo de la ficha en el tablero: esto es un pendiente. */
+.cp-cita i,
+.cp-sobre i {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ink-3);
+}
+.cp-cita span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
-}
-.cp .cp-cita:hover {
-  opacity: 1;
 }
 .cp-urge {
   color: var(--danger);
@@ -185,15 +211,6 @@
   color: var(--ink-2);
   cursor: pointer;
 }
-@media (hover: hover) {
-  .cp .cp-citar {
-    opacity: 0;
-  }
-  .cp-m:hover .cp-citar,
-  .cp .cp-citar:focus-visible {
-    opacity: 1;
-  }
-}
 .cp-nuevos {
   display: flex;
   align-items: center;
@@ -213,19 +230,20 @@
   padding: 8px 16px 16px;
 }
 .cp-platica .reply input {
-  background: color-mix(in srgb, var(--ink) 5%, var(--cp-solido));
+  background: var(--cp-globo);
 }
 /* Lo que cito al contestar: igual que en el globo, con su equis. */
 .cp-sobre {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: 0 4px 8px;
-  padding-left: 8px;
-  border-left: 2px solid var(--accent);
-  font-size: 12.5px;
+  margin: 0 4px 4px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
+}
+.cp-sobre i {
+  margin-right: 4px;
 }
 .cp-sobre span {
   min-width: 0;
@@ -332,7 +350,7 @@
   margin: 0 0 10px;
   padding: 4px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--ink) 5%, var(--cp-solido));
+  background: var(--cp-globo);
 }
 .cp .cp-lista button {
   display: block;
@@ -351,9 +369,22 @@
   white-space: nowrap;
   cursor: pointer;
 }
+.cp-lista b,
+.cp-lista span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cp-lista b {
+  font-weight: 600;
+}
+.cp-lista span {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
 .cp .cp-lista button:hover,
 .cp .cp-lista button[aria-pressed="true"] {
-  background: var(--cp-solido);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .cp .cp-mas {

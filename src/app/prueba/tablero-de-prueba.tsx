@@ -30,6 +30,7 @@ import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 // ?espera: lo que me enviaron pide visto bueno: al cerrarlo, la tarjeta dice «En espera» (docs/02 §29).
 // ?empezar: deja ver «Empezar mi día» en el pie y en el menú (oculto mientras se pule, decisión 183).
 // ?chat=persona: el prototipo de un chat por persona (a mano es lo normal); ?chat=ficha, el de hoy.
+// ?limpio: el prototipo con lo menos posible a la vista (a mano es lo normal); ?antes, como está publicado.
 // ?home: abre con el home de bienvenida, como la app real (paquete 2). Sin él, entra directo al tablero.
 export default function TableroDePrueba() {
   const [inicio] = useState(() => {
@@ -59,7 +60,8 @@ export default function TableroDePrueba() {
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
       avisos: vacio ? [] : [...(pedida ? [pedida.aviso] : []), ...avisosDePrueba(hoy, parametros.has("visto"))],
       dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
-      chat: (parametros.get("chat") ?? (navigator.webdriver ? "ficha" : "persona")) === "persona" ? (vacio ? {} : sueltosDePrueba(hoy)) : undefined,
+      chat: (parametros.get("chat") ?? (navigator.webdriver || parametros.has("antes") ? "ficha" : "persona")) === "persona" ? (vacio ? {} : sueltosDePrueba(hoy)) : undefined,
+      limpio: parametros.has("limpio") || (!navigator.webdriver && !parametros.has("antes")),
       home: parametros.has("home"),
       empezar: parametros.has("empezar"),
     };
@@ -82,6 +84,7 @@ export default function TableroDePrueba() {
       zona={ZONA_DEL_EQUIPO}
       hoyInicial={inicio.hoy}
       chatPorPersona={inicio.chat}
+      limpio={inicio.limpio}
       bienvenida={inicio.home}
       empezar={inicio.empezar}
     />

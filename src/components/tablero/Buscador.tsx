@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { buscar, rotuloBusqueda, textoSinResultados, type DondeBuscar, type ResultadoBusqueda } from "@/lib/tablero/configuracion";
 import { columna } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
-import { IconoLupa } from "./iconos";
+import { IconoFiltros, IconoLupa } from "./iconos";
 
 interface Props {
   modo: "todo" | "archivo";
@@ -16,11 +16,13 @@ interface Props {
   hoy: string;
   alElegir: (r: ResultadoBusqueda) => void;
   alCerrar: () => void;
+  /** Abre los filtros (prototipo limpio: buscar y filtrar entran por la misma lupa). */
+  alFiltrar?: () => void;
 }
 
 const idDe = (r: ResultadoBusqueda) => (r.tipo === "enviada" ? r.enviado.id : r.ficha.id);
 
-export function Buscador({ modo, donde, hoy, alElegir, alCerrar }: Props) {
+export function Buscador({ modo, donde, hoy, alElegir, alCerrar, alFiltrar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const lista = useRef<HTMLDivElement>(null);
   const [texto, setTexto] = useState("");
@@ -98,7 +100,13 @@ export function Buscador({ modo, donde, hoy, alElegir, alCerrar }: Props) {
             }
           }}
         />
-        <kbd>esc</kbd>
+        {alFiltrar ? (
+          <button type="button" className="find-filtrar" aria-label="Filtros" title="Filtros" onClick={alFiltrar}>
+            <IconoFiltros tam={16} />
+          </button>
+        ) : (
+          <kbd>esc</kbd>
+        )}
         {/* En teléfono no hay Esc: «Cancelar» cierra. */}
         <button type="button" className="text-btn find-cancel" onClick={() => dialogo.current?.close()}>
           Cancelar

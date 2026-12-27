@@ -1,14 +1,14 @@
 "use client";
 
 // Chat por persona (prototipo, solo /prueba; docs/10). La burbuja abre a las personas a la
-// izquierda, sobre vidrio, y la plática a la derecha, sobre fondo sólido. Es una plática normal; si
-// un mensaje es de un pendiente, lo lleva citado dentro de su globo (tocar la cita lo abre). Al
-// contestar, la cita sale arriba del campo y se quita con la equis; el «+» cita cualquier pendiente
-// abierto entre los dos. El número es uno: lo que no he
+// izquierda y la plática a la derecha, todo en vidrio. Es una plática normal; lo que se dice
+// seguido sobre un pendiente va dentro de su tarjeta (el título lo abre) y lo suelto va fuera. Al
+// contestar, el pendiente sale arriba del campo y se quita con la equis; el «+» elige cualquiera
+// abierto entre los dos y enseña lo último que se dijo de él. El número es uno: lo que no he
 // leído. En teléfono, primero la lista y luego la plática.
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { chatsPorPersona, fichaPorOmision, lineaDeChat, sinLeer, type FichaDeChat, type Renglon } from "@/lib/tablero/chats";
+import { chatsPorPersona, enTramos, fichaPorOmision, fichasConUltimo, lineaDeChat, sinLeer, type FichaDeChat, type Renglon } from "@/lib/tablero/chats";
 import type { NotaDeVoz } from "@/lib/tablero/delegar";
 import { momento } from "@/lib/tablero/fechas";
 import type { RepositorioChats } from "@/lib/tablero/repositorio-delegar";
@@ -234,7 +234,8 @@ function Platica({
   useEffect(() => {
     const c = hilo.current;
     if (c) c.scrollTop = c.scrollHeight;
-  }, [cuantos]);
+    // Con la cita o la lista abiertas queda menos alto: lo último sigue a la vista.
+  }, [cuantos, sobre, eligiendo]);
 
   const audios = useRef(new Map<string, string>());
   useEffect(() => {
@@ -263,6 +264,7 @@ function Platica({
   };
 
   const ultimo = renglones.filter((r) => r.tipo === "mensaje").at(-1);
+  const tramos = enTramos(renglones, nuevoDesde);
   return (
     <section className="cp-platica" aria-label={`Chat con ${nombre}`}>
       <header>
@@ -272,17 +274,14 @@ function Platica({
         <h2>{nombre}</h2>
       </header>
       <div className="cp-hilo" ref={hilo} tabIndex={0} role="log" aria-label={`Mensajes con ${nombre}`}>
-        {renglones.map((r) => (
-          <Fragment key={r.id}>
-            {r.id === nuevoDesde ? <p className="cp-nuevos">Nuevos</p> : null}
-            <div className={`cp-m${r.autor === yo ? " mia" : ""}`}>
-              <div className={`msg${r.autor === yo ? " mine" : ""}${r.voz ? " msg-voz" : ""}`}>
-                {r.ficha ? (
-                  <button type="button" className="cp-cita" title="Ver pendiente" onClick={() => alVerFicha(r.ficha!)}>
-                    {r.ficha.titulo}
-                  </button>
-                ) : null}
-                <span className="sr-only">{r.autor === yo ? "Tú: " : `${primerNombre(nombre)}: `}</span>
+        {tramos.map((t) => {
+          const mensajes = t.renglones.map((r, i) => {
+            const mio = r.autor === yo;
+            // La hora va al final de lo que alguien dijo seguido.
+            const cierra = t.renglones[i + 1]?.autor !== r.autor || r.tipo !== "mensaje";
+            return (
+              <div key={r.id} className={`msg${mio ? " mine" : ""}${r.voz ? " msg-voz" : ""}`}>
+                <span className="sr-only">{mio ? "Tú: " : `${primerNombre(nombre)}: `}</span>
                 {r.voz ? (
                   <ReproductorDeVoz segundos={r.voz} cargar={() => audioDe(r.id)} alError={alError} />
                 ) : r.tipo === "toque" ? (
@@ -290,20 +289,41 @@ function Platica({
                 ) : (
                   r.texto
                 )}
-                <small>
-                  {r.tipo === "estatus" ? "Estatus · " : r.tipo === "toque" ? "Toque · " : ""}
-                  {momento(r.at, zona, hoy)}
-                  {r === ultimo && r.autor === yo && r.visto ? " · Visto" : ""}
-                </small>
+                {cierra ? (
+                  <small>
+                    {r.tipo === "estatus" ? "Estatus · " : r.tipo === "toque" ? "Toque · " : ""}
+                    {momento(r.at, zona, hoy)}
+                    {r === ultimo && mio && r.visto ? " · Visto" : ""}
+                  </small>
+                ) : null}
               </div>
-              {r.ficha && r.ficha.id !== sobre ? (
-                <button type="button" className="cp-citar" aria-label={`Responder sobre ${r.ficha.titulo}`} title="Responder" onClick={() => citar(r.ficha!.id)}>
-                  <IconoRegresar />
-                </button>
-              ) : null}
-            </div>
-          </Fragment>
-        ))}
+            );
+          });
+          const f = t.ficha;
+          return (
+            <Fragment key={t.renglones[0].id}>
+              {t.renglones[0].id === nuevoDesde ? <p className="cp-nuevos">Nuevos</p> : null}
+              {f ? (
+                <div className="cp-tema" role="group" aria-label={`Sobre ${f.titulo}`}>
+                  <p className="cp-tema-h">
+                    <button type="button" className="cp-cita" title="Ver pendiente" onClick={() => alVerFicha(f)}>
+                      <i aria-hidden="true" />
+                      <span>{f.titulo}</span>
+                    </button>
+                    {f.id !== sobre ? (
+                      <button type="button" className="cp-citar" aria-label={`Responder sobre ${f.titulo}`} title="Responder" onClick={() => citar(f.id)}>
+                        <IconoRegresar />
+                      </button>
+                    ) : null}
+                  </p>
+                  {mensajes}
+                </div>
+              ) : (
+                mensajes
+              )}
+            </Fragment>
+          );
+        })}
       </div>
       <footer
         ref={pie}
@@ -316,15 +336,17 @@ function Platica({
       >
         {eligiendo ? (
           <div className="cp-lista" role="group" aria-label={`Pendientes con ${primerNombre(nombre)}`}>
-            {fichas.map((f) => (
+            {fichasConUltimo(fichas, renglones).map(({ ficha: f, ultimo: u }) => (
               <button key={f.id} type="button" aria-pressed={f.id === sobre} onClick={() => citar(f.id)}>
-                {f.titulo}
+                <b>{f.titulo}</b>
+                {u ? <span>{lineaDeChat(u, yo)}</span> : null}
               </button>
             ))}
           </div>
         ) : null}
         {citada ? (
           <p className="cp-sobre">
+            <i aria-hidden="true" />
             <span>{citada.titulo}</span>
             <button type="button" aria-label="Quitar la cita del pendiente" title="Quitar" onClick={() => citar("")}>
               <IconoQuitar />
