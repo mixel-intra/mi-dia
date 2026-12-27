@@ -38,6 +38,11 @@ describe("chat por persona", () => {
     const repo = repositorioDelegarEnMemoria("eyder", "America/Merida", enviosDePrueba(hoy), recibidasDePrueba(hoy), [], sueltosDePrueba(hoy));
     repo.conFichas(fichasDePrueba(hoy));
     const de = async (p: string) => chatsPorPersona(await repo.chats(), [p], "eyder")[0];
+    expect((await repo.fichasCon("ana")).map((f) => [f.titulo.slice(0, 20), f.enviada])).toEqual([
+      ["Agendar llamada de s", true],
+      ["Enviar accesos del p", true],
+      ["Revisar la propuesta", false],
+    ]);
     expect((await de("ana")).sinLeer).toBeGreaterThan(1);
     await repo.leerPersona("ana");
     expect((await de("ana")).sinLeer).toBe(0);

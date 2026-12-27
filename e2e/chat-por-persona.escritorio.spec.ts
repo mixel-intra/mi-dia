@@ -61,3 +61,22 @@ test("puedo escribirle a alguien con quien no he hablado; Esc cierra", async ({ 
   await page.keyboard.press("Escape");
   await expect(chat).toHaveCount(0);
 });
+
+test("con el «+» hablo de un pendiente que nadie ha mencionado; Esc cierra primero la lista", async ({ page }) => {
+  await abrirTablero(page, "?chat=persona");
+  await page.locator(".btn-chats").click();
+  const chat = page.getByRole("region", { name: "Chat", exact: true });
+  const mas = chat.getByRole("button", { name: "Hablar de un pendiente" });
+  await mas.click();
+  await page.keyboard.press("Escape");
+  await expect(chat.locator(".cp-lista")).toHaveCount(0);
+  await expect(chat).toBeVisible();
+  await mas.click();
+  await chat.getByRole("group", { name: "Pendientes con Ana" }).getByRole("button", { name: "Agendar llamada de seguimiento con el hotel" }).click();
+  await expect(chat.locator(".cp-sobre")).toHaveText("Agendar llamada de seguimiento con el hotel");
+  const campo = chat.getByLabel("Comentario para Ana Ríos");
+  await expect(campo).toBeFocused();
+  await campo.fill("¿Ya hay fecha?");
+  await campo.press("Enter");
+  await expect(chat.locator(".msg.mine").last().locator(".cp-cita")).toHaveText("Agendar llamada de seguimiento con el hotel");
+});

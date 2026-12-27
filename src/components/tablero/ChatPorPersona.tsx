@@ -3,7 +3,8 @@
 // Chat por persona (prototipo, solo /prueba; docs/10). La burbuja abre a las personas a la
 // izquierda, sobre vidrio, y la plática a la derecha, sobre fondo sólido. Es una plática normal; si
 // un mensaje es de un pendiente, lo lleva citado dentro de su globo (tocar la cita lo abre). Al
-// contestar, la cita sale arriba del campo y se quita con la equis. El número es uno: lo que no he
+// contestar, la cita sale arriba del campo y se quita con la equis; el «+» cita cualquier pendiente
+// abierto entre los dos. El número es uno: lo que no he
 // leído. En teléfono, primero la lista y luego la plática.
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,7 +14,7 @@ import { momento } from "@/lib/tablero/fechas";
 import type { RepositorioChats } from "@/lib/tablero/repositorio-delegar";
 import type { Persona } from "@/lib/tablero/tipos";
 import { Responder } from "./HiloConversacion";
-import { IconoConversaciones, IconoQuitar, IconoRegresar, IconoVolver } from "./iconos";
+import { IconoConversaciones, IconoMas, IconoQuitar, IconoRegresar, IconoVolver } from "./iconos";
 import { ReproductorDeVoz } from "./NotaDeVoz";
 import { iniciales } from "./PanelEnviados";
 
@@ -98,7 +99,8 @@ export function ChatPorPersona({ personas, yo, zona, hoy, repo, senal, alCambiar
       setCon(null);
     };
     const alTeclear = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      // Con la lista de pendientes abierta, Esc cierra primero la lista.
+      if (e.key !== "Escape" || document.querySelector("dialog[open], .cp-lista")) return;
       e.stopPropagation();
       setAbierto(false);
       setCon(null);
@@ -208,10 +210,23 @@ function Platica({
   // De qué va lo que escriba: lo que elegí o, si no, lo último que se dijo. «» es suelto.
   const [elegida, setElegida] = useState<string | null>(null);
   const sobre = elegida ?? porOmision ?? "";
-  const citada = renglones.find((r) => r.ficha?.id === sobre)?.ficha ?? null;
+  const [fichas, setFichas] = useState<FichaDeChat[]>([]);
+  const [eligiendo, setEligiendo] = useState(false);
+  useEffect(() => {
+    let vigente = true;
+    repo
+      .fichasCon(persona)
+      .then((l) => vigente && setFichas(l))
+      .catch(() => undefined);
+    return () => {
+      vigente = false;
+    };
+  }, [repo, persona]);
+  const citada = fichas.find((f) => f.id === sobre) ?? renglones.find((r) => r.ficha?.id === sobre)?.ficha ?? null;
   const pie = useRef<HTMLElement>(null);
   const citar = (id: string) => {
     setElegida(id);
+    setEligiendo(false);
     pie.current?.querySelector("input")?.focus();
   };
   const hilo = useRef<HTMLDivElement>(null);
@@ -290,7 +305,24 @@ function Platica({
           </Fragment>
         ))}
       </div>
-      <footer ref={pie}>
+      <footer
+        ref={pie}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !eligiendo) return;
+          e.stopPropagation();
+          setEligiendo(false);
+          pie.current?.querySelector<HTMLButtonElement>(".cp-mas")?.focus();
+        }}
+      >
+        {eligiendo ? (
+          <div className="cp-lista" role="group" aria-label={`Pendientes con ${primerNombre(nombre)}`}>
+            {fichas.map((f) => (
+              <button key={f.id} type="button" aria-pressed={f.id === sobre} onClick={() => citar(f.id)}>
+                {f.titulo}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {citada ? (
           <p className="cp-sobre">
             <span>{citada.titulo}</span>
@@ -299,15 +331,22 @@ function Platica({
             </button>
           </p>
         ) : null}
-        <Responder
-          otro={primerNombre(nombre)}
-          nombreCompleto={nombre}
-          id={`cp-${persona}`}
-          alMandar={(texto) => mandar({ texto })}
-          alMandarVoz={(nota) => void mandar({ nota })}
-          alError={alError}
-          enfocar
-        />
+        <div className="cp-escribir">
+          {fichas.length ? (
+            <button type="button" className="cp-mas" aria-label="Hablar de un pendiente" title="Hablar de un pendiente" aria-expanded={eligiendo} onClick={() => setEligiendo((x) => !x)}>
+              <IconoMas tam={16} />
+            </button>
+          ) : null}
+          <Responder
+            otro={primerNombre(nombre)}
+            nombreCompleto={nombre}
+            id={`cp-${persona}`}
+            alMandar={(texto) => mandar({ texto })}
+            alMandarVoz={(nota) => void mandar({ nota })}
+            alError={alError}
+            enfocar
+          />
+        </div>
       </footer>
     </section>
   );

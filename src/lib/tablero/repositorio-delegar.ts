@@ -52,6 +52,8 @@ export interface RepositorioDelegar {
 export interface RepositorioChats {
   /** Todo lo que se ha dicho con cada persona. */
   chats(): Promise<Renglon[]>;
+  /** Los pendientes abiertos entre los dos: de esos se puede hablar. */
+  fichasCon(persona: string): Promise<FichaDeChat[]>;
   /** Un mensaje o una nota de voz, sobre un pendiente o suelto (`fichaId` nulo). */
   escribir(persona: string, que: { texto: string } | { nota: NotaDeVoz }, fichaId: string | null): Promise<void>;
   /** Abrí el chat de esta persona: todo lo suyo queda leído. */
@@ -349,6 +351,12 @@ export function repositorioDelegarEnMemoria(
       }
       for (const [persona, lista] of sueltos) agregar(persona, null, lista, null);
       return renglones;
+    },
+    async fichasCon(persona) {
+      return [
+        ...[...envios.values()].map((e) => e.enviado).filter((x) => x.para === persona && !x.pedida && x.col !== "done").map((x) => ({ id: x.id, titulo: x.title, enviada: true })),
+        ...fichasRecibidas.filter((f) => f.sentBy === persona && f.col !== "done").map((f) => ({ id: f.id, titulo: f.title, enviada: false })),
+      ];
     },
     async escribir(persona, que, fichaId) {
       if (fichaId) {
