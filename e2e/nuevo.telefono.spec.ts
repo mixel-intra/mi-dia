@@ -41,3 +41,31 @@ test("nada se sale de la pantalla ni la desplaza", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-nuevo", "claro");
   expect(await ancho()).toBeLessThanOrEqual(0);
 });
+
+test("en el chat, deslizar responde y dejar presionado destaca", async ({ page }) => {
+  await abrirTablero(page, "?nuevo");
+  await page.locator(".n-tres").tap();
+  await page.locator(".n-chats").getByRole("button", { name: /Ana Ríos/ }).tap();
+  const p = page.locator(".n-panel");
+  const m = p.locator(".n-g", { hasText: "¿Te mando la liga?" });
+  await expect.poll(async () => (await p.boundingBox())?.x).toBe(0);
+  await page.waitForTimeout(500);
+  const c = (await m.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const dedo = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: c.y + c.height - 12 }] });
+  await dedo("touchStart", c.x + 20);
+  for (let d = 15; d <= 105; d += 15) await dedo("touchMove", c.x + 20 + d);
+  await dedo("touchEnd");
+  await expect(p.locator(".n-cita")).toContainText("Respondes a Ana");
+  await p.getByRole("button", { name: "Cancelar respuesta" }).tap();
+
+  await page.waitForTimeout(400);
+  const c2 = (await m.boundingBox())!;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c2.x + 20, y: c2.y + c2.height - 12 }] });
+  await page.waitForTimeout(600);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.locator(".n-pop").getByRole("menuitem", { name: "Destacar" }).tap();
+  await expect(m.getByRole("button", { name: "Quitar de destacados" })).toBeAttached();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

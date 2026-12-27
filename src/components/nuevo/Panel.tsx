@@ -1,24 +1,50 @@
 "use client";
 
 // El panel de la derecha: entra y sale de lado, sin tapar el tablero. En teléfono es la pantalla.
+// Lo que se abre desde dentro queda encima y se puede regresar.
 
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { movimientoReducido } from "../tablero/useFlip";
 import { Icono } from "./iconos";
 
 const CURVA = "cubic-bezier(.32,.72,0,1)";
 
-/** Lo que usa el encabezado: cerrar con su salida y verlo en grande. */
-const DelPanel = createContext({ cerrar: () => {}, grande: false, alGrande: () => {} });
+/** Lo que usa el encabezado: cerrar con su salida, regresar y verlo en grande. */
+const DelPanel = createContext({ cerrar: () => {}, alAtras: () => {}, hayAtras: false, desde: "", grande: false, alGrande: () => {} });
 
-/** `de`: lo que enseña. Si cambia mientras se va, el panel se queda con lo nuevo. */
-export function Panel({ nombre, de, alCerrar, children }: { nombre: string; de: unknown; alCerrar: () => void; children: ReactNode }) {
+export interface ControlPanel {
+  /** Se va de lado y luego avisa. */
+  cerrar: () => void;
+  /** Antes de cambiar de página: guarda cómo se ve la que sale. */
+  antes: () => void;
+}
+
+interface Props {
+  nombre: string;
+  /** La página: si cambia, una entra y otra sale. */
+  clave: string;
+  /** Lo que enseña. Si cambia mientras se va, el panel se queda con lo nuevo. */
+  de: unknown;
+  /** Cuántas páginas hay, con esta. */
+  nivel: number;
+  /** Cómo se llama la página de abajo. */
+  desde: string;
+  controlRef: RefObject<ControlPanel | null>;
+  alCerrar: () => void;
+  alAtras: () => void;
+  children: ReactNode;
+}
+
+export function Panel({ nombre, clave, de, nivel, desde, controlRef, alCerrar, alAtras, children }: Props) {
   const caja = useRef<HTMLElement>(null);
+  const pagina = useRef<HTMLDivElement>(null);
+  const sale = useRef<HTMLElement | null>(null);
+  const antes = useRef({ clave, nivel });
   const yendo = useRef<Animation | true | null>(null);
   const [grande, setGrande] = useState(false);
-  const fin = useRef(alCerrar);
+  const vivo = useRef({ alCerrar, alAtras, nivel, grande });
   useEffect(() => {
-    fin.current = alCerrar;
+    vivo.current = { alCerrar, alAtras, nivel, grande };
   });
 
   const cerrar = useCallback(() => {
@@ -27,11 +53,56 @@ export function Panel({ nombre, de, alCerrar, children }: { nombre: string; de: 
     yendo.current = true;
     // Lo que se estaba escribiendo se guarda antes de irse.
     if (document.activeElement instanceof HTMLElement && el.contains(document.activeElement)) document.activeElement.blur();
-    if (movimientoReducido()) return fin.current();
+    if (movimientoReducido()) return vivo.current.alCerrar();
     const an = el.animate([{ transform: "none" }, { transform: "translateX(102%)" }], { duration: 260, easing: "cubic-bezier(.4,0,.8,.5)", fill: "forwards" });
     yendo.current = an;
-    an.onfinish = () => fin.current();
+    an.onfinish = () => vivo.current.alCerrar();
   }, []);
+
+  useEffect(() => {
+    controlRef.current = {
+      cerrar,
+      antes: () => {
+        const p = pagina.current;
+        if (!p || movimientoReducido()) return;
+        sale.current?.remove();
+        const copia = p.cloneNode(true) as HTMLElement;
+        copia.inert = true;
+        copia.setAttribute("aria-hidden", "true");
+        copia.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+        caja.current!.append(copia);
+        const rollos = ".n-sc, .n-pla .n-ple > div";
+        const suyos = copia.querySelectorAll(rollos);
+        p.querySelectorAll(rollos).forEach((x, i) => (suyos[i].scrollTop = x.scrollTop));
+        const campos = copia.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+        p.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((x, i) => (campos[i].value = x.value));
+        sale.current = copia;
+        // Si al final no cambió nada, la copia no se queda.
+        window.setTimeout(() => copia.remove(), 900);
+      },
+    };
+    return () => {
+      controlRef.current = null;
+    };
+  }, [controlRef, cerrar]);
+
+  useLayoutEffect(() => {
+    const a = antes.current;
+    if (a.clave === clave) return;
+    const atras = nivel < a.nivel;
+    antes.current = { clave, nivel };
+    const vieja = sale.current;
+    const nueva = pagina.current;
+    sale.current = null;
+    if (!caja.current?.contains(document.activeElement)) caja.current?.focus({ preventScroll: true });
+    if (!vieja || !nueva) return;
+    const o = { duration: 420, easing: CURVA, fill: "backwards" as const };
+    const debajo = [{ transform: "none", opacity: 1 }, { transform: "translateX(-26%)", opacity: 0.4 }];
+    const encima = [{ transform: "translateX(100%)" }, { transform: "none" }];
+    vieja.style.zIndex = atras ? "2" : "0";
+    nueva.animate(atras ? [...debajo].reverse() : encima, o);
+    vieja.animate(atras ? [...encima].reverse() : debajo, { ...o, fill: "both" }).onfinish = () => vieja.remove();
+  }, [clave, nivel]);
 
   useEffect(() => {
     const an = yendo.current;
@@ -46,14 +117,17 @@ export function Panel({ nombre, de, alCerrar, children }: { nombre: string; de: 
   useEffect(() => {
     const el = caja.current;
     if (!el) return;
-    el.focus({ preventScroll: true });
+    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
     if (!movimientoReducido()) el.animate([{ transform: "translateX(102%)" }, { transform: "none" }], { duration: 460, easing: CURVA });
     const tecla = (e: KeyboardEvent) => {
-      // Primero se cierra lo que esté encima: un menú, un diálogo o el panel de chats.
-      if (e.key !== "Escape" || document.querySelector(".n-pop, dialog[open], .chats-panel, html.dragging")) return;
+      // Primero se cierra lo que esté encima: un menú, un diálogo, lo que se busca o se graba.
+      if (e.key !== "Escape" || document.querySelector(".n-pop, dialog[open], html.dragging, .n-pg:not([inert]) :is(.n-grab, .n-cita)")) return;
+      if (e.target instanceof HTMLInputElement && e.target.closest(".n-bus")) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      cerrar();
+      if (vivo.current.grande) setGrande(false);
+      else if (vivo.current.nivel > 1) vivo.current.alAtras();
+      else cerrar();
     };
     window.addEventListener("keydown", tecla, true);
     return () => window.removeEventListener("keydown", tecla, true);
@@ -61,23 +135,32 @@ export function Panel({ nombre, de, alCerrar, children }: { nombre: string; de: 
 
   return (
     <aside className={`n-panel${grande ? " grande" : ""}`} ref={caja} tabIndex={-1} aria-label={nombre}>
-      <DelPanel.Provider value={{ cerrar, grande, alGrande: () => setGrande(!grande) }}>{children}</DelPanel.Provider>
+      <DelPanel.Provider value={{ cerrar, alAtras, hayAtras: nivel > 1, desde, grande, alGrande: () => setGrande(!grande) }}>
+        <div className="n-pg" key={clave} ref={pagina}>
+          {children}
+        </div>
+      </DelPanel.Provider>
     </aside>
   );
 }
 
-export function CabezaPanel({ titulo, callado, children }: { titulo: string; callado?: boolean; children?: ReactNode }) {
-  const { cerrar, grande, alGrande } = useContext(DelPanel);
+/** `callado`: el título no es lo importante (una ficha); si se llegó desde otra página, dice cuál. */
+export function CabezaPanel({ titulo, callado, cara, children }: { titulo: string; callado?: boolean; cara?: ReactNode; children?: ReactNode }) {
+  const { cerrar, alAtras, hayAtras, desde, grande, alGrande } = useContext(DelPanel);
   return (
-    <div className="n-ph">
-      <h2 className={callado ? "q" : undefined}>{titulo}</h2>
-      {children}
-      {callado ? (
-        <button type="button" className="n-x n-gran" aria-label={grande ? "Hacer chico" : "Ver en grande"} title={grande ? "Hacer chico" : "Ver en grande"} onClick={alGrande}>
-          <Icono i={grande ? "chico" : "grande"} />
+    <div className={`n-ph${hayAtras ? " at" : ""}`}>
+      {hayAtras ? (
+        <button type="button" className="n-x" aria-label="Regresar" title="Regresar" onClick={alAtras}>
+          <Icono i="atras" />
         </button>
       ) : null}
-      <button type="button" className="n-x" aria-label="Cerrar" onClick={cerrar}>
+      {cara}
+      <h2 className={callado ? "q" : undefined}>{(callado && hayAtras && desde) || titulo}</h2>
+      {children}
+      <button type="button" className="n-x n-gran" aria-label={grande ? "Hacer chico" : "Ver en grande"} title={grande ? "Hacer chico" : "Ver en grande"} onClick={alGrande}>
+        <Icono i={grande ? "chico" : "grande"} />
+      </button>
+      <button type="button" className="n-x" aria-label="Cerrar" title="Cerrar" onClick={cerrar}>
         <Icono i="x" />
       </button>
     </div>
@@ -91,7 +174,7 @@ export function Acordeon({ nombre, resumen = "", abierto = false, children }: { 
     <div className="n-ac">
       <button type="button" aria-expanded={si} aria-controls={id} onClick={() => setSi(!si)}>
         {nombre}
-        <small>{si && abierto ? "" : resumen}</small>
+        <small>{resumen && si && !/^\d+$/.test(resumen) ? "" : resumen}</small>
         <Icono i="abajo" />
       </button>
       <div className={`n-ple${si ? " si" : ""}`} id={id}>

@@ -1,0 +1,264 @@
+// Un chat por persona y la vista Equipo (docs/02, sección 35). Funciones puras: qué dice cada
+// renglón, qué va junto, qué falta por leer y a quién se enseña primero.
+
+import { diaLocal, diasEntre, diaYMes } from "@/lib/tiempo/tiempo";
+import { esperaVistoBueno, type Enviado, type PendienteEnviado } from "./delegar";
+import type { Persona } from "./tipos";
+
+/** Un mensaje, o algo que pasó con una ficha entre los dos. */
+export interface Movimiento {
+  id: string;
+  tipo: "mensaje" | "urge" | "pide" | "fin" | "ok" | "falta";
+  otro: string;
+  autor: string;
+  fichaId: string | null;
+  titulo: string;
+  texto: string;
+  /** Instante (ISO, UTC). */
+  at: string;
+  respondeA: string | null;
+  /** Segundos, si es nota de voz. */
+  voz: number | null;
+  destacado: boolean;
+  sinLeer: boolean;
+  /** Es el porqué de «Le falta». */
+  regreso: boolean;
+}
+
+export const MOVIMIENTO_VACIO: Omit<Movimiento, "id" | "tipo" | "otro" | "autor" | "at"> = {
+  fichaId: null,
+  titulo: "",
+  texto: "",
+  respondeA: null,
+  voz: null,
+  destacado: false,
+  sinLeer: false,
+  regreso: false,
+};
+
+const primero = (n: string) => n.split(" ")[0] ?? n;
+const t = (m: Movimiento) => Date.parse(m.at);
+
+/** Del más viejo al más nuevo. Lo que se regresó lleva después su renglón «Se lo regresaste». */
+export function enOrden(chat: readonly Movimiento[]): Movimiento[] {
+  const salida: Movimiento[] = [];
+  for (const m of [...chat].sort((a, b) => t(a) - t(b))) {
+    salida.push(m);
+    if (m.regreso) salida.push({ ...m, id: `falta-${m.id}`, tipo: "falta", texto: "", voz: null, respondeA: null, destacado: false, sinLeer: false, regreso: false });
+  }
+  return salida;
+}
+
+/** Lo que se ve mientras el aviso todavía se puede deshacer. */
+export function conPendiente(chat: readonly Movimiento[], p: PendienteEnviado | null, e: Enviado | undefined, yo: string, ahora: string): Movimiento[] {
+  if (!p) return [...chat];
+  if (p.tipo === "eliminar") return chat.filter((m) => m.fichaId !== p.id);
+  if (!e || !esperaVistoBueno(e)) return [...chat];
+  const base = { ...MOVIMIENTO_VACIO, otro: e.para, autor: yo, fichaId: e.id, titulo: e.title, at: ahora };
+  return p.tipo === "ok" ? [...chat, { ...base, id: `ok-${e.id}`, tipo: "ok" }] : [...chat, { ...base, id: `regreso-${e.id}`, tipo: "mensaje", texto: p.motivo ?? "", regreso: true }];
+}
+
+export function textoDeEvento(m: Movimiento, yo: string, otro: string): string {
+  const mio = m.autor === yo;
+  const quien = primero(otro);
+  switch (m.tipo) {
+    case "pide":
+      return mio ? "Se lo pediste" : `${quien} te lo pidió`;
+    case "fin":
+      return mio ? "Lo terminaste" : `${quien} lo terminó`;
+    case "ok":
+      return mio ? "Quedó, lo aprobaste" : `${quien} lo aprobó`;
+    case "falta":
+      return mio ? "Se lo regresaste" : `${quien} te lo regresó`;
+    case "urge":
+      return mio ? "Avisaste que urge" : `${quien} avisó que urge`;
+    default:
+      return m.texto;
+  }
+}
+
+/** El renglón bajo el nombre: «Tú: Va, lo veo» o «Ana lo terminó: Banner para la feria». */
+export function ultimaLinea(m: Movimiento, yo: string, otro: string): string {
+  if (m.tipo === "mensaje") return (m.autor === yo ? "Tú: " : "") + m.texto;
+  return `${textoDeEvento(m, yo, otro)}: ${m.titulo}`;
+}
+
+export function horaDe(at: string, zona: string): string {
+  return new Date(at).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: false, timeZone: zona }).replace(/^0/, "");
+}
+
+/** «Hoy», «Ayer», «23 dic». */
+export function diaDe(at: string, zona: string, hoy: string): string {
+  const dia = diaLocal(zona, new Date(at));
+  const n = diasEntre(dia, hoy);
+  return n <= 0 ? "Hoy" : n === 1 ? "Ayer" : diaYMes(dia);
+}
+
+/** La hora si es de hoy; si no, el día. */
+export function cuandoCorto(at: string, zona: string, hoy: string): string {
+  const dia = diaDe(at, zona, hoy);
+  return dia === "Hoy" ? horaDe(at, zona) : dia;
+}
+
+/** El último movimiento con cada persona. */
+export function ultimos(chat: readonly Movimiento[]): Map<string, Movimiento> {
+  const m = new Map<string, Movimiento>();
+  for (const x of chat) {
+    const u = m.get(x.otro);
+    if (!u || t(x) >= t(u)) m.set(x.otro, x);
+  }
+  return m;
+}
+
+/** La lista de Chats: con quien hablé al último, arriba. */
+export function personasPorReciente(personas: readonly Persona[], chat: readonly Movimiento[]): { persona: Persona; ultimo: Movimiento | null }[] {
+  const u = ultimos(chat);
+  return personas
+    .map((persona) => ({ persona, ultimo: u.get(persona.id) ?? null }))
+    .sort((a, b) => (b.ultimo ? t(b.ultimo) : 0) - (a.ultimo ? t(a.ultimo) : 0) || a.persona.name.localeCompare(b.persona.name, "es"));
+}
+
+/** Para buscar sin acentos ni mayúsculas. */
+export function llano(s: string): string {
+  return s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+/** Los mensajes que dicen eso: los 12 más nuevos. */
+export function buscarMensajes(chat: readonly Movimiento[], texto: string): Movimiento[] {
+  const q = llano(texto);
+  if (!q) return [];
+  return chat.filter((m) => m.tipo === "mensaje" && m.voz === null && llano(m.texto).includes(q)).slice(-12).reverse();
+}
+
+// ── La plática ──
+
+export type Parte =
+  | { tipo: "dia"; clave: string; texto: string }
+  /** Mensajes seguidos de la misma persona sobre la misma ficha: una sola burbuja con su título. */
+  | { tipo: "mensajes"; clave: string; fichaId: string | null; titulo: string; mio: boolean; mensajes: Movimiento[]; hora: string | null }
+  | { tipo: "evento"; clave: string; m: Movimiento }
+  | { tipo: "revisar"; clave: string; m: Movimiento };
+
+/**
+ * El chat en partes. `porRevisar`: fichas que esperan mi respuesta (su «lo terminó» lleva los
+ * botones). `recien`: la que acabo de aprobar, mientras se ve «Quedó».
+ */
+export function partesDelChat(
+  lista: readonly Movimiento[],
+  o: { yo: string; zona: string; hoy: string; porRevisar: ReadonlySet<string>; recien?: string | null; juntar?: boolean },
+): Parte[] {
+  const partes: Parte[] = [];
+  let dia = "";
+  lista.forEach((m, i) => {
+    const suDia = diaDe(m.at, o.zona, o.hoy);
+    if (m.tipo !== "mensaje") {
+      const despues = lista.slice(i + 1).filter((x) => x.fichaId === m.fichaId && x.tipo !== "mensaje");
+      if (m.tipo === "ok" && m.fichaId === o.recien) return;
+      // Terminado y aprobado el mismo día es una sola cosa: queda la aprobación.
+      if (m.tipo === "fin" && m.fichaId !== o.recien && despues[0]?.tipo === "ok" && diaDe(despues[0].at, o.zona, o.hoy) === suDia) return;
+      if (suDia !== dia) partes.push({ tipo: "dia", clave: `d-${m.id}`, texto: (dia = suDia) });
+      const espera = m.tipo === "fin" && m.autor !== o.yo && m.fichaId !== null && (o.porRevisar.has(m.fichaId) || m.fichaId === o.recien) && !despues.some((x) => x.tipo === "fin");
+      partes.push({ tipo: espera ? "revisar" : "evento", clave: m.id, m });
+      return;
+    }
+    const nuevoDia = suDia !== dia;
+    if (nuevoDia) partes.push({ tipo: "dia", clave: `d-${m.id}`, texto: (dia = suDia) });
+    const mio = m.autor === o.yo;
+    const sig = lista[i + 1];
+    const cierra = !sig || sig.tipo !== "mensaje" || sig.autor !== m.autor || diaDe(sig.at, o.zona, o.hoy) !== suDia;
+    const hora = cierra ? horaDe(m.at, o.zona) : null;
+    const previa = partes.at(-1);
+    if (o.juntar !== false && previa?.tipo === "mensajes" && m.fichaId && previa.fichaId === m.fichaId && previa.mio === mio) {
+      previa.mensajes.push(m);
+      previa.hora = hora;
+      return;
+    }
+    partes.push({ tipo: "mensajes", clave: `m-${m.id}`, fichaId: m.fichaId, titulo: m.titulo, mio, mensajes: [m], hora });
+  });
+  return partes;
+}
+
+/** A qué responde, si hace falta decirlo: no cuando es justo el mensaje de arriba. */
+export function citaDe(m: Movimiento, lista: readonly Movimiento[]): Movimiento | null {
+  if (!m.respondeA) return null;
+  const i = lista.findIndex((x) => x.id === m.id);
+  if (lista[i - 1]?.id === m.respondeA) return null;
+  return lista.find((x) => x.id === m.respondeA) ?? null;
+}
+
+// ── Equipo ──
+
+export type FiltroEquipo = "" | "revisar" | "atrasados";
+
+export interface OpcionesEquipo {
+  hoy: string;
+  etiqueta: string | null;
+  filtro: FiltroEquipo;
+  /** Fichas con un mensaje que no he leído. */
+  conMensaje: ReadonlySet<string>;
+  recien?: string | null;
+}
+
+export function atrasado(e: Pick<Enviado, "col" | "dueOn">, hoy: string): boolean {
+  return e.col !== "done" && Boolean(e.dueOn) && e.dueOn! < hoy;
+}
+
+/** Qué tanto me necesita: por revisar, mensaje sin leer, atrasado. */
+export function pesoDe(e: Enviado, o: OpcionesEquipo): number {
+  if (esperaVistoBueno(e) || e.id === o.recien) return 3;
+  if (o.conMensaje.has(e.id)) return 2;
+  return atrasado(e, o.hoy) ? 1 : 0;
+}
+
+/** Lo que hace esa persona para mí: lo abierto y lo que falta revisar, lo que me necesita arriba. */
+export function loQueHace(enviados: readonly Enviado[], persona: string, o: OpcionesEquipo): Enviado[] {
+  return enviados
+    .filter((e) => {
+      const revisar = esperaVistoBueno(e) || e.id === o.recien;
+      if (e.para !== persona || (e.col === "done" && !revisar)) return false;
+      if (o.etiqueta && e.tagId !== o.etiqueta) return false;
+      return o.filtro === "revisar" ? revisar : o.filtro === "atrasados" ? atrasado(e, o.hoy) : true;
+    })
+    .sort((a, b) => pesoDe(b, o) - pesoDe(a, o));
+}
+
+/** Primero quien tiene algo para mí; después, con quien hablé al último. Solo quien tiene pendientes. */
+export function ordenDelEquipo(personas: readonly Persona[], enviados: readonly Enviado[], chat: readonly Movimiento[], o: OpcionesEquipo): string[] {
+  const u = ultimos(chat);
+  return personas
+    .map((p, i) => {
+      const suyas = loQueHace(enviados, p.id, o);
+      const ultimo = u.get(p.id);
+      return { id: p.id, i, n: suyas.length, peso: Math.max(-1, ...suyas.map((e) => pesoDe(e, o))), at: ultimo ? t(ultimo) : 0 };
+    })
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.peso - a.peso || b.at - a.at || a.i - b.i)
+    .map((x) => x.id);
+}
+
+/**
+ * Cuántas personas caben con su columna y de qué ancho. `ancho`: el de la mesa, sin márgenes. Si no
+ * caben todas, las demás van en «Más personas» (190 px).
+ */
+export function repartoDelEquipo(total: number, ancho: number, telefono: boolean): { visibles: number; columna: number } {
+  const caben = (w: number) => Math.max(1, Math.min(5, Math.floor(w / 264)));
+  const visibles = Math.min(total, telefono ? 5 : total <= caben(ancho + 16) ? total : caben(ancho - 190));
+  const resto = visibles < total;
+  const libre = (ancho - (resto ? 206 : 0) - 16 * (visibles - 1)) / Math.max(1, visibles);
+  return { visibles, columna: Math.floor(Math.max(248, Math.min(resto ? 400 : 320, libre))) };
+}
+
+/** Trae a alguien de «Más personas» al último lugar a la vista. */
+export function traerAlFrente(orden: readonly string[], persona: string, visibles: number): string[] {
+  const i = orden.indexOf(persona);
+  if (i < visibles || visibles < 1) return [...orden];
+  const nuevo = [...orden];
+  [nuevo[visibles - 1], nuevo[i]] = [nuevo[i], nuevo[visibles - 1]];
+  return nuevo;
+}
+
+/** En qué va, dicho para quien lo pidió. */
+export function estadoParaMi(e: Enviado): string {
+  if (esperaVistoBueno(e)) return "Terminado, falta que lo revises";
+  return { inbox: "Sin empezar", todo: "Sin empezar", doing: "Lo trabaja hoy", review: "Casi listo", done: "Terminado" }[e.col];
+}

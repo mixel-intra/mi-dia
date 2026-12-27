@@ -126,6 +126,23 @@ export interface Enviado {
   pedida?: boolean;
 }
 
+/** Lo que puedo corregir de algo que envié (docs/02, sección 35). La etiqueta es la mía. */
+export interface CambiosEnviada {
+  title?: string;
+  notes?: string;
+  dueOn?: string | null;
+  pideOk?: boolean;
+  tagId?: string | null;
+}
+
+/** Lo que se manda al chat de alguien: texto o nota de voz, sobre una ficha o en respuesta a algo. */
+export interface MensajeNuevo {
+  texto?: string;
+  nota?: NotaDeVoz;
+  fichaId?: string | null;
+  respondeA?: string | null;
+}
+
 /** La cerraron y falta mi respuesta: «Ana ya lo cerró. ¿Quedó bien?». */
 export function esperaVistoBueno(e: Pick<Enviado, "pideOk" | "okAt" | "col">): boolean {
   return e.pideOk && e.col === "done" && e.okAt === null;

@@ -123,8 +123,8 @@ interface PropsDeVoz {
   alError: (texto: string) => void;
 }
 
-/** Una nota en la conversación: reproducir o pausar, por dónde va y cuánto dura. */
-export function ReproductorDeVoz({ segundos, cargar, alError }: PropsDeVoz) {
+/** Tocar una nota: el audio se pide hasta el primer toque. `avance` va de 0 a 1. */
+export function useReproductor({ segundos, cargar, alError }: PropsDeVoz) {
   const [estado, setEstado] = useState<"quieta" | "cargando" | "sonando">("quieta");
   const [va, setVa] = useState(0);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -171,7 +171,12 @@ export function ReproductorDeVoz({ segundos, cargar, alError }: PropsDeVoz) {
     }
   };
 
-  const avance = Math.min(1, va / Math.max(1, segundos));
+  return { estado, avance: Math.min(1, va / Math.max(1, segundos)), dice: duracionDeVoz(estado === "quieta" && va === 0 ? segundos : va), tocar };
+}
+
+/** Una nota en la conversación: reproducir o pausar, por dónde va y cuánto dura. */
+export function ReproductorDeVoz(p: PropsDeVoz) {
+  const { estado, avance, dice, tocar } = useReproductor(p);
   return (
     <span className="voz">
       <button
@@ -186,7 +191,7 @@ export function ReproductorDeVoz({ segundos, cargar, alError }: PropsDeVoz) {
       <span className="voz-bar" aria-hidden="true">
         <i style={{ width: `${avance * 100}%` }} />
       </span>
-      <span className="voz-t">{duracionDeVoz(estado === "quieta" && va === 0 ? segundos : va)}</span>
+      <span className="voz-t">{dice}</span>
     </span>
   );
 }

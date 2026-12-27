@@ -104,7 +104,7 @@ export function Crear({ inicial, etiquetas, personas, hoy, alCrearEtiqueta, alGu
             </label>
           ) : null}
           <button type="submit" className="n-bt si" disabled={!listo}>
-            {persona ? `Enviar a ${persona.name.split(" ")[0]}` : "Agregar"}
+            {persona ? `Pedírselo a ${persona.name.split(" ")[0]}` : "Agregar"}
           </button>
         </div>
       </form>

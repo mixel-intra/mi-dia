@@ -238,6 +238,11 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 207 | **(27 dic) «Urge» en vez de «toque»** en el diseño nuevo. | Eyder: se ve más elegante y se entiende sin explicar. | E |
 | 208 | **(27 dic) Se quita pedir visto bueno en algo ya hecho** en el diseño nuevo (corrige la 193 a 203 en eso). Queda «Lo reviso yo al terminar», de quien manda. | Eyder: si alguien quiere un visto bueno, crea una tarea para eso. | E |
 | 209 | **(27 dic) El diseño nuevo se publica para todo el equipo**, con las seis fotos. El anterior queda en `/?antes` como regreso. | Eyder: «publica todo, usa las fotos». Se salta la semana de prueba solo con él; por eso queda la dirección de regreso. | E |
+| 210 | Los chats son por persona, no por ficha | Es como la gente ya platica. Una sola tabla: `comments` con `task_id` opcional y `to_user`; así no se pierde ningún mensaje y la ficha enseña los suyos. | E |
+| 211 | Lo que pasa con cada ficha sale dentro del chat | Se ve qué se pidió y qué se terminó sin ir a otra pantalla. Se arma al leer; no se guarda dos veces. | E |
+| 212 | «Visto» no pasó al chat nuevo | La muestra aprobada no lo trae. Se puede regresar si lo extrañan. | E |
+| 213 | El orden de Equipo se congela mientras se mira | Si las columnas brincan al leer o aprobar, se pierde el lugar. | E |
+| 214 | Archivo, avisos y destacados viven en el mismo panel de la derecha | Un solo lugar donde se abren las cosas, con «Regresar». | E |
 
 ## Referencias que se consultaron
 

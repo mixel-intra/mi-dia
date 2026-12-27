@@ -4,6 +4,7 @@
 
 import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
 import type { Aviso } from "./avisos";
+import { MOVIMIENTO_VACIO, type Movimiento } from "./chats";
 import type { EstadoDia } from "./dia";
 import type { Enviado, Mensaje } from "./delegar";
 import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona } from "./tipos";
@@ -407,4 +408,46 @@ export function diaDePrueba(hoy: string, modo: ModoDiaDePrueba = "abierto"): Est
     // Días cerrados (la racha, decisión 149): los tres hábiles anteriores y hoy, si ya se cerró.
     actividad: [habilAtras(hoy, 1), habilAtras(hoy, 2), habilAtras(hoy, 3), ...(modo === "cerrado" ? [habilAtras(hoy, 0)] : [])],
   };
+}
+
+// ── Un chat por persona (docs/02 §35): lo que se han escrito sin que sea de una ficha ──
+export function directosDePrueba(hoy: string): Movimiento[] {
+  const ayer = sumarDias(hoy, -1);
+  const de = (n: number, otro: string, autor: string, dia: string, hora: string, texto: string, extra: Partial<Movimiento> = {}): Movimiento => ({
+    ...MOVIMIENTO_VACIO, id: `directo-${n}`, tipo: "mensaje", otro, autor, texto, at: aLas(dia, hora), ...extra,
+  });
+  return [
+    de(1, "ana", "ana", ayer, "10:05", "Ya hablé con el hotel, les gustó la idea."),
+    de(2, "ana", YO_DE_PRUEBA, ayer, "10:08", "Qué bueno. ¿Pidieron algo más?"),
+    de(3, "ana", "ana", ayer, "10:09", "Solo que mandemos precios esta semana."),
+    de(4, "ana", YO_DE_PRUEBA, ayer, "17:32", "¿Mañana sí hay junta con el hotel?"),
+    de(5, "ana", "ana", hoy, "07:52", "Sí, a las 10. ¿Te mando la liga?", { respondeA: "directo-4", sinLeer: true }),
+    de(6, "luis", "luis", sumarDias(hoy, -5), "09:30", "Ya quedó tu acceso al sistema."),
+  ];
+}
+
+/** Más gente y más pendientes, para ver Equipo cuando no caben todas (/prueba?muchos). */
+export const MAS_PERSONAS: Persona[] = [
+  { id: "marta", name: "Marta Gil" },
+  { id: "raul", name: "Raúl Cano" },
+  { id: "carla", name: "Carla Soto" },
+  { id: "ivan", name: "Iván Mora" },
+  { id: "nora", name: "Nora Paz" },
+];
+
+export function masEnvios(hoy: string): EnvioDePrueba[] {
+  const base = enviosDePrueba(hoy)[5];
+  const uno = (n: number, para: string, title: string, col: ColumnaId, due: number): EnvioDePrueba => {
+    const c = { id: `mas-${n}`, title, col, dueOn: sumarDias(hoy, due), tagId: null };
+    return { ...base, enviado: { ...base.enviado, ...c, para }, ficha: { ...base.ficha, ...c } };
+  };
+  return [
+    uno(1, "marta", "Factura de diciembre del estudio", "doing", 0),
+    uno(2, "marta", "Cotizar impresión de folletos", "todo", 11),
+    uno(3, "raul", "Subir el video a la página", "todo", 3),
+    uno(4, "carla", "Reservar el hotel de los ponentes", "doing", 3),
+    uno(5, "carla", "Gafetes del evento", "todo", 9),
+    uno(6, "ivan", "Quitar accesos de exempleados", "todo", -1),
+    uno(7, "nora", "Encuesta de clima", "doing", 8),
+  ];
 }

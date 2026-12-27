@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import {
+  buscarMensajes, citaDe, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat,
+  personasPorReciente, repartoDelEquipo, textoDeEvento, traerAlFrente, ultimaLinea, type Movimiento, type OpcionesEquipo,
+} from "./chats";
+import { enviosDePrueba, PERSONAS_DE_PRUEBA } from "./datos-de-prueba";
+
+const HOY = "2026-12-28";
+const ZONA = "America/Merida";
+const yo = "eyder";
+let n = 0;
+const mov = (m: Partial<Movimiento> & { at: string }): Movimiento => ({ ...MOVIMIENTO_VACIO, id: `x${++n}`, tipo: "mensaje", otro: "ana", autor: "ana", texto: "hola", ...m });
+const a = (hhmm: string, dia = HOY) => `${dia}T${hhmm}:00-06:00`;
+const op = (lista: Partial<Parameters<typeof partesDelChat>[1]> = {}) => ({ yo, zona: ZONA, hoy: HOY, porRevisar: new Set<string>(), ...lista });
+const equipo: OpcionesEquipo = { hoy: HOY, etiqueta: null, filtro: "", conMensaje: new Set() };
+
+describe("un chat por persona", () => {
+  it("con quien hablé al último va arriba; con quien nunca, abajo y por nombre", () => {
+    const chat = [mov({ at: a("09:00"), otro: "ana" }), mov({ at: a("10:00"), otro: "luis" })];
+    const otros = PERSONAS_DE_PRUEBA.filter((p) => p.id !== yo);
+    expect(personasPorReciente(otros, chat).map((x) => x.persona.id)).toEqual(["luis", "ana", "diego", "sofia"]);
+  });
+
+  it("dice quién lo escribió o qué pasó", () => {
+    expect(ultimaLinea(mov({ at: a("9:00"), autor: yo, texto: "Va" }), yo, "Ana Ríos")).toBe("Tú: Va");
+    expect(ultimaLinea(mov({ at: a("9:00"), tipo: "fin", titulo: "Banner" }), yo, "Ana Ríos")).toBe("Ana lo terminó: Banner");
+    expect(textoDeEvento(mov({ at: a("9:00"), tipo: "falta", autor: yo }), yo, "Ana")).toBe("Se lo regresaste");
+    expect(textoDeEvento(mov({ at: a("9:00"), tipo: "falta" }), yo, "Ana")).toBe("Ana te lo regresó");
+  });
+
+  it("hoy dice la hora; antes, el día", () => {
+    expect(cuandoCorto("2026-12-28T14:26:00Z", ZONA, HOY)).toBe("8:26");
+    expect(cuandoCorto("2026-12-28T04:00:00Z", ZONA, HOY)).toBe("Ayer"); // 22:00 del 27 en Mérida
+    expect(cuandoCorto("2026-12-23T18:00:00Z", ZONA, HOY)).toBe("23 dic");
+  });
+
+  it("los mensajes seguidos de la misma ficha van en una burbuja y la hora sale una vez", () => {
+    const l = [
+      mov({ at: a("09:00"), fichaId: "f1", titulo: "Banner" }),
+      mov({ at: a("09:01"), fichaId: "f1", titulo: "Banner" }),
+      mov({ at: a("09:02") }),
+      mov({ at: a("09:03"), autor: yo, fichaId: "f1", titulo: "Banner" }),
+    ];
+    const p = partesDelChat(l, op());
+    expect(p.map((x) => (x.tipo === "mensajes" ? x.mensajes.length : x.tipo))).toEqual(["dia", 2, 1, 1]);
+    expect(p.map((x) => (x.tipo === "mensajes" ? x.hora : ""))).toEqual(["", null, "9:02", "9:03"]);
+  });
+
+  it("lo terminado que espera mi respuesta trae sus botones; aprobado el mismo día, un solo renglón", () => {
+    const fin = mov({ at: a("09:00"), tipo: "fin", fichaId: "f1" });
+    const ok = mov({ at: a("09:30"), tipo: "ok", autor: yo, fichaId: "f1" });
+    const tipos = (x: ReturnType<typeof partesDelChat>) => x.map((y) => (y.tipo === "evento" ? y.m.tipo : y.tipo));
+    expect(tipos(partesDelChat([fin], op({ porRevisar: new Set(["f1"]) })))).toEqual(["dia", "revisar"]);
+    expect(tipos(partesDelChat([fin], op()))).toEqual(["dia", "fin"]);
+    expect(tipos(partesDelChat([fin, ok], op()))).toEqual(["dia", "ok"]);
+    expect(tipos(partesDelChat([fin, ok], op({ recien: "f1" })))).toEqual(["dia", "revisar"]);
+    // Se regresó y lo volvió a terminar: solo el último pregunta.
+    const otra = mov({ at: a("11:00"), tipo: "fin", fichaId: "f1" });
+    expect(tipos(partesDelChat([fin, otra], op({ porRevisar: new Set(["f1"]) })))).toEqual(["dia", "fin", "revisar"]);
+  });
+
+  it("al regresar algo, después del porqué dice «Se lo regresaste»", () => {
+    const l = enOrden([mov({ at: a("10:00"), autor: yo, fichaId: "f1", texto: "Falta el logo", regreso: true }), mov({ at: a("09:00") })]);
+    expect(l.map((m) => m.tipo)).toEqual(["mensaje", "mensaje", "falta"]);
+  });
+
+  it("cita a qué responde, salvo que sea justo el de arriba", () => {
+    const uno = mov({ at: a("09:00") });
+    const dos = mov({ at: a("09:01") });
+    const tres = mov({ at: a("09:02"), autor: yo, respondeA: uno.id });
+    const cuatro = mov({ at: a("09:03"), respondeA: tres.id });
+    const l = [uno, dos, tres, cuatro];
+    expect(citaDe(tres, l)?.id).toBe(uno.id);
+    expect(citaDe(cuatro, l)).toBeNull();
+  });
+
+  it("busca mensajes sin acentos, del más nuevo al más viejo", () => {
+    const l = [mov({ at: a("09:00"), texto: "Mandé la cotización" }), mov({ at: a("09:01"), texto: "COTIZACION lista" }), mov({ at: a("09:02"), texto: "Nota de voz", voz: 4 })];
+    expect(buscarMensajes(l, "cotizacion").map((m) => m.id)).toEqual([l[1].id, l[0].id]);
+    expect(buscarMensajes(l, " ")).toEqual([]);
+  });
+
+  it("mientras se puede deshacer, el chat ya lo enseña", () => {
+    const e = enviosDePrueba(HOY, true).find((x) => x.enviado.id === "enviado-4")!.enviado;
+    const chat = [mov({ at: a("09:00"), fichaId: "enviado-4" })];
+    expect(conPendiente(chat, { id: e.id, tipo: "eliminar" }, e, yo, a("10:00"))).toEqual([]);
+    expect(conPendiente(chat, { id: e.id, tipo: "ok" }, e, yo, a("10:00")).at(-1)?.tipo).toBe("ok");
+    expect(conPendiente(chat, { id: e.id, tipo: "regresar", motivo: "Falta" }, e, yo, a("10:00")).at(-1)).toMatchObject({ texto: "Falta", regreso: true });
+  });
+});
+
+describe("Equipo", () => {
+  const enviados = enviosDePrueba(HOY, true).map((x) => x.enviado);
+  const personas = PERSONAS_DE_PRUEBA.filter((p) => p.id !== yo);
+
+  it("primero lo que me necesita: por revisar, mensaje sin leer, atrasado", () => {
+    expect(ordenDelEquipo(personas, enviados, [], { ...equipo, conMensaje: new Set(["enviado-2"]) }).slice(0, 2)).toEqual(["diego", "ana"]);
+    expect(loQueHace(enviados, "ana", { ...equipo, conMensaje: new Set(["enviado-2"]) })[0].id).toBe("enviado-2");
+    const tarde = enviados.map((e) => (e.id === "enviado-6" ? { ...e, dueOn: "2026-12-20" } : e));
+    expect(ordenDelEquipo(personas, tarde, [], equipo).slice(0, 2)).toEqual(["diego", "luis"]);
+  });
+
+  it("lo hecho sale solo mientras falte revisarlo; los filtros dejan a quien toca", () => {
+    expect(loQueHace(enviados, "diego", equipo).map((e) => e.id)).toEqual(["enviado-4", "enviado-3"]);
+    expect(loQueHace(enviosDePrueba(HOY).map((x) => x.enviado), "diego", equipo).map((e) => e.id)).toEqual(["enviado-3"]);
+    expect(ordenDelEquipo(personas, enviados, [], { ...equipo, filtro: "revisar" })).toEqual(["diego"]);
+    expect(ordenDelEquipo(personas, enviados, [], { ...equipo, etiqueta: "etq-producto" })).toEqual(["sofia"]);
+  });
+
+  it("si no caben todas, las demás van a «Más personas»", () => {
+    expect(repartoDelEquipo(4, 1080, false)).toEqual({ visibles: 4, columna: 258 });
+    expect(repartoDelEquipo(9, 1080, false).visibles).toBe(3);
+    expect(repartoDelEquipo(2, 1080, false).columna).toBe(320);
+    expect(repartoDelEquipo(9, 340, true).visibles).toBe(5);
+    expect(repartoDelEquipo(1, 200, false)).toEqual({ visibles: 1, columna: 248 });
+  });
+
+  it("traer a alguien lo cambia por el último a la vista", () => {
+    expect(traerAlFrente(["a", "b", "c", "d"], "d", 2)).toEqual(["a", "d", "c", "b"]);
+    expect(traerAlFrente(["a", "b"], "a", 1)).toEqual(["a", "b"]);
+  });
+});

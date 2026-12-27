@@ -203,3 +203,10 @@ Cada campo `*_on` y `local_day` es una fecha **en la zona del usuario que hizo l
 - En la base: `public.hoy()` (el día de quien consulta: su zona, si no la del equipo) y `public.dia_local(zona, instante)`. `since_on` y los `local_day` la toman por defecto. `public.zona_horaria()` dice qué zona aplica.
 - En la app: `src/lib/tiempo/tiempo.ts` (`hoy`, `diaLocal`, `esDiaHabil`, `esDeNoche`, `saludo`, `haceCuanto`, `vencimiento`).
 - Las dos pasan los mismos casos (`src/lib/tiempo/casos.ts`). Decisión 72.
+
+## Un chat por persona (27 dic 2026, `*_chat_por_persona.sql`)
+
+- `comments`: `task_id` ya puede ser nulo (mensaje suelto) y entonces `to_user` dice a quién va; `reply_to`, a qué mensaje responde; `returned`, que con ese mensaje se regresó la ficha.
+- `chat_reads`: hasta dónde leí lo suelto de cada persona. Lo de las fichas sigue en `comment_reads`.
+- `message_stars`: mis mensajes destacados.
+- Funciones: `mi_chat()` (todo lo que he platicado, con lo que pasó en cada ficha), `escribirle`, `leer_chat`, `nota_de_voz` y `editar_enviada`.

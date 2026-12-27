@@ -2,6 +2,11 @@
 
 import {
   abrirRecibida,
+  cargarChat,
+  destacar,
+  editarEnviada,
+  escribirle,
+  leerChat,
   cargarHilos,
   despacharConversacion,
   pedirVistoBueno,
@@ -46,6 +51,11 @@ export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
   hilos: () => cargarHilos(),
   despachar: (id) => despacharConversacion(id),
   pedirOk: (id, a) => pedirVistoBueno(id, a),
+  chat: () => cargarChat(),
+  escribirle: (otro, m) => escribirle(otro, m),
+  leerChat: (otro, ficha) => leerChat(otro, ficha),
+  destacar: (id, si) => destacar(id, si),
+  editarEnviada: (id, cambios) => editarEnviada(id, cambios),
   // En la base, mover la ficha ya lo da por visto (trigger avisar_por_ficha).
   alMover: async () => undefined,
 });

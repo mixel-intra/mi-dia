@@ -16,6 +16,8 @@ import { AreaTexto } from "./AreaTexto";
 import { BotonMenu, MenuColumna, MenuEtiqueta, MenuFecha, MenuPersona, MenuRepetir } from "./campos";
 import { Cara, Icono, IconoEtiqueta } from "./iconos";
 import { Menu } from "./Menu";
+import { primero, useMundo } from "./mundo";
+import { ConPlatica } from "./Platica";
 
 interface Props {
   ficha: Ficha;
@@ -24,7 +26,6 @@ interface Props {
   remitente: string;
   aprueba: string;
   repetir: ReglaRepetir | null;
-  conversacion: ReactNode;
   zona: string;
   hoy: string;
   /** Cambia cada minuto, para «Hace 5 min». */
@@ -33,13 +34,14 @@ interface Props {
   alCambiar: (cambios: Partial<ValoresHoja>) => void;
   alMover: (col: ColumnaId) => void;
   alCrearEtiqueta: (nombre: string) => Etiqueta;
+  /** Solo si ya está hecha. */
+  alArchivar?: () => void;
   alEliminar: () => void;
 }
 
-const primero = (n: string) => n.split(" ")[0] ?? n;
 
 /** Un texto que se guarda al salir del campo, también si el panel se cierra a medio escribir. */
-function useTexto(valor: string, guardar: (v: string) => void) {
+export function useTexto(valor: string, guardar: (v: string) => void) {
   const [texto, setTexto] = useState<string | null>(null);
   const vivo = useRef({ texto, guardar });
   useEffect(() => {
@@ -64,6 +66,7 @@ function useTexto(valor: string, guardar: (v: string) => void) {
 }
 
 export function PanelFicha(p: Props) {
+  const { ir } = useMundo();
   const { ficha, hoy, zona, remitente } = p;
   const hecha = ficha.col === "done";
   const espera = enEspera(ficha);
@@ -99,6 +102,153 @@ export function PanelFicha(p: Props) {
   // `minutos` hace que esto se vuelva a contar cada minuto.
   const hace = ficha.statusAt && p.minutos !== null ? haceRato(new Date().getTime() - new Date(ficha.statusAt).getTime(), diasEntre(diaLocal(zona, new Date(ficha.statusAt)), hoy)) : "";
 
+  const cuerpo = (
+    <>
+      <div className="n-fi">
+        <AreaTexto
+          className="n-titulo"
+          rows={1}
+          aria-label="Título"
+          value={titulo.value}
+          onChange={(e) => titulo.poner(e.target.value.replace(/\n/g, " "))}
+          onBlur={titulo.soltar}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.blur();
+          }}
+        />
+        {ficha.statusText && !hecha ? (
+          <div className="n-ultimo">
+            <small>
+              Último estatus <time>{hace}</time>
+            </small>
+            <p>{ficha.statusText}</p>
+          </div>
+        ) : null}
+        {hecha ? null : (
+          <input
+            className="n-en-que-va"
+            placeholder={ficha.statusText ? "Actualizar estatus" : "¿En qué va?"}
+            aria-label={ficha.statusText ? "Actualizar estatus" : "En qué va"}
+            autoComplete="off"
+            enterKeyHint="done"
+            value={estatus.value}
+            onChange={(e) => estatus.poner(e.target.value)}
+            onBlur={estatus.soltar}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) estatus.soltar();
+            }}
+          />
+        )}
+        {espera ? <p className="n-nota-espera">{p.aprueba ? `${primero(p.aprueba)} lo está revisando` : "En espera de su visto bueno"}</p> : null}
+      </div>
+
+      <Acordeon nombre="Detalles" abierto resumen={[columna(ficha.col).nombre, fecha?.texto, etiqueta?.name].filter(Boolean).join(" · ")}>
+        <div className="n-da">
+          <Dato nombre="Estado">
+            <BotonMenu nombre="Estado" menu={(m) => <MenuColumna {...m} valor={ficha.col} alElegir={p.alMover} />}>
+              {columna(ficha.col).nombre}
+            </BotonMenu>
+          </Dato>
+          {remitente ? (
+            <Dato nombre="Lo pidió">
+              <button type="button" className="n-val" title={`Chat con ${primero(remitente)}`} onClick={() => ir({ k: "chat", id: ficha.sentBy! }, true)}>
+                <Cara nombre={remitente} chica />
+                {remitente}
+              </button>
+            </Dato>
+          ) : hecha ? null : (
+            <Dato nombre="Lo hace">
+              <BotonMenu nombre="Lo hace" menu={(m) => <MenuPersona {...m} personas={p.personas} valor={para} conmigo alElegir={setPara} />}>
+                {elegida ? <Cara nombre={elegida.name} chica /> : null}
+                {elegida ? primero(elegida.name) : "Yo"}
+              </BotonMenu>
+            </Dato>
+          )}
+          {elegida ? (
+            <div className="n-enviar">
+              <label>
+                <button type="button" className="n-sw" role="switch" aria-checked={reviso} aria-label="Lo reviso yo al terminar" onClick={() => setReviso(!reviso)} />
+                Lo reviso yo al terminar
+              </label>
+              <button type="button" className="n-bt si" onClick={() => p.alCambiar({ para, vistoBueno: reviso })}>
+                Pedírselo a {primero(elegida.name)}
+              </button>
+            </div>
+          ) : null}
+          <Dato nombre="Para">
+            <BotonMenu nombre="Para cuándo" menu={(m) => <MenuFecha {...m} hoy={hoy} valor={ficha.dueOn} alElegir={(dueOn) => p.alCambiar({ dueOn })} />}>
+              {fecha ? <span className={fecha.vencida ? "r" : undefined}>{fecha.texto}</span> : "Sin fecha"}
+            </BotonMenu>
+          </Dato>
+          {remitente && ficha.pideOk && !hecha ? (
+            <Dato nombre="Al terminar">
+              <span className="n-val">{primero(remitente)} lo revisa</span>
+            </Dato>
+          ) : null}
+          {etiqueta || mas ? (
+            <Dato nombre="Etiqueta">
+              <BotonMenu nombre="Etiqueta" menu={(m) => <MenuEtiqueta {...m} etiquetas={p.etiquetas} valor={ficha.tagId} alElegir={(tagId) => p.alCambiar({ tagId })} alCrear={p.alCrearEtiqueta} />}>
+                {etiqueta ? <IconoEtiqueta etiqueta={etiqueta} /> : null}
+                {etiqueta?.name ?? "Sin etiqueta"}
+              </BotonMenu>
+            </Dato>
+          ) : null}
+          {!hecha && (ficha.progress !== null || mas) ? (
+            <Dato nombre="Avance">
+              <input
+                type="range"
+                className="n-rango"
+                min={0}
+                max={100}
+                step={5}
+                value={pct}
+                aria-label="Avance"
+                aria-valuetext={`${pct}%`}
+                style={{ "--p": `${pct}%` } as CSSProperties}
+                onChange={(e) => setAvance(Number(e.target.value))}
+                onPointerUp={soltarAvance}
+                onKeyUp={soltarAvance}
+                onBlur={soltarAvance}
+              />
+              <output>{pct}%</output>
+            </Dato>
+          ) : null}
+          {!remitente && (p.repetir || mas) ? (
+            <Dato nombre="Repetir">
+              <BotonMenu nombre="Repetir" menu={(m) => <MenuRepetir {...m} hoy={ficha.dueOn ?? hoy} valor={p.repetir} alElegir={(repetir) => p.alCambiar({ repetir })} />}>
+                {p.repetir ? textoRegla(p.repetir) : "No se repite"}
+              </BotonMenu>
+            </Dato>
+          ) : null}
+          {etiqueta && (hecha || ficha.progress !== null) && (remitente || p.repetir) ? null : (
+            <button type="button" className="n-masd" aria-expanded={mas} onClick={() => setMas(!mas)}>
+              {mas ? "Menos detalles" : "Más detalles"}
+              <Icono i="abajo" />
+            </button>
+          )}
+          <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(e) => notas.poner(e.target.value)} onBlur={notas.soltar} />
+        </div>
+      </Acordeon>
+      {historial.length ? (
+        <Acordeon nombre="Movimientos" resumen={String(historial.length)}>
+          <ul className="n-mov">
+            {[...historial]
+              .sort((a, b) => b.at.localeCompare(a.at))
+              .map((h) => (
+                <li key={h.id}>
+                  {h.kind === "status" ? "Cambio de estatus: " : ""}
+                  {h.text}
+                  <span>{momento(h.at, zona, hoy)}</span>
+                </li>
+              ))}
+          </ul>
+        </Acordeon>
+      ) : null}
+    </>
+  );
+
   return (
     <>
       <CabezaPanel titulo={remitente ? `De ${primero(remitente)}` : "Mío"} callado>
@@ -116,158 +266,16 @@ export function PanelFicha(p: Props) {
           <Icono i="puntos" />
         </button>
         {masOpciones ? (
-          <Menu ancla={masOpciones} nombre="Más opciones" alCerrar={() => setMasOpciones(null)} opciones={[{ texto: "Eliminar", mal: true, alElegir: p.alEliminar }]} />
+          <Menu ancla={masOpciones} nombre="Más opciones" alCerrar={() => setMasOpciones(null)} opciones={[...(p.alArchivar ? [{ texto: "Archivar", alElegir: p.alArchivar }] : []), { texto: "Eliminar", mal: true, alElegir: p.alEliminar }]} />
         ) : null}
       </CabezaPanel>
-      <div className="n-sc">
-        <div className="n-fi">
-          <AreaTexto
-            className="n-titulo"
-            rows={1}
-            aria-label="Título"
-            value={titulo.value}
-            onChange={(e) => titulo.poner(e.target.value.replace(/\n/g, " "))}
-            onBlur={titulo.soltar}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-              e.preventDefault();
-              e.currentTarget.blur();
-            }}
-          />
-          {ficha.statusText && !hecha ? (
-            <div className="n-ultimo">
-              <small>
-                Último estatus <time>{hace}</time>
-              </small>
-              <p>{ficha.statusText}</p>
-            </div>
-          ) : null}
-          {hecha ? null : (
-            <input
-              className="n-en-que-va"
-              placeholder={ficha.statusText ? "Actualizar estatus" : "¿En qué va?"}
-              aria-label={ficha.statusText ? "Actualizar estatus" : "En qué va"}
-              autoComplete="off"
-              enterKeyHint="done"
-              value={estatus.value}
-              onChange={(e) => estatus.poner(e.target.value)}
-              onBlur={estatus.soltar}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing) estatus.soltar();
-              }}
-            />
-          )}
-          {espera ? <p className="n-nota-espera">{p.aprueba ? `${primero(p.aprueba)} lo está revisando` : "En espera de su visto bueno"}</p> : null}
-        </div>
-
-        <Acordeon nombre="Detalles" abierto resumen={[columna(ficha.col).nombre, fecha?.texto, etiqueta?.name].filter(Boolean).join(" · ")}>
-          <div className="n-da">
-            <Dato nombre="Estado">
-              <BotonMenu nombre="Estado" menu={(m) => <MenuColumna {...m} valor={ficha.col} alElegir={p.alMover} />}>
-                {columna(ficha.col).nombre}
-              </BotonMenu>
-            </Dato>
-            {remitente ? (
-              <Dato nombre="Lo pidió">
-                <span className="n-val">
-                  <Cara nombre={remitente} chica />
-                  {primero(remitente)}
-                </span>
-              </Dato>
-            ) : hecha ? null : (
-              <Dato nombre="Lo hace">
-                <BotonMenu nombre="Lo hace" menu={(m) => <MenuPersona {...m} personas={p.personas} valor={para} conmigo alElegir={setPara} />}>
-                  {elegida ? <Cara nombre={elegida.name} chica /> : null}
-                  {elegida ? primero(elegida.name) : "Yo"}
-                </BotonMenu>
-              </Dato>
-            )}
-            {elegida ? (
-              <div className="n-enviar">
-                <label>
-                  <button type="button" className="n-sw" role="switch" aria-checked={reviso} aria-label="Lo reviso yo al terminar" onClick={() => setReviso(!reviso)} />
-                  Lo reviso yo al terminar
-                </label>
-                <button type="button" className="n-bt si" onClick={() => p.alCambiar({ para, vistoBueno: reviso })}>
-                  Enviar a {primero(elegida.name)}
-                </button>
-              </div>
-            ) : null}
-            <Dato nombre="Para">
-              <BotonMenu nombre="Para cuándo" menu={(m) => <MenuFecha {...m} hoy={hoy} valor={ficha.dueOn} alElegir={(dueOn) => p.alCambiar({ dueOn })} />}>
-                {fecha ? <span className={fecha.vencida ? "r" : undefined}>{fecha.texto}</span> : "Sin fecha"}
-              </BotonMenu>
-            </Dato>
-            {remitente && ficha.pideOk && !hecha ? (
-              <Dato nombre="Al terminar">
-                <span className="n-val">{primero(remitente)} lo revisa</span>
-              </Dato>
-            ) : null}
-            {etiqueta || mas ? (
-              <Dato nombre="Etiqueta">
-                <BotonMenu nombre="Etiqueta" menu={(m) => <MenuEtiqueta {...m} etiquetas={p.etiquetas} valor={ficha.tagId} alElegir={(tagId) => p.alCambiar({ tagId })} alCrear={p.alCrearEtiqueta} />}>
-                  {etiqueta ? <IconoEtiqueta etiqueta={etiqueta} /> : null}
-                  {etiqueta?.name ?? "Sin etiqueta"}
-                </BotonMenu>
-              </Dato>
-            ) : null}
-            {!hecha && (ficha.progress !== null || mas) ? (
-              <Dato nombre="Avance">
-                <input
-                  type="range"
-                  className="n-rango"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={pct}
-                  aria-label="Avance"
-                  aria-valuetext={`${pct}%`}
-                  style={{ "--p": `${pct}%` } as CSSProperties}
-                  onChange={(e) => setAvance(Number(e.target.value))}
-                  onPointerUp={soltarAvance}
-                  onKeyUp={soltarAvance}
-                  onBlur={soltarAvance}
-                />
-                <output>{pct}%</output>
-              </Dato>
-            ) : null}
-            {!remitente && (p.repetir || mas) ? (
-              <Dato nombre="Repetir">
-                <BotonMenu nombre="Repetir" menu={(m) => <MenuRepetir {...m} hoy={ficha.dueOn ?? hoy} valor={p.repetir} alElegir={(repetir) => p.alCambiar({ repetir })} />}>
-                  {p.repetir ? textoRegla(p.repetir) : "No se repite"}
-                </BotonMenu>
-              </Dato>
-            ) : null}
-            {etiqueta && (hecha || ficha.progress !== null) && (remitente || p.repetir) ? null : (
-              <button type="button" className="n-masd" aria-expanded={mas} onClick={() => setMas(!mas)}>
-                {mas ? "Menos detalles" : "Más detalles"}
-                <Icono i="abajo" />
-              </button>
-            )}
-            <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(e) => notas.poner(e.target.value)} onBlur={notas.soltar} />
-          </div>
-        </Acordeon>
-        {p.conversacion ? (
-          <Acordeon nombre={`Chat con ${primero(remitente)}`} abierto>
-            <div className="n-hilo">{p.conversacion}</div>
-          </Acordeon>
-        ) : null}
-        {historial.length ? (
-          <Acordeon nombre="Movimientos" resumen={String(historial.length)}>
-            <ul className="n-mov">
-              {[...historial]
-                .sort((a, b) => b.at.localeCompare(a.at))
-                .map((h) => (
-                  <li key={h.id}>
-                    {h.kind === "status" ? "Cambio de estatus: " : ""}
-                    {h.text}
-                    <span>{momento(h.at, zona, hoy)}</span>
-                  </li>
-                ))}
-            </ul>
-          </Acordeon>
-        ) : null}
-      </div>
+      {ficha.sentBy ? (
+        <ConPlatica fichaId={ficha.id} otro={ficha.sentBy}>
+          {cuerpo}
+        </ConPlatica>
+      ) : (
+        <div className="n-sc">{cuerpo}</div>
+      )}
     </>
   );
 }
@@ -277,7 +285,7 @@ function momentoDeFecha(fecha: string, hoy: string): string {
   return paraCuando(fecha, hoy).texto.replace(/^Era para (el )?/, "").replace(/^ayer$/, "Ayer");
 }
 
-function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
+export function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
   return (
     <div className="n-dato">
       <span>{nombre}</span>
