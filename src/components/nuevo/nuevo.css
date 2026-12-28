@@ -177,7 +177,10 @@ html[data-foto="nieve"][data-nuevo="oscuro"] .card.n-card:not(.ghost):is(:hover,
 html[data-foto="nieve"][data-nuevo="claro"] .card.n-card:not(.ghost) { background: rgba(255, 255, 255, 0.92); }
 
 .n-fab { position: absolute; z-index: 6; right: 26px; bottom: 24px; width: 56px; height: 56px; border-radius: 20px; display: grid; place-items: center; transition: transform 0.5s var(--n-e), opacity 0.25s; }
-.n-win > .n-fab { background: var(--n-cta); color: var(--n-ctai); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.2); }
+/* De vidrio, como el menú: lo blanco se queda para lo que pide respuesta. */
+.n-win > .n-fab { background: color-mix(in srgb, color-mix(in srgb, var(--n-ink) 12%, var(--n-pop)) 78%, transparent); color: var(--n-ink); box-shadow: inset 0 0 0 1px var(--n-line), 0 10px 30px rgba(0, 0, 0, 0.28); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); }
+html[data-nuevo="claro"] .n-win > .n-fab { background: color-mix(in srgb, var(--n-pop) 88%, transparent); }
+:is(html, html[data-nuevo="claro"]) .n-win > .n-fab:hover { background: color-mix(in srgb, color-mix(in srgb, var(--n-ink) 22%, var(--n-pop)) 84%, transparent); }
 .n-fab svg { width: 23px; height: 23px; transition: transform 0.45s var(--n-r); }
 .n-fab:hover svg { transform: rotate(90deg); }
 .con-panel > .n-fab { transform: translateX(-448px); }
