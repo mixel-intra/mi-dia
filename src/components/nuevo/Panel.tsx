@@ -5,6 +5,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { movimientoReducido } from "../tablero/useFlip";
+import { useMedio } from "../tablero/useGuardado";
 import { Icono } from "./iconos";
 
 const CURVA = "cubic-bezier(.32,.72,0,1)";
@@ -144,25 +145,53 @@ export function Panel({ nombre, clave, de, nivel, desde, controlRef, alCerrar, a
   );
 }
 
-/** `callado`: el título no es lo importante (una ficha); si se llegó desde otra página, dice cuál. */
-export function CabezaPanel({ titulo, callado, cara, children }: { titulo: string; callado?: boolean; cara?: ReactNode; children?: ReactNode }) {
-  const { cerrar, alAtras, hayAtras, desde, grande, alGrande } = useContext(DelPanel);
+/** La única salida, siempre a la izquierda: regresa a la página de abajo o, si no hay, cierra. */
+function Salida() {
+  const { cerrar, alAtras, hayAtras } = useContext(DelPanel);
+  const telefono = useMedio("(max-width: 700px)");
+  const flecha = hayAtras || telefono;
+  const dice = flecha ? "Regresar" : "Cerrar";
   return (
-    <div className={`n-ph${hayAtras ? " at" : ""}`}>
-      {hayAtras ? (
-        <button type="button" className="n-x" aria-label="Regresar" title="Regresar" onClick={alAtras}>
-          <Icono i="atras" />
-        </button>
-      ) : null}
-      {cara}
+    <button type="button" className="n-x" aria-label={dice} title={dice} onClick={hayAtras ? alAtras : cerrar}>
+      <Icono i={flecha ? "atras" : "x"} />
+    </button>
+  );
+}
+
+function EnGrande() {
+  const { grande, alGrande } = useContext(DelPanel);
+  const dice = grande ? "Hacer chico" : "Ver en grande";
+  return (
+    <button type="button" className="n-x n-gran" aria-label={dice} title={dice} onClick={alGrande}>
+      <Icono i={grande ? "chico" : "grande"} />
+    </button>
+  );
+}
+
+/** `callado`: el título no es lo importante (una ficha); si se llegó desde otra página, dice cuál. */
+export function CabezaPanel({ titulo, callado, children }: { titulo: string; callado?: boolean; children?: ReactNode }) {
+  const { hayAtras, desde } = useContext(DelPanel);
+  return (
+    <div className="n-ph">
+      <Salida />
       <h2 className={callado ? "q" : undefined}>{(callado && hayAtras && desde) || titulo}</h2>
       {children}
-      <button type="button" className="n-x n-gran" aria-label={grande ? "Hacer chico" : "Ver en grande"} title={grande ? "Hacer chico" : "Ver en grande"} onClick={alGrande}>
-        <Icono i={grande ? "chico" : "grande"} />
-      </button>
-      <button type="button" className="n-x" aria-label="Cerrar" title="Cerrar" onClick={cerrar}>
-        <Icono i="x" />
-      </button>
+      <EnGrande />
+    </div>
+  );
+}
+
+/** El de un chat. En teléfono flota sobre los mensajes. */
+export function CabezaChat({ nombre, cara, children }: { nombre: string; cara: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="n-ph n-phc">
+      <Salida />
+      <div className="n-quien">
+        {cara}
+        <h2>{nombre}</h2>
+      </div>
+      {children}
+      <EnGrande />
     </div>
   );
 }

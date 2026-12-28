@@ -18,10 +18,10 @@ export function ListaChats({ abierta, alCerrar }: { abierta: boolean; alCerrar: 
   return (
     <section className="n-chats" aria-label="Chats" inert={!abierta}>
       <div className="n-ch2">
-        <h2>Chats</h2>
         <button type="button" className="n-x" aria-label="Cerrar la lista de chats" title="Cerrar" onClick={alCerrar}>
           <Icono i="atras" />
         </button>
+        <h2>Chats</h2>
       </div>
       <label className="n-bus">
         <Icono i="lupa" />

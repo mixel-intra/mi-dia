@@ -188,7 +188,7 @@ html[data-foto="nieve"][data-nuevo="claro"] .card.n-card:not(.ghost) { backgroun
 html[data-nuevo="claro"] .n-panel { box-shadow: 0 0 0 1px rgba(20, 26, 40, 0.08), -6px 0 18px rgba(20, 26, 40, 0.08), -28px 0 70px rgba(20, 26, 40, 0.2); }
 .n-panel.grande { width: calc(100% - 68px); border-radius: 0; }
 .n-panel.grande :is(.n-fi, .n-da, .n-mov, .n-ac > button) { padding-inline: max(24px, calc(50% - 330px)); }
-.n-ph { display: flex; align-items: center; gap: 6px; padding: 14px 14px 10px 18px; min-height: 64px; }
+.n-ph { display: flex; align-items: center; gap: 6px; padding: 14px 14px 10px 10px; min-height: 64px; }
 .n-ph h2 { flex: 1; font: 600 17px/1.42 var(--font-body); letter-spacing: -0.01em; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .n-ph h2.q { font-weight: 500; font-size: 15px; color: var(--n-ink2); }
 .n-texto { font-size: 14px; color: var(--n-ink2); min-height: 40px; }

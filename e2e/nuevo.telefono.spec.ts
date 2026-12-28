@@ -25,7 +25,7 @@ test("se entra deslizando, se crea con el «+» de abajo y la ficha es la pantal
   const panel = page.locator(".n-panel");
   await expect.poll(async () => (await panel.boundingBox())?.x).toBe(0);
   expect((await panel.boundingBox())!.width).toBe(390);
-  await panel.getByRole("button", { name: "Cerrar" }).tap();
+  await panel.getByRole("button", { name: "Regresar" }).tap();
   await expect(panel).toHaveCount(0);
 });
 
@@ -142,3 +142,23 @@ for (const tema of ["oscuro", "claro"]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test("en el chat la flecha va junto al nombre y los mensajes pasan por debajo", async ({ page }) => {
+  await abrirTablero(page, "?nuevo&visto");
+  await page.locator(".n-abremenu").tap();
+  await page.locator(".n-tres").tap();
+  await page.locator(".n-chats").getByRole("button", { name: /Ana Ríos/ }).tap();
+  const p = page.locator(".n-panel .n-pg:not([inert])");
+  const flecha = p.getByRole("button", { name: "Regresar" });
+  await page.waitForTimeout(600);
+  const a = (await flecha.boundingBox())!;
+  const b = (await p.locator(".n-quien").boundingBox())!;
+  expect(b.x - (a.x + a.width)).toBeLessThan(12);
+  expect((await p.locator(".n-ch").boundingBox())!.y).toBeLessThan(a.y);
+  // Hasta arriba, lo primero no queda tapado.
+  await p.locator(".n-ch").evaluate((el) => el.scrollTo(0, 0));
+  expect((await p.locator(".n-tl > *").first().boundingBox())!.y).toBeGreaterThan(a.y + a.height);
+  await flecha.tap();
+  await expect(page.locator(".n-panel")).toHaveCount(0);
+  await expect(page.locator(".n-chats")).toBeVisible();
+});

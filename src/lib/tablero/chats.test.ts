@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buscarMensajes, citaDe, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat,
+  buscarMensajes, citaDe, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat, porTemas,
   personasPorReciente, repartoDelEquipo, textoDeEvento, traerAlFrente, ultimaLinea, type Movimiento, type OpcionesEquipo,
 } from "./chats";
 import { enviosDePrueba, PERSONAS_DE_PRUEBA } from "./datos-de-prueba";
@@ -44,6 +44,33 @@ describe("un chat por persona", () => {
     const p = partesDelChat(l, op());
     expect(p.map((x) => (x.tipo === "mensajes" ? x.mensajes.length : x.tipo))).toEqual(["dia", 2, 1, 1]);
     expect(p.map((x) => (x.tipo === "mensajes" ? x.hora : ""))).toEqual(["", null, "9:02", "9:03"]);
+  });
+
+  it("cada tema va en su recuadro, con los dos; lo suelto queda fuera", () => {
+    const l = [
+      mov({ at: a("09:00"), fichaId: "f1", titulo: "Banner" }),
+      mov({ at: a("09:01"), fichaId: "f1", titulo: "Banner", autor: yo }),
+      mov({ at: a("09:02"), autor: yo }),
+      mov({ at: a("09:03"), autor: yo, fichaId: "f2", titulo: "Logo" }),
+      mov({ at: a("09:04"), autor: yo, fichaId: "f1", titulo: "Banner" }),
+    ];
+    const p = porTemas(partesDelChat(l, op()), new Set());
+    expect(p.map((x) => (x.tipo === "tema" ? `${x.titulo} ${x.partes.length}` : x.tipo))).toEqual(["dia", "Banner 2", "mensajes", "Logo 1", "Banner 1"]);
+  });
+
+  it("de más de 5 seguidos quedan 4; lo que no se ha leído nunca se esconde", () => {
+    const l = Array.from({ length: 9 }, (_, i) => mov({ at: a(`09:0${i}`), autor: i % 3 ? "ana" : yo, fichaId: "f1" }));
+    const ver = (n: number, nuevos: string[] = []) => {
+      const tema = porTemas(partesDelChat(l.slice(0, n), op()), new Set(nuevos)).find((x) => x.tipo === "tema")!;
+      return [tema.ocultos, tema.partes.flatMap((p) => p.mensajes).map((m) => m.id)];
+    };
+    const ids = (de: number, hasta: number) => l.slice(de, hasta).map((m) => m.id);
+    expect(ver(5)).toEqual([0, ids(0, 5)]);
+    expect(ver(6)).toEqual([2, ids(2, 6)]);
+    expect(ver(9)).toEqual([5, ids(5, 9)]);
+    expect(ver(9, [l[2].id, l[8].id])).toEqual([2, ids(2, 9)]);
+    expect(ver(9, [l[7].id])).toEqual([5, ids(5, 9)]);
+    expect(ver(9, [l[0].id])).toEqual([0, ids(0, 9)]);
   });
 
   it("lo terminado que espera mi respuesta trae sus botones; aprobado el mismo día, un solo renglón", () => {

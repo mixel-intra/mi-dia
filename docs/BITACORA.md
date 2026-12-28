@@ -15,11 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-27 · Diseño nuevo: temas en el chat y salidas a la izquierda
+**Hecho:** `porTemas` en `chats.ts` (recuadros y «N anteriores»), `Salida` y `CabezaChat` en `Panel.tsx`, encabezado del chat flotante en teléfono. Pruebas en `chats.test.ts` y `e2e/nuevo.*.spec.ts`. Sin cambios en la base.
+**Falta de esta fase:** probarlo en un iPhone real.
+**Decisiones tomadas:** 219 a 221.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** lo que Eyder diga después de probarlo.
+
+---
+
 ## 2026-12-27 · Diseño nuevo: teléfono, un solo filtro y notas
 **Hecho:** menú de abajo que se recoge, puntitos, Recibidos solo con algo, un filtro para estado y etiqueta (`Filtro.tsx`), placa de cada persona en teléfono, color de la barra del iPhone igual al fondo, notas en «Más detalles» e ícono de «urge» en rojo lleno. Lo de teléfono está en `Telefono.tsx`. Pruebas: `nuevo.test.ts`, `e2e/nuevo.*.spec.ts` (axe en claro y oscuro). Sin cambios en la base.
 **Falta de esta fase:** probarlo en un iPhone real; solo se vio en emulación.
 **Decisiones tomadas:** 215 a 218.
-**Dudas para Mixel o Eyder:** cómo distinguir temas en un chat (muestra aparte).
+**Dudas para Mixel o Eyder:** ninguna.
 **Siguiente paso:** lo que Eyder diga después de probarlo.
 
 ---

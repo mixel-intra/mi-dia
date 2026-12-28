@@ -1,10 +1,10 @@
 /* Chats, Equipo, Buscar y las páginas del panel (docs/02, sección 35). Portado de la muestra que
    aprobó Eyder; mismos tokens y prefijo que nuevo.css. */
 
-:where(.n-hd, .n-cv, .n-pied, .n-sx, .n-tq, .n-ci, .n-fav, .n-ir, .n-env, .n-mic, .n-voz > button, .n-res button) {
+:where(.n-hd, .n-cv, .n-pied, .n-sx, .n-tq, .n-ci, .n-tema-t, .n-tema-mas, .n-fav, .n-ir, .n-env, .n-mic, .n-voz > button, .n-res button) {
   border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; box-shadow: none; touch-action: manipulation; cursor: pointer;
 }
-:where(.n-lin, .n-pied, .n-ic, .n-fav, .n-cita, .n-env, .n-mic, .n-voz > button, .n-bus, .n-sello) svg {
+:where(.n-lin, .n-pied, .n-tema-t, .n-ic, .n-fav, .n-cita, .n-env, .n-mic, .n-voz > button, .n-bus, .n-sello) svg {
   width: 20px; height: 20px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
 }
 .n-win h3.n-titulo { color: inherit; font-family: var(--font-body); overflow-wrap: anywhere; }
@@ -25,7 +25,7 @@ html[data-nuevo="claro"] .n-win .n-num.a { color: #fff; }
 .con-chats > .n-chats { transform: none; visibility: visible; transition: transform 0.5s var(--n-e); }
 .con-chats > .n-esc { transform: translateX(284px); }
 .con-chats .n-esc > header { padding-right: 310px; }
-.n-ch2 { display: flex; align-items: center; justify-content: space-between; padding: 16px 12px 8px 20px; }
+.n-ch2 { display: flex; align-items: center; gap: 6px; padding: 16px 12px 8px 10px; }
 .n-ch2 h2 { font: 650 20px/1.42 var(--font-body); letter-spacing: -0.015em; }
 .n-chats .n-sc { position: relative; padding: 0 10px 14px; }
 .n-bus { display: flex; align-items: center; gap: 8px; height: 38px; margin: 0 12px 8px; padding: 0 12px; border-radius: 19px; background: color-mix(in srgb, var(--n-ink) 8%, transparent); color: var(--n-ink2); transition: background 0.2s; }
@@ -102,7 +102,6 @@ html[data-foto="nieve"][data-nuevo="claro"] .n-equipo .n-carta { background: rgb
 
 /* ── Páginas del panel ── */
 .n-pg { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; background: linear-gradient(color-mix(in srgb, var(--n-ink) 5%, var(--n-panel)), var(--n-panel) 240px); }
-.n-ph.at { padding-left: 10px; }
 .n-panel :is(.n-carta, .n-ds) { background: var(--n-sube); box-shadow: none; }
 .n-panel :is(.n-carta, .n-ds):hover { background: color-mix(in srgb, var(--n-ink) 7%, var(--n-sube)); }
 .n-panel .n-carta.fin { background: color-mix(in srgb, var(--n-verde) 16%, var(--n-sube)); }
@@ -134,6 +133,9 @@ html[data-foto="nieve"][data-nuevo="claro"] .n-equipo .n-carta { background: rgb
 .n-pla .n-ple { display: block; flex: 1; min-height: 0; }
 .n-pla .n-ple > div { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--n-line) transparent; }
 
+.n-phc { gap: 4px; }
+.n-quien { flex: 1; display: flex; align-items: center; gap: 6px; }
+
 /* ── Plática ── */
 .n-tl { display: flex; flex-direction: column; gap: 3px; padding: 6px 18px 12px; }
 .n-ch { padding-bottom: 0; }
@@ -145,22 +147,25 @@ html[data-foto="nieve"][data-nuevo="claro"] .n-equipo .n-carta { background: rgb
 .n-win .n-ev { align-self: center; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; color: var(--n-ink2); padding: 7px 0; text-align: center; }
 .n-g { position: relative; max-width: calc(100% - 78px); align-self: flex-start; padding: 9px 14px; border-radius: 19px; background: var(--n-sube); overflow-wrap: anywhere; transform-origin: 0 100%; touch-action: pan-y; }
 .n-g.yo { align-self: flex-end; background: color-mix(in srgb, var(--n-ink) 19%, var(--n-panel)); transform-origin: 100% 100%; }
-html[data-nuevo="claro"] :is(.n-g, .n-gp).yo { background: color-mix(in srgb, var(--n-ink) 14%, var(--n-panel)); }
+html[data-nuevo="claro"] .n-g.yo { background: color-mix(in srgb, var(--n-ink) 14%, var(--n-panel)); }
 .n-g.va { cursor: pointer; }
 .n-g.nueva { animation: n-brota 0.38s var(--n-r); }
 @keyframes n-brota { from { opacity: 0; transform: translateY(14px) scale(0.86); } }
-.n-gp { display: flex; flex-direction: column; align-self: flex-start; max-width: calc(100% - 78px); padding: 4px 0; border-radius: 19px; background: var(--n-sube); }
-.n-gp.yo { align-self: flex-end; background: color-mix(in srgb, var(--n-ink) 19%, var(--n-panel)); }
-html[data-nuevo] .n-gp .n-g { align-self: stretch; max-width: none; padding: 3px 14px; border-radius: 12px; background: none; }
-.n-gp .n-g + .n-g .n-ci { margin-top: 5px; }
+/* Un tema, un recuadro: se distinguen sin color. */
+.n-tema { display: flex; flex-direction: column; gap: 3px; margin: 9px -8px; padding: 4px 8px 6px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--n-line); }
+.n-tema-t { display: flex; align-items: center; gap: 6px; min-height: 38px; font-size: 14px; }
+.n-win .n-tema-t { padding: 0 6px; }
+.n-tema-t b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-tema-t svg { width: 12px; height: 12px; flex: none; color: var(--n-ink2); transition: transform 0.35s var(--n-e); }
+.n-tema-t:hover svg { transform: translateX(3px); }
+.n-tema-mas { align-self: center; font-size: 13px; color: var(--n-ink2); }
+.n-win .n-tema-mas { padding: 5px 14px 9px; }
+.n-tema-mas:hover { color: var(--n-ink); }
 .n-ci { position: relative; display: block; max-width: 100%; margin: 1px 0 5px; font-size: 13px; line-height: 1.38; color: var(--n-ink2); transition: color 0.2s; }
 .n-win .n-ci { padding: 0 0 0 11px; }
 .n-ci::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 2px; border-radius: 2px; background: currentColor; opacity: 0.45; }
 .n-ci :is(b, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .n-ci b { font-weight: 600; }
-.n-win .n-ci.te { padding: 0; margin-bottom: 2px; }
-.n-ci.te::before { display: none; }
-.n-ci.te + .n-ci { margin-top: 5px; }
 .n-ci:hover { color: inherit; }
 .n-acs { position: absolute; top: 50%; left: 100%; display: flex; padding: 0 4px; transform: translateY(-50%); }
 .n-g.yo .n-acs { left: auto; right: 100%; flex-direction: row-reverse; }
@@ -225,7 +230,6 @@ html[data-nuevo] .n-gp .n-g { align-self: stretch; max-width: none; padding: 3px
 .n-panel.grande .n-pg > .n-sc > .n-rev { margin-inline: max(18px, calc(50% - 350px)); }
 .n-panel.grande .n-cita { margin-inline: max(18px, calc(50% - 350px)); }
 .n-win .n-panel.grande form.n-pie > button { right: max(23px, calc(50% - 345px)); }
-.n-panel.grande :is(.n-tl > .n-g, .n-gp) { max-width: 520px; }
 
 /* ── Buscar ── */
 dialog.n-buscar { overflow: hidden; }
@@ -242,7 +246,6 @@ dialog.n-buscar { overflow: hidden; }
 @media (hover: none) {
   .n-fav { pointer-events: none; }
   .n-acs .rsp { display: none; }
-  .n-tl > .n-g, .n-gp { max-width: calc(100% - 44px); }
   .n-g:hover .n-fav:not([aria-pressed="true"]) { opacity: 0; }
   .n-g { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 }
@@ -264,4 +267,12 @@ dialog.n-buscar { overflow: hidden; }
   /* Sin cursor que la dibuje, cada persona lleva su placa siempre. */
   .n-per { background: var(--n-ficha2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-ink) 18%, transparent), var(--n-sh); }
   .n-persona.n-resto { width: 84vw; }
+  /* El encabezado del chat flota: los mensajes pasan por debajo y se desvanecen. */
+  .n-phc { position: absolute; z-index: 3; inset: 0 0 auto; gap: 8px; padding: 10px 12px; pointer-events: none; }
+  .n-phc > * { pointer-events: auto; }
+  .n-phc::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -18px; background: linear-gradient(color-mix(in srgb, var(--n-panel) 82%, transparent), transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); -webkit-mask: linear-gradient(#000 52%, transparent); mask: linear-gradient(#000 52%, transparent); }
+  .n-win .n-phc > :is(.n-x, .n-quien) { height: 46px; border-radius: 23px; color: var(--n-ink); background: color-mix(in srgb, var(--n-pop) 66%, transparent); box-shadow: inset 0 0 0 1px var(--n-line), 0 4px 16px rgba(0, 0, 0, 0.14); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+  .n-win .n-phc > .n-x { width: 46px; }
+  .n-win .n-phc > .n-quien { flex: 0 1 auto; margin-right: auto; padding: 0 18px 0 6px; }
+  .n-phc + .n-ch { padding-top: 74px; }
 }

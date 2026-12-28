@@ -797,3 +797,15 @@ Casos de prueba (`nuevo.test.ts`, `e2e/nuevo.*.spec.ts`):
 - Filtro atrasados y una etiqueta, y quito atrasados → queda la etiqueta.
 - Sin nada en Recibidos → cuatro columnas y cuatro puntitos.
 - La ficha tiene notas y «Más detalles» está cerrado → el botón lo dice.
+
+## 37. Temas en el chat y salidas (27 dic 2026, decisiones 219 a 221)
+
+- **Un recuadro por tema.** En el chat de una persona, los mensajes seguidos sobre la misma ficha, de los dos, van juntos en un recuadro con el título de la ficha. Lo suelto queda fuera. Un cambio de día o algo que pasó con una ficha empieza otro recuadro.
+- **Tema largo.** Si pasa de 5 mensajes seguidos se ven los últimos 4 y arriba dice «N anteriores»; tocarlo abre la ficha, donde está todo. Lo que no se había leído al abrir el chat nunca se esconde, ni lo que le sigue.
+- **Respuesta a algo escondido:** tocar la cita abre la ficha en ese mensaje.
+- **Salidas.** Cada página del panel y la lista de Chats tienen una sola salida, a la izquierda.
+
+Casos de prueba (`chats.test.ts`, `e2e/nuevo.*.spec.ts`):
+- 5 mensajes del mismo tema → se ven los 5; 6 → 4 y «2 anteriores».
+- 9 del mismo tema y el tercero sin leer → se ven del tercero en adelante.
+- Abro una ficha desde Avisos → la flecha regresa a Avisos.

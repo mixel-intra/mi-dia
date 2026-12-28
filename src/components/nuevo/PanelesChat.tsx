@@ -13,11 +13,11 @@ import { useMedio } from "../tablero/useGuardado";
 import { CartaEnviada, CartaMia } from "./Carta";
 import { Cara, Icono, IconoEtiqueta } from "./iconos";
 import { primero, useMundo } from "./mundo";
-import { Acordeon, CabezaPanel } from "./Panel";
+import { Acordeon, CabezaPanel, CabezaChat } from "./Panel";
 import { Burbujas, Escribir, Estrella, useAlFondo } from "./Platica";
 
 export function PanelChat({ otro }: { otro: string }) {
-  const { chat, nombre, enviados, ir, pila, escribir, recien } = useMundo();
+  const { chat, nombre, enviados, ir, pila, escribir, recien, irAMensaje } = useMundo();
   const [respuesta, setRespuesta] = useState<Movimiento | null>(null);
   const [foco, setFoco] = useState(0);
   const lista = useMemo(() => chat.filter((m) => m.otro === otro), [chat, otro]);
@@ -27,17 +27,18 @@ export function PanelChat({ otro }: { otro: string }) {
   const hay = enviados.some((e) => e.para === otro && esperaVistoBueno(e) && e.id !== recien);
   return (
     <>
-      <CabezaPanel titulo={nombre(otro)} cara={<Cara nombre={nombre(otro)} />}>
+      <CabezaChat nombre={nombre(otro)} cara={<Cara nombre={nombre(otro)} />}>
         <button type="button" className="n-x" aria-label={`Pendientes con ${quien}${hay ? ", hay por revisar" : ""}`} title="Pendientes" onClick={() => ir({ k: "lista", id: otro }, true)}>
           <Icono i="lista" />
           {hay ? <i className="n-punto a" /> : null}
         </button>
-      </CabezaPanel>
+      </CabezaChat>
       <div className="n-sc n-ch" role="log" ref={rollo}>
         <Burbujas
           lista={lista}
           otro={otro}
           conTitulo
+          alBuscar={(m) => irAMensaje(m, true)}
           vacio={`Empieza la plática con ${quien}`}
           alResponder={(m) => {
             setRespuesta(m);

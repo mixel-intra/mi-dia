@@ -4,7 +4,7 @@
 // el chat con una persona y la ficha (ahí, solo lo de esa ficha).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
-import { citaDe, horaDe, partesDelChat, textoDeEvento, type Movimiento } from "@/lib/tablero/chats";
+import { citaDe, horaDe, partesDelChat, porTemas, textoDeEvento, type Mensajes, type Movimiento } from "@/lib/tablero/chats";
 import { duracionDeVoz, type MensajeNuevo } from "@/lib/tablero/delegar";
 import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
 import { movimientoReducido } from "../tablero/useFlip";
@@ -117,10 +117,14 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
   const { yo, zona, hoy, nombre, porRevisar, recien, irAFicha, destacar } = useMundo();
   const caja = useRef<HTMLDivElement>(null);
   const [alLlegar] = useState(() => new Set(lista.map((m) => m.id)));
+  // Abrir el chat marca leído; lo que era nuevo se recuerda para no esconderlo mientras se mira.
+  const [nuevos, setNuevos] = useState<ReadonlySet<string>>(() => new Set(lista.filter((m) => m.sinLeer).map((m) => m.id)));
+  if (lista.some((m) => m.sinLeer && !nuevos.has(m.id))) setNuevos(new Set([...nuevos, ...lista.filter((m) => m.sinLeer).map((m) => m.id)]));
   const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento } | null>(null);
   const seMovio = useRef(false);
   const quien = primero(nombre(otro));
-  const partes = partesDelChat(lista, { yo, zona, hoy, porRevisar: conTitulo ? porRevisar : NADA, recien: conTitulo ? recien : null, juntar: conTitulo });
+  const seguido = partesDelChat(lista, { yo, zona, hoy, porRevisar: conTitulo ? porRevisar : NADA, recien: conTitulo ? recien : null, juntar: conTitulo });
+  const partes = conTitulo ? porTemas(seguido, nuevos) : seguido;
 
   // En teléfono: deslizar un mensaje lo responde; dejarlo presionado da Responder y Destacar.
   const alTocar = (e: PuntaReact) => {
@@ -168,7 +172,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
     window.addEventListener("pointercancel", fin);
   };
 
-  const burbuja = (m: Movimiento, conQue: boolean) => {
+  const burbuja = (m: Movimiento) => {
     const mio = m.autor === yo;
     const cita = citaDe(m, lista);
     const nueva = !alLlegar.has(m.id) && (!mio || m.id.startsWith("tmp-"));
@@ -181,24 +185,11 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
         onClick={conTitulo && m.fichaId ? () => !window.getSelection()?.toString() && irAFicha(m.fichaId!, true) : undefined}
       >
         <span className="sr-only">{mio ? "Tú" : quien}: </span>
-        {conQue && m.fichaId ? (
-          <button
-            type="button"
-            className="n-ci te"
-            aria-label={`Abrir ${m.titulo}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              irAFicha(m.fichaId!, true);
-            }}
-          >
-            <b>{m.titulo}</b>
-          </button>
-        ) : null}
         {cita ? (
           <button
             type="button"
             className="n-ci"
-            aria-label="Ver el mensaje original"
+            title="Ver el mensaje original"
             onClick={(e) => {
               e.stopPropagation();
               if (!lucir(caja.current, cita.id)) alBuscar?.(cita);
@@ -221,6 +212,11 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
     );
   };
 
+  const deCorrido = (p: Mensajes) => [
+    p.mensajes.map(burbuja),
+    p.hora ? <p className={`n-h${p.mio ? " yo" : ""}`} key={`h-${p.clave}`}>{p.hora}</p> : null,
+  ];
+
   const frena = (e: MouseEvent) => {
     if (!seMovio.current) return;
     e.preventDefault();
@@ -230,19 +226,22 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
     <div className="n-tl" ref={caja} onPointerDown={alTocar} onClickCapture={frena}>
       {partes.map((p) => {
         if (p.tipo === "dia") return <p className="n-dia" key={p.clave}>{p.texto}</p>;
-        if (p.tipo === "mensajes") {
-          const cuerpo = p.mensajes.map((m, i) => burbuja(m, conTitulo && i === 0));
-          return [
-            conTitulo && p.fichaId ? (
-              <div className={`n-gp${p.mio ? " yo" : ""}`} key={p.clave}>
-                {cuerpo}
-              </div>
-            ) : (
-              cuerpo
-            ),
-            p.hora ? <p className={`n-h${p.mio ? " yo" : ""}`} key={`h-${p.clave}`}>{p.hora}</p> : null,
-          ];
-        }
+        if (p.tipo === "mensajes") return deCorrido(p);
+        if (p.tipo === "tema")
+          return (
+            <section className="n-tema" key={p.clave} aria-label={p.titulo}>
+              <button type="button" className="n-tema-t" title={p.titulo} aria-label={`Abrir ${p.titulo}`} onClick={() => irAFicha(p.fichaId, true)}>
+                <b>{p.titulo}</b>
+                <Icono i="adelante" />
+              </button>
+              {p.ocultos ? (
+                <button type="button" className="n-tema-mas" aria-label={`Ver ${p.ocultos} anteriores en la ficha`} onClick={() => irAFicha(p.fichaId, true)}>
+                  {p.ocultos} anteriores
+                </button>
+              ) : null}
+              {p.partes.map(deCorrido)}
+            </section>
+          );
         const dice = textoDeEvento(p.m, yo, nombre(otro));
         const hora = horaDe(p.m.at, zona);
         if (!conTitulo)
