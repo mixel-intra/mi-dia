@@ -783,3 +783,17 @@ Casos de prueba (`chats.test.ts`, `chat-por-persona.test.ts`, `e2e/nuevo.*.spec.
 - Apruebo y deshago antes de que se guarde → vuelve a «Por revisar».
 - «Le falta» con motivo → regresa a «Lo trabaja hoy» y el motivo queda en la plática.
 - Nora está en «Más personas» y la toco → su columna queda a la vista.
+
+## 36. Teléfono y filtro (27 dic 2026, decisiones 215 a 218)
+
+- **Recibidos** solo sale si tiene algo que enseñar.
+- **Puntitos** (teléfono): uno por columna o persona, debajo del título. Tocar uno lleva ahí; el encendido es donde estás.
+- **Menú de abajo** (teléfono): recogido en un botón redondo a la izquierda, con un punto si hay novedades. Se abre al tocarlo o al subir 24 px; se recoge al bajar, al cambiar de columna o al tocar fuera. El rebote en las orillas no cuenta.
+- **Filtro.** Un ícono junto al título, en Mi día y en Equipo. Mi día: «Atrasados» y etiquetas. Equipo: «Por revisar», «Atrasados» y etiquetas. Un estado sin nada no se ofrece. Estado y etiqueta se combinan; cada uno sale en su pastilla y se quita con el tache. La etiqueta se conserva entre Mi día y Equipo; el estado es de cada vista.
+- **Notas** en «Más detalles», en lo mío y en lo que pedí. Al crear siguen a la vista.
+
+Casos de prueba (`nuevo.test.ts`, `e2e/nuevo.*.spec.ts`):
+- Subo 24 px → se abre el menú; bajo 24 px → se recoge; menos no hace nada.
+- Filtro atrasados y una etiqueta, y quito atrasados → queda la etiqueta.
+- Sin nada en Recibidos → cuatro columnas y cuatro puntitos.
+- La ficha tiene notas y «Más detalles» está cerrado → el botón lo dice.

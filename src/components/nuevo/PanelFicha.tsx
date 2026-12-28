@@ -222,13 +222,8 @@ export function PanelFicha(p: Props) {
               </BotonMenu>
             </Dato>
           ) : null}
-          {etiqueta && (hecha || ficha.progress !== null) && (remitente || p.repetir) ? null : (
-            <button type="button" className="n-masd" aria-expanded={mas} onClick={() => setMas(!mas)}>
-              {mas ? "Menos detalles" : "Más detalles"}
-              <Icono i="abajo" />
-            </button>
-          )}
-          <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(e) => notas.poner(e.target.value)} onBlur={notas.soltar} />
+          {mas ? <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(e) => notas.poner(e.target.value)} onBlur={notas.soltar} /> : null}
+          <BotonMas abierto={mas} notas={Boolean(notas.value.trim())} alCambiar={setMas} />
         </div>
       </Acordeon>
       {historial.length ? (
@@ -291,5 +286,15 @@ export function Dato({ nombre, children }: { nombre: string; children: ReactNode
       <span>{nombre}</span>
       {children}
     </div>
+  );
+}
+
+/** Lo que casi no se usa espera aquí. Si hay notas guardadas, lo dice: nadie debe perdérselas. */
+export function BotonMas({ abierto, notas, alCambiar }: { abierto: boolean; notas: boolean; alCambiar: (v: boolean) => void }) {
+  return (
+    <button type="button" className="n-masd" aria-expanded={abierto} onClick={() => alCambiar(!abierto)}>
+      {abierto ? "Menos detalles" : notas ? "Más detalles y notas" : "Más detalles"}
+      <Icono i="abajo" />
+    </button>
   );
 }

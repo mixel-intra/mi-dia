@@ -15,7 +15,7 @@ import { Cara, Icono, IconoEtiqueta } from "./iconos";
 import { Menu, type Opcion } from "./Menu";
 import { primero, useMundo } from "./mundo";
 import { Acordeon, CabezaPanel } from "./Panel";
-import { Dato, useTexto } from "./PanelFicha";
+import { BotonMas, Dato, useTexto } from "./PanelFicha";
 import { ConPlatica, estiloDeBarra, QuedoBien } from "./Platica";
 
 export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
@@ -149,17 +149,12 @@ export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
                 <output>{e.progress}%</output>
               </Dato>
             ) : null}
-            {etiqueta || ajena ? null : (
-              <button type="button" className="n-masd" aria-expanded={mas} onClick={() => setMas(!mas)}>
-                {mas ? "Menos detalles" : "Más detalles"}
-                <Icono i="abajo" />
-              </button>
-            )}
-            {ajena ? (
-              e.notes ? <p className="n-leida">{e.notes}</p> : null
+            {!mas ? null : ajena ? (
+              <p className="n-leida">{e.notes}</p>
             ) : (
               <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(ev) => notas.poner(ev.target.value)} onBlur={notas.soltar} />
             )}
+            {ajena && !e.notes ? null : <BotonMas abierto={mas} notas={Boolean(notas.value.trim())} alCambiar={setMas} />}
           </div>
         </Acordeon>
         {pasos.length ? (

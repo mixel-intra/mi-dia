@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-27 · Diseño nuevo: teléfono, un solo filtro y notas
+**Hecho:** menú de abajo que se recoge, puntitos, Recibidos solo con algo, un filtro para estado y etiqueta (`Filtro.tsx`), placa de cada persona en teléfono, color de la barra del iPhone igual al fondo, notas en «Más detalles» e ícono de «urge» en rojo lleno. Lo de teléfono está en `Telefono.tsx`. Pruebas: `nuevo.test.ts`, `e2e/nuevo.*.spec.ts` (axe en claro y oscuro). Sin cambios en la base.
+**Falta de esta fase:** probarlo en un iPhone real; solo se vio en emulación.
+**Decisiones tomadas:** 215 a 218.
+**Dudas para Mixel o Eyder:** cómo distinguir temas en un chat (muestra aparte).
+**Siguiente paso:** lo que Eyder diga después de probarlo.
+
+---
+
 ## 2026-12-27 · Diseño nuevo, etapa 2: Chats por persona, Equipo, Buscar y Archivo
 **Hecho:** los cuatro ya son los de la muestra. Migración `20261227120000_chat_por_persona.sql` (solo agrega). Reglas en `src/lib/tablero/chats.ts`; interfaz en `src/components/nuevo/` (`ListaChats`, `PanelesChat`, `Platica`, `Equipo`, `PanelEnviada`, `Buscar`, `chats.css`) con el contexto `mundo.ts`. Pruebas: `chats.test.ts`, `chat-por-persona.test.ts` y `e2e/nuevo.*.spec.ts` (axe en claro y oscuro). Comparado con la muestra a 1440 px; en teléfono, revisado a 390 px.
 **Falta de esta fase:** probarlo en un iPhone real y entre dos personas reales. Configuración sigue siendo la de siempre con la paleta nueva.

@@ -1,0 +1,103 @@
+"use client";
+
+// Lo que solo existe en teléfono (docs/02, sección 36): los puntitos para saltar de columna y el
+// menú de abajo, que se recoge al bajar.
+
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type UIEvent } from "react";
+import { columnaALaVista, sentidoDelScroll, type RastroScroll } from "@/lib/tablero/nuevo";
+import { movimientoReducido } from "../tablero/useFlip";
+
+const MARGEN = 18;
+
+/** Un punto por columna. Tocar uno lleva ahí; arrastrar sobre ellos recorre el tablero. */
+export function Puntos({ vista }: { vista: string }) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const tablero = useRef<HTMLElement | null>(null);
+  const [s, setS] = useState<{ nombres: string[]; actual: number }>({ nombres: [], actual: 0 });
+
+  const columnas = () => [...(tablero.current?.children ?? [])].filter((c): c is HTMLElement => c.tagName === "SECTION");
+  useEffect(() => {
+    const t = raiz.current?.closest(".n-esc")?.querySelector<HTMLElement>(".n-tablero:not([hidden])") ?? null;
+    tablero.current = t;
+    if (!t) return;
+    let raf = 0;
+    const medir = () => {
+      raf = 0;
+      const cols = columnas();
+      const nombres = cols.map((c) => c.getAttribute("aria-label") ?? c.querySelector("h2")?.textContent ?? "");
+      const actual = columnaALaVista(cols.map((c) => c.offsetLeft - MARGEN), t.scrollLeft, t.scrollWidth - t.clientWidth);
+      setS((x) => (x.actual === actual && x.nombres.join("|") === nombres.join("|") ? x : { nombres, actual }));
+    };
+    const pedir = () => {
+      raf ||= requestAnimationFrame(medir);
+    };
+    pedir();
+    t.addEventListener("scroll", pedir, { passive: true });
+    const o = new MutationObserver(pedir);
+    o.observe(t, { childList: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      t.removeEventListener("scroll", pedir);
+      o.disconnect();
+    };
+  }, [vista]);
+
+  const irA = (i: number) => {
+    const c = columnas()[i];
+    if (c) tablero.current?.scrollTo({ left: c.offsetLeft - MARGEN, behavior: movimientoReducido() ? "auto" : "smooth" });
+  };
+  const ultimo = useRef(-1);
+  const recorrer = (e: PointerEvent<HTMLDivElement>) => {
+    if (!e.buttons) return;
+    const orillas = [...e.currentTarget.children].map((b) => b.getBoundingClientRect().right);
+    const i = orillas.findIndex((x, n) => e.clientX < x || n === orillas.length - 1);
+    if (i === ultimo.current) return;
+    if (ultimo.current >= 0) irA(i);
+    ultimo.current = i;
+  };
+  return (
+    <div className="n-puntos" ref={raiz} role="group" aria-label="Columnas" hidden={s.nombres.length < 2} onPointerDown={recorrer} onPointerMove={recorrer} onPointerUp={() => (ultimo.current = -1)} onPointerCancel={() => (ultimo.current = -1)}>
+      {s.nombres.map((n, i) => (
+        <button type="button" key={n} aria-label={`Ir a ${n}`} aria-current={i === s.actual ? "true" : undefined} onClick={() => irA(i)}>
+          <i />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** El menú de abajo: recogido hasta que se toca o se sube; al bajar se recoge otra vez. */
+export function useMenuDeAbajo(activo: boolean) {
+  const [abierto, setAbierto] = useState(false);
+  const rastro = useRef<{ de: EventTarget | null; r: RastroScroll; izq: number }>({ de: null, r: { y: 0, suma: 0 }, izq: 0 });
+  const alDesplazar = useCallback(
+    (e: UIEvent<HTMLElement>) => {
+      const el = e.target as HTMLElement;
+      if (!activo || el.closest(".n-panel") || document.documentElement.classList.contains("dragging")) return;
+      const a = rastro.current;
+      if (a.de !== el) {
+        // La primera vez no se sabe de dónde venía: solo se toma nota.
+        rastro.current = { de: el, r: { y: el.scrollTop, suma: 0 }, izq: el.scrollLeft };
+        return;
+      }
+      if (Math.abs(el.scrollLeft - a.izq) > 24) {
+        a.izq = el.scrollLeft;
+        setAbierto(false);
+      }
+      const { r, sentido } = sentidoDelScroll(a.r, el.scrollTop, el.scrollHeight - el.clientHeight);
+      a.r = r;
+      if (sentido) setAbierto(sentido === "sube");
+    },
+    [activo],
+  );
+  // Tocar fuera lo recoge. Es «click» y no «pointerdown» para que subir con el dedo no lo haga parpadear.
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: MouseEvent) => {
+      if (!(e.target as Element).closest?.(".n-riel, .n-pop, .n-abremenu")) setAbierto(false);
+    };
+    document.addEventListener("click", fuera, true);
+    return () => document.removeEventListener("click", fuera, true);
+  }, [abierto]);
+  return { abierto: activo && abierto, setAbierto, alDesplazar };
+}

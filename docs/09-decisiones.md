@@ -243,6 +243,10 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 212 | «Visto» no pasó al chat nuevo | La muestra aprobada no lo trae. Se puede regresar si lo extrañan. | E |
 | 213 | El orden de Equipo se congela mientras se mira | Si las columnas brincan al leer o aprobar, se pierde el lugar. | E |
 | 214 | Archivo, avisos y destacados viven en el mismo panel de la derecha | Un solo lugar donde se abren las cosas, con «Regresar». | E |
+| 215 | En teléfono el menú de abajo está recogido en un botón redondo a la izquierda; se abre al tocarlo o al subir y se recoge al bajar. Lleva cinco: Mi día, Equipo, Chats, Avisos y tú. «+» flota a la derecha y Buscar sube al encabezado | Pedido de Eyder: más limpio, como X | E |
+| 216 | Un solo filtro, en ícono junto al título, para Mi día y Equipo: estado y etiqueta juntos. Lo elegido sale en pastillas con tache | Pedido de Eyder: la etiqueta aparte no tenía caso y en teléfono el encabezado no cabía | E |
+| 217 | Recibidos solo sale si hay algo, y en teléfono regresan los puntitos para saltar de columna | Pedido de Eyder | E |
+| 218 | Las notas viven en «Más detalles»; si ya hay notas, el botón dice «Más detalles y notas» | Pedido de Eyder; el aviso es para que nadie se pierda notas que le mandaron | E |
 
 ## Referencias que se consultaron
 

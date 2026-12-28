@@ -154,7 +154,15 @@ export function useEscena(id: string, tema: Tema, ver: number, noche: boolean) {
     const variables = { ...vidrio(ver, tema === "claro"), ...(tema === "oscuro" ? { "--tono": fondoDe(id).tono } : {}) };
     const puestas = Object.entries(variables).map(([k, v]) => [`--n${k.slice(1)}`, v]);
     puestas.forEach(([k, v]) => raiz.style.setProperty(k, v));
-    return () => puestas.forEach(([k]) => raiz.style.removeProperty(k));
+    // La barra de la hora y la batería, del mismo color que el borde de arriba.
+    const barra = document.createElement("meta");
+    barra.name = "theme-color";
+    barra.content = tema === "claro" ? "#fafbfc" : fondoDe(id).tono;
+    document.head.append(barra);
+    return () => {
+      puestas.forEach(([k]) => raiz.style.removeProperty(k));
+      barra.remove();
+    };
   }, [id, tema, ver, noche]);
 
   // La foto y su copia desenfocada caen en el mismo lugar, y los detalles sobre ella.

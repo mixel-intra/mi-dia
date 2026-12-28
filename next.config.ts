@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // `next dev` escribe un AGENTS.md genérico en la raíz; las instrucciones del repo viven en CLAUDE.md.
   agentRules: false,
+  // El botón de Next en la esquina tapaba el menú del teléfono.
+  devIndicators: false,
   // Una nota de voz viaja en una acción de servidor: hasta 2.2 MB de audio, unos 3 MB en base64.
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   env: {

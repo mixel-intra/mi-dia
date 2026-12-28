@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cuantoSeVe, cuentasDeInicio, etiquetaFiltrada, fechasRapidas, filtroPorEtiqueta, fondoDe, haceRato, paraCuando, repeticionesRapidas, temaDe, vidrio } from "./nuevo";
+import { cuantoSeVe, cuentasDeInicio, etiquetaFiltrada, filtroAtrasados, fechasRapidas, filtroPorEtiqueta, fondoDe, haceRato, paraCuando, repeticionesRapidas, temaDe, vidrio, columnaALaVista, sentidoDelScroll } from "./nuevo";
 import { textoRegla, toca } from "./repetir";
 import { SIN_FILTROS } from "./tipos";
 
@@ -58,6 +58,12 @@ describe("diseño nuevo (docs/02, sección 34)", () => {
     expect(etiquetaFiltrada(filtroPorEtiqueta("a"))).toBe("a");
     expect(etiquetaFiltrada(filtroPorEtiqueta(null))).toBeNull();
     expect(etiquetaFiltrada({ ...SIN_FILTROS, etiquetas: ["a"], texto: "x" })).toBeNull();
+    // Atrasados y etiqueta se combinan, y quitar uno deja el otro.
+    const ambos = filtroPorEtiqueta("a", filtroAtrasados(true, SIN_FILTROS));
+    expect(ambos).toMatchObject({ etiquetas: ["a"], fechas: ["late"] });
+    expect(etiquetaFiltrada(ambos)).toBe("a");
+    expect(filtroPorEtiqueta(null, ambos).fechas).toEqual(["late"]);
+    expect(filtroAtrasados(false, ambos)).toEqual(filtroPorEtiqueta("a"));
   });
 
   it("el inicio solo cuenta lo que hay", () => {
@@ -66,5 +72,30 @@ describe("diseño nuevo (docs/02, sección 34)", () => {
       { n: 1, texto: "mensaje", a: "chats" },
     ]);
     expect(cuentasDeInicio({ hoy: 0, revisar: 0, mensajes: 0 })).toEqual([]);
+  });
+});
+
+describe("teléfono (docs/02 §36)", () => {
+  it("el punto encendido es la columna más cercana, y hasta el final la última", () => {
+    const inicios = [0, 340, 680, 1020];
+    expect(columnaALaVista(inicios, 0, 960)).toBe(0);
+    expect(columnaALaVista(inicios, 200, 960)).toBe(1);
+    expect(columnaALaVista(inicios, 959, 960)).toBe(3);
+    expect(columnaALaVista(inicios, 0, 0)).toBe(0);
+    expect(columnaALaVista([], 10, 10)).toBe(0);
+  });
+
+  it("subir 24 px abre el menú, bajar 24 px lo recoge, menos no hace nada", () => {
+    const paso = (r: { y: number; suma: number }, y: number) => sentidoDelScroll(r, y, 1000);
+    const a = paso({ y: 200, suma: 0 }, 190);
+    expect(a.sentido).toBeNull();
+    expect(paso(a.r, 175).sentido).toBe("sube");
+    expect(paso({ y: 200, suma: -20 }, 210).sentido).toBeNull(); // cambió de sentido: empieza de cero
+    expect(paso({ y: 200, suma: 0 }, 230).sentido).toBe("baja");
+  });
+
+  it("el rebote en la orilla no cuenta", () => {
+    expect(sentidoDelScroll({ y: 1000, suma: 0 }, 1060, 1000).sentido).toBeNull();
+    expect(sentidoDelScroll({ y: 0, suma: 0 }, -60, 1000).sentido).toBeNull();
   });
 });

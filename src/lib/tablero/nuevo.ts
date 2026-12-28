@@ -119,13 +119,44 @@ export function esMismaRepeticion(a: ReglaRepetir | null, b: ReglaRepetir | null
   return mismaRegla(a, b);
 }
 
-/** El filtro de arriba es por etiqueta: nulo si no hay, o si lo que filtra es otra cosa. */
+/** La etiqueta que se está filtrando; nulo si no hay o si además se busca otra cosa. */
 export function etiquetaFiltrada(f: Filtros): string | null {
-  const solo = f.etiquetas.length === 1 && !f.texto && !f.enviadoPor.length && !f.fechas.length;
+  const solo = f.etiquetas.length === 1 && !f.texto && !f.enviadoPor.length;
   return solo ? f.etiquetas[0] : null;
 }
 
-export const filtroPorEtiqueta = (id: string | null): Filtros => (id ? { ...SIN_FILTROS, etiquetas: [id] } : SIN_FILTROS);
+/** Etiqueta y atrasados se combinan: cambiar uno deja el otro como estaba. */
+export const filtroPorEtiqueta = (id: string | null, f: Filtros = SIN_FILTROS): Filtros => ({ ...SIN_FILTROS, fechas: f.fechas, etiquetas: id ? [id] : [] });
+export const filtroAtrasados = (si: boolean, f: Filtros): Filtros => ({ ...f, fechas: si ? ["late"] : [] });
+
+// ── Teléfono (docs/02, sección 36) ──
+
+/** Qué columna se ve: la que está más cerca de la orilla; hasta el final, la última. */
+export function columnaALaVista(inicios: readonly number[], x: number, max: number): number {
+  if (!inicios.length) return 0;
+  if (max > 2 && x >= max - 2) return inicios.length - 1;
+  let mejor = 0;
+  inicios.forEach((n, i) => {
+    if (Math.abs(n - x) < Math.abs(inicios[mejor] - x)) mejor = i;
+  });
+  return mejor;
+}
+
+export interface RastroScroll {
+  y: number;
+  /** Lo recorrido en el mismo sentido. */
+  suma: number;
+}
+
+/** «sube» o «baja» cuando ya se recorrieron 24 px seguidos. El rebote del iPhone en las orillas no cuenta. */
+export function sentidoDelScroll(a: RastroScroll, y: number, max: number): { r: RastroScroll; sentido: "sube" | "baja" | null } {
+  const en = Math.min(Math.max(0, y), Math.max(0, max));
+  const d = en - a.y;
+  if (!d) return { r: a, sentido: null };
+  const suma = Math.sign(d) === Math.sign(a.suma) ? a.suma + d : d;
+  if (Math.abs(suma) < 24) return { r: { y: en, suma }, sentido: null };
+  return { r: { y: en, suma: 0 }, sentido: suma < 0 ? "sube" : "baja" };
+}
 
 // ── Inicio ──
 
