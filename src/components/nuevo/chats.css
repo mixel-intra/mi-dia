@@ -61,7 +61,7 @@ html[data-nuevo="oscuro"] :is(.n-chats, .n-per, .n-resto) { text-shadow: 0 1px 3
 .n-hd > span:last-child { flex: 1; }
 .n-hd strong { display: block; font-weight: 600; font-size: 15px; line-height: 1.3; }
 .n-hd .n-lin { font-size: 13px; }
-:is(.n-per, .n-resto .n-ct) > .n-x { width: 34px; height: 34px; border-radius: 11px; background: color-mix(in srgb, var(--n-ink) 8%, transparent); box-shadow: inset 0 0 0 1px var(--n-edge); }
+:is(.n-per, .n-resto .n-ct) > .n-x { width: 34px; height: 34px; border-radius: 11px; }
 :is(.n-per, .n-resto .n-ct) > .n-x:hover { background: color-mix(in srgb, var(--n-ink) 18%, transparent); }
 .n-rollo { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 1px 1px 96px; scrollbar-width: none; -webkit-mask: linear-gradient(#000 calc(100% - 26px), transparent); mask: linear-gradient(#000 calc(100% - 26px), transparent); }
 .n-rollo > * { flex: none; }
@@ -269,6 +269,7 @@ dialog.n-buscar { overflow: hidden; }
   /* Sin cursor que la dibuje, cada persona lleva su placa siempre. */
   .n-per { background: var(--n-ficha2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-ink) 18%, transparent), var(--n-sh); }
   .n-persona.n-resto { width: 84vw; }
+  :is(.n-per, .n-resto .n-ct) > .n-x { width: 44px; height: 44px; }
   /* El encabezado del chat flota: los mensajes pasan por debajo y se desvanecen. */
   .n-phc { position: absolute; z-index: 3; inset: 0 0 auto; gap: 8px; padding: 10px 12px; pointer-events: none; }
   .n-phc > * { pointer-events: auto; }

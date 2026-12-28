@@ -253,6 +253,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 222 | Los temas del chat pierden el recuadro (cambia la 219): nombre chico y gris, y espacio entre temas. Lo de «N anteriores» sigue | Eyder: el recuadro se veía feo; pesaba más que los mensajes | E |
 | 223 | Con el teclado abierto en teléfono, el panel se ajusta a lo que queda a la vista | Safari empujaba la página y la flecha de regresar desaparecía | C |
 | 224 | El botón de crear es de vidrio, como el menú; ya no blanco (negro en claro) | Eyder: contrastaba mucho; competía con lo que sí pide respuesta | E |
+| 225 | El «+» y la lupa de Equipo van sin fondo; en escritorio aparece al pasar el mouse | Eyder: parecía seleccionado y pesaba más que el nombre | E |
 
 ## Referencias que se consultaron
 
