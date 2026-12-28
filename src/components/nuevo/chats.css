@@ -144,6 +144,11 @@ html[data-foto="nieve"][data-nuevo="claro"] .n-equipo .n-carta { background: rgb
 .n-win .n-tl > .n-dia:first-child { padding-top: 4px; }
 .n-win .n-h { font-size: 12.5px; color: var(--n-ink2); padding: 2px 6px 8px; }
 .n-h.yo { align-self: flex-end; }
+/* Escrito con Claude. */
+.n-claude { width: 15px; height: 10px; margin-right: 6px; vertical-align: -0.5px; }
+/* De vuelta de un tema a lo general. */
+.n-win .n-vuelve { display: flex; align-items: center; gap: 12px; margin: 2px 0 12px; font-size: 13px; color: var(--n-ink2); }
+.n-vuelve::before, .n-vuelve::after { content: ""; flex: 1; height: 1px; background: var(--n-line); }
 .n-win .n-ev { align-self: center; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; color: var(--n-ink2); padding: 7px 0; text-align: center; }
 .n-g { position: relative; max-width: calc(100% - 78px); align-self: flex-start; padding: 9px 14px; border-radius: 19px; background: var(--n-sube); overflow-wrap: anywhere; transform-origin: 0 100%; touch-action: pan-y; }
 .n-g.yo { align-self: flex-end; background: color-mix(in srgb, var(--n-ink) 19%, var(--n-panel)); transform-origin: 100% 100%; }

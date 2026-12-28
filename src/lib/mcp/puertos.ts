@@ -37,6 +37,8 @@ export interface Puertos {
   enviados(): Promise<Enviado[]>;
   conversacion(id: string): Promise<Mensaje[]>;
   comentar(id: string, texto: string): Promise<Mensaje>;
+  /** Al chat general con alguien, sin ficha. */
+  escribirle(persona: string, texto: string): Promise<unknown>;
   toque(id: string): Promise<void>;
   avisos(): Promise<Aviso[]>;
 }

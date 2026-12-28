@@ -98,6 +98,13 @@ html[data-nuevo] body::before { display: none; }
 html[data-nuevo="claro"] .n-num { color: #fff; }
 .n-cara { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--n-ficha2) center / cover; color: var(--n-ink); font-size: 12px; font-weight: 650; letter-spacing: 0.01em; }
 .n-cara.s { width: 24px; height: 24px; font-size: 9.5px; }
+/* Sin foto: un pastel apagado por persona, el mismo de día y de noche. */
+.n-cara.t { background-image: linear-gradient(160deg, oklch(0.88 0.045 var(--tono)), oklch(0.75 0.07 var(--tono))); color: oklch(0.29 0.045 var(--tono)); }
+/* Está en Mi día: un punto verde en un hueco de la foto, para que se vea igual sobre cualquier fondo. */
+.n-viva { position: relative; display: grid; flex: none; }
+.n-viva.si > .n-cara { -webkit-mask: radial-gradient(circle at calc(100% - 4.5px) calc(100% - 4.5px), transparent 6.8px, #000 7.3px); mask: radial-gradient(circle at calc(100% - 4.5px) calc(100% - 4.5px), transparent 6.8px, #000 7.3px); }
+.n-viva > i { position: absolute; right: 0; bottom: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--n-verde); animation: n-aparece 0.3s ease-out; }
+html[data-nuevo="claro"] .n-viva > i { background: #1fa855; }
 
 /* ── Encabezado y columnas ── */
 .n-esc { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); }
@@ -117,6 +124,7 @@ html[data-nuevo="claro"] :is(.n-esc h1, .n-ct) { text-shadow: 0 0 12px rgba(255,
 .n-x:hover { background: var(--n-ficha); color: var(--n-ink); }
 .n-x:active { transform: scale(0.9); }
 .n-x svg { width: 18px; height: 18px; }
+.n-win .n-x.n-va { color: var(--n-azul); }
 .n-campana .n-punto { position: absolute; top: 10px; right: 10px; }
 .n-tablero { display: flex; gap: 16px; padding: 0 26px 22px; overflow: auto hidden; scrollbar-width: none; }
 .n-tablero[hidden] { display: none; }
@@ -171,6 +179,27 @@ svg.n-eti-ic, .n-eti svg.n-eti-ic { width: 14px; height: 14px; fill: none; strok
 .n-check[aria-pressed="true"] i { background: var(--n-verde); box-shadow: none; }
 .card.n-card .n-check[aria-pressed="true"] svg { stroke-dashoffset: 0; }
 html[data-nuevo="claro"] .card.n-card .n-check svg { stroke: #fff; }
+/* Ya la estoy haciendo: el círculo gira en azul; al acercarse, enseña la palomita para terminarla. */
+.haciendo .n-check i { position: relative; box-shadow: inset 0 0 0 1.6px color-mix(in srgb, var(--n-azul) 30%, transparent); }
+.haciendo .n-check:hover i { box-shadow: inset 0 0 0 1.6px var(--n-azul); }
+.haciendo .n-check i::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent 15%, var(--n-azul) 70%, transparent 71%); -webkit-mask: radial-gradient(closest-side, transparent 82%, #000 84%); mask: radial-gradient(closest-side, transparent 82%, #000 84%); animation: n-gira 3.6s linear infinite; }
+.haciendo .n-check i::after { content: ""; position: absolute; inset: 6.5px; border-radius: 50%; background: var(--n-azul); transition: transform 0.25s var(--n-e); }
+@keyframes n-gira { to { transform: rotate(1turn); } }
+html[data-nuevo] .card.n-card.haciendo .n-check svg { opacity: 1; stroke: var(--n-azul); }
+.haciendo .n-check:focus-visible i::after { transform: scale(0); }
+.card.n-card.haciendo .n-check:focus-visible svg { stroke-dashoffset: 0; }
+/* Empezar o pausar: solo aparece al pasar por la tarjeta. En teléfono está en la ficha. */
+.card.n-card .n-play { all: unset; position: absolute; right: 7px; bottom: 7px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--n-pop); color: var(--n-ink); box-shadow: 0 0 0 1px var(--n-line); cursor: pointer; opacity: 0; transition: opacity 0.18s, transform 0.25s var(--n-e); }
+.card.n-card .n-play svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.card.n-card .n-play:focus-visible { opacity: 1; outline: 2px solid var(--n-azul); outline-offset: 2px; }
+.card.n-card .n-play:active { transform: scale(0.88); }
+@media (hover: hover) {
+  .card.n-card:hover .n-play { opacity: 1; }
+  .haciendo .n-check:hover i::after { transform: scale(0); }
+  .card.n-card.haciendo .n-check:hover svg { stroke-dashoffset: 0; }
+}
+@media (hover: none) { .card.n-card .n-play { display: none; } }
+@media (prefers-reduced-motion: reduce) { .haciendo .n-check i::before { animation: none; } }
 /* En la nieve, blanco sobre blanco: tarjetas de color entero. */
 html[data-foto="nieve"][data-nuevo="oscuro"] .card.n-card:not(.ghost) { background: color-mix(in srgb, #46566f 90%, transparent); }
 html[data-foto="nieve"][data-nuevo="oscuro"] .card.n-card:not(.ghost):is(:hover, .abierta) { background: #50617c; }

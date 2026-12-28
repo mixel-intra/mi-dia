@@ -43,7 +43,7 @@ export function primeraDe(fichas: readonly Ficha[], col: ColumnaId, excepto?: st
  */
 export function colocar(ficha: Ficha, aCol: ColumnaId, position: number, reloj: Reloj): Ficha {
   if (aCol === ficha.col) return { ...ficha, position };
-  const nueva: Ficha = { ...ficha, col: aCol, position, sinceOn: reloj.hoy, isNew: false };
+  const nueva: Ficha = { ...ficha, col: aCol, position, sinceOn: reloj.hoy, isNew: false, doingAt: null };
   if (aCol === "done") {
     nueva.prevCol = ficha.col;
     nueva.doneAt = reloj.ahora;
@@ -303,6 +303,17 @@ export function valoresPorFiltro(
     tagId: filtros.etiquetas.length === 1 ? filtros.etiquetas[0] : null,
     dueOn: f.length && !f.includes("none") && (f.includes("today") || f.includes("week")) ? hoy : null,
   };
+}
+
+// ── Ya lo estoy haciendo (sección 40) ──
+
+/** Se está haciendo ahora: solo en Hoy. */
+export const seHace = (f: Pick<Ficha, "col" | "doingAt">): boolean => f.col === "doing" && Boolean(f.doingAt);
+
+/** Empieza o deja de hacerse. Nulo si no cambia nada o no está en Hoy. */
+export function ponerHaciendo(ficha: Ficha, si: boolean, reloj: Reloj): Ficha | null {
+  if (ficha.col !== "doing" || seHace(ficha) === si) return null;
+  return { ...ficha, doingAt: si ? reloj.ahora : null };
 }
 
 // ── Último estatus (sección 6) ──

@@ -4,13 +4,13 @@
 // el chat con una persona y la ficha (ahí, solo lo de esa ficha).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
-import { citaDe, horaDe, partesDelChat, porTemas, textoDeEvento, type Mensajes, type Movimiento } from "@/lib/tablero/chats";
+import { citaDe, horaDe, partesDelChat, porTemas, textoDeEvento, ultimoVisto, type Mensajes, type Movimiento } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
 import { duracionDeVoz } from "@/lib/tablero/delegar";
 import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
 import { movimientoReducido } from "../tablero/useFlip";
 import { AquiSueltas, ArchivoEnMensaje, Bandeja, ConLigas, LigaEnMensaje, LigaPorEnviar, useBandeja, useLiga, useSoltar, Visor } from "./Adjuntos";
-import { Icono, type NombreIcono } from "./iconos";
+import { Claude, Icono, type NombreIcono } from "./iconos";
 import { Menu } from "./Menu";
 import { primero, useMundo, type MensajePorMandar } from "./mundo";
 
@@ -116,7 +116,8 @@ interface PropsBurbujas {
 }
 
 export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar }: PropsBurbujas) {
-  const { yo, zona, hoy, nombre, porRevisar, recien, irAFicha, destacar } = useMundo();
+  const { yo, zona, hoy, nombre, porRevisar, recien, vistos, irAFicha, destacar } = useMundo();
+  const visto = ultimoVisto(lista, yo, vistos);
   const caja = useRef<HTMLDivElement>(null);
   const [alLlegar] = useState(() => new Set(lista.map((m) => m.id)));
   // Abrir el chat marca leído; lo que era nuevo se recuerda para no esconderlo mientras se mira.
@@ -230,10 +231,19 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
     );
   };
 
-  const deCorrido = (p: Mensajes) => [
-    p.mensajes.map(burbuja),
-    p.hora ? <p className={`n-h${p.mio ? " yo" : ""}`} key={`h-${p.clave}`}>{p.hora}</p> : null,
-  ];
+  /** Bajo la burbuja: quién lo escribió si fue Claude, la hora al cerrar y «Visto». */
+  const alPie = (p: Mensajes, m: Movimiento, i: number) => {
+    const sig = p.mensajes[i + 1];
+    const claude = m.claude && !sig?.claude ? "Mensaje de Claude" : "";
+    const dice = [claude, sig ? "" : p.hora, m.id === visto ? "Visto" : ""].filter(Boolean).join(" · ");
+    return dice ? (
+      <p className={`n-h${p.mio ? " yo" : ""}`} key={`h-${m.id}`}>
+        {claude ? <Claude /> : null}
+        {dice}
+      </p>
+    ) : null;
+  };
+  const deCorrido = (p: Mensajes) => p.mensajes.map((m, i) => [burbuja(m), alPie(p, m, i)]);
 
   const frena = (e: MouseEvent) => {
     if (!seMovio.current) return;
@@ -242,9 +252,13 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
   };
   return (
     <div className="n-tl" ref={caja} onPointerDown={alTocar} onClickCapture={frena}>
-      {partes.map((p) => {
+      {partes.map((p, i) => {
         if (p.tipo === "dia") return <p className="n-dia" key={p.clave}>{p.texto}</p>;
-        if (p.tipo === "mensajes") return deCorrido(p);
+        if (p.tipo === "mensajes")
+          return [
+            partes[i - 1]?.tipo === "tema" ? <p className="n-vuelve" key={`g-${p.clave}`}>Chat general</p> : null,
+            deCorrido(p),
+          ];
         if (p.tipo === "tema")
           return (
             <section className={`n-tema${p.partes[0]?.mio ? " yo" : ""}`} key={p.clave} aria-label={p.titulo}>

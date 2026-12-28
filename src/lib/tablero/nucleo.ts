@@ -404,6 +404,22 @@ export async function cambiarEstatusFicha({ supabase }: Sesion, idFicha: string,
   return [filaAFicha(fila)];
 }
 
+/** «Ya lo estoy haciendo» (docs/02, sección 40): solo en Hoy. */
+export async function hacerFicha({ supabase }: Sesion, idFicha: string, si: boolean): Promise<Ficha[]> {
+  const ahora = new Date().toISOString();
+  const fila = revisar(
+    await supabase
+      .from("tasks")
+      .update({ doing_at: si === true ? ahora : null, updated_at: ahora })
+      .eq("id", validarId(idFicha))
+      .eq("col", "doing")
+      .select(CAMPOS_FICHA)
+      .single<FilaTarea>(),
+    "guardar que ya la estás haciendo",
+  );
+  return [filaAFicha(fila)];
+}
+
 /**
  * Avance (docs/02, sección 7): public.cambiar_avance compara contra lo guardado; si sube,
  * cuenta como trabajado hoy (progress_on y activity_days, con el «hoy» del usuario).

@@ -35,6 +35,7 @@ export function puertosDeSupabase(sesion: tablero.Sesion, correo: string): Puert
     enviados: () => delegar.cargarEnviados(sesion),
     conversacion: (id) => delegar.cargarConversacion(sesion, id),
     comentar: (id, texto) => delegar.comentar(sesion, id, texto),
+    escribirle: (persona, texto) => delegar.escribirle(sesion, persona, { texto }),
     toque: (id) => delegar.darToque(sesion, id),
     // Claude solo lee los avisos sin ver; el historial es de la campana.
     avisos: async () => (await delegar.cargarAvisos(sesion)).filter((a) => !a.leido),

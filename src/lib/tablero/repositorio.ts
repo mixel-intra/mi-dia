@@ -4,7 +4,7 @@
 
 import { enEspera } from "./delegar";
 import { porArchivarAMano, porArchivarSolas, type Perfil } from "./configuracion";
-import { cambiarAvance, cambiarEstatus, colocar, crear, estatusYAvance, type LineaHistorial } from "./reglas";
+import { cambiarAvance, cambiarEstatus, colocar, crear, estatusYAvance, ponerHaciendo, type LineaHistorial } from "./reglas";
 import { relojDe } from "./fechas";
 import type { Repeticion } from "./repetir";
 import type { CambiosFicha, ColumnaId, EntradaHistorial, Etiqueta, Ficha, Vista } from "./tipos";
@@ -24,6 +24,8 @@ export interface RepositorioTablero {
   restaurar(fichas: Ficha[], borrar: string[]): Promise<Ficha[]>;
   /** Reemplaza el último estatus y lo agrega al historial. */
   estatus(id: string, texto: string): Promise<Ficha[]>;
+  /** Empieza o deja de hacerse; solo en Hoy. */
+  hacer(id: string, si: boolean): Promise<Ficha[]>;
   /** Pone, cambia o quita (nulo) el avance; múltiplo de 5. */
   avance(id: string, valor: number | null): Promise<Ficha[]>;
   /** El historial de estatus y avance de una ficha, del más viejo al más nuevo. */
@@ -132,6 +134,11 @@ export function repositorioEnMemoria(
       guardadas.set(id, c.ficha);
       anotar(id, c.linea);
       return [copia(c.ficha)];
+    },
+    async hacer(id, si) {
+      const f = ponerHaciendo(buscar(id), si, relojDe(zona)) ?? buscar(id);
+      guardadas.set(id, f);
+      return [copia(f)];
     },
     async avance(id, valor) {
       const ficha = buscar(id);

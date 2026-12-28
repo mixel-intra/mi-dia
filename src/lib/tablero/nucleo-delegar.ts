@@ -7,7 +7,7 @@ import "server-only";
 
 import { conversacionDe, conversacionesRecibidas, enviadosDe, filaAMensaje } from "./conversaciones-servidor";
 import { esTipoAviso, type Aviso } from "./avisos";
-import type { Movimiento } from "./chats";
+import type { Movimiento, VistoHasta } from "./chats";
 import type { Hilo } from "./hilos";
 import { MAX_BYTES_DE_VOZ, MAX_SEGUNDOS_DE_VOZ, motivoDeRegreso, tipoDeVoz, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } from "./filas";
@@ -296,7 +296,13 @@ const TIPOS_DE_CHAT: readonly string[] = ["mensaje", "urge", "pide", "fin", "ok"
 
 /** Todo mi chat (public.mi_chat()): mensajes y lo que pasó con las fichas, con todas las personas. */
 export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
-  const [{ data, error }, adjuntos] = await Promise.all([sesion.supabase.rpc("mi_chat"), adjuntosDelChat(sesion)]);
+  const [{ data, error }, adjuntos, conClaude] = await Promise.all([
+    sesion.supabase.rpc("mi_chat"),
+    adjuntosDelChat(sesion),
+    sesion.supabase.from("comments").select("id").eq("by_claude", true).order("created_at", { ascending: false }).limit(1000).returns<{ id: string }[]>(),
+  ]);
+  if (conClaude.error) console.error("No se pudo leer qué se escribió con Claude", conClaude.error);
+  const deClaude = new Set((conClaude.data ?? []).map((f) => f.id));
   falla("leer el chat", error);
   return ((Array.isArray(data) ? data : []) as FilaChat[])
     .filter((f) => TIPOS_DE_CHAT.includes(f.tipo))
@@ -315,6 +321,7 @@ export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
       sinLeer: f.sin_leer === true,
       regreso: f.regreso === true,
       ...adjuntos.get(f.id),
+      ...(deClaude.has(f.id) ? { claude: true } : {}),
     }));
 }
 
@@ -344,6 +351,27 @@ export async function escribirle({ supabase }: Sesion, idOtro: string, m: Mensaj
 export async function leerChat({ supabase }: Sesion, idOtro: string, idFicha?: string | null): Promise<void> {
   const { error } = await supabase.rpc("leer_chat", { p_otro: validarId(idOtro), p_tarea: idFicha ? validarId(idFicha) : null });
   falla("marcar como leído", error);
+}
+
+/** Hasta dónde leyó cada quien lo que le escribí (public.mis_vistos()). */
+export async function cargarVistos({ supabase }: Sesion): Promise<VistoHasta[]> {
+  const { data, error } = await supabase.rpc("mis_vistos");
+  falla("leer lo visto", error);
+  return ((Array.isArray(data) ? data : []) as { otro_id: string; tarea_id: string | null; hasta: string }[]).map((f) => ({ otro: f.otro_id, fichaId: f.tarea_id, at: f.hasta }));
+}
+
+/** Las fotos de perfil del equipo, por persona. Quien no tiene no viene. */
+export async function cargarFotos({ supabase }: Sesion): Promise<Record<string, string>> {
+  const { data, error } = await supabase.from("users").select("id,photo").not("photo", "is", null);
+  falla("leer las fotos", error);
+  return Object.fromEntries(((data ?? []) as { id: string; photo: string }[]).map((f) => [f.id, f.photo]));
+}
+
+/** Quién de mi equipo tiene Mi día abierto; con `aqui`, avisa que yo también. */
+export async function quienEsta({ supabase }: Sesion, aqui: boolean): Promise<string[]> {
+  const { data, error } = await supabase.rpc("quien_esta", { p_aqui: aqui === true });
+  falla("ver quién está", error);
+  return (data ?? []) as string[];
 }
 
 /** Destacar un mensaje, o quitarlo de destacados. Solo lo veo yo. */

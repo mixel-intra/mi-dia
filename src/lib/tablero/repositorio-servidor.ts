@@ -4,6 +4,7 @@
 import {
   cambiarAvanceFicha,
   cambiarEstatusFicha,
+  hacerFicha,
   archivarHechas,
   cambiarVista,
   cargarArchivo,
@@ -35,6 +36,7 @@ export const repositorioServidor: RepositorioTablero = conVersion({
   eliminar: (id) => eliminarFicha(id),
   restaurar: (fichas, borrar) => restaurarFichas(fichas, borrar),
   estatus: (id, texto) => cambiarEstatusFicha(id, texto),
+  hacer: (id, si) => hacerFicha(id, si),
   avance: (id, valor) => cambiarAvanceFicha(id, valor),
   historial: (id) => historialDe(id),
   vista: (vista) => cambiarVista(vista),

@@ -64,7 +64,7 @@ export function Equipo({ etiqueta, filtro, traer }: Props) {
               <section className="n-persona" key={p} aria-label={nombre(p)} style={{ "--i": i } as CSSProperties}>
                 <div className="n-per">
                   <button type="button" className={`n-hd${cima?.id === p ? " on" : ""}`} title={`Chat con ${quien}`} onClick={() => ir({ k: "chat", id: p })}>
-                    <Cara nombre={nombre(p)} />
+                    <Cara nombre={nombre(p)} vivo />
                     <span>
                       <strong>{quien}</strong>
                       <span className="n-lin">
@@ -138,7 +138,7 @@ export function Equipo({ etiqueta, filtro, traer }: Props) {
                       setOrden({ ...orden, lista: traerAlFrente(todos, p, visibles) });
                     }}
                   >
-                    <Cara nombre={nombre(p)} />
+                    <Cara nombre={nombre(p)} vivo />
                     <span>
                       <strong>{primero(nombre(p))}</strong>
                       <span className="n-lin">

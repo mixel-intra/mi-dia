@@ -109,6 +109,43 @@ describe("35 · Un chat por persona", () => {
     expect(await consultarComo(db, david, "select * from public.chat_reads")).toEqual([]);
   });
 
+  it("«Visto»: sé hasta dónde me leyó, y nadie más lo sabe", async () => {
+    type Visto = { otro_id: string; tarea_id: string | null; hasta: string };
+    const vistos = (uid: string) => consultarComo<Visto>(db, uid, "select * from public.mis_vistos()");
+    const id = await enviada(eyder, david, "Lona");
+    await escribir(eyder, david, "¿Cómo vas?", id);
+    expect((await vistos(eyder)).filter((v) => v.tarea_id === id)).toEqual([]);
+    await consultarComo(db, david, "select public.leer_chat($1, $2)", [eyder, id]);
+    expect((await vistos(eyder)).filter((v) => v.tarea_id === id)).toMatchObject([{ otro_id: david }]);
+    expect((await vistos(eyder)).some((v) => v.otro_id === david && v.tarea_id === null)).toBe(false);
+    await consultarComo(db, david, "select public.leer_chat($1)", [eyder]);
+    expect((await vistos(eyder)).some((v) => v.otro_id === david && v.tarea_id === null)).toBe(true);
+    expect((await vistos(lu)).some((v) => v.tarea_id === id)).toBe(false);
+    // Lo mío no me lo dice a mí.
+    expect((await vistos(david)).some((v) => v.otro_id === david)).toBe(false);
+    await expect(consultarComo(db, null, "select * from public.mis_vistos()")).rejects.toThrow(/permission denied/);
+  });
+
+  it("lo escrito con Claude lo marca la base, y no se puede fingir ni quitar", async () => {
+    const con = (claims: object, sql: string, p: unknown[]) =>
+      db.transaction(async (tx) => {
+        await tx.exec("set local role authenticated");
+        await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: eyder, role: "authenticated", ...claims })]);
+        return (await tx.query<{ id: string; by_claude: boolean }>(sql, p)).rows[0];
+      });
+    const directo = "select id, by_claude from public.escribirle($1, 'Hola')";
+    const id = await enviada(eyder, lu, "Volantes");
+    const enFicha = "insert into public.comments (task_id, author_id, body) values ($1, $2, 'Hola') returning id, by_claude";
+    expect((await con({ client_id: "app-de-claude" }, directo, [lu])).by_claude).toBe(true);
+    expect((await con({}, directo, [lu])).by_claude).toBe(false);
+    expect((await con({ client_id: "app-de-claude" }, enFicha, [id, eyder])).by_claude).toBe(true);
+    const mio = await con({}, enFicha, [id, eyder]);
+    expect(mio.by_claude).toBe(false);
+    await expect(escribirComo(db, eyder, "insert into public.comments (task_id, author_id, body, by_claude) values ($1, $2, 'x', true)", [id, eyder])).rejects.toThrow(/permission denied/);
+    // Quien lo recibe también lo sabe.
+    expect(await consultarComo(db, lu, "select id from public.comments where by_claude and author_id = $1", [eyder])).toHaveLength(2);
+  });
+
   it("destacar es de cada quien y solo de lo que puedo leer", async () => {
     const m = await escribir(eyder, lu, "La clave del salón es la de siempre");
     await escribirComo(db, lu, "insert into public.message_stars (user_id, comment_id) values ($1, $2)", [lu, m.id]);

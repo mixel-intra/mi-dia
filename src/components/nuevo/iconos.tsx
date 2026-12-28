@@ -1,5 +1,8 @@
+"use client";
+
 // Iconos de línea del diseño nuevo: una sola cuadrícula de 24 y un solo trazo. Heredan el color.
 
+import { createContext, useContext, type CSSProperties } from "react";
 import { DibujoEtiqueta } from "../tablero/MarcaEtiqueta";
 import type { Etiqueta } from "@/lib/tablero/tipos";
 
@@ -104,15 +107,38 @@ export function IconoEtiqueta({ etiqueta }: { etiqueta: Etiqueta }) {
   );
 }
 
+/** El bichito de Claude: el único icono con color propio, porque es su marca. */
+export function Claude() {
+  return (
+    <svg viewBox="0 0 12 8" className="n-claude" aria-hidden="true" shapeRendering="crispEdges">
+      <path fill="#cd7b5f" d="M2 0h8v2h2v2h-2v4H9V6H8v2H7V6H5v2H4V6H3v2H2V4H0V2h2z" />
+      <path fill="#111" d="M3 1h1v1H3zM8 1h1v1H8z" />
+    </svg>
+  );
+}
+
 export function iniciales(nombre: string): string {
   const p = nombre.trim().split(/\s+/);
   return ((p[0]?.[0] ?? "") + (p[1]?.[0] ?? "")).toUpperCase();
 }
 
-export function Cara({ nombre, foto, chica }: { nombre: string; foto?: string | null; chica?: boolean }) {
-  return (
-    <span className={`n-cara${chica ? " s" : ""}`} aria-hidden="true" style={foto ? { backgroundImage: `url("${foto}")` } : undefined}>
+/** La foto y el tono de cada quien, por nombre. */
+const Caras = createContext<ReadonlyMap<string, { tono: number; foto?: string; aqui?: boolean }>>(new Map());
+export const DarCaras = Caras.Provider;
+
+export function Cara({ nombre, foto: propia, chica, vivo }: { nombre: string; foto?: string | null; chica?: boolean; /** Con punto verde si está en Mi día. */ vivo?: boolean }) {
+  const suya = useContext(Caras).get(nombre);
+  const foto = propia ?? suya?.foto;
+  const cara = (
+    <span className={`n-cara${chica ? " s" : ""}${suya && !foto ? " t" : ""}`} aria-hidden="true" style={(foto ? { backgroundImage: `url("${foto}")` } : suya ? { "--tono": suya.tono } : undefined) as CSSProperties}>
       {foto ? "" : iniciales(nombre)}
+    </span>
+  );
+  if (!vivo) return cara;
+  return (
+    <span className={`n-viva${suya?.aqui ? " si" : ""}`}>
+      {cara}
+      {suya?.aqui ? <i role="img" aria-label="Está en Mi día" title="Está en Mi día" /> : null}
     </span>
   );
 }

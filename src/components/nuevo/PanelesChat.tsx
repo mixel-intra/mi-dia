@@ -27,7 +27,7 @@ export function PanelChat({ otro }: { otro: string }) {
   const hay = enviados.some((e) => e.para === otro && esperaVistoBueno(e) && e.id !== recien);
   return (
     <>
-      <CabezaChat nombre={nombre(otro)} cara={<Cara nombre={nombre(otro)} />}>
+      <CabezaChat nombre={nombre(otro)} cara={<Cara nombre={nombre(otro)} vivo />}>
         <button type="button" className="n-x" aria-label={`Pendientes con ${quien}${hay ? ", hay por revisar" : ""}`} title="Pendientes" onClick={() => ir({ k: "lista", id: otro }, true)}>
           <Icono i="lista" />
           {hay ? <i className="n-punto a" /> : null}

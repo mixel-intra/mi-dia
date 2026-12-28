@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { enEspera } from "@/lib/tablero/delegar";
 import { momento } from "@/lib/tablero/fechas";
 import { haceRato, paraCuando } from "@/lib/tablero/nuevo";
+import { seHace } from "@/lib/tablero/reglas";
 import { textoRegla, type ReglaRepetir } from "@/lib/tablero/repetir";
 import { columna, type ColumnaId, type EntradaHistorial, type Etiqueta, type Ficha, type Persona } from "@/lib/tablero/tipos";
 import { diaLocal, diasEntre } from "@/lib/tiempo/tiempo";
@@ -34,6 +35,8 @@ interface Props {
   cargarHistorial: () => Promise<EntradaHistorial[]>;
   alCambiar: (cambios: Partial<ValoresHoja>) => void;
   alMover: (col: ColumnaId) => void;
+  /** Empezar o dejar de hacerla; solo en Hoy. */
+  alHacer: () => void;
   alCrearEtiqueta: (nombre: string) => Etiqueta;
   /** Solo si ya está hecha. */
   alArchivar?: () => void;
@@ -249,6 +252,11 @@ export function PanelFicha(p: Props) {
   return (
     <>
       <CabezaPanel titulo={remitente ? `De ${primero(remitente)}` : "Mío"} callado>
+        {ficha.col === "doing" ? (
+          <button type="button" className={`n-x${seHace(ficha) ? " n-va" : ""}`} aria-label={seHace(ficha) ? "Dejar de hacerla" : "Empezar"} title={seHace(ficha) ? "Pausar" : "Empezar"} onClick={p.alHacer}>
+            <Icono i={seHace(ficha) ? "pausa" : "tocar"} />
+          </button>
+        ) : null}
         <button
           type="button"
           className="n-x"

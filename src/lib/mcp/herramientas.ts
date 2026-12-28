@@ -41,6 +41,7 @@ Columnas: recibidos (lo que te enviaron; solo se llena cuando alguien te envía 
 - Usa ver_tablero para saber qué hay y obtener los ids. Cada herramienta que cambia una ficha pide su id.
 - Para terminar un pendiente, muévelo a hecho con mover_ficha.
 - Lo que enviaste pidiendo tu visto bueno y ya cerraron sale en ver_enviados con «falta tu visto bueno»: se responde con dar_visto_bueno o regresar_ficha. Lo que tú cerraste y espera el visto bueno de quien te lo envió dice «en espera».
+- Para escribirle a alguien: comentar si es sobre una ficha, escribir_mensaje si no. Manda solo lo que la persona pidió decir; se ve como «Mensaje de Claude».
 - Antes de eliminar_ficha, confirma con la persona: no se puede deshacer.
 - Las fechas son AAAA-MM-DD, en la zona horaria de la persona.
 - Al contarle a la persona lo que hay, usa los nombres de las columnas como en la página: Recibidos, Por hacer, Hoy, En revisión, Hecho.`;
@@ -442,7 +443,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
     "comentar",
     {
       title: "Escribir en la conversación",
-      description: "Escribe en la conversación de una ficha enviada (si la enviaste tú o te la enviaron). La otra persona recibe aviso.",
+      description: "Escribe en el hilo de una ficha enviada (si la enviaste tú o te la enviaron). Le aparece a la otra persona como «Mensaje de Claude».",
       inputSchema: { id: idFicha, texto: z.string().min(1).max(2000) },
       annotations: cambia,
     },
@@ -450,6 +451,24 @@ export function crearServidorMcp(p: Puertos): McpServer {
       responder(async () => {
         await p.comentar(a.id, a.texto);
         return "Listo, mandé el mensaje.";
+      }),
+  );
+
+  servidor.registerTool(
+    "escribir_mensaje",
+    {
+      title: "Escribirle a alguien en el chat",
+      description:
+        "Manda un mensaje al chat general con alguien del equipo, sin que sea de una ficha. Si es sobre una ficha enviada, usa comentar. Le aparece como «Mensaje de Claude».",
+      inputSchema: { para: z.string().min(1).describe("Nombre, primer nombre o correo de la persona."), texto: z.string().trim().min(1).max(2000) },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        const persona = buscarIntegrante(await p.equipo(), a.para);
+        if (persona.id === p.yo.id) throw new ErrorParaClaude("No puedes escribirte a ti.");
+        await p.escribirle(persona.id, a.texto);
+        return `Listo, le escribí a ${persona.nombre}. Le aparece como «Mensaje de Claude».`;
       }),
   );
 

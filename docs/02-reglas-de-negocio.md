@@ -832,3 +832,40 @@ Casos de prueba (`adjuntos.test.ts` en `src/` y `supabase/pruebas/`, `e2e/nuevo-
 - Pego una liga y doy Enter sin esperar → llega con su tarjeta.
 - Borro la ficha → su archivo queda suelto y solo lo limpia quien lo subió.
 - Una liga a una dirección interna (`127.0.0.1`, `169.254.169.254`) → el servidor no la visita.
+
+## 39. Detalles del chat (28 dic 2026, decisiones 232 a 235)
+
+- **De vuelta a lo general.** Si después de los mensajes de una ficha sigue uno suelto, una línea delgada con «Chat general» los separa. Entre una ficha y otra no va: ya lo dice su nombre. Tampoco si en medio cambió el día o pasó algo con una ficha.
+- **«Visto».** Junto a la hora del último mensaje mío que la otra persona ya leyó. Solo uno, y ninguno si después me contestó. Leer el chat ve todo; leer una ficha ve lo de esa ficha. Se actualiza solo mientras lo estoy viendo (cada 12 segundos).
+- **Fotos.** La foto de cada quien sale en todo el diseño nuevo. Quien no puso lleva sus iniciales sobre un pastel apagado. El color sale de la persona, es el mismo en todos lados y no se repite hasta que hay más de diez.
+- **«Mensaje de Claude».** Lo que alguien manda por medio de Claude lo dice bajo la burbuja, con su icono, para los dos. Vale en el chat y en la plática de una ficha, también en el motivo de «Le falta». Varios seguidos lo dicen una vez. Lo anterior al 28 de diciembre no lleva marca.
+
+Casos de prueba (`chats.test.ts`, `nuevo.test.ts`, `supabase/pruebas/chat-por-persona.test.ts`, `e2e/nuevo-detalles.*.spec.ts`):
+- Mando tres y leyó hasta el segundo → «Visto» solo en el segundo.
+- Leyó y contestó → sin «Visto».
+- Le pregunto a otra persona por los vistos → no le dice nada de mi chat.
+- Le pido a Claude que le escriba a Lu → los dos vemos «Mensaje de Claude»; lo que escribo yo en la página no lo lleva.
+
+## 40. Ya lo estoy haciendo (28 dic 2026, decisión 236)
+
+- En Hoy, una ficha se puede marcar como «la estoy haciendo». Su círculo se pone azul y gira despacio; con menos movimiento activado, no gira.
+- Se prende con el icono de empezar, que aparece al pasar por la tarjeta, y se apaga con el de pausa. En teléfono está arriba, dentro de la ficha.
+- Al pasar el cursor por el círculo azul sale la palomita: un clic la termina, como siempre.
+- Puede haber varias. Se apaga sola al terminarla o al cambiarla de columna; reacomodarla en Hoy no la apaga. No cuenta como avance y quien la pidió no la ve.
+
+Casos de prueba (`reglas.test.ts`, `e2e/nuevo-haciendo.*.spec.ts`):
+- Está en Por hacer → no se puede prender.
+- La paso a Por hacer y la regreso a Hoy → apagada.
+- La termino y deshago → vuelve prendida.
+
+## 41. Quién está en Mi día (28 dic 2026, decisión 237)
+
+- Un punto verde sobre la foto de quien tiene Mi día abierto y se movió en los últimos 5 minutos. Sale en Chats, en su chat, en Equipo y en mi propia foto. Sin punto, no está.
+- Es automático: no hay estados que poner a mano, ni amarillo, ni rojo, ni gris.
+- Al cerrar, el punto se quita solo en unos 3 minutos. En los demás se actualiza cada minuto.
+- Nadie ve la hora en que alguien entró o se fue.
+
+Casos de prueba (`presencia.test.ts`, `supabase/pruebas/quien-esta.test.ts`, `e2e/nuevo-quien-esta.*.spec.ts`):
+- 5 minutos sin moverme → se apaga; me muevo → vuelve.
+- Deja de avisar 151 segundos → ya no sale a los demás.
+- Alguien de otro equipo → no le sale.

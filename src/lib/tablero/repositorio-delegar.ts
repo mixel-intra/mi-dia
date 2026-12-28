@@ -4,7 +4,7 @@
 import { textoDeArchivo, type Archivo, type ArchivoSubido, type Liga } from "./adjuntos";
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
-import { MOVIMIENTO_VACIO, type Movimiento } from "./chats";
+import { MOVIMIENTO_VACIO, type Movimiento, type VistoHasta } from "./chats";
 import { contarNoLeidos, esperaVistoBueno, marcarVistos, motivoDeRegreso, TEXTO_DE_VOZ, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { relojDe } from "./fechas";
 import { turnoDe, type Hilo } from "./hilos";
@@ -47,6 +47,12 @@ export interface RepositorioDelegar {
   pedirOk(id: string, a?: string): Promise<void>;
   /** Todo mi chat, con todas las personas (docs/02 §35). */
   chat(): Promise<Movimiento[]>;
+  /** Hasta dónde leyó cada quien lo que le escribí. */
+  vistos(): Promise<VistoHasta[]>;
+  /** Las fotos de perfil del equipo, por persona. */
+  fotos(): Promise<Record<string, string>>;
+  /** Quién tiene Mi día abierto, sin mí; con `aqui`, avisa que yo también. */
+  quienEsta(aqui: boolean): Promise<string[]>;
   escribirle(otro: string, m: MensajeNuevo): Promise<{ id: string; at: string }>;
   /** Con ficha, solo lo de esa ficha; sin ella, todo el chat con esa persona. */
   leerChat(otro: string, fichaId?: string | null): Promise<void>;
@@ -386,6 +392,19 @@ export function repositorioDelegarEnMemoria(
         salida.push({ ...m, ...adjuntos.get(m.id), destacado: destacados.has(m.id), sinLeer: m.sinLeer && !(hasta && Date.parse(m.at) <= Date.parse(hasta)) });
       }
       return salida;
+    },
+    async vistos() {
+      // Sofía ya abrió el chat; los demás, solo lo que diga cada envío.
+      return [
+        { otro: "sofia", fichaId: null, at: ahora() },
+        ...[...envios.values()].flatMap(({ enviado: e, vistoHasta }) => (vistoHasta ? [{ otro: e.para, fichaId: e.id, at: vistoHasta }] : [])),
+      ];
+    },
+    async fotos() {
+      return {};
+    },
+    async quienEsta() {
+      return ["ana", "sofia"];
     },
     async escribirle(otro, m) {
       const texto = m.nota ? TEXTO_DE_VOZ : (m.texto ?? "").replace(/\s+/g, " ").trim() || (m.archivo ? textoDeArchivo(m.archivo) : "");

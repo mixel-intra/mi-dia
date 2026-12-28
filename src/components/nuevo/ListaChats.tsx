@@ -46,7 +46,7 @@ export function ListaChats({ abierta, alCerrar }: { abierta: boolean; alCerrar: 
           const revisar = enviados.some((e) => e.para === p.id && esperaVistoBueno(e) && e.id !== recien);
           return (
             <button type="button" className={`n-cv${pila.some((x) => x.id === p.id) ? " on" : ""}`} key={p.id} onClick={() => ir({ k: "chat", id: p.id })}>
-              <Cara nombre={p.name} />
+              <Cara nombre={p.name} vivo />
               <span>
                 <strong>
                   {p.name}

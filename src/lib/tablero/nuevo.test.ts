@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cuantoSeVe, cuentasDeInicio, etiquetaFiltrada, filtroAtrasados, fechasRapidas, filtroPorEtiqueta, fondoDe, haceRato, paraCuando, repeticionesRapidas, temaDe, vidrio, columnaALaVista, huecoDelTeclado, sentidoDelScroll } from "./nuevo";
+import { cuantoSeVe, cuentasDeInicio, etiquetaFiltrada, filtroAtrasados, fechasRapidas, filtroPorEtiqueta, fondoDe, haceRato, paraCuando, repeticionesRapidas, temaDe, tonosDe, vidrio, columnaALaVista, huecoDelTeclado, sentidoDelScroll } from "./nuevo";
 import { textoRegla, toca } from "./repetir";
 import { SIN_FILTROS } from "./tipos";
 
@@ -104,5 +104,15 @@ describe("teléfono (docs/02 §36)", () => {
     expect(huecoDelTeclado(700, 366, -8)).toEqual({ arriba: 0, alto: 366 }); // el rebote no cuenta
     expect(huecoDelTeclado(700, 640, 0)).toBeNull(); // solo la barra del navegador
     expect(huecoDelTeclado(700, 350, 100, 2)).toBeNull(); // zoom con los dedos
+  });
+});
+
+describe("el color de quien no puso foto (docs/02 §39)", () => {
+  it("cada quien el suyo, sin repetir hasta diez, y no depende del orden", () => {
+    const ids = Array.from({ length: 10 }, (_, i) => `persona-${i}`);
+    const t = tonosDe(ids);
+    expect(new Set(t.values()).size).toBe(10);
+    expect(tonosDe([...ids].reverse())).toEqual(t);
+    expect(tonosDe([...ids, "otra"]).size).toBe(11);
   });
 });

@@ -26,6 +26,8 @@ export interface Movimiento {
   regreso: boolean;
   archivo?: Archivo;
   liga?: Liga;
+  /** Lo escribió Claude por esa persona, desde el conector. */
+  claude?: boolean;
 }
 
 export const MOVIMIENTO_VACIO: Omit<Movimiento, "id" | "tipo" | "otro" | "autor" | "at"> = {
@@ -222,6 +224,30 @@ export function citaDe(m: Movimiento, lista: readonly Movimiento[]): Movimiento 
   const i = lista.findIndex((x) => x.id === m.id);
   if (lista[i - 1]?.id === m.respondeA) return null;
   return lista.find((x) => x.id === m.respondeA) ?? null;
+}
+
+// ── Visto ──
+
+/** Hasta cuándo leyó la otra persona: todo el chat, o solo una ficha. */
+export interface VistoHasta {
+  otro: string;
+  fichaId: string | null;
+  at: string;
+}
+
+/**
+ * El mensaje que lleva «Visto»: el último mío que ya leyó. Solo uno, y ninguno si después ya me
+ * contestó: ahí se sabe que lo vio.
+ */
+export function ultimoVisto(lista: readonly Movimiento[], yo: string, vistos: readonly VistoHasta[]): string | null {
+  for (let i = lista.length - 1; i >= 0; i--) {
+    const m = lista[i];
+    if (m.tipo !== "mensaje") continue;
+    if (m.autor !== yo) return null;
+    if (m.id.startsWith("tmp-")) continue;
+    if (vistos.some((v) => v.otro === m.otro && (v.fichaId === null || v.fichaId === m.fichaId) && Date.parse(v.at) >= t(m))) return m.id;
+  }
+  return null;
 }
 
 // ── Equipo ──
