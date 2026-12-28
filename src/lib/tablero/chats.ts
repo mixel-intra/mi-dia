@@ -2,6 +2,7 @@
 // renglón, qué va junto, qué falta por leer y a quién se enseña primero.
 
 import { diaLocal, diasEntre, diaYMes } from "@/lib/tiempo/tiempo";
+import type { Archivo, Liga } from "./adjuntos";
 import { esperaVistoBueno, type Enviado, type PendienteEnviado } from "./delegar";
 import type { Persona } from "./tipos";
 
@@ -23,6 +24,8 @@ export interface Movimiento {
   sinLeer: boolean;
   /** Es el porqué de «Le falta». */
   regreso: boolean;
+  archivo?: Archivo;
+  liga?: Liga;
 }
 
 export const MOVIMIENTO_VACIO: Omit<Movimiento, "id" | "tipo" | "otro" | "autor" | "at"> = {

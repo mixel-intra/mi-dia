@@ -2,6 +2,12 @@
 
 import {
   abrirRecibida,
+  adjuntarAFicha,
+  archivosDeFicha,
+  limpiarArchivos,
+  prepararSubida,
+  quitarArchivo,
+  verLiga,
   cargarChat,
   destacar,
   editarEnviada,
@@ -30,6 +36,23 @@ import {
 import type { RepositorioDelegar } from "./repositorio-delegar";
 import { conVersion } from "./version";
 
+/** Directo a Storage, sin pasar por nuestro servidor. Con XMLHttpRequest: fetch no dice cuánto lleva. */
+async function subir(archivo: Blob, tipo: string, alAvanzar?: (de0a1: number) => void): Promise<string> {
+  const { ruta, url } = await prepararSubida();
+  await new Promise<void>((bien, mal) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", url);
+    x.setRequestHeader("content-type", tipo);
+    x.setRequestHeader("cache-control", "max-age=31536000");
+    x.setRequestHeader("x-upsert", "false");
+    x.upload.onprogress = (e) => e.lengthComputable && alAvanzar?.(e.loaded / e.total);
+    x.onload = () => (x.status >= 200 && x.status < 300 ? bien() : mal(new Error(`No se pudo subir (${x.status})`)));
+    x.onerror = x.onabort = () => mal(new Error("No se pudo subir"));
+    x.send(archivo);
+  });
+  return ruta;
+}
+
 export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
   enviar: (ficha, para, vistoBueno) => enviarFicha(ficha.id, para, vistoBueno === true),
   vistoBueno: (id) => darVistoBueno(id),
@@ -56,6 +79,12 @@ export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
   leerChat: (otro, ficha) => leerChat(otro, ficha),
   destacar: (id, si) => destacar(id, si),
   editarEnviada: (id, cambios) => editarEnviada(id, cambios),
+  subir,
+  verLiga: (url) => verLiga(url),
+  archivosDeFicha: (id) => archivosDeFicha(id),
+  adjuntar: (id, archivo) => adjuntarAFicha(id, archivo),
+  quitarArchivo: (id) => quitarArchivo(id),
+  limpiarArchivos: () => limpiarArchivos(),
   // En la base, mover la ficha ya lo da por visto (trigger avisar_por_ficha).
   alMover: async () => undefined,
 });

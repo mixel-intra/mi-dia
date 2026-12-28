@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-27 · Adjuntos y vista previa de ligas
+**Hecho:** `*_adjuntos_y_ligas.sql` (espacio `adjuntos`, `attachments`, `link_previews`), `nucleo-adjuntos.ts`, `src/lib/enlaces/`, `/api/archivo/[id]`, `Adjuntos.tsx` y `preparar.ts`. Dependencia nueva: `pdfjs-dist`, que solo se baja al adjuntar un PDF. Pruebas de permisos, reglas y navegador.
+**Falta de esta fase:** subir y abrir un archivo contra Supabase de verdad: en local todo es en memoria y la base de prueba no trae Storage. Es lo primero que hay que revisar al publicar. También un iPhone real.
+**Decisiones tomadas:** 226 a 231.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida y probar una foto y un PDF en producción.
+
+---
+
 ## 2026-12-27 · Diseño nuevo: temas sin recuadro y teclado en iPhone
 **Hecho:** nombre chico en vez de recuadro por tema (`Platica.tsx`, `chats.css`), `useTeclado` en `Telefono.tsx` con `huecoDelTeclado` (`nuevo.ts`), puntitos más juntos y botón de crear de vidrio. Visto en el simulador de iPhone (iOS 27.3).
 **Falta de esta fase:** probarlo en un iPhone real.

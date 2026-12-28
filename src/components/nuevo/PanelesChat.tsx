@@ -53,7 +53,7 @@ export function PanelChat({ otro }: { otro: string }) {
         foco={foco}
         alMandar={(m) => {
           setRespuesta(null);
-          return escribir(otro, { ...m, respondeA: respuesta?.id ?? null });
+          return escribir(otro, { ...m, respondeA: m.tras ? null : (respuesta?.id ?? null) });
         }}
       />
     </>

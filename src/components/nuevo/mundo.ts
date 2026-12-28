@@ -4,6 +4,7 @@
 // Lo arma Tablero.tsx; aquí no se guarda nada.
 
 import { createContext, useContext } from "react";
+import type { Archivo, ArchivoListo, LigaLista } from "@/lib/tablero/adjuntos";
 import type { Movimiento } from "@/lib/tablero/chats";
 import type { CambiosEnviada, Enviado, MensajeNuevo } from "@/lib/tablero/delegar";
 import type { Etiqueta, Ficha, Persona } from "@/lib/tablero/tipos";
@@ -19,6 +20,9 @@ export interface Pagina {
   mensaje?: string;
   n?: number;
 }
+
+/** Un mensaje con lo suyo todavía sin subir. `tras`: va después de ese (varios archivos a la vez). */
+export type MensajePorMandar = Omit<MensajeNuevo, "archivo" | "liga"> & { archivo?: ArchivoListo; liga?: Promise<LigaLista | null>; tras?: Promise<unknown> };
 
 export interface Mundo {
   yo: string;
@@ -53,7 +57,12 @@ export interface Mundo {
   eliminar: (e: Enviado) => void;
   pedir: (persona: string) => void;
   crearEtiqueta: (nombre: string) => Etiqueta;
-  escribir: (otro: string, m: MensajeNuevo) => Promise<boolean>;
+  escribir: (otro: string, m: MensajePorMandar) => Promise<boolean>;
+  /** La vista previa de una liga; se pide una vez. */
+  verLiga: (url: string) => Promise<LigaLista | null>;
+  archivosDe: (fichaId: string) => Promise<Archivo[]>;
+  adjuntar: (fichaId: string, a: ArchivoListo, alAvanzar: (de0a1: number) => void) => Promise<Archivo>;
+  quitarArchivo: (id: string) => Promise<void>;
   destacar: (m: Movimiento) => void;
   sacarDelArchivo: (f: Ficha) => void;
   audioDe: (idMensaje: string) => Promise<string>;

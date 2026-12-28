@@ -9,6 +9,7 @@ import { esperaVistoBueno, puedoDarToque, type Enviado } from "@/lib/tablero/del
 import { momento } from "@/lib/tablero/fechas";
 import { haceRato, paraCuando } from "@/lib/tablero/nuevo";
 import { diaLocal, diasEntre } from "@/lib/tiempo/tiempo";
+import { ArchivosDeFicha } from "./Adjuntos";
 import { AreaTexto } from "./AreaTexto";
 import { BotonMenu, MenuEtiqueta, MenuFecha } from "./campos";
 import { Cara, Icono, IconoEtiqueta } from "./iconos";
@@ -154,6 +155,7 @@ export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
             ) : (
               <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(ev) => notas.poner(ev.target.value)} onBlur={notas.soltar} />
             )}
+            <ArchivosDeFicha fichaId={e.id} />
             {ajena && !e.notes ? null : <BotonMas abierto={mas} notas={Boolean(notas.value.trim())} alCambiar={setMas} />}
           </div>
         </Acordeon>

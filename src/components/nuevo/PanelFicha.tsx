@@ -12,6 +12,7 @@ import { columna, type ColumnaId, type EntradaHistorial, type Etiqueta, type Fic
 import { diaLocal, diasEntre } from "@/lib/tiempo/tiempo";
 import type { ValoresHoja } from "../tablero/HojaFicha";
 import { Acordeon, CabezaPanel } from "./Panel";
+import { ArchivosDeFicha } from "./Adjuntos";
 import { AreaTexto } from "./AreaTexto";
 import { BotonMenu, MenuColumna, MenuEtiqueta, MenuFecha, MenuPersona, MenuRepetir } from "./campos";
 import { Cara, Icono, IconoEtiqueta } from "./iconos";
@@ -223,6 +224,7 @@ export function PanelFicha(p: Props) {
             </Dato>
           ) : null}
           {mas ? <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(e) => notas.poner(e.target.value)} onBlur={notas.soltar} /> : null}
+          <ArchivosDeFicha fichaId={ficha.id} mas={mas && !ficha.sentBy} suelta={!ficha.sentBy} duena />
           <BotonMas abierto={mas} notas={Boolean(notas.value.trim())} alCambiar={setMas} />
         </div>
       </Acordeon>

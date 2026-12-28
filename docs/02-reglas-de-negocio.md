@@ -810,3 +810,25 @@ Casos de prueba (`chats.test.ts`, `e2e/nuevo.*.spec.ts`):
 - 5 mensajes del mismo tema → se ven los 5; 6 → 4 y «2 anteriores».
 - 9 del mismo tema y el tercero sin leer → se ven del tercero en adelante.
 - Abro una ficha desde Avisos → la flecha regresa a Avisos.
+
+## 38. Adjuntos y ligas (27 dic 2026, decisiones 226 a 231)
+
+- **Dónde.** El clip está en el campo del chat y de la «Plática» de una ficha. También se puede pegar una captura o soltar el archivo encima. En una ficha solo mía, «Adjuntar archivo» está en «Más detalles»; lo adjunto se ve siempre y viaja con ella al enviarla.
+- **Tope: 10 MB por archivo**, hasta 10 a la vez. Si pesa más, dice cuánto pesa y que lo suban a WeTransfer o Drive y peguen la liga.
+- **Fotos.** Se achican en el equipo de quien la manda: 2000 px de lado mayor, sin la ubicación que guarda el teléfono. Un GIF va tal cual. Tocar la foto la abre en grande.
+- **PDF:** enseña su primera página. Fotos y PDF se abren; lo demás se descarga.
+- **Mientras sube:** el mensaje ya se ve. La foto llega borrosa y se aclara con un anillo que se llena. Con «reducir movimiento», solo el anillo.
+- **Si falla,** lo escrito y lo adjunto regresan al campo.
+- **Al enviar,** lo mandado queda a la vista. En teléfono, si el teclado estaba cerrado, no se abre.
+- **Varios archivos:** un mensaje por archivo, en orden; lo escrito va con el primero.
+- **Ligas.** La primera liga del texto enseña imagen, título y sitio antes de enviar, y se puede quitar. Las ligas del texto se tocan. Si la página no dice nada, va solo la liga. Lo de Google con candado dice qué es («Documento de Google»).
+- **Quién los ve:** quien puede leer el mensaje o la ficha. Copiar la dirección no le sirve a nadie más.
+- **Borrar.** Al borrar la ficha, sus archivos se borran la siguiente vez que quien los subió abre la app. Quita un archivo de una ficha quien lo subió o quien la tiene.
+- **Lleno.** A los 950 MB ya no deja subir (el plan gratis trae 1 GB).
+
+Casos de prueba (`adjuntos.test.ts` en `src/` y `supabase/pruebas/`, `e2e/nuevo-adjuntos.*.spec.ts`):
+- Mando una foto a Lu → la abrimos los dos; David no.
+- Un archivo de 11 MB → no se adjunta y el aviso dice por dónde mandarlo.
+- Pego una liga y doy Enter sin esperar → llega con su tarjeta.
+- Borro la ficha → su archivo queda suelto y solo lo limpia quien lo subió.
+- Una liga a una dirección interna (`127.0.0.1`, `169.254.169.254`) → el servidor no la visita.

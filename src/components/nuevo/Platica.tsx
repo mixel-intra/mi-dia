@@ -5,12 +5,14 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
 import { citaDe, horaDe, partesDelChat, porTemas, textoDeEvento, type Mensajes, type Movimiento } from "@/lib/tablero/chats";
-import { duracionDeVoz, type MensajeNuevo } from "@/lib/tablero/delegar";
+import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
+import { duracionDeVoz } from "@/lib/tablero/delegar";
 import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
 import { movimientoReducido } from "../tablero/useFlip";
+import { AquiSueltas, ArchivoEnMensaje, Bandeja, ConLigas, LigaEnMensaje, LigaPorEnviar, useBandeja, useLiga, useSoltar, Visor } from "./Adjuntos";
 import { Icono, type NombreIcono } from "./iconos";
 import { Menu } from "./Menu";
-import { primero, useMundo } from "./mundo";
+import { primero, useMundo, type MensajePorMandar } from "./mundo";
 
 // ── Notas de voz ──
 
@@ -121,6 +123,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
   const [nuevos, setNuevos] = useState<ReadonlySet<string>>(() => new Set(lista.filter((m) => m.sinLeer).map((m) => m.id)));
   if (lista.some((m) => m.sinLeer && !nuevos.has(m.id))) setNuevos(new Set([...nuevos, ...lista.filter((m) => m.sinLeer).map((m) => m.id)]));
   const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento } | null>(null);
+  const [viendo, setViendo] = useState<Archivo | null>(null);
   const seMovio = useRef(false);
   const quien = primero(nombre(otro));
   const seguido = partesDelChat(lista, { yo, zona, hoy, porRevisar: conTitulo ? porRevisar : NADA, recien: conTitulo ? recien : null, juntar: conTitulo });
@@ -177,10 +180,13 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
     const cita = citaDe(m, lista);
     const nueva = !alLlegar.has(m.id) && (!mio || m.id.startsWith("tmp-"));
     const enCamino = m.id.startsWith("tmp-");
+    const { archivo, liga } = m;
+    // Sin nada escrito, el texto solo dice qué es: el archivo ya se ve.
+    const dice = !(archivo && m.texto === textoDeArchivo(archivo));
     return (
       <div
         key={m.id}
-        className={`n-g${mio ? " yo" : ""}${nueva ? " nueva" : ""}${conTitulo && m.fichaId ? " va" : ""}`}
+        className={`n-g${mio ? " yo" : ""}${nueva ? " nueva" : ""}${conTitulo && m.fichaId ? " va" : ""}${archivo || liga ? " trae" : ""}`}
         data-m={m.id}
         onClick={conTitulo && m.fichaId ? () => !window.getSelection()?.toString() && irAFicha(m.fichaId!, true) : undefined}
       >
@@ -199,7 +205,19 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
             <span>{cita.texto}</span>
           </button>
         ) : null}
-        {m.voz === null ? m.texto : <Voz m={m} />}
+        {archivo ? <ArchivoEnMensaje a={archivo} alVer={setViendo} /> : null}
+        {liga ? <LigaEnMensaje l={liga} /> : null}
+        {m.voz !== null ? (
+          <Voz m={m} />
+        ) : dice ? (
+          archivo || liga ? (
+            <p>
+              <ConLigas texto={m.texto} />
+            </p>
+          ) : (
+            <ConLigas texto={m.texto} />
+          )
+        ) : null}
         {enCamino ? null : (
           <span className="n-acs" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="n-fav rsp" aria-label="Responder" title="Responder" onClick={() => alResponder(m)}>
@@ -274,6 +292,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
         );
       })}
       {partes.length ? null : <p className="n-ev">{vacio}</p>}
+      {viendo ? <Visor a={viendo} alCerrar={() => setViendo(null)} /> : null}
       {menu ? (
         <Menu
           ancla={menu.ancla}
@@ -330,6 +349,31 @@ export function useAlFondo(ref: RefObject<HTMLElement | null>, cuantos: number, 
     if (cuantos > antes.current) el.scrollTo({ top: el.scrollHeight, behavior: primera || movimientoReducido() ? "auto" : "smooth" });
     antes.current = cuantos;
   }, [ref, cuantos]);
+  // Si ya estaba hasta abajo, ahí se queda: al abrirse la bandeja o cuando un mensaje crece con su
+  // foto o su tarjeta.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const enElFondo = () => el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+    let abajo = enElFondo(); // si se llegó a un mensaje de más arriba, no
+    let antesY = el.scrollTop;
+    // Solo subir lo suelta: mientras baja suave todavía no llega, pero va para allá.
+    const alMover = () => {
+      if (enElFondo()) abajo = true;
+      else if (el.scrollTop < antesY) abajo = false;
+      antesY = el.scrollTop;
+    };
+    const o = new ResizeObserver(() => {
+      if (abajo) el.scrollTop = el.scrollHeight;
+    });
+    o.observe(el);
+    if (el.firstElementChild) o.observe(el.firstElementChild);
+    el.addEventListener("scroll", alMover, { passive: true });
+    return () => {
+      o.disconnect();
+      el.removeEventListener("scroll", alMover);
+    };
+  }, [ref]);
   useLayoutEffect(() => {
     if (mensaje) lucir(ref.current, mensaje);
   }, [ref, mensaje, n]);
@@ -341,19 +385,26 @@ interface PropsEscribir {
   placeholder: string;
   respuesta?: Movimiento | null;
   alQuitarRespuesta?: () => void;
-  sinVoz?: boolean;
+  /** «¿Qué le falta?»: solo texto. */
+  soloTexto?: boolean;
   /** Cada vez que cambia, el campo toma el foco. */
   foco?: number;
-  alMandar: (m: MensajeNuevo) => Promise<boolean> | void;
+  alMandar: (m: MensajePorMandar) => Promise<boolean> | void;
 }
 
-export function Escribir({ placeholder, respuesta, alQuitarRespuesta, sinVoz, foco = 0, alMandar }: PropsEscribir) {
+export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto, foco = 0, alMandar }: PropsEscribir) {
   const { yo, nombre, alError } = useMundo();
   const [texto, setTexto] = useState("");
   const campo = useRef<HTMLInputElement>(null);
   const puede = usePuedeGrabar();
   const grabadora = useGrabadora((nota) => void alMandar({ nota }), alError);
   const graba = grabadora.ms !== null;
+  const { bandeja, agregar, quitar, poner } = useBandeja();
+  const liga = useLiga(soloTexto || bandeja.length ? "" : texto);
+  const archivos = useRef<HTMLInputElement>(null);
+  const forma = useRef<HTMLFormElement>(null);
+  const encima = useSoltar(forma, !soloTexto && !graba, agregar);
+  const preparando = bandeja.some((x) => !x.listo);
   useEffect(() => {
     if (foco) campo.current?.focus({ preventScroll: true });
   }, [foco]);
@@ -376,13 +427,33 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, sinVoz, fo
     return () => window.removeEventListener("keydown", tecla, true);
   }, [algoAbierto]);
 
+  // Con el dedo, el campo no se enfoca si el teclado estaba cerrado: lo abriría encima de lo enviado.
+  const enfocar = () => {
+    if (window.matchMedia("(hover: hover)").matches || document.documentElement.classList.contains("n-teclado")) campo.current?.focus({ preventScroll: true });
+    else campo.current?.blur();
+  };
+
   const mandar = async () => {
     const t = texto.trim();
-    if (!t) return;
+    if (preparando || (!t && !bandeja.length)) return;
     setTexto("");
-    campo.current?.focus({ preventScroll: true });
-    // Si no salió, lo escrito regresa al campo.
-    if ((await alMandar({ texto: t })) === false) setTexto((x) => x || t);
+    poner([]);
+    enfocar();
+    // Si no salió, lo escrito y lo adjunto regresan al campo.
+    if (!bandeja.length) {
+      if ((await alMandar({ texto: t, liga: liga.espera() })) === false) setTexto((x) => x || t);
+      return;
+    }
+    // Un mensaje por archivo, en orden; lo escrito va con el primero.
+    let antes: Promise<unknown> | undefined;
+    const salieron = bandeja.map((x, i) => {
+      const p = Promise.resolve(alMandar({ texto: i ? "" : t, archivo: x.listo!, tras: antes }));
+      antes = p;
+      return p;
+    });
+    const no = (await Promise.all(salieron)).map((si) => si === false);
+    if (no.some(Boolean)) poner((b) => [...bandeja.filter((_, i) => no[i]), ...b]);
+    if (no[0]) setTexto((x) => x || t);
   };
 
   return (
@@ -414,24 +485,57 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, sinVoz, fo
           </button>
         </div>
       ) : (
+        <>
+        {bandeja.length ? <Bandeja lista={bandeja} alQuitar={quitar} /> : null}
+        {liga.tarjeta ? <LigaPorEnviar liga={liga.tarjeta} alQuitar={liga.quitar} /> : null}
+        {encima ? <AquiSueltas /> : null}
         <form
-          className="n-pie"
+          ref={forma}
+          className={`n-pie${soloTexto ? "" : " con-clip"}`}
           onSubmit={(e) => {
             e.preventDefault();
             void mandar();
           }}
         >
-          <input ref={campo} value={texto} placeholder={placeholder} aria-label={placeholder} autoComplete="off" enterKeyHint="send" maxLength={2000} onChange={(e) => setTexto(e.target.value)} />
-          {texto.trim() ? (
-            <button className="n-env" aria-label="Enviar">
+          {soloTexto ? null : (
+            <>
+              <button type="button" className="n-clip" aria-label="Adjuntar archivo" title="Adjuntar" onClick={() => archivos.current?.click()}>
+                <Icono i="clip" />
+              </button>
+              <input
+                ref={archivos}
+                type="file"
+                multiple
+                hidden
+                aria-label="Archivos para enviar"
+                onChange={(e) => {
+                  agregar([...(e.target.files ?? [])]);
+                  e.target.value = "";
+                  enfocar();
+                }}
+              />
+            </>
+          )}
+          <input ref={campo} type="text" value={texto} placeholder={placeholder} aria-label={placeholder} autoComplete="off" enterKeyHint="send" maxLength={2000} onChange={(e) => setTexto(e.target.value)}
+            onPaste={(e) => {
+              const pegados = [...e.clipboardData.files];
+              // De Excel o Word llega el texto y además una imagen: gana el texto.
+              if (soloTexto || !pegados.length || e.clipboardData.getData("text/plain")) return;
+              e.preventDefault();
+              agregar(pegados);
+            }}
+          />
+          {texto.trim() || bandeja.length ? (
+            <button className="n-env" aria-label="Enviar" aria-disabled={preparando || undefined}>
               <Icono i="sube" />
             </button>
-          ) : puede && !sinVoz ? (
+          ) : puede && !soloTexto ? (
             <button type="button" className="n-mic" aria-label="Grabar nota de voz" title="Nota de voz" onClick={() => void grabadora.empezar()}>
               <Icono i="micro" />
             </button>
           ) : null}
         </form>
+        </>
       )}
     </>
   );
@@ -444,7 +548,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, sinVoz, fo
  * `children` es lo de arriba. Con «Le falta», lo escrito la regresa.
  */
 export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, children }: { fichaId: string; otro: string; falta?: boolean; sinChat?: boolean; alFaltar?: (motivo: string) => void; children: ReactNode }) {
-  const { chat, nombre, escribir, pila, irAMensaje } = useMundo();
+  const { yo, chat, nombre, escribir, pila, irAMensaje } = useMundo();
   const [si, setSi] = useState(true);
   const [respuesta, setRespuesta] = useState<Movimiento | null>(null);
   const [foco, setFoco] = useState(0);
@@ -455,6 +559,14 @@ export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, children }
   const hoja = useRef<HTMLDivElement>(null);
   const id = useId();
   useAlFondo(rollo, lista.length, cima);
+  // Lo que acabo de mandar queda a la vista aunque la ficha estuviera hasta arriba.
+  const mios = lista.filter((m) => m.autor === yo && m.tipo === "mensaje").length;
+  const antes = useRef(mios);
+  useEffect(() => {
+    const el = hoja.current;
+    if (mios > antes.current) el?.scrollTo({ top: el.scrollHeight, behavior: movimientoReducido() ? "auto" : "smooth" });
+    antes.current = mios;
+  }, [mios]);
   const quien = primero(nombre(otro));
   useEffect(() => {
     if (!falta) return;
@@ -496,13 +608,13 @@ export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, children }
           placeholder={falta ? "¿Qué le falta?" : respuesta ? "Tu respuesta" : `Escríbele a ${quien} sobre esto`}
           respuesta={falta ? null : respuesta}
           alQuitarRespuesta={() => setRespuesta(null)}
-          sinVoz={falta}
+          soloTexto={falta}
           foco={falta ? 1 : foco}
           alMandar={(m) => {
             if (falta) return alFaltar?.(m.texto ?? "");
             setRespuesta(null);
             setSi(true);
-            return escribir(otro, { ...m, fichaId, respondeA: respuesta?.id ?? null });
+            return escribir(otro, { ...m, fichaId, respondeA: m.tras ? null : (respuesta?.id ?? null) });
           }}
         />
       )}

@@ -12,6 +12,8 @@ import type { Hilo } from "./hilos";
 import { MAX_BYTES_DE_VOZ, MAX_SEGUNDOS_DE_VOZ, motivoDeRegreso, tipoDeVoz, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } from "./filas";
 import { ponerEtiqueta, type Sesion } from "./nucleo";
+import { textoDeArchivo } from "./adjuntos";
+import { adjuntosDelChat, validarArchivo, validarLiga } from "./nucleo-adjuntos";
 import type { ColumnaId, Ficha } from "./tipos";
 
 function falla(que: string, error: { message: string } | null): void {
@@ -293,8 +295,8 @@ interface FilaChat {
 const TIPOS_DE_CHAT: readonly string[] = ["mensaje", "urge", "pide", "fin", "ok"];
 
 /** Todo mi chat (public.mi_chat()): mensajes y lo que pasó con las fichas, con todas las personas. */
-export async function cargarChat({ supabase }: Sesion): Promise<Movimiento[]> {
-  const { data, error } = await supabase.rpc("mi_chat");
+export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
+  const [{ data, error }, adjuntos] = await Promise.all([sesion.supabase.rpc("mi_chat"), adjuntosDelChat(sesion)]);
   falla("leer el chat", error);
   return ((Array.isArray(data) ? data : []) as FilaChat[])
     .filter((f) => TIPOS_DE_CHAT.includes(f.tipo))
@@ -312,23 +314,28 @@ export async function cargarChat({ supabase }: Sesion): Promise<Movimiento[]> {
       destacado: f.destacado === true,
       sinLeer: f.sin_leer === true,
       regreso: f.regreso === true,
+      ...adjuntos.get(f.id),
     }));
 }
 
 /** Escribirle a alguien del equipo. Devuelve el id y la hora que le puso la base. */
 export async function escribirle({ supabase }: Sesion, idOtro: string, m: MensajeNuevo): Promise<{ id: string; at: string }> {
   const nota = m?.nota ? validarNota(m.nota) : null;
-  const texto = typeof m?.texto === "string" ? m.texto.replace(/\s+/g, " ").trim() : "";
+  const archivo = m?.archivo ? validarArchivo(m.archivo) : null;
+  const liga = m?.liga ? validarLiga(m.liga) : null;
+  const escrito = typeof m?.texto === "string" ? m.texto.replace(/\s+/g, " ").trim() : "";
+  const texto = escrito || (archivo ? textoDeArchivo(archivo) : "");
   if (!nota && (!texto || texto.length > 2000)) throw new Error("Dato inválido: mensaje");
-  const { data, error } = await supabase
-    .rpc("escribirle", {
-      p_otro: validarId(idOtro),
-      p_texto: nota ? null : texto,
-      p_tarea: m.fichaId ? validarId(m.fichaId) : null,
-      p_responde: m.respondeA ? validarId(m.respondeA) : null,
-      ...(nota ? { p_audio: nota.audio, p_mime: nota.mime, p_segundos: nota.segundos } : {}),
-    })
-    .single<{ id: string; created_at: string }>();
+  const comun = {
+    p_otro: validarId(idOtro),
+    p_texto: nota ? null : texto,
+    p_tarea: m.fichaId ? validarId(m.fichaId) : null,
+    p_responde: m.respondeA ? validarId(m.respondeA) : null,
+  };
+  const { data, error } = await (archivo || liga
+    ? supabase.rpc("escribirle_con_adjunto", { ...comun, p_archivo: archivo, p_liga: liga })
+    : supabase.rpc("escribirle", { ...comun, ...(nota ? { p_audio: nota.audio, p_mime: nota.mime, p_segundos: nota.segundos } : {}) })
+  ).single<{ id: string; created_at: string }>();
   falla("mandar el mensaje", error);
   return { id: data!.id, at: data!.created_at };
 }
