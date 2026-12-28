@@ -1,6 +1,7 @@
 // Delegar (docs/02, secciones 3, 4 y 5): lo que se calcula de lo enviado y de la conversación.
 // Funciones puras: las usan el panel de Enviados, la ficha y la hoja, con «hoy» del usuario.
 
+import type { ArchivoSubido, LigaSubida } from "./adjuntos";
 import { diaLocal, diasEntre, haceCuanto } from "@/lib/tiempo/tiempo";
 import { columna, COLUMNAS, type ColumnaId, type Ficha, type Reloj } from "./tipos";
 
@@ -141,6 +142,9 @@ export interface MensajeNuevo {
   nota?: NotaDeVoz;
   fichaId?: string | null;
   respondeA?: string | null;
+  /** Ya subidos: el archivo, o la vista previa de la liga que trae el texto. */
+  archivo?: ArchivoSubido;
+  liga?: LigaSubida;
 }
 
 /** La cerraron y falta mi respuesta: «Ana ya lo cerró. ¿Quedó bien?». */

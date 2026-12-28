@@ -1,6 +1,7 @@
 // Dónde se guarda lo de delegar. Igual que RepositorioTablero: la interfaz no sabe de Supabase.
 // En memoria simula a las demás personas para /prueba y las pruebas; nada sale de la página.
 
+import { textoDeArchivo, type Archivo, type ArchivoSubido, type Liga } from "./adjuntos";
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
 import { MOVIMIENTO_VACIO, type Movimiento } from "./chats";
@@ -52,6 +53,15 @@ export interface RepositorioDelegar {
   destacar(idMensaje: string, si: boolean): Promise<void>;
   /** Corregir algo que envié; la etiqueta es la mía. */
   editarEnviada(id: string, cambios: CambiosEnviada): Promise<void>;
+  /** Sube un archivo y regresa dónde quedó; se usa al mandar el mensaje o adjuntarlo. */
+  subir(archivo: Blob, tipo: string, alAvanzar?: (de0a1: number) => void): Promise<string>;
+  /** Qué dice una liga de sí misma; `imagen` viene como data URL. */
+  verLiga(url: string): Promise<Liga | null>;
+  archivosDeFicha(id: string): Promise<Archivo[]>;
+  adjuntar(id: string, archivo: ArchivoSubido): Promise<Archivo>;
+  quitarArchivo(idArchivo: string): Promise<void>;
+  /** Borra lo que subí y ya nadie usa. */
+  limpiarArchivos(): Promise<void>;
   /** Moví una ficha recibida: «te envió un pendiente» queda visto (en la base lo hace un trigger). */
   alMover(id: string): Promise<void>;
 }
@@ -94,6 +104,20 @@ export function repositorioDelegarEnMemoria(
   const regresos = new Set<string>();
   let siguiente = 0;
   const audios = new Map<string, { mime: string; audio: string }>();
+  const subidos = new Map<string, { url: string; bytes: number }>();
+  const adjuntos = new Map<string, { archivo?: Archivo; liga?: Liga }>();
+  const deFichas = new Map<string, Archivo[]>();
+  const enMemoria = (a: ArchivoSubido): Archivo => ({
+    id: `a-${++siguiente}`,
+    nombre: a.nombre,
+    mime: a.mime,
+    bytes: subidos.get(a.ruta)?.bytes ?? 0,
+    ancho: a.ancho,
+    alto: a.alto,
+    url: subidos.get(a.ruta)?.url ?? "",
+    chica: a.miniatura ? (subidos.get(a.miniatura)?.url ?? null) : null,
+    de: yo,
+  });
   const ahora = () => new Date().toISOString();
   const resumen = (e: Envio): Enviado => {
     const ultimo = e.toques.map((t) => t.dia).sort().at(-1) ?? null;
@@ -336,6 +360,7 @@ export function repositorioDelegarEnMemoria(
             destacado: destacados.has(m.id),
             sinLeer: m.tipo === "message" && m.autor !== yo && Date.parse(m.at) > hasta,
             regreso: regresos.has(m.id),
+            ...adjuntos.get(m.id),
           });
       };
       const evento = (tipo: "pide" | "fin" | "ok", otro: string, autor: string, f: { id: string; title: string }, at: string | null | undefined) => {
@@ -358,12 +383,12 @@ export function repositorioDelegarEnMemoria(
       }
       for (const m of directos) {
         const hasta = chatLeido.get(m.otro);
-        salida.push({ ...m, destacado: destacados.has(m.id), sinLeer: m.sinLeer && !(hasta && Date.parse(m.at) <= Date.parse(hasta)) });
+        salida.push({ ...m, ...adjuntos.get(m.id), destacado: destacados.has(m.id), sinLeer: m.sinLeer && !(hasta && Date.parse(m.at) <= Date.parse(hasta)) });
       }
       return salida;
     },
     async escribirle(otro, m) {
-      const texto = m.nota ? TEXTO_DE_VOZ : (m.texto ?? "").replace(/\s+/g, " ").trim();
+      const texto = m.nota ? TEXTO_DE_VOZ : (m.texto ?? "").replace(/\s+/g, " ").trim() || (m.archivo ? textoDeArchivo(m.archivo) : "");
       if (!texto) throw new Error("Escribe algo");
       const id = `m-${++siguiente}`;
       const at = ahora();
@@ -374,6 +399,12 @@ export function repositorioDelegarEnMemoria(
         if (!lista) throw new Error("No existe esa ficha");
         lista.push({ id, autor: yo, tipo: "message", texto, at, ...(m.nota ? { voz: m.nota.segundos } : {}) });
       } else directos.push({ ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro, autor: yo, texto, at, voz: m.nota?.segundos ?? null, respondeA: m.respondeA ?? null });
+      const { archivo, liga } = m;
+      if (archivo || liga)
+        adjuntos.set(id, {
+          ...(archivo ? { archivo: enMemoria(archivo) } : {}),
+          ...(liga ? { liga: { url: liga.url, titulo: liga.titulo, descripcion: liga.descripcion, imagen: liga.miniatura && subidos.get(liga.miniatura)!.url } } : {}),
+        });
       if (m.respondeA) respuestas.set(id, m.respondeA);
       if (m.nota) audios.set(id, { mime: m.nota.mime, audio: m.nota.audio });
       return { id, at };
@@ -383,6 +414,33 @@ export function repositorioDelegarEnMemoria(
       for (const e of envios.values()) if (e.enviado.para === otro && (!fichaId || e.enviado.id === fichaId)) await this.leer(e.enviado.id);
       for (const f of fichasRecibidas) if (f.sentBy === otro && (!fichaId || f.id === fichaId)) await this.leer(f.id);
     },
+    async subir(blob, _tipo, alAvanzar) {
+      // Lo que tardaría subirlo, para ver cómo se ve.
+      for (let i = 1; i <= 12; i++) {
+        await new Promise((r) => setTimeout(r, Math.min(140, 30 + blob.size / 12_000)));
+        alAvanzar?.(i / 12);
+      }
+      const ruta = `yo/${++siguiente}`;
+      subidos.set(ruta, { url: URL.createObjectURL(blob), bytes: blob.size });
+      return ruta;
+    },
+    async verLiga(url) {
+      // Las pruebas usan ejemplo.com: no salen de la página.
+      if (new URL(url).hostname.endsWith("ejemplo.com")) return url.includes("nada") ? null : { url, titulo: "Fotos del evento en Mérida", descripcion: "Selección final para la campaña", imagen: null };
+      return (await import("./acciones-delegar")).verLiga(url);
+    },
+    async archivosDeFicha(id) {
+      return [...(deFichas.get(id) ?? [])];
+    },
+    async adjuntar(id, archivo) {
+      const a = enMemoria(archivo);
+      deFichas.set(id, [...(deFichas.get(id) ?? []), a]);
+      return a;
+    },
+    async quitarArchivo(idArchivo) {
+      for (const [id, lista] of deFichas) deFichas.set(id, lista.filter((a) => a.id !== idArchivo));
+    },
+    async limpiarArchivos() {},
     async destacar(idMensaje, si) {
       if (si) destacados.add(idMensaje);
       else destacados.delete(idMensaje);

@@ -254,6 +254,12 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 223 | Con el teclado abierto en teléfono, el panel se ajusta a lo que queda a la vista | Safari empujaba la página y la flecha de regresar desaparecía | C |
 | 224 | El botón de crear es de vidrio, como el menú; ya no blanco (negro en claro) | Eyder: contrastaba mucho; competía con lo que sí pide respuesta | E |
 | 225 | El «+» y la lupa de Equipo van sin fondo; en escritorio aparece al pasar el mouse | Eyder: parecía seleccionado y pesaba más que el nombre | E |
+| 226 | **(27 dic) Los adjuntos viven en Storage, no en la base.** Espacio privado `adjuntos`; en la base solo queda qué son y de quién. | La base gratis trae 500 MB y Storage 1 GB aparte. Las notas de voz y la foto de perfil se quedan donde están: son chicas. |
+| 227 | **(27 dic) Tope de 10 MB y las fotos se achican antes de subir** (2000 px, WebP o JPEG). Lo más pesado va por WeTransfer o Drive. | Lo pidió Eyder. Un video llenaría el espacio gratis; una foto de teléfono baja a unos cientos de KB sin que se note. |
+| 228 | **(27 dic) El archivo va directo del navegador a Storage** con un permiso de un solo uso, y se abre por `/api/archivo/<id>`, que revisa la sesión. | No pasa por nuestro servidor (tope de 4 MB) y deja ver el avance. La dirección no caduca para quien sí puede verlo. |
+| 229 | **(27 dic) La vista previa de una liga la lee el servidor una vez, al escribirla,** y se guarda con el mensaje. Solo direcciones públicas, revisadas también al resolver el nombre y en cada redirección; 4 segundos. | Como WhatsApp: quien recibe no toca ese sitio. Sin el candado, una liga serviría para llegar a direcciones internas. |
+| 230 | **(27 dic) Los archivos sin dueño los borra la app de quien los subió,** al abrirla. | Storage solo borra por su API y no usamos una llave secreta en el servidor. |
+| 231 | **(27 dic) Un solo clip por pantalla.** Si la ficha tiene plática, se adjunta ahí; «Adjuntar archivo» solo sale en las que son mías. | Dos botones de adjuntar en la misma ficha confundían. |
 
 ## Referencias que se consultaron
 

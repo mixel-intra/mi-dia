@@ -49,6 +49,22 @@ const SUPABASE_MINIMO = `
   $$;
 
   create publication supabase_realtime;
+
+  -- Storage: solo las tablas que tocan las migraciones. El tope de peso lo aplica su API, no la base.
+  create schema storage;
+  grant usage on schema storage to anon, authenticated, service_role;
+  create table storage.buckets (id text primary key, name text not null, public boolean default false, file_size_limit bigint);
+  create table storage.objects (
+    id         uuid primary key default gen_random_uuid(),
+    bucket_id  text references storage.buckets(id),
+    name       text,
+    owner_id   text,
+    metadata   jsonb,
+    created_at timestamptz default now(),
+    unique (bucket_id, name)
+  );
+  alter table storage.objects enable row level security;
+  grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
 `;
 
 /** Base con lo mínimo de Supabase y sin migraciones. */

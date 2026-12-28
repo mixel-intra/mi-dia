@@ -11,6 +11,9 @@ import type { CambiosEnviada, Conversacion, Enviado, Mensaje, MensajeNuevo, Nota
 import type { Hilo } from "./hilos";
 import type { Sesion } from "./nucleo";
 import * as nucleo from "./nucleo-delegar";
+import { leerLiga, type LigaLeida } from "@/lib/enlaces/leer-liga";
+import type { Archivo, ArchivoSubido } from "./adjuntos";
+import * as adjuntos from "./nucleo-adjuntos";
 import type { ColumnaId, Ficha } from "./tipos";
 
 async function sesion(): Promise<Sesion> {
@@ -143,4 +146,34 @@ export async function destacar(idMensaje: string, si: boolean): Promise<void> {
 /** Corregir algo que envié. */
 export async function editarEnviada(idFicha: string, cambios: CambiosEnviada): Promise<void> {
   return nucleo.editarEnviada(await sesion(), idFicha, cambios);
+}
+
+// ── Adjuntos y ligas (docs/02, sección 38) ──
+
+/** Un lugar en Storage para subir un archivo. */
+export async function prepararSubida(): Promise<{ ruta: string; url: string }> {
+  return adjuntos.prepararSubida(await sesion());
+}
+
+export async function archivosDeFicha(idFicha: string): Promise<Archivo[]> {
+  return adjuntos.archivosDeFicha(await sesion(), idFicha);
+}
+
+export async function adjuntarAFicha(idFicha: string, archivo: ArchivoSubido): Promise<Archivo> {
+  return adjuntos.adjuntarAFicha(await sesion(), idFicha, archivo);
+}
+
+export async function quitarArchivo(idArchivo: string): Promise<void> {
+  return adjuntos.quitarArchivo(await sesion(), idArchivo);
+}
+
+/** Borra lo que subí y ya nadie usa. */
+export async function limpiarArchivos(): Promise<void> {
+  return adjuntos.limpiarArchivos(await sesion());
+}
+
+/** Qué dice una liga de sí misma. En desarrollo también sin sesión, para /prueba. */
+export async function verLiga(url: string): Promise<LigaLeida | null> {
+  if (process.env.NODE_ENV === "production") await sesion();
+  return typeof url === "string" ? leerLiga(url) : null;
 }

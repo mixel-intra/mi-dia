@@ -158,7 +158,8 @@ import { Panel, type ControlPanel } from "../nuevo/Panel";
 import { Buscar } from "../nuevo/Buscar";
 import { Equipo } from "../nuevo/Equipo";
 import { ListaChats } from "../nuevo/ListaChats";
-import { DarMundo, type Mundo, type Pagina } from "../nuevo/mundo";
+import { DarMundo, type MensajePorMandar, type Mundo, type Pagina } from "../nuevo/mundo";
+import { prepararLiga } from "../nuevo/preparar";
 import { PanelEnviada } from "../nuevo/PanelEnviada";
 import { PanelArchivo, PanelChat, PanelDestacados, PanelGuardada, PanelPendientes } from "../nuevo/PanelesChat";
 import { conPendiente, enOrden, MOVIMIENTO_VACIO, type FiltroEquipo, type Movimiento } from "@/lib/tablero/chats";
@@ -172,7 +173,8 @@ import { Campana } from "./Campana";
 import { destinoAviso, marcarLeidos, separarAvisos, sinMensajes, TEXTO_YA_NO_ESTA, type Aviso as AvisoCampana } from "@/lib/tablero/avisos";
 import { saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
-import { aplicarPendiente, enEspera, esperaVistoBueno, meToca, puedoDarToque, regresarRetirada, SIN_CONVERSACION, TEXTO_DE_VOZ, type CambiosEnviada, type Conversacion, type Enviado, type MensajeNuevo, type PendienteEnviado } from "@/lib/tablero/delegar";
+import { seAbre, textoDeArchivo, type Archivo, type ArchivoListo, type ArchivoSubido, type LigaLista } from "@/lib/tablero/adjuntos";
+import { aplicarPendiente, enEspera, esperaVistoBueno, meToca, puedoDarToque, regresarRetirada, SIN_CONVERSACION, TEXTO_DE_VOZ, type CambiosEnviada, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar, type RepositorioDelegarEnMemoria } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
@@ -494,6 +496,8 @@ export function Tablero({
   const [chat, setChat] = useState<Movimiento[] | null>(null);
   /** Lo que acabo de escribir y todavía no confirma la base. */
   const [enCamino, setEnCamino] = useState<Movimiento[]>([]);
+  /** Lo que subí desde aquí se sigue viendo de la copia local: no parpadea al llegar el mensaje. */
+  const [locales, setLocales] = useState<ReadonlyMap<string, Pick<Archivo, "url" | "chica">>>(new Map());
   const recargarChat = useCallback(
     async (llego?: string) => {
       try {
@@ -2215,8 +2219,8 @@ export function Tablero({
   ) : undefined;
   const enviadosAhora = useMemo(() => (nuevo ? aplicarPendiente(enviados, pendienteEnviado, hoy, new Date().toISOString()) : enviados), [nuevo, enviados, pendienteEnviado, hoy]);
   const chatAhora = useMemo(
-    () => enOrden(conPendiente([...(chat ?? []), ...enCamino], pendienteEnviado, enviados.find((e) => e.id === pendienteEnviado?.id), yo, new Date().toISOString())),
-    [chat, enCamino, pendienteEnviado, enviados, yo],
+    () => enOrden(conPendiente([...(chat ?? []).map((m) => (m.archivo && locales.has(m.id) ? { ...m, archivo: { ...m.archivo, ...locales.get(m.id) } } : m)), ...enCamino], pendienteEnviado, enviados.find((e) => e.id === pendienteEnviado?.id), yo, new Date().toISOString())),
+    [chat, enCamino, locales, pendienteEnviado, enviados, yo],
   );
   const sinLeer = chatAhora.filter((m) => m.sinLeer);
   /** En la tarjeta, el punto es «tiene un mensaje que no he leído». */
@@ -2259,6 +2263,13 @@ export function Tablero({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al entrar
   }, [nuevo, vistaNueva]);
 
+  // Lo que subí y ya nadie usa se borra de Storage un rato después de abrir, sin estorbar.
+  useEffect(() => {
+    if (!nuevo) return;
+    const t = window.setTimeout(() => repoDelegar.limpiarArchivos().catch(() => undefined), 20_000);
+    return () => clearTimeout(t);
+  }, [nuevo, repoDelegar]);
+
   // El audio de cada nota se pide una vez.
   const audios = useRef(new Map<string, string>());
   const audioDe = async (id: string) => {
@@ -2270,22 +2281,56 @@ export function Tablero({
     return url;
   };
 
-  const escribir = async (otro: string, m: MensajeNuevo): Promise<boolean> => {
+  const subirListo = async (a: ArchivoListo, alAvanzar?: (de0a1: number) => void): Promise<ArchivoSubido> => {
+    const [ruta, miniatura] = await Promise.all([
+      repoDelegar.subir(a.blob, seAbre(a) ? a.mime : "application/octet-stream", alAvanzar),
+      a.mini ? repoDelegar.subir(a.mini, a.mini.type).catch(() => null) : null,
+    ]);
+    return { ruta, miniatura, nombre: a.nombre, mime: a.mime, ancho: a.ancho, alto: a.alto };
+  };
+  const [ligas] = useState(() => new Map<string, Promise<LigaLista | null>>());
+  const verLiga = useCallback(
+    (url: string) => {
+      const ya = ligas.get(url);
+      if (ya) return ya;
+      const p = repoDelegar
+        .verLiga(url)
+        .then((l) => (l ? prepararLiga(l) : null))
+        .catch(() => {
+          ligas.delete(url);
+          return null;
+        });
+      ligas.set(url, p);
+      return p;
+    },
+    [ligas, repoDelegar],
+  );
+  const archivosDe = useCallback((id: string) => repoDelegar.archivosDeFicha(id), [repoDelegar]);
+  const escribir = async (otro: string, m: MensajePorMandar): Promise<boolean> => {
     const id = `tmp-${nuevoId()}`;
     const original = m.respondeA ? chatAhora.find((x) => x.id === m.respondeA) : undefined;
     const fichaId = m.fichaId ?? original?.fichaId ?? null;
     const titulo = fichaId ? (fichas.find((f) => f.id === fichaId)?.title ?? enviados.find((e) => e.id === fichaId)?.title ?? original?.titulo ?? "") : "";
+    const a = m.archivo;
+    const local = a ? { url: URL.createObjectURL(a.blob), chica: a.mini ? URL.createObjectURL(a.mini) : null } : null;
     setEnCamino((l) => [
       ...l,
-      { ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro, autor: yo, fichaId, titulo, texto: m.nota ? TEXTO_DE_VOZ : (m.texto ?? ""), at: new Date().toISOString(), respondeA: m.respondeA ?? null, voz: m.nota?.segundos ?? null },
+      { ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro, autor: yo, fichaId, titulo, texto: m.nota ? TEXTO_DE_VOZ : m.texto || (a ? textoDeArchivo(a) : ""), at: new Date().toISOString(), respondeA: m.respondeA ?? null, voz: m.nota?.segundos ?? null,
+        ...(a && local ? { archivo: { id, nombre: a.nombre, mime: a.mime, bytes: a.blob.size, ancho: a.ancho, alto: a.alto, ...local, avance: 0 } } : {}) },
     ]);
     try {
-      await repoDelegar.escribirle(otro, { ...m, fichaId });
+      const [archivo, liga] = await Promise.all([
+        a ? subirListo(a, (avance) => setEnCamino((l) => l.map((x) => (x.id === id && x.archivo ? { ...x, archivo: { ...x.archivo, avance } } : x)))) : undefined,
+        m.liga?.then(async (l) => l && { url: l.url, titulo: l.titulo, descripcion: l.descripcion, miniatura: l.mini ? await repoDelegar.subir(l.mini, l.mini.type).catch(() => null) : null }),
+      ]);
+      await m.tras;
+      const llego = await repoDelegar.escribirle(otro, { texto: m.texto, nota: m.nota, respondeA: m.respondeA, fichaId, ...(archivo ? { archivo } : {}), ...(liga ? { liga } : {}) });
+      if (local) setLocales((l) => new Map(l).set(llego.id, local));
       void recargarChat(id);
       return true;
     } catch {
       setEnCamino((l) => l.filter((x) => x.id !== id));
-      mostrarAviso("No se pudo mandar. Revisa tu conexión.");
+      mostrarAviso(a ? `No se pudo mandar «${a.nombre}». Revisa tu conexión.` : "No se pudo mandar. Revisa tu conexión.");
       return false;
     }
   };
@@ -2375,6 +2420,10 @@ export function Tablero({
     pedir: (para) => setHoja({ tipo: "crear", col: "todo", para }),
     crearEtiqueta,
     escribir,
+    verLiga,
+    archivosDe,
+    adjuntar: async (id, a, alAvanzar) => repoDelegar.adjuntar(id, await subirListo(a, alAvanzar)),
+    quitarArchivo: (id) => repoDelegar.quitarArchivo(id),
     destacar: (m) => {
       const si = !m.destacado;
       const poner = (v: boolean) => setChat((l) => l && l.map((x) => (x.id === m.id ? { ...x, destacado: v } : x)));
