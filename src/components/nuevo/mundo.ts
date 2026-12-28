@@ -5,7 +5,7 @@
 
 import { createContext, useContext } from "react";
 import type { Archivo, ArchivoListo, LigaLista } from "@/lib/tablero/adjuntos";
-import type { Movimiento } from "@/lib/tablero/chats";
+import type { Movimiento, VistoHasta } from "@/lib/tablero/chats";
 import type { CambiosEnviada, Enviado, MensajeNuevo } from "@/lib/tablero/delegar";
 import type { Etiqueta, Ficha, Persona } from "@/lib/tablero/tipos";
 
@@ -35,6 +35,7 @@ export interface Mundo {
   porId: Map<string, Etiqueta>;
   /** Del más viejo al más nuevo. */
   chat: Movimiento[];
+  vistos: readonly VistoHasta[];
   enviados: Enviado[];
   fichas: Ficha[];
   archivo: Ficha[];

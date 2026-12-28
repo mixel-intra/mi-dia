@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buscarMensajes, citaDe, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat, porTemas,
   personasPorReciente, repartoDelEquipo, textoDeEvento, traerAlFrente, ultimaLinea, type Movimiento, type OpcionesEquipo,
+  ultimoVisto,
 } from "./chats";
 import { enviosDePrueba, PERSONAS_DE_PRUEBA } from "./datos-de-prueba";
 
@@ -145,5 +146,27 @@ describe("Equipo", () => {
   it("traer a alguien lo cambia por el último a la vista", () => {
     expect(traerAlFrente(["a", "b", "c", "d"], "d", 2)).toEqual(["a", "d", "c", "b"]);
     expect(traerAlFrente(["a", "b"], "a", 1)).toEqual(["a", "b"]);
+  });
+});
+
+describe("«Visto» (docs/02 §39)", () => {
+  const de = (id: string, autor: string, min: number, extra: Partial<Movimiento> = {}): Movimiento => ({ ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro: "lu", autor, texto: id, at: `2026-12-28T17:${String(min).padStart(2, "0")}:00Z`, ...extra });
+  const hasta = (min: number, fichaId: string | null = null) => ({ otro: "lu", fichaId, at: `2026-12-28T17:${min}:00Z` });
+
+  it("va en el último mío que leyó, no en todos", () => {
+    const lista = [de("a", "yo", 10), de("b", "yo", 20), de("c", "yo", 30)];
+    expect(ultimoVisto(lista, "yo", [hasta(25)])).toBe("b");
+    expect(ultimoVisto(lista, "yo", [hasta(40)])).toBe("c");
+    expect(ultimoVisto(lista, "yo", [])).toBeNull();
+  });
+
+  it("si ya contestó no hace falta; lo que va en camino no cuenta", () => {
+    expect(ultimoVisto([de("a", "yo", 10), de("b", "lu", 20)], "yo", [hasta(40)])).toBeNull();
+    expect(ultimoVisto([de("a", "yo", 10), de("tmp-1", "yo", 20)], "yo", [hasta(40)])).toBe("a");
+  });
+
+  it("leer una ficha solo ve lo de esa ficha", () => {
+    const lista = [de("a", "yo", 10, { fichaId: "f" }), de("b", "yo", 20)];
+    expect(ultimoVisto(lista, "yo", [hasta(40, "f")])).toBe("a");
   });
 });

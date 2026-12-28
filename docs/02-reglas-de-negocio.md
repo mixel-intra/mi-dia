@@ -832,3 +832,16 @@ Casos de prueba (`adjuntos.test.ts` en `src/` y `supabase/pruebas/`, `e2e/nuevo-
 - Pego una liga y doy Enter sin esperar → llega con su tarjeta.
 - Borro la ficha → su archivo queda suelto y solo lo limpia quien lo subió.
 - Una liga a una dirección interna (`127.0.0.1`, `169.254.169.254`) → el servidor no la visita.
+
+## 39. Detalles del chat (28 dic 2026, decisiones 232 a 235)
+
+- **De vuelta a lo general.** Si después de los mensajes de una ficha sigue uno suelto, una línea delgada con «Chat general» los separa. Entre una ficha y otra no va: ya lo dice su nombre. Tampoco si en medio cambió el día o pasó algo con una ficha.
+- **«Visto».** Junto a la hora del último mensaje mío que la otra persona ya leyó. Solo uno, y ninguno si después me contestó. Leer el chat ve todo; leer una ficha ve lo de esa ficha. Se actualiza solo mientras lo estoy viendo (cada 12 segundos).
+- **Fotos.** La foto de cada quien sale en todo el diseño nuevo. Quien no puso lleva sus iniciales sobre un pastel apagado. El color sale de la persona, es el mismo en todos lados y no se repite hasta que hay más de diez.
+- **«Mensaje de Claude».** Lo que alguien manda por medio de Claude lo dice bajo la burbuja, con su icono, para los dos. Vale en el chat y en la plática de una ficha, también en el motivo de «Le falta». Varios seguidos lo dicen una vez. Lo anterior al 28 de diciembre no lleva marca.
+
+Casos de prueba (`chats.test.ts`, `nuevo.test.ts`, `supabase/pruebas/chat-por-persona.test.ts`, `e2e/nuevo-detalles.*.spec.ts`):
+- Mando tres y leyó hasta el segundo → «Visto» solo en el segundo.
+- Leyó y contestó → sin «Visto».
+- Le pregunto a otra persona por los vistos → no le dice nada de mi chat.
+- Le pido a Claude que le escriba a Lu → los dos vemos «Mensaje de Claude»; lo que escribo yo en la página no lo lleva.

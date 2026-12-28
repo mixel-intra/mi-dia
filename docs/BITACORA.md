@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-28 · Detalles del chat
+**Hecho:** línea «Chat general», «Visto» (`*_vistos_del_chat.sql`, `ultimoVisto`), fotos del equipo y color para quien no tiene (`tonosDe`, `DarCaras`), «Mensaje de Claude» (`*_mensajes_de_claude.sql`) y `escribir_mensaje` en el conector.
+**Falta de esta fase:** ver «Visto» entre dos personas de verdad; en local lo simula la memoria. Mandar un mensaje desde Claude con el conector real.
+**Decisiones tomadas:** 232 a 235.
+**Dudas para Mixel o Eyder:** cómo marcar lo que ya estoy haciendo dentro de Hoy; hay tres propuestas para Eyder.
+**Siguiente paso:** publicar cuando Eyder lo pida y construir la opción que elija.
+
+---
+
 ## 2026-12-27 · Adjuntos y vista previa de ligas
 **Hecho:** `*_adjuntos_y_ligas.sql` (espacio `adjuntos`, `attachments`, `link_previews`), `nucleo-adjuntos.ts`, `src/lib/enlaces/`, `/api/archivo/[id]`, `Adjuntos.tsx` y `preparar.ts`. Dependencia nueva: `pdfjs-dist`, que solo se baja al adjuntar un PDF. Pruebas de permisos, reglas y navegador.
 **Falta de esta fase:** subir y abrir un archivo contra Supabase de verdad: en local todo es en memoria y la base de prueba no trae Storage. Es lo primero que hay que revisar al publicar. También un iPhone real.

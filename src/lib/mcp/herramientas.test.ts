@@ -133,6 +133,10 @@ class TableroEnMemoria implements Puertos {
     this.mensajes.push(m);
     return m;
   }
+  directos: { persona: string; texto: string }[] = [];
+  async escribirle(persona: string, texto: string) {
+    this.directos.push({ persona, texto });
+  }
   async toque(id: string) {
     this.toques.push(id);
   }
@@ -179,6 +183,7 @@ describe("Conector de Claude: herramientas", () => {
         "editar_ficha",
         "eliminar_ficha",
         "enviar_ficha",
+        "escribir_mensaje",
         "mover_ficha",
         "retirar_ficha",
         "ver_avisos",
@@ -192,6 +197,16 @@ describe("Conector de Claude: herramientas", () => {
     expect(destructivas).toEqual(["eliminar_ficha"]);
     const soloLectura = tools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name).sort();
     expect(soloLectura).toEqual(["ver_avisos", "ver_enviados", "ver_equipo", "ver_ficha", "ver_tablero"]);
+  });
+
+  it("escribir_mensaje va al chat con esa persona; a mí o a quien no existe, no", async () => {
+    const { texto, error } = await llamar("escribir_mensaje", { para: "larry", texto: "¿Comemos hoy?" });
+    expect(error).toBe(false);
+    expect(texto).toContain("Larry");
+    expect(tablero.directos).toEqual([{ persona: LARRY, texto: "¿Comemos hoy?" }]);
+    expect((await llamar("escribir_mensaje", { para: "Mixel", texto: "Hola" })).error).toBe(true);
+    expect((await llamar("escribir_mensaje", { para: "Nadie", texto: "Hola" })).error).toBe(true);
+    expect(tablero.directos).toHaveLength(1);
   });
 
   it("ver_tablero muestra cada columna con sus fichas, ids y quién envió", async () => {

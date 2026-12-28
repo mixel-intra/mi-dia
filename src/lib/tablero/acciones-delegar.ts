@@ -6,7 +6,7 @@
 
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Aviso } from "./avisos";
-import type { Movimiento } from "./chats";
+import type { Movimiento, VistoHasta } from "./chats";
 import type { CambiosEnviada, Conversacion, Enviado, Mensaje, MensajeNuevo, NotaDeVoz } from "./delegar";
 import type { Hilo } from "./hilos";
 import type { Sesion } from "./nucleo";
@@ -134,6 +134,14 @@ export async function escribirle(idOtro: string, mensaje: MensajeNuevo): Promise
 }
 
 /** Leí el chat con alguien, o solo lo de una ficha. */
+export async function cargarVistos(): Promise<VistoHasta[]> {
+  return nucleo.cargarVistos(await sesion());
+}
+
+export async function cargarFotos(): Promise<Record<string, string>> {
+  return nucleo.cargarFotos(await sesion());
+}
+
 export async function leerChat(idOtro: string, idFicha?: string | null): Promise<void> {
   return nucleo.leerChat(await sesion(), idOtro, idFicha);
 }

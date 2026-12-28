@@ -420,7 +420,7 @@ export function directosDePrueba(hoy: string): Movimiento[] {
     de(1, "ana", "ana", ayer, "10:05", "Ya hablé con el hotel, les gustó la idea."),
     de(2, "ana", YO_DE_PRUEBA, ayer, "10:08", "Qué bueno. ¿Pidieron algo más?"),
     de(3, "ana", "ana", ayer, "10:09", "Solo que mandemos precios esta semana."),
-    de(4, "ana", YO_DE_PRUEBA, ayer, "17:32", "¿Mañana sí hay junta con el hotel?"),
+    de(4, "ana", YO_DE_PRUEBA, ayer, "17:32", "¿Mañana sí hay junta con el hotel?", { claude: true }),
     de(5, "ana", "ana", hoy, "07:52", "Sí, a las 10. ¿Te mando la liga?", { respondeA: "directo-4", sinLeer: true }),
     de(6, "luis", "luis", sumarDias(hoy, -5), "09:30", "Ya quedó tu acceso al sistema."),
   ];

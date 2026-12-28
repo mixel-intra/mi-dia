@@ -178,3 +178,26 @@ export function cuentasDeInicio(c: { hoy: number; revisar: number; mensajes: num
   ];
   return todas.filter((x) => x.n > 0);
 }
+
+// ── El color de quien no puso foto ──
+
+const TONOS = 10;
+
+/**
+ * Un tono (0 a 359) por persona. Sale de su id, así que es el mismo en todos lados; si ya lo tiene
+ * alguien del equipo, toma el siguiente libre.
+ */
+export function tonosDe(ids: readonly string[]): Map<string, number> {
+  const usos = Array<number>(TONOS).fill(0);
+  const salida = new Map<string, number>();
+  for (const id of [...new Set(ids)].sort()) {
+    let n = 7;
+    for (const c of id) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+    const menos = Math.min(...usos);
+    let i = n % TONOS;
+    while (usos[i] > menos) i = (i + 1) % TONOS;
+    usos[i]++;
+    salida.set(id, (i * 360) / TONOS + 20);
+  }
+  return salida;
+}

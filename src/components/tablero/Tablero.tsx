@@ -158,15 +158,16 @@ import { Panel, type ControlPanel } from "../nuevo/Panel";
 import { Buscar } from "../nuevo/Buscar";
 import { Equipo } from "../nuevo/Equipo";
 import { ListaChats } from "../nuevo/ListaChats";
+import { DarCaras } from "../nuevo/iconos";
 import { DarMundo, type MensajePorMandar, type Mundo, type Pagina } from "../nuevo/mundo";
 import { prepararLiga } from "../nuevo/preparar";
 import { PanelEnviada } from "../nuevo/PanelEnviada";
 import { PanelArchivo, PanelChat, PanelDestacados, PanelGuardada, PanelPendientes } from "../nuevo/PanelesChat";
-import { conPendiente, enOrden, MOVIMIENTO_VACIO, type FiltroEquipo, type Movimiento } from "@/lib/tablero/chats";
+import { conPendiente, enOrden, MOVIMIENTO_VACIO, ultimoVisto, type FiltroEquipo, type Movimiento, type VistoHasta } from "@/lib/tablero/chats";
 import { PanelAvisos } from "../nuevo/PanelAvisos";
 import { PanelFicha } from "../nuevo/PanelFicha";
 import { cieloA } from "@/lib/cielo/cielo";
-import { CLAVES_NUEVO, cuantoSeVe, etiquetaFiltrada, filtroAtrasados, filtroPorEtiqueta, fondoDe, temaDe, type DestinoInicio, type Tema } from "@/lib/tablero/nuevo";
+import { CLAVES_NUEVO, cuantoSeVe, etiquetaFiltrada, filtroAtrasados, filtroPorEtiqueta, fondoDe, temaDe, tonosDe, type DestinoInicio, type Tema } from "@/lib/tablero/nuevo";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
@@ -494,6 +495,7 @@ export function Tablero({
   }, [repoDelegar]);
   // ── Un chat por persona (docs/02, sección 35) ──
   const [chat, setChat] = useState<Movimiento[] | null>(null);
+  const [vistos, setVistos] = useState<VistoHasta[]>([]);
   /** Lo que acabo de escribir y todavía no confirma la base. */
   const [enCamino, setEnCamino] = useState<Movimiento[]>([]);
   /** Lo que subí desde aquí se sigue viendo de la copia local: no parpadea al llegar el mensaje. */
@@ -503,6 +505,7 @@ export function Tablero({
       try {
         const lista = await repoDelegar.chat();
         setChat(lista);
+        setVistos(await repoDelegar.vistos());
       } catch {
         // sin conexión: se queda lo que había
       }
@@ -2253,6 +2256,16 @@ export function Tablero({
     document.addEventListener("visibilitychange", leer);
     return () => document.removeEventListener("visibilitychange", leer);
   }, [nuevo, chat, kAbierta, idCima, repoDelegar, recargarConversaciones]);
+  // «Visto»: que la otra persona lea no llega en tiempo real; se pregunta mientras lo estoy viendo.
+  const enPlatica = chatAhora.filter((m) => m.tipo === "mensaje" && (kAbierta === "chat" ? m.otro : m.fichaId) === idCima);
+  const sinVer = nuevo && Boolean(idCima) && enPlatica.at(-1)?.autor === yo && ultimoVisto(enPlatica, yo, vistos) !== enPlatica.at(-1)?.id;
+  useEffect(() => {
+    if (!sinVer) return;
+    const t = window.setInterval(() => {
+      if (document.visibilityState === "visible") repoDelegar.vistos().then(setVistos).catch(() => undefined);
+    }, 12_000);
+    return () => clearInterval(t);
+  }, [sinVer, repoDelegar]);
   // Ver Equipo da por vistos sus avisos (docs/04).
   useEffect(() => {
     if (!nuevo || vistaNueva !== "equipo") return;
@@ -2345,6 +2358,15 @@ export function Tablero({
     });
   };
 
+  const [fotos, setFotos] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (nuevo) repoDelegar.fotos().then(setFotos).catch(() => undefined);
+  }, [nuevo, repoDelegar]);
+  const caras = useMemo(() => {
+    const tonos = tonosDe(personas.map((p) => p.id));
+    return new Map(personas.map((p) => [p.name, { tono: tonos.get(p.id)!, foto: p.id === yo ? undefined : fotos[p.id] }]));
+  }, [personas, fotos, yo]);
+
   const cerrarPanel = () => {
     if (idAbierta) enfocar.current = idAbierta;
     ponerPila([]);
@@ -2376,6 +2398,7 @@ export function Tablero({
     etiquetas,
     porId,
     chat: chatAhora,
+    vistos,
     enviados: enviadosAhora,
     fichas,
     archivo,
@@ -2540,6 +2563,7 @@ export function Tablero({
   return (
     <Palabras.Provider value={nuevo ? URGE : TOQUE}>
       {nuevo ? (
+        <DarCaras value={caras}>
         <DarMundo value={mundo}>
           <Escena fondo={fondoNuevo.id} tema={temaNuevo} ver={cuantoSeVe(nVer)} noche={nochePlena} />
           <Mesa
@@ -2648,6 +2672,7 @@ export function Tablero({
             />
           ) : null}
         </DarMundo>
+        </DarCaras>
       ) : (
         <>
       <Cielo zona={zona} />
