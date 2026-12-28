@@ -845,3 +845,15 @@ Casos de prueba (`chats.test.ts`, `nuevo.test.ts`, `supabase/pruebas/chat-por-pe
 - Leyó y contestó → sin «Visto».
 - Le pregunto a otra persona por los vistos → no le dice nada de mi chat.
 - Le pido a Claude que le escriba a Lu → los dos vemos «Mensaje de Claude»; lo que escribo yo en la página no lo lleva.
+
+## 40. Ya lo estoy haciendo (28 dic 2026, decisión 236)
+
+- En Hoy, una ficha se puede marcar como «la estoy haciendo». Su círculo se pone azul y gira despacio; con menos movimiento activado, no gira.
+- Se prende con el icono de empezar, que aparece al pasar por la tarjeta, y se apaga con el de pausa. En teléfono está arriba, dentro de la ficha.
+- Al pasar el cursor por el círculo azul sale la palomita: un clic la termina, como siempre.
+- Puede haber varias. Se apaga sola al terminarla o al cambiarla de columna; reacomodarla en Hoy no la apaga. No cuenta como avance y quien la pidió no la ve.
+
+Casos de prueba (`reglas.test.ts`, `e2e/nuevo-haciendo.*.spec.ts`):
+- Está en Por hacer → no se puede prender.
+- La paso a Por hacer y la regreso a Hoy → apagada.
+- La termino y deshago → vuelve prendida.

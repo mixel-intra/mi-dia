@@ -53,6 +53,8 @@ import {
   hayFiltros,
   limpiarTitulo,
   mover,
+  ponerHaciendo,
+  seHace,
   primeraDe,
   valoresPorFiltro,
   type ContextoFiltros,
@@ -877,6 +879,20 @@ export function Tablero({
       palomear(id, origen);
     },
     [suprimirClic, palomear],
+  );
+
+  /** «Ya lo estoy haciendo»: se prende o se apaga, solo en Hoy. */
+  const alHacer = useCallback(
+    (id: string) => {
+      const ficha = fichasRef.current.find((f) => f.id === id);
+      const nueva = ficha && ponerHaciendo(ficha, !seHace(ficha), reloj());
+      if (!nueva) return;
+      ponerFichas(fichasRef.current.map((f) => (f.id === id ? nueva : f)));
+      guardar([id], () => repo.current!.hacer(id, seHace(nueva)));
+      anunciar(seHace(nueva) ? `Empezaste ${nueva.title}` : `Pausaste ${nueva.title}`);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reloj, ponerFichas, anunciar],
   );
 
   /**
@@ -2525,6 +2541,7 @@ export function Tablero({
             guardarFicha(f.id, { ...valoresHoja, ...cambios }, true);
           }}
           alMover={(col) => moverFicha(f.id, col, primeraDe(fichasRef.current, col, f.id))}
+          alHacer={() => alHacer(f.id)}
           alCrearEtiqueta={crearEtiqueta}
           alArchivar={
             f.col === "done" && !enEspera(f)
@@ -2605,6 +2622,7 @@ export function Tablero({
             alPresionar={alPresionar}
             alAbrir={alAbrir}
             alPalomear={alPalomear}
+            alHacer={alHacer}
             alTecla={alTecla}
             alFiltrar={(id) => cambiarFiltros(filtroPorEtiqueta(id, filtros))}
             atrasadas={fichas.filter((f) => coincideFecha(f, "late", contexto)).length}

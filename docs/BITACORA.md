@@ -15,12 +15,21 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-28 · Ya lo estoy haciendo
+**Hecho:** `tasks.doing_at` (`*_ya_lo_estoy_haciendo.sql`), `ponerHaciendo` y `seHace` en `reglas.ts`, el icono de empezar en la tarjeta y en la ficha, y el círculo azul.
+**Falta de esta fase:** verlo en el iPhone de Eyder.
+**Decisiones tomadas:** 236.
+**Dudas para Mixel o Eyder:** cómo enseñar quién está conectado; hay una muestra con dos opciones.
+**Siguiente paso:** publicar cuando Eyder lo pida.
+
+---
+
 ## 2026-12-28 · Detalles del chat
 **Hecho:** línea «Chat general», «Visto» (`*_vistos_del_chat.sql`, `ultimoVisto`), fotos del equipo y color para quien no tiene (`tonosDe`, `DarCaras`), «Mensaje de Claude» (`*_mensajes_de_claude.sql`) y `escribir_mensaje` en el conector.
 **Falta de esta fase:** ver «Visto» entre dos personas de verdad; en local lo simula la memoria. Mandar un mensaje desde Claude con el conector real.
 **Decisiones tomadas:** 232 a 235.
-**Dudas para Mixel o Eyder:** cómo marcar lo que ya estoy haciendo dentro de Hoy; hay tres propuestas para Eyder.
-**Siguiente paso:** publicar cuando Eyder lo pida y construir la opción que elija.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida.
 
 ---
 

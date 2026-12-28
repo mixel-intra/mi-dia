@@ -264,6 +264,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 233 | **(28 dic) «Visto» en el último mensaje leído del chat por persona.** `mis_vistos()` dice la hora solo a quien escribió; se pregunta cada 12 segundos en vez de abrir esas tablas al tiempo real. | Lo pidió Eyder. Así nadie más puede leer cuándo entró alguien. |
 | 234 | **(28 dic) Quien no tiene foto lleva un color propio, apagado.** Es la única excepción a «el color es señal»: aquí dice quién es. | Lo pidió Eyder, sin que parezca arcoíris: diez tonos con la misma luz y poca saturación. |
 | 235 | **(28 dic) Lo escrito con Claude dice «Mensaje de Claude» con su icono.** La marca la pone la base por el `client_id` del token del conector. El conector gana `escribir_mensaje`. | Lo pidió Eyder: quien lo recibe debe saber que no lo tecleó la persona. |
+| 236 | **(28 dic) «Ya lo estoy haciendo» es el círculo azul que gira, dentro de Hoy.** Sin columna nueva ni botón siempre a la vista. | Eyder eligió la opción A de tres y pidió que la palomita salga al pasar por el círculo. |
 
 ## Referencias que se consultaron
 

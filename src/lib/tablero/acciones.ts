@@ -54,6 +54,11 @@ export async function cambiarEstatusFicha(idFicha: string, texto: string): Promi
   return nucleo.cambiarEstatusFicha(await sesion(), idFicha, texto);
 }
 
+/** «Ya lo estoy haciendo» (docs/02, sección 40). */
+export async function hacerFicha(idFicha: string, si: boolean): Promise<Ficha[]> {
+  return nucleo.hacerFicha(await sesion(), idFicha, si);
+}
+
 /** Avance (docs/02, sección 7). */
 export async function cambiarAvanceFicha(idFicha: string, valor: number | null): Promise<Ficha[]> {
   return nucleo.cambiarAvanceFicha(await sesion(), idFicha, valor);

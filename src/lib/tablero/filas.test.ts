@@ -52,6 +52,7 @@ describe("Filas de public.tasks", () => {
       done_on: "2026-12-01",
       since_on: "2026-12-01",
       is_new: false,
+      doing_at: null,
     });
   });
 

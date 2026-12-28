@@ -74,6 +74,8 @@ export interface Ficha {
   progressFrom: number | null;
   /** El día local de ese punto de partida. */
   progressFromOn: string | null;
+  /** Desde cuándo la estoy haciendo (ISO, UTC); solo cuenta en Hoy. */
+  doingAt?: string | null;
 }
 
 /** Una línea del historial de la ficha (public.task_log): un estatus o un avance. */

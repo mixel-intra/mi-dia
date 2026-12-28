@@ -27,6 +27,8 @@ import {
   type ContextoFiltros,
   avanceEnBarra,
   partidaDeHoy,
+  ponerHaciendo,
+  seHace,
   textosDeAvance,
 } from "./reglas";
 import { relojDe } from "./fechas";
@@ -500,5 +502,34 @@ describe("Paquete 1 · 9. Avance desde la tarjeta", () => {
     expect(regreso.ficha.progress).toBe(40);
     expect(regreso.subio).toBe(false);
     expect(partidaDeHoy(regreso.ficha, MARTES.hoy)).toBeNull();
+  });
+});
+
+describe("02 · 40. Ya lo estoy haciendo", () => {
+  const f = ficha("a", "doing", 0);
+
+  it("se prende y se apaga en Hoy; repetirlo no cambia nada", () => {
+    const si = ponerHaciendo(f, true, LUNES)!;
+    expect(si.doingAt).toBe(LUNES.ahora);
+    expect(seHace(si)).toBe(true);
+    expect(ponerHaciendo(si, true, MARTES)).toBeNull();
+    expect(seHace(ponerHaciendo(si, false, LUNES)!)).toBe(false);
+  });
+
+  it("fuera de Hoy no aplica", () => {
+    expect(ponerHaciendo(ficha("b", "todo", 0), true, LUNES)).toBeNull();
+  });
+
+  it("reacomodarla la conserva; al cambiar de columna o terminarla se apaga", () => {
+    const si = ponerHaciendo(f, true, LUNES)!;
+    expect(seHace(colocar(si, "doing", 4, LUNES))).toBe(true);
+    expect(seHace(colocar(colocar(si, "todo", 0, LUNES), "doing", 0, MARTES))).toBe(false);
+    expect(colocar(si, "done", 0, LUNES).doingAt).toBeNull();
+  });
+
+  it("deshacer un «hecho» la deja como estaba", () => {
+    const si = ponerHaciendo(f, true, LUNES)!;
+    const r = alternarHecho([si], "a", LUNES)!.resultado;
+    expect(seHace(deshacer(r.fichas, r)[0])).toBe(true);
   });
 });

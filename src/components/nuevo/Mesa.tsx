@@ -64,6 +64,7 @@ interface Props {
   alPresionar: (e: PointerEvent<HTMLElement>) => void;
   alAbrir: (id: string) => void;
   alPalomear: (id: string, origen: { x: number; y: number }) => void;
+  alHacer: (id: string) => void;
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
   alFiltrar: (etiqueta: string | null) => void;
   /** Cuántas mías ya pasaron su fecha. */
@@ -234,6 +235,7 @@ function UnaColumna({ c, lista, ...p }: Omit<Props, "tablero"> & { c: Columna; l
                   abierta={p.abierta === f.id}
                   alAbrir={p.alAbrir}
                   alPalomear={p.alPalomear}
+                  alHacer={p.alHacer}
                   alTecla={p.alTecla}
                 />
               </Fragment>
