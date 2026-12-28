@@ -15,11 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-28 · Quién está en Mi día
+**Hecho:** punto verde (`Cara` con `vivo`), `useQuienEsta`, tabla `presence` y función `quien_esta` (`*_quien_esta.sql`).
+**Falta de esta fase:** verlo entre dos personas de verdad.
+**Decisiones tomadas:** 237.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida.
+
+---
+
 ## 2026-12-28 · Ya lo estoy haciendo
 **Hecho:** `tasks.doing_at` (`*_ya_lo_estoy_haciendo.sql`), `ponerHaciendo` y `seHace` en `reglas.ts`, el icono de empezar en la tarjeta y en la ficha, y el círculo azul.
 **Falta de esta fase:** verlo en el iPhone de Eyder.
 **Decisiones tomadas:** 236.
-**Dudas para Mixel o Eyder:** cómo enseñar quién está conectado; hay una muestra con dos opciones.
+**Dudas para Mixel o Eyder:** ninguna.
 **Siguiente paso:** publicar cuando Eyder lo pida.
 
 ---

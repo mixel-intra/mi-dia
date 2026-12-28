@@ -272,7 +272,7 @@ function MenuYo({ yo, apariencia: a, alInicio, alConfigurar }: { yo: Props["yo"]
           setAncla((x) => (x ? null : b));
         }}
       >
-        <Cara nombre={yo.nombre} foto={yo.foto} />
+        <Cara nombre={yo.nombre} foto={yo.foto} vivo />
       </button>
       {ancla ? (
         <Menu

@@ -367,6 +367,13 @@ export async function cargarFotos({ supabase }: Sesion): Promise<Record<string, 
   return Object.fromEntries(((data ?? []) as { id: string; photo: string }[]).map((f) => [f.id, f.photo]));
 }
 
+/** Quién de mi equipo tiene Mi día abierto; con `aqui`, avisa que yo también. */
+export async function quienEsta({ supabase }: Sesion, aqui: boolean): Promise<string[]> {
+  const { data, error } = await supabase.rpc("quien_esta", { p_aqui: aqui === true });
+  falla("ver quién está", error);
+  return (data ?? []) as string[];
+}
+
 /** Destacar un mensaje, o quitarlo de destacados. Solo lo veo yo. */
 export async function destacar({ supabase, uid }: Sesion, idMensaje: string, si: boolean): Promise<void> {
   const id = validarId(idMensaje);

@@ -51,6 +51,8 @@ export interface RepositorioDelegar {
   vistos(): Promise<VistoHasta[]>;
   /** Las fotos de perfil del equipo, por persona. */
   fotos(): Promise<Record<string, string>>;
+  /** Quién tiene Mi día abierto, sin mí; con `aqui`, avisa que yo también. */
+  quienEsta(aqui: boolean): Promise<string[]>;
   escribirle(otro: string, m: MensajeNuevo): Promise<{ id: string; at: string }>;
   /** Con ficha, solo lo de esa ficha; sin ella, todo el chat con esa persona. */
   leerChat(otro: string, fichaId?: string | null): Promise<void>;
@@ -400,6 +402,9 @@ export function repositorioDelegarEnMemoria(
     },
     async fotos() {
       return {};
+    },
+    async quienEsta() {
+      return ["ana", "sofia"];
     },
     async escribirle(otro, m) {
       const texto = m.nota ? TEXTO_DE_VOZ : (m.texto ?? "").replace(/\s+/g, " ").trim() || (m.archivo ? textoDeArchivo(m.archivo) : "");

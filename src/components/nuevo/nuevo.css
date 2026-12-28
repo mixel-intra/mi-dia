@@ -100,6 +100,11 @@ html[data-nuevo="claro"] .n-num { color: #fff; }
 .n-cara.s { width: 24px; height: 24px; font-size: 9.5px; }
 /* Sin foto: un pastel apagado por persona, el mismo de día y de noche. */
 .n-cara.t { background-image: linear-gradient(160deg, oklch(0.88 0.045 var(--tono)), oklch(0.75 0.07 var(--tono))); color: oklch(0.29 0.045 var(--tono)); }
+/* Está en Mi día: un punto verde en un hueco de la foto, para que se vea igual sobre cualquier fondo. */
+.n-viva { position: relative; display: grid; flex: none; }
+.n-viva.si > .n-cara { -webkit-mask: radial-gradient(circle at calc(100% - 4.5px) calc(100% - 4.5px), transparent 6.8px, #000 7.3px); mask: radial-gradient(circle at calc(100% - 4.5px) calc(100% - 4.5px), transparent 6.8px, #000 7.3px); }
+.n-viva > i { position: absolute; right: 0; bottom: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--n-verde); animation: n-aparece 0.3s ease-out; }
+html[data-nuevo="claro"] .n-viva > i { background: #1fa855; }
 
 /* ── Encabezado y columnas ── */
 .n-esc { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); }

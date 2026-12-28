@@ -857,3 +857,15 @@ Casos de prueba (`reglas.test.ts`, `e2e/nuevo-haciendo.*.spec.ts`):
 - Está en Por hacer → no se puede prender.
 - La paso a Por hacer y la regreso a Hoy → apagada.
 - La termino y deshago → vuelve prendida.
+
+## 41. Quién está en Mi día (28 dic 2026, decisión 237)
+
+- Un punto verde sobre la foto de quien tiene Mi día abierto y se movió en los últimos 5 minutos. Sale en Chats, en su chat, en Equipo y en mi propia foto. Sin punto, no está.
+- Es automático: no hay estados que poner a mano, ni amarillo, ni rojo, ni gris.
+- Al cerrar, el punto se quita solo en unos 3 minutos. En los demás se actualiza cada minuto.
+- Nadie ve la hora en que alguien entró o se fue.
+
+Casos de prueba (`presencia.test.ts`, `supabase/pruebas/quien-esta.test.ts`, `e2e/nuevo-quien-esta.*.spec.ts`):
+- 5 minutos sin moverme → se apaga; me muevo → vuelve.
+- Deja de avisar 151 segundos → ya no sale a los demás.
+- Alguien de otro equipo → no le sale.

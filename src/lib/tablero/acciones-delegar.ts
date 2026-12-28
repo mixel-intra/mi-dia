@@ -138,6 +138,10 @@ export async function cargarVistos(): Promise<VistoHasta[]> {
   return nucleo.cargarVistos(await sesion());
 }
 
+export async function quienEsta(aqui: boolean): Promise<string[]> {
+  return nucleo.quienEsta(await sesion(), aqui);
+}
+
 export async function cargarFotos(): Promise<Record<string, string>> {
   return nucleo.cargarFotos(await sesion());
 }

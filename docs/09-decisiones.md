@@ -265,6 +265,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 234 | **(28 dic) Quien no tiene foto lleva un color propio, apagado.** Es la única excepción a «el color es señal»: aquí dice quién es. | Lo pidió Eyder, sin que parezca arcoíris: diez tonos con la misma luz y poca saturación. |
 | 235 | **(28 dic) Lo escrito con Claude dice «Mensaje de Claude» con su icono.** La marca la pone la base por el `client_id` del token del conector. El conector gana `escribir_mensaje`. | Lo pidió Eyder: quien lo recibe debe saber que no lo tecleó la persona. |
 | 236 | **(28 dic) «Ya lo estoy haciendo» es el círculo azul que gira, dentro de Hoy.** Sin columna nueva ni botón siempre a la vista. | Eyder eligió la opción A de tres y pidió que la palomita salga al pasar por el círculo. |
+| 237 | **(28 dic) Quién está: solo un punto verde, automático.** La app avisa cada minuto (`quien_esta`) en vez de abrir un canal en vivo; la hora no sale de la base. | Eyder eligió la opción A. En Mi día el rojo es «urge», y nadie cambia su estado a mano. |
 
 ## Referencias que se consultaron
 

@@ -123,15 +123,22 @@ export function iniciales(nombre: string): string {
 }
 
 /** La foto y el tono de cada quien, por nombre. */
-const Caras = createContext<ReadonlyMap<string, { tono: number; foto?: string }>>(new Map());
+const Caras = createContext<ReadonlyMap<string, { tono: number; foto?: string; aqui?: boolean }>>(new Map());
 export const DarCaras = Caras.Provider;
 
-export function Cara({ nombre, foto: propia, chica }: { nombre: string; foto?: string | null; chica?: boolean }) {
+export function Cara({ nombre, foto: propia, chica, vivo }: { nombre: string; foto?: string | null; chica?: boolean; /** Con punto verde si está en Mi día. */ vivo?: boolean }) {
   const suya = useContext(Caras).get(nombre);
   const foto = propia ?? suya?.foto;
-  return (
+  const cara = (
     <span className={`n-cara${chica ? " s" : ""}${suya && !foto ? " t" : ""}`} aria-hidden="true" style={(foto ? { backgroundImage: `url("${foto}")` } : suya ? { "--tono": suya.tono } : undefined) as CSSProperties}>
       {foto ? "" : iniciales(nombre)}
+    </span>
+  );
+  if (!vivo) return cara;
+  return (
+    <span className={`n-viva${suya?.aqui ? " si" : ""}`}>
+      {cara}
+      {suya?.aqui ? <i role="img" aria-label="Está en Mi día" title="Está en Mi día" /> : null}
     </span>
   );
 }

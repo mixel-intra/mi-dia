@@ -161,6 +161,7 @@ import { Buscar } from "../nuevo/Buscar";
 import { Equipo } from "../nuevo/Equipo";
 import { ListaChats } from "../nuevo/ListaChats";
 import { DarCaras } from "../nuevo/iconos";
+import { useQuienEsta } from "./useQuienEsta";
 import { DarMundo, type MensajePorMandar, type Mundo, type Pagina } from "../nuevo/mundo";
 import { prepararLiga } from "../nuevo/preparar";
 import { PanelEnviada } from "../nuevo/PanelEnviada";
@@ -2378,10 +2379,11 @@ export function Tablero({
   useEffect(() => {
     if (nuevo) repoDelegar.fotos().then(setFotos).catch(() => undefined);
   }, [nuevo, repoDelegar]);
+  const { aqui, otros: enMiDia } = useQuienEsta(nuevo, repoDelegar.quienEsta);
   const caras = useMemo(() => {
     const tonos = tonosDe(personas.map((p) => p.id));
-    return new Map(personas.map((p) => [p.name, { tono: tonos.get(p.id)!, foto: p.id === yo ? undefined : fotos[p.id] }]));
-  }, [personas, fotos, yo]);
+    return new Map(personas.map((p) => [p.name, { tono: tonos.get(p.id)!, foto: p.id === yo ? undefined : fotos[p.id], aqui: p.id === yo ? aqui : enMiDia.includes(p.id) }]));
+  }, [personas, fotos, yo, aqui, enMiDia]);
 
   const cerrarPanel = () => {
     if (idAbierta) enfocar.current = idAbierta;
