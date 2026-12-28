@@ -15,6 +15,33 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-27 · Diseño nuevo: temas sin recuadro y teclado en iPhone
+**Hecho:** nombre chico en vez de recuadro por tema (`Platica.tsx`, `chats.css`), `useTeclado` en `Telefono.tsx` con `huecoDelTeclado` (`nuevo.ts`), puntitos más juntos y botón de crear de vidrio. Visto en el simulador de iPhone (iOS 27.3).
+**Falta de esta fase:** probarlo en un iPhone real.
+**Decisiones tomadas:** 222 a 225.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** lo que Eyder diga después de probarlo.
+
+---
+
+## 2026-12-27 · Diseño nuevo: temas en el chat y salidas a la izquierda
+**Hecho:** `porTemas` en `chats.ts` (recuadros y «N anteriores»), `Salida` y `CabezaChat` en `Panel.tsx`, encabezado del chat flotante en teléfono. Pruebas en `chats.test.ts` y `e2e/nuevo.*.spec.ts`. Sin cambios en la base.
+**Falta de esta fase:** probarlo en un iPhone real.
+**Decisiones tomadas:** 219 a 221.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** lo que Eyder diga después de probarlo.
+
+---
+
+## 2026-12-27 · Diseño nuevo: teléfono, un solo filtro y notas
+**Hecho:** menú de abajo que se recoge, puntitos, Recibidos solo con algo, un filtro para estado y etiqueta (`Filtro.tsx`), placa de cada persona en teléfono, color de la barra del iPhone igual al fondo, notas en «Más detalles» e ícono de «urge» en rojo lleno. Lo de teléfono está en `Telefono.tsx`. Pruebas: `nuevo.test.ts`, `e2e/nuevo.*.spec.ts` (axe en claro y oscuro). Sin cambios en la base.
+**Falta de esta fase:** probarlo en un iPhone real; solo se vio en emulación.
+**Decisiones tomadas:** 215 a 218.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** lo que Eyder diga después de probarlo.
+
+---
+
 ## 2026-12-27 · Diseño nuevo, etapa 2: Chats por persona, Equipo, Buscar y Archivo
 **Hecho:** los cuatro ya son los de la muestra. Migración `20261227120000_chat_por_persona.sql` (solo agrega). Reglas en `src/lib/tablero/chats.ts`; interfaz en `src/components/nuevo/` (`ListaChats`, `PanelesChat`, `Platica`, `Equipo`, `PanelEnviada`, `Buscar`, `chats.css`) con el contexto `mundo.ts`. Pruebas: `chats.test.ts`, `chat-por-persona.test.ts` y `e2e/nuevo.*.spec.ts` (axe en claro y oscuro). Comparado con la muestra a 1440 px; en teléfono, revisado a 390 px.
 **Falta de esta fase:** probarlo en un iPhone real y entre dos personas reales. Configuración sigue siendo la de siempre con la paleta nueva.

@@ -243,6 +243,17 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 212 | «Visto» no pasó al chat nuevo | La muestra aprobada no lo trae. Se puede regresar si lo extrañan. | E |
 | 213 | El orden de Equipo se congela mientras se mira | Si las columnas brincan al leer o aprobar, se pierde el lugar. | E |
 | 214 | Archivo, avisos y destacados viven en el mismo panel de la derecha | Un solo lugar donde se abren las cosas, con «Regresar». | E |
+| 215 | En teléfono el menú de abajo está recogido en un botón redondo a la izquierda; se abre al tocarlo o al subir y se recoge al bajar. Lleva cinco: Mi día, Equipo, Chats, Avisos y tú. «+» flota a la derecha y Buscar sube al encabezado | Pedido de Eyder: más limpio, como X | E |
+| 216 | Un solo filtro, en ícono junto al título, para Mi día y Equipo: estado y etiqueta juntos. Lo elegido sale en pastillas con tache | Pedido de Eyder: la etiqueta aparte no tenía caso y en teléfono el encabezado no cabía | E |
+| 217 | Recibidos solo sale si hay algo, y en teléfono regresan los puntitos para saltar de columna | Pedido de Eyder | E |
+| 218 | Las notas viven en «Más detalles»; si ya hay notas, el botón dice «Más detalles y notas» | Pedido de Eyder; el aviso es para que nadie se pierda notas que le mandaron | E |
+| 219 | En el chat, los mensajes seguidos de una ficha van en un recuadro de línea delgada con su título; lo suelto queda fuera. De más de 5 se ven los últimos 4 y «N anteriores» abre la ficha | Eyder: dos temas seguidos parecían el mismo y uno largo se hacía interminable. Sin colores por tema: el color es señal | E |
+| 220 | Una sola salida por página y siempre a la izquierda: flecha si regresa (y siempre en teléfono), tache si cierra | Pedido de Eyder: es a lo que ya estamos acostumbrados | E |
+| 221 | En teléfono el encabezado del chat flota sobre los mensajes, que se desvanecen debajo | Pedido de Eyder, tomado de WhatsApp con nuestra forma | E |
+| 222 | Los temas del chat pierden el recuadro (cambia la 219): nombre chico y gris, y espacio entre temas. Lo de «N anteriores» sigue | Eyder: el recuadro se veía feo; pesaba más que los mensajes | E |
+| 223 | Con el teclado abierto en teléfono, el panel se ajusta a lo que queda a la vista | Safari empujaba la página y la flecha de regresar desaparecía | C |
+| 224 | El botón de crear es de vidrio, como el menú; ya no blanco (negro en claro) | Eyder: contrastaba mucho; competía con lo que sí pide respuesta | E |
+| 225 | El «+» y la lupa de Equipo van sin fondo; en escritorio aparece al pasar el mouse | Eyder: parecía seleccionado y pesaba más que el nombre | E |
 
 ## Referencias que se consultaron
 

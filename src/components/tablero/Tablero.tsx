@@ -41,6 +41,7 @@ import {
   cambiarAvance,
   cambiarEstatus,
   coincide,
+  coincideFecha,
   combinar,
   crear,
   creadasPor,
@@ -155,7 +156,7 @@ import { Inicio } from "../nuevo/Inicio";
 import { Mesa } from "../nuevo/Mesa";
 import { Panel, type ControlPanel } from "../nuevo/Panel";
 import { Buscar } from "../nuevo/Buscar";
-import { Equipo, FiltrosEquipo } from "../nuevo/Equipo";
+import { Equipo } from "../nuevo/Equipo";
 import { ListaChats } from "../nuevo/ListaChats";
 import { DarMundo, type Mundo, type Pagina } from "../nuevo/mundo";
 import { PanelEnviada } from "../nuevo/PanelEnviada";
@@ -164,7 +165,7 @@ import { conPendiente, enOrden, MOVIMIENTO_VACIO, type FiltroEquipo, type Movimi
 import { PanelAvisos } from "../nuevo/PanelAvisos";
 import { PanelFicha } from "../nuevo/PanelFicha";
 import { cieloA } from "@/lib/cielo/cielo";
-import { CLAVES_NUEVO, cuantoSeVe, etiquetaFiltrada, filtroPorEtiqueta, fondoDe, temaDe, type DestinoInicio, type Tema } from "@/lib/tablero/nuevo";
+import { CLAVES_NUEVO, cuantoSeVe, etiquetaFiltrada, filtroAtrasados, filtroPorEtiqueta, fondoDe, temaDe, type DestinoInicio, type Tema } from "@/lib/tablero/nuevo";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
@@ -2493,7 +2494,8 @@ export function Tablero({
         <DarMundo value={mundo}>
           <Escena fondo={fondoNuevo.id} tema={temaNuevo} ver={cuantoSeVe(nVer)} noche={nochePlena} />
           <Mesa
-            columnas={columnasVistas}
+            // Recibidos solo sale si hay algo (docs/02 §36).
+            columnas={columnasVistas.filter(({ c, lista }) => c.id !== "inbox" || lista.length)}
             tablero={tablero}
             arrastre={arrastre}
             etiquetas={etiquetas}
@@ -2521,7 +2523,8 @@ export function Tablero({
             oculta={enHome}
             vista={vistaNueva}
             equipo={<Equipo etiqueta={etiquetaFiltrada(filtros)} filtro={filtroEquipo} traer={traer} />}
-            filtrosEquipo={<FiltrosEquipo filtro={filtroEquipo} alElegir={setFiltroEquipo} />}
+            filtroEquipo={filtroEquipo}
+            alFiltroEquipo={setFiltroEquipo}
             chats={<ListaChats abierta={chatsAbiertos} alCerrar={() => setChatsAbiertos(false)} />}
             chatsAbiertos={chatsAbiertos}
             sinLeer={sinLeer.length}
@@ -2530,7 +2533,9 @@ export function Tablero({
             alAbrir={alAbrir}
             alPalomear={alPalomear}
             alTecla={alTecla}
-            alFiltrar={(id) => cambiarFiltros(filtroPorEtiqueta(id))}
+            alFiltrar={(id) => cambiarFiltros(filtroPorEtiqueta(id, filtros))}
+            atrasadas={fichas.filter((f) => coincideFecha(f, "late", contexto)).length}
+            alAtrasadas={(si) => cambiarFiltros(filtroAtrasados(si, filtros))}
             alCrear={() =>
               setHoja({ tipo: "crear", col: colActual === "doing" && window.innerWidth <= 700 && vistaNueva === "dia" ? "doing" : "todo", para: cima?.k === "chat" ? cima.id : undefined })
             }

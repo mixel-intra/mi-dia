@@ -164,30 +164,12 @@ export function Equipo({ etiqueta, filtro, traer }: Props) {
   );
 }
 
-/** «Todos», «Por revisar 2», «Atrasados 1»: solo salen si hay algo que filtrar. */
-export function FiltrosEquipo({ filtro, alElegir }: { filtro: FiltroEquipo; alElegir: (f: FiltroEquipo) => void }) {
+export function useCuentasEquipo() {
   const { enviados, recien, hoy } = useMundo();
-  const revisar = enviados.filter((e) => esperaVistoBueno(e) && e.id !== recien).length;
-  const tarde = enviados.filter((e) => atrasado(e, hoy)).length;
-  const caja = useRef<HTMLDivElement>(null);
-  if (!revisar && !tarde && !filtro) return null;
-  const opciones: [FiltroEquipo, string, number][] = [
-    ["", "Todos", 1],
-    ["revisar", `Por revisar ${revisar}`, revisar],
-    ["atrasados", `Atrasados ${tarde}`, tarde],
-  ];
-  return (
-    <div className="n-seg" role="group" aria-label="Filtrar equipo" ref={caja}>
-      <Pastilla de='[aria-pressed="true"]' clave={`${filtro}${revisar}${tarde}`} />
-      {opciones
-        .filter(([f, , n]) => n || f === filtro)
-        .map(([f, texto]) => (
-          <button type="button" key={f} aria-pressed={f === filtro} onClick={() => alElegir(f)}>
-            {texto}
-          </button>
-        ))}
-    </div>
-  );
+  return {
+    revisar: enviados.filter((e) => esperaVistoBueno(e) && e.id !== recien).length,
+    atrasados: enviados.filter((e) => atrasado(e, hoy)).length,
+  };
 }
 
 /** El fondo del botón elegido, que se desliza al siguiente. */

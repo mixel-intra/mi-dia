@@ -3,7 +3,8 @@
 // El tablero del diseño nuevo: el menú de la izquierda (abajo en teléfono), el encabezado y las
 // cinco columnas sobre el vidrio. Aquí no hay reglas ni guardado: todo llega de Tablero.tsx.
 
-import { Fragment, useEffect, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import type { FiltroEquipo } from "@/lib/tablero/chats";
 import type { Conversacion } from "@/lib/tablero/delegar";
 import { quienAprueba } from "@/lib/tablero/delegar";
 import { etiquetaFiltrada, FONDOS, type Tema } from "@/lib/tablero/nuevo";
@@ -11,12 +12,13 @@ import type { Columna, Etiqueta, Ficha, Filtros } from "@/lib/tablero/tipos";
 import type { EstadoArrastre } from "../tablero/useArrastre";
 import { useEnNavegador, useMedio } from "../tablero/useGuardado";
 import { movimientoReducido } from "../tablero/useFlip";
-import { BotonMenu, MenuEtiqueta } from "./campos";
 import { Pastilla } from "./Equipo";
 import { Detalles, estiloFoto, rutaMini } from "./Escena";
 import { Cara, Icono, Isotipo } from "./iconos";
 import { Menu } from "./Menu";
 import { Tarjeta } from "./Tarjeta";
+import { BotonFiltro, PastillasFiltro } from "./Filtro";
+import { Puntos, useMenuDeAbajo, useTeclado } from "./Telefono";
 
 export interface Apariencia {
   fondo: string;
@@ -51,7 +53,8 @@ interface Props {
   /** Qué se ve en medio. */
   vista: "dia" | "equipo";
   equipo: ReactNode;
-  filtrosEquipo: ReactNode;
+  filtroEquipo: FiltroEquipo;
+  alFiltroEquipo: (f: FiltroEquipo) => void;
   /** La columna de Chats, junto al menú. */
   chats: ReactNode;
   chatsAbiertos: boolean;
@@ -63,6 +66,9 @@ interface Props {
   alPalomear: (id: string, origen: { x: number; y: number }) => void;
   alTecla: (e: KeyboardEvent<HTMLElement>, id: string) => void;
   alFiltrar: (etiqueta: string | null) => void;
+  /** Cuántas mías ya pasaron su fecha. */
+  atrasadas: number;
+  alAtrasadas: (si: boolean) => void;
   alCrear: () => void;
   alInicio: () => void;
   alVista: (v: "dia" | "equipo") => void;
@@ -78,7 +84,6 @@ interface Props {
 export function Mesa({ tablero, ...p }: Props) {
   const { apariencia: a } = p;
   const fondo = FONDOS.find((f) => f.id === a.fondo) ?? FONDOS[0];
-  const filtrada = etiquetaFiltrada(p.filtros);
   // En el servidor no se sabe qué foto eligió: se pinta al llegar al navegador.
   const enNavegador = useEnNavegador();
   const foto = enNavegador ? estiloFoto(fondo, p.noche) : undefined;
@@ -91,15 +96,45 @@ export function Mesa({ tablero, ...p }: Props) {
   // Al volver de Equipo las columnas entran como allá; al abrir la app ya tienen su entrada.
   const [volvio, setVolvio] = useState(false);
   if (vista === "equipo" && !volvio) setVolvio(true);
+  const telefono = useMedio("(max-width: 700px)");
+  const abajo = useMenuDeAbajo(telefono);
+  useTeclado(telefono);
+  const riel = useRef<HTMLElement>(null);
+  const filtro = {
+    vista,
+    etiquetas: p.etiquetas,
+    etiqueta: etiquetaFiltrada(p.filtros),
+    estado: vista === "equipo" ? p.filtroEquipo : p.filtros.fechas.includes("late") ? ("atrasados" as const) : "",
+    atrasadas: p.atrasadas,
+    alEtiqueta: p.alFiltrar,
+    alEstado: vista === "equipo" ? p.alFiltroEquipo : (f: FiltroEquipo) => p.alAtrasadas(f === "atrasados"),
+  } as const;
+  const pendienteDeVer = p.avisos.urge ? " r" : p.porRevisar ? " a" : p.sinLeer || p.avisos.n ? "" : null;
+  const avisosDice = `Avisos${p.avisos.n ? `: ${p.avisos.n} ${p.avisos.n === 1 ? "nuevo" : "nuevos"}` : ""}`;
   return (
     <>
       <div className="n-foto" style={foto} aria-hidden="true" />
-      <div className={`app n-win${p.panel ? " con-panel" : ""}${p.chatsAbiertos ? " con-chats" : ""}${p.oculta ? " oculta" : ""}`} inert={p.oculta}>
+      <div className={`app n-win${p.panel ? " con-panel" : ""}${p.chatsAbiertos ? " con-chats" : ""}${p.oculta ? " oculta" : ""}${abajo.abierto ? " con-menu" : ""}`} inert={p.oculta} onScrollCapture={abajo.alDesplazar}>
         <div className="n-foto n-vid" style={foto} aria-hidden="true" />
         <div className="n-tinte" aria-hidden="true" />
         {a.anima ? <Detalles fondo={fondo.id} dentro /> : null}
 
-        <nav className="n-riel" aria-label="Principal">
+        {telefono ? (
+          <button
+            type="button"
+            className="n-abremenu"
+            aria-label={`Menú${pendienteDeVer === null ? "" : ", hay novedades"}`}
+            aria-expanded={abajo.abierto}
+            onClick={() => {
+              abajo.setAbierto(true);
+              requestAnimationFrame(() => riel.current?.querySelector<HTMLElement>("[aria-current]")?.focus({ preventScroll: true }));
+            }}
+          >
+            <Icono i="menu" />
+            {pendienteDeVer === null ? null : <i className={`n-punto${pendienteDeVer}`} />}
+          </button>
+        ) : null}
+        <nav className="n-riel" aria-label="Principal" ref={riel}>
           <button type="button" className="n-logo" aria-label="Ir al inicio" title="Inicio" onClick={p.alInicio}>
             <Isotipo />
           </button>
@@ -115,12 +150,16 @@ export function Mesa({ tablero, ...p }: Props) {
             <Icono i="burbuja" />
             {p.sinLeer ? <span className="n-num">{p.sinLeer}</span> : null}
           </button>
-          <button type="button" className="n-cuatro" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={p.alBuscar}>
-            <Icono i="lupa" />
-          </button>
-          <button type="button" className="n-mas" aria-label="Nuevo pendiente" onClick={p.alCrear}>
-            <Icono i="mas" />
-          </button>
+          {telefono ? (
+            <button type="button" className="n-cuatro" aria-label={avisosDice} title="Avisos" onClick={p.alAvisos}>
+              <Icono i="campana" />
+              {p.avisos.n ? <i className={`n-punto${p.avisos.urge ? " r" : ""}`} /> : null}
+            </button>
+          ) : (
+            <button type="button" className="n-cuatro" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={p.alBuscar}>
+              <Icono i="lupa" />
+            </button>
+          )}
           <button type="button" className="n-luz" aria-label={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} title={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} onClick={a.alTema}>
             <Icono i={a.tema === "claro" ? "sol" : "luna"} />
           </button>
@@ -131,18 +170,21 @@ export function Mesa({ tablero, ...p }: Props) {
         <div className="n-esc" onClick={(e) => p.panel && !(e.target as Element).closest("button, .card, input") && p.alTocarFuera()}>
           <header>
             <h1 key={vista}>{vista === "dia" ? "Mi día" : "Equipo"}</h1>
-            {vista === "equipo" ? p.filtrosEquipo : null}
-            <BotonMenu
-              nombre="Filtrar"
-              className={`n-chip${filtrada ? " si" : ""}`}
-              menu={(m) => <MenuEtiqueta {...m} etiquetas={p.etiquetas} valor={filtrada} vacio="Todas" alElegir={p.alFiltrar} />}
-            >
-              {(filtrada && p.porId.get(filtrada)?.name) || "Etiqueta"}
-            </BotonMenu>
-            <button type="button" className="n-x n-campana" aria-label={`Avisos${p.avisos.n ? `: ${p.avisos.n} ${p.avisos.n === 1 ? "nuevo" : "nuevos"}` : ""}`} title="Avisos" onClick={p.alAvisos}>
-              <Icono i="campana" />
-              {p.avisos.n ? <i className={`n-punto${p.avisos.urge ? " r" : ""}`} /> : null}
-            </button>
+            <BotonFiltro {...filtro} />
+            {telefono ? (
+              <button type="button" className="n-x n-lupa" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={p.alBuscar}>
+                <Icono i="lupa" />
+              </button>
+            ) : null}
+            <PastillasFiltro {...filtro} />
+            {telefono ? (
+              <Puntos vista={vista} />
+            ) : (
+              <button type="button" className="n-x n-campana" aria-label={avisosDice} title="Avisos" onClick={p.alAvisos}>
+                <Icono i="campana" />
+                {p.avisos.n ? <i className={`n-punto${p.avisos.urge ? " r" : ""}`} /> : null}
+              </button>
+            )}
           </header>
           <main className={`n-tablero${volvio ? " vuelve" : ""}`} id="board" ref={tablero} hidden={vista !== "dia"} aria-label="Tablero" onPointerDown={p.alPresionar}>
             {p.columnas.map(({ c, lista }) => (

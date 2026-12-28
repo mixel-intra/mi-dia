@@ -783,3 +783,30 @@ Casos de prueba (`chats.test.ts`, `chat-por-persona.test.ts`, `e2e/nuevo.*.spec.
 - Apruebo y deshago antes de que se guarde → vuelve a «Por revisar».
 - «Le falta» con motivo → regresa a «Lo trabaja hoy» y el motivo queda en la plática.
 - Nora está en «Más personas» y la toco → su columna queda a la vista.
+
+## 36. Teléfono y filtro (27 dic 2026, decisiones 215 a 218)
+
+- **Recibidos** solo sale si tiene algo que enseñar.
+- **Puntitos** (teléfono): uno por columna o persona, debajo del título. Tocar uno lleva ahí; el encendido es donde estás.
+- **Menú de abajo** (teléfono): recogido en un botón redondo a la izquierda, con un punto si hay novedades. Se abre al tocarlo o al subir 24 px; se recoge al bajar, al cambiar de columna o al tocar fuera. El rebote en las orillas no cuenta.
+- **Filtro.** Un ícono junto al título, en Mi día y en Equipo. Mi día: «Atrasados» y etiquetas. Equipo: «Por revisar», «Atrasados» y etiquetas. Un estado sin nada no se ofrece. Estado y etiqueta se combinan; cada uno sale en su pastilla y se quita con el tache. La etiqueta se conserva entre Mi día y Equipo; el estado es de cada vista.
+- **Notas** en «Más detalles», en lo mío y en lo que pedí. Al crear siguen a la vista.
+
+Casos de prueba (`nuevo.test.ts`, `e2e/nuevo.*.spec.ts`):
+- Subo 24 px → se abre el menú; bajo 24 px → se recoge; menos no hace nada.
+- Filtro atrasados y una etiqueta, y quito atrasados → queda la etiqueta.
+- Sin nada en Recibidos → cuatro columnas y cuatro puntitos.
+- La ficha tiene notas y «Más detalles» está cerrado → el botón lo dice.
+
+## 37. Temas en el chat y salidas (27 dic 2026, decisiones 219 a 221)
+
+- **Temas.** En el chat de una persona, los mensajes seguidos sobre la misma ficha, de los dos, van juntos bajo el nombre de la ficha: chico, gris y del lado de quien escribe primero. Los separa el espacio, sin recuadro. Lo suelto no lleva nombre. Un cambio de día o algo que pasó con una ficha empieza otro grupo.
+- **Tema largo.** Si pasa de 5 mensajes seguidos se ven los últimos 4 y arriba dice «N anteriores»; tocarlo abre la ficha, donde está todo. Lo que no se había leído al abrir el chat nunca se esconde, ni lo que le sigue.
+- **Respuesta a algo escondido:** tocar la cita abre la ficha en ese mensaje.
+- **Teclado (teléfono).** Con el teclado abierto, la página del panel mide lo que queda a la vista: el encabezado y el campo siguen ahí, y el último mensaje junto al campo.
+- **Salidas.** Cada página del panel y la lista de Chats tienen una sola salida, a la izquierda.
+
+Casos de prueba (`chats.test.ts`, `e2e/nuevo.*.spec.ts`):
+- 5 mensajes del mismo tema → se ven los 5; 6 → 4 y «2 anteriores».
+- 9 del mismo tema y el tercero sin leer → se ven del tercero en adelante.
+- Abro una ficha desde Avisos → la flecha regresa a Avisos.

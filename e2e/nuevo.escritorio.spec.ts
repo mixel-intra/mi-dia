@@ -28,7 +28,7 @@ test("el inicio dice qué espera, lleva a su lugar y Esc va y viene", async ({ p
   await inicio.getByRole("button", { name: /por revisar/ }).click();
   await expect(inicio).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Equipo");
-  await expect(page.locator(".n-seg [aria-pressed=true]")).toHaveText("Por revisar 1");
+  await expect(page.locator(".n-pastillas button")).toHaveText("Por revisar");
   await page.locator(".n-logo").click();
   await inicio.getByRole("button", { name: /mensaje/ }).click();
   await expect(page.locator(".n-chats")).toBeVisible();
@@ -97,11 +97,15 @@ test("la ficha guarda cada cambio sin botón de guardar", async ({ page }) => {
   await expect(columna(page, "review")).toContainText("Definir la oferta de enero");
 
   // A medio escribir, abrir otra ficha guarda lo escrito en la primera.
+  await expect(p.getByLabel("Notas")).toHaveCount(0);
+  await p.getByRole("button", { name: /^Más detalles/ }).click();
   await p.getByLabel("Notas").fill("Ver con Ana");
   await ficha(page, "Armar caso de éxito").click();
   await expect(p.getByLabel("Título")).toHaveValue(/Armar caso de éxito/);
+  await p.getByRole("button", { name: /^Más detalles/ }).click();
   await expect(p.getByLabel("Notas")).not.toHaveValue("Ver con Ana");
   await ficha(page, "Definir la oferta").click();
+  await p.getByRole("button", { name: "Más detalles y notas" }).click();
   await expect(p.getByLabel("Notas")).toHaveValue("Ver con Ana");
 
   // Esc cierra el panel, no el tablero, también a medio escribir.
@@ -111,6 +115,7 @@ test("la ficha guarda cada cambio sin botón de guardar", async ({ page }) => {
   await expect(page.locator(".n-inicio")).toHaveCount(0);
   await expect(ficha(page, "Definir la oferta")).toBeFocused();
   await page.keyboard.press("Enter");
+  await p.getByRole("button", { name: /^Más detalles/ }).click();
   await expect(p.getByLabel("Notas")).toHaveValue("Ver con Ana y Diego");
 });
 
@@ -152,7 +157,7 @@ test("palomear y archivar", async ({ page }) => {
   await expect(columna(page, "done")).toContainText("Cotizar licencias");
   // Ya hecha, no se ofrece pedir visto bueno: eso lo decide quien manda la tarea.
   await ficha(page, "Cotizar licencias").click();
-  await expect(panel(page).getByLabel("Notas")).toBeVisible();
+  await expect(panel(page).getByLabel("Título")).toBeVisible();
   await expect(panel(page)).not.toContainText(/visto bueno|lo revise/i);
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
@@ -181,8 +186,7 @@ test("avisos a la derecha: cada uno lleva a su lugar", async ({ page }) => {
   await p.locator(".n-aviso", { hasText: "Diego te avisó que urge" }).click();
   await expect(p.getByLabel("Título")).toHaveValue(/Aprobar el presupuesto/);
   await expect(p.locator(".n-pla .n-ev", { hasText: "urge" })).toContainText("Diego avisó que urge");
-  await p.getByRole("button", { name: "Cerrar" }).click();
-  await page.locator(".n-campana").click();
+  await p.getByRole("button", { name: "Regresar" }).click();
   await p.getByRole("button", { name: "Marcar todo visto" }).click();
   await expect(p.getByRole("button", { name: "Marcar todo visto" })).toHaveCount(0);
   await expect(page.locator(".n-campana .n-punto")).toHaveCount(0);
@@ -200,15 +204,28 @@ test("nunca dice «toque»: se avisa que urge", async ({ page }) => {
   expect(await page.locator("body").innerText()).not.toMatch(/toque/i);
 });
 
-test("filtrar por etiqueta y quitar el filtro", async ({ page }) => {
-  await abrirTablero(page, "?nuevo");
+test("un solo filtro junta atrasados y etiqueta; cada uno se quita con su tache", async ({ page }) => {
+  await abrirTablero(page, "?nuevo&visto&muchos");
   const antes = await page.locator(".card").count();
-  await page.locator(".n-chip").click();
-  await elegir(page, "Ventas");
-  await expect(page.locator(".n-chip")).toContainText("Ventas");
-  await expect.poll(() => page.locator(".card").count()).toBeLessThan(antes);
-  await page.locator(".n-chip").click();
-  await elegir(page, "Todas");
+  const pastillas = page.locator(".n-pastillas button");
+  await page.locator(".n-filtrar").click();
+  await elegir(page, "Atrasados 1");
+  await expect(page.locator(".card")).toHaveCount(1);
+  await expect(columna(page, "doing")).toContainText("Era para ayer");
+  await page.locator(".n-filtrar").click();
+  await elegir(page, "Operación");
+  await expect(pastillas).toHaveText(["Atrasados", "Operación"]);
+  await page.getByRole("button", { name: "Quitar filtro Atrasados" }).click();
+  await expect(pastillas).toHaveText(["Operación"]);
+  await expect.poll(() => page.locator(".card").count()).toBeGreaterThan(1);
+  // La etiqueta sigue en Equipo; elegirla otra vez la quita.
+  await page.locator(".n-dos").click();
+  await expect(pastillas).toHaveText(["Operación"]);
+  await page.locator(".n-filtrar").click();
+  await expect(page.locator(".n-pop")).toContainText("Por revisar 1");
+  await elegir(page, "Operación");
+  await expect(pastillas).toHaveCount(0);
+  await page.locator(".n-uno").click();
   await expect(page.locator(".card")).toHaveCount(antes);
 });
 
@@ -283,7 +300,8 @@ test("Equipo: «Le falta» pregunta qué y la regresa", async ({ page }) => {
   await expect(panel(page).locator(".n-g", { hasText: "Falta la semana pasada" })).toBeVisible();
   await expect(panel(page).locator(".n-rev")).toHaveCount(0);
   await expect(carta(page, "Reporte de leads")).toContainText("Lo trabaja hoy");
-  await expect(page.locator(".n-seg")).toHaveCount(0);
+  await page.locator(".n-filtrar").click();
+  await expect(page.locator(".n-pop")).not.toContainText("Por revisar");
 });
 
 test("Equipo: con mucha gente, las demás esperan y se traen al frente", async ({ page }) => {
@@ -294,7 +312,8 @@ test("Equipo: con mucha gente, las demás esperan y se traen al frente", async (
   await page.keyboard.type("nora");
   await page.keyboard.press("Enter");
   await expect(page.locator('.n-persona[aria-label="Nora Paz"]')).toBeInViewport();
-  await page.getByRole("button", { name: "Atrasados 1" }).click();
+  await page.locator(".n-filtrar").click();
+  await elegir(page, "Atrasados 1");
   await expect(page.locator(".n-persona")).toHaveCount(1);
   await expect(page.locator(".n-persona")).toHaveAttribute("aria-label", "Iván Mora");
 });
@@ -343,7 +362,7 @@ test("un chat por persona: leer, escribir, responder y destacar", async ({ page 
   await p.getByLabel("Tu respuesta").fill("Va, gracias");
   await page.keyboard.press("Enter");
   const mia = p.locator(".n-g.yo", { hasText: "Va, gracias" });
-  await expect(mia).toContainText("Enviar accesos del pixel");
+  await expect(p.getByRole("region", { name: "Enviar accesos del pixel al cliente nuevo" }).last()).toContainText("Va, gracias");
   await expect(mia).toContainText("Hoy queda");
 
   await suyo.hover();
@@ -354,6 +373,28 @@ test("un chat por persona: leer, escribir, responder y destacar", async ({ page 
   await expect(p.locator(".n-pla .n-g", { hasText: "Va, gracias" })).toBeVisible();
   await p.getByRole("button", { name: "Regresar" }).click();
   await expect(p.getByRole("heading", { name: "Destacados" })).toBeVisible();
+});
+
+test("en el chat cada tema lleva su nombre y uno largo enseña lo último", async ({ page }) => {
+  await abrirTablero(page, "?nuevo");
+  await page.locator(".n-tres").click();
+  await page.locator(".n-chats").getByRole("button", { name: /Ana Ríos/ }).click();
+  const p = panel(page);
+  const tema = p.locator(".n-tema").last();
+  await tema.locator(".n-tema-t").click();
+  const campo = p.getByLabel(/^Escríbele a Ana sobre/);
+  for (let i = 1; i <= 7; i++) {
+    await campo.fill(`Pendiente ${i}`);
+    await campo.press("Enter");
+    await expect(p.locator(".n-g", { hasText: `Pendiente ${i}` })).toHaveCount(1);
+  }
+  await p.getByRole("button", { name: "Regresar" }).click();
+  await expect(tema.locator(".n-g")).toHaveText([/Pendiente 4/, /Pendiente 5/, /Pendiente 6/, /Pendiente 7/]);
+  await expect(p.locator(".n-tema .n-g", { hasText: "liga" })).toHaveCount(0);
+  await axe(page, "chat por temas");
+  await tema.getByRole("button", { name: "Ver 3 anteriores en la ficha" }).click();
+  await expect(p.getByLabel("Título")).toHaveValue(/Enviar accesos/);
+  await expect(p.locator(".n-g", { hasText: "Pendiente 1" })).toHaveCount(1);
 });
 
 test("buscar en chats encuentra mensajes, y ⌘K personas y pendientes", async ({ page }) => {

@@ -12,6 +12,8 @@ export interface Opcion {
   icono?: ReactNode;
   puesta?: boolean;
   mal?: boolean;
+  /** Empieza otro grupo: lleva una raya arriba. */
+  aparte?: boolean;
   alElegir: () => void;
 }
 
@@ -99,7 +101,7 @@ export function Menu({ ancla, nombre, opciones, cabeza, pie, ancho, alCerrar }: 
             type="button"
             role={o.puesta === undefined ? "menuitem" : "menuitemradio"}
             aria-checked={o.puesta}
-            className={o.mal ? "mal" : undefined}
+            className={o.mal ? "mal" : o.aparte ? "aparte" : undefined}
             onClick={() => {
               cerrar.current();
               if (ancla.isConnected) ancla.focus({ preventScroll: true });

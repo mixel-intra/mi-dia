@@ -178,6 +178,41 @@ export function partesDelChat(
   return partes;
 }
 
+export type Mensajes = Extract<Parte, { tipo: "mensajes" }>;
+/** Mensajes seguidos sobre la misma ficha, de los dos, bajo el nombre de la ficha. */
+export type Tema = { tipo: "tema"; clave: string; fichaId: string; titulo: string; partes: Mensajes[]; ocultos: number };
+
+const TEMA_LARGO = 5;
+const TEMA_ALCANZA = 4;
+
+/**
+ * Junta por tema. Si un tema pasa de 5 mensajes seguidos quedan los últimos 4 y el resto se cuenta
+ * en `ocultos`. Lo que no se había leído (`nuevos`) nunca se esconde, ni lo que le sigue.
+ */
+export function porTemas(partes: readonly Parte[], nuevos: ReadonlySet<string>): (Parte | Tema)[] {
+  const salida: (Parte | Tema)[] = [];
+  for (const p of partes) {
+    const previa = salida.at(-1);
+    if (p.tipo !== "mensajes" || !p.fichaId) salida.push(p);
+    else if (previa?.tipo === "tema" && previa.fichaId === p.fichaId) previa.partes.push(p);
+    else salida.push({ tipo: "tema", clave: `t-${p.clave}`, fichaId: p.fichaId, titulo: p.titulo, partes: [p], ocultos: 0 });
+  }
+  return salida.map((x) => {
+    if (x.tipo !== "tema") return x;
+    const todos = x.partes.flatMap((p) => p.mensajes);
+    if (todos.length <= TEMA_LARGO) return x;
+    const nuevo = todos.findIndex((m) => m.sinLeer || nuevos.has(m.id));
+    const ocultos = Math.min(todos.length - TEMA_ALCANZA, nuevo < 0 ? Infinity : nuevo);
+    let faltan = ocultos;
+    const visibles = x.partes.flatMap((p) => {
+      const quita = Math.min(faltan, p.mensajes.length);
+      faltan -= quita;
+      return quita === p.mensajes.length ? [] : [{ ...p, mensajes: p.mensajes.slice(quita) }];
+    });
+    return { ...x, partes: visibles, ocultos };
+  });
+}
+
 /** A qué responde, si hace falta decirlo: no cuando es justo el mensaje de arriba. */
 export function citaDe(m: Movimiento, lista: readonly Movimiento[]): Movimiento | null {
   if (!m.respondeA) return null;
