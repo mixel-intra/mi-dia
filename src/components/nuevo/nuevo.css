@@ -293,7 +293,7 @@ dialog.n-crear[open] { animation: n-abre 0.32s var(--n-e); }
 .n-crear::backdrop { background: rgba(6, 8, 12, 0.42); }
 .n-crear form { padding: 22px 22px 18px; }
 .n-crear .n-titulo { max-height: 30vh; padding: 0 0 8px; }
-.n-crear .n-notas-crear { min-height: 24px; max-height: 24vh; margin-bottom: 14px; }
+.n-crear .n-notas-crear { padding: 0; min-height: 24px; max-height: 24vh; margin-bottom: 14px; }
 .n-ops { display: flex; flex-wrap: wrap; gap: 6px; }
 .n-ops button.n-val { min-height: 38px; padding: 0 12px; background: color-mix(in srgb, var(--n-ink) 7%, transparent); font-size: 14px; }
 .n-ops button.n-val:is(:hover, [aria-expanded="true"]) { background: color-mix(in srgb, var(--n-ink) 13%, transparent); }
@@ -401,6 +401,7 @@ html[data-nuevo] .toast.show { transform: translate(-50%, 0); }
   .n-tablero.is-dragging { scroll-snap-type: none; }
   .column.n-col, .con-panel .column.n-col, .con-chats .column.n-col { flex: none; width: 84vw; max-width: none; scroll-snap-align: start; }
   .n-panel, .n-panel.grande { width: 100%; border-radius: 0; z-index: 8; }
+  .n-teclado .n-panel { top: var(--n-tec-y); bottom: auto; height: var(--n-tec-h); }
   .n-gran { display: none !important; }
   .n-x { width: 44px; height: 44px; }
   .n-saludo { padding: 0 12px; }

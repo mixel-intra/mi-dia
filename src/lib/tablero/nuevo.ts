@@ -158,6 +158,13 @@ export function sentidoDelScroll(a: RastroScroll, y: number, max: number): { r: 
   return { r: { y: en, suma: 0 }, sentido: suma < 0 ? "sube" : "baja" };
 }
 
+/** Con el teclado del teléfono abierto, el pedazo de página que queda a la vista. Sin teclado, null. */
+export function huecoDelTeclado(altoPagina: number, altoVisible: number, arriba: number, zoom = 1): { arriba: number; alto: number } | null {
+  // Menos de 120 px es la barra del navegador, no un teclado; con zoom, lo que cambia es la lupa.
+  if (zoom > 1.01 || altoPagina - altoVisible < 120) return null;
+  return { arriba: Math.max(0, Math.round(arriba)), alto: Math.round(altoVisible) };
+}
+
 // ── Inicio ──
 
 export type DestinoInicio = "tablero" | "equipo" | "chats";

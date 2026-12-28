@@ -179,7 +179,7 @@ export function partesDelChat(
 }
 
 export type Mensajes = Extract<Parte, { tipo: "mensajes" }>;
-/** Mensajes seguidos sobre la misma ficha, de los dos: un recuadro con su título. */
+/** Mensajes seguidos sobre la misma ficha, de los dos, bajo el nombre de la ficha. */
 export type Tema = { tipo: "tema"; clave: string; fichaId: string; titulo: string; partes: Mensajes[]; ocultos: number };
 
 const TEMA_LARGO = 5;

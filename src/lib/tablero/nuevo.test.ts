@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cuantoSeVe, cuentasDeInicio, etiquetaFiltrada, filtroAtrasados, fechasRapidas, filtroPorEtiqueta, fondoDe, haceRato, paraCuando, repeticionesRapidas, temaDe, vidrio, columnaALaVista, sentidoDelScroll } from "./nuevo";
+import { cuantoSeVe, cuentasDeInicio, etiquetaFiltrada, filtroAtrasados, fechasRapidas, filtroPorEtiqueta, fondoDe, haceRato, paraCuando, repeticionesRapidas, temaDe, vidrio, columnaALaVista, huecoDelTeclado, sentidoDelScroll } from "./nuevo";
 import { textoRegla, toca } from "./repetir";
 import { SIN_FILTROS } from "./tipos";
 
@@ -97,5 +97,12 @@ describe("teléfono (docs/02 §36)", () => {
   it("el rebote en la orilla no cuenta", () => {
     expect(sentidoDelScroll({ y: 1000, suma: 0 }, 1060, 1000).sentido).toBeNull();
     expect(sentidoDelScroll({ y: 0, suma: 0 }, -60, 1000).sentido).toBeNull();
+  });
+
+  it("con el teclado abierto, el panel ocupa solo lo que queda a la vista", () => {
+    expect(huecoDelTeclado(700, 366, 280.4)).toEqual({ arriba: 280, alto: 366 });
+    expect(huecoDelTeclado(700, 366, -8)).toEqual({ arriba: 0, alto: 366 }); // el rebote no cuenta
+    expect(huecoDelTeclado(700, 640, 0)).toBeNull(); // solo la barra del navegador
+    expect(huecoDelTeclado(700, 350, 100, 2)).toBeNull(); // zoom con los dedos
   });
 });

@@ -18,7 +18,7 @@ import { Cara, Icono, Isotipo } from "./iconos";
 import { Menu } from "./Menu";
 import { Tarjeta } from "./Tarjeta";
 import { BotonFiltro, PastillasFiltro } from "./Filtro";
-import { Puntos, useMenuDeAbajo } from "./Telefono";
+import { Puntos, useMenuDeAbajo, useTeclado } from "./Telefono";
 
 export interface Apariencia {
   fondo: string;
@@ -98,6 +98,7 @@ export function Mesa({ tablero, ...p }: Props) {
   if (vista === "equipo" && !volvio) setVolvio(true);
   const telefono = useMedio("(max-width: 700px)");
   const abajo = useMenuDeAbajo(telefono);
+  useTeclado(telefono);
   const riel = useRef<HTMLElement>(null);
   const filtro = {
     vista,

@@ -229,7 +229,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
         if (p.tipo === "mensajes") return deCorrido(p);
         if (p.tipo === "tema")
           return (
-            <section className="n-tema" key={p.clave} aria-label={p.titulo}>
+            <section className={`n-tema${p.partes[0]?.mio ? " yo" : ""}`} key={p.clave} aria-label={p.titulo}>
               <button type="button" className="n-tema-t" title={p.titulo} aria-label={`Abrir ${p.titulo}`} onClick={() => irAFicha(p.fichaId, true)}>
                 <b>{p.titulo}</b>
                 <Icono i="adelante" />

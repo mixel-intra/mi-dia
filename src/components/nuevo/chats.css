@@ -151,15 +151,17 @@ html[data-nuevo="claro"] .n-g.yo { background: color-mix(in srgb, var(--n-ink) 1
 .n-g.va { cursor: pointer; }
 .n-g.nueva { animation: n-brota 0.38s var(--n-r); }
 @keyframes n-brota { from { opacity: 0; transform: translateY(14px) scale(0.86); } }
-/* Un tema, un recuadro: se distinguen sin color. */
-.n-tema { display: flex; flex-direction: column; gap: 3px; margin: 9px -8px; padding: 4px 8px 6px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--n-line); }
-.n-tema-t { display: flex; align-items: center; gap: 6px; min-height: 38px; font-size: 14px; }
+/* Un tema: su nombre en chico, del lado de quien escribe primero; lo separa el espacio, sin caja ni color. */
+.n-tema { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin: 16px 0 14px; }
+.n-tema.yo { align-items: flex-end; }
+.n-tema-t { display: flex; align-items: center; gap: 5px; max-width: 100%; min-height: 28px; font-size: 13px; color: var(--n-ink2); transition: color 0.2s; }
 .n-win .n-tema-t { padding: 0 6px; }
-.n-tema-t b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.n-tema-t svg { width: 12px; height: 12px; flex: none; color: var(--n-ink2); transition: transform 0.35s var(--n-e); }
+.n-tema-t b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-tema-t svg { width: 11px; height: 11px; flex: none; transition: transform 0.35s var(--n-e); }
+.n-tema-t:hover { color: var(--n-ink); }
 .n-tema-t:hover svg { transform: translateX(3px); }
-.n-tema-mas { align-self: center; font-size: 13px; color: var(--n-ink2); }
-.n-win .n-tema-mas { padding: 5px 14px 9px; }
+.n-tema-mas { font-size: 13px; color: var(--n-ink2); }
+.n-win .n-tema-mas { padding: 3px 6px 7px; }
 .n-tema-mas:hover { color: var(--n-ink); }
 .n-ci { position: relative; display: block; max-width: 100%; margin: 1px 0 5px; font-size: 13px; line-height: 1.38; color: var(--n-ink2); transition: color 0.2s; }
 .n-win .n-ci { padding: 0 0 0 11px; }

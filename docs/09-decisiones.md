@@ -250,6 +250,8 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 219 | En el chat, los mensajes seguidos de una ficha van en un recuadro de línea delgada con su título; lo suelto queda fuera. De más de 5 se ven los últimos 4 y «N anteriores» abre la ficha | Eyder: dos temas seguidos parecían el mismo y uno largo se hacía interminable. Sin colores por tema: el color es señal | E |
 | 220 | Una sola salida por página y siempre a la izquierda: flecha si regresa (y siempre en teléfono), tache si cierra | Pedido de Eyder: es a lo que ya estamos acostumbrados | E |
 | 221 | En teléfono el encabezado del chat flota sobre los mensajes, que se desvanecen debajo | Pedido de Eyder, tomado de WhatsApp con nuestra forma | E |
+| 222 | Los temas del chat pierden el recuadro (cambia la 219): nombre chico y gris, y espacio entre temas. Lo de «N anteriores» sigue | Eyder: el recuadro se veía feo; pesaba más que los mensajes | E |
+| 223 | Con el teclado abierto en teléfono, el panel se ajusta a lo que queda a la vista | Safari empujaba la página y la flecha de regresar desaparecía | C |
 
 ## Referencias que se consultaron
 

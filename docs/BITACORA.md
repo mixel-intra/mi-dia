@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-27 · Diseño nuevo: temas sin recuadro y teclado en iPhone
+**Hecho:** nombre chico en vez de recuadro por tema (`Platica.tsx`, `chats.css`), `useTeclado` en `Telefono.tsx` con `huecoDelTeclado` (`nuevo.ts`), puntitos más juntos. Visto en el simulador de iPhone (iOS 27.3).
+**Falta de esta fase:** probarlo en un iPhone real.
+**Decisiones tomadas:** 222 y 223.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** lo que Eyder diga después de probarlo.
+
+---
+
 ## 2026-12-27 · Diseño nuevo: temas en el chat y salidas a la izquierda
 **Hecho:** `porTemas` en `chats.ts` (recuadros y «N anteriores»), `Salida` y `CabezaChat` en `Panel.tsx`, encabezado del chat flotante en teléfono. Pruebas en `chats.test.ts` y `e2e/nuevo.*.spec.ts`. Sin cambios en la base.
 **Falta de esta fase:** probarlo en un iPhone real.

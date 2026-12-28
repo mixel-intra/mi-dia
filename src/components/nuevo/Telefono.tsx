@@ -4,7 +4,7 @@
 // menú de abajo, que se recoge al bajar.
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type UIEvent } from "react";
-import { columnaALaVista, sentidoDelScroll, type RastroScroll } from "@/lib/tablero/nuevo";
+import { columnaALaVista, huecoDelTeclado, sentidoDelScroll, type RastroScroll } from "@/lib/tablero/nuevo";
 import { movimientoReducido } from "../tablero/useFlip";
 
 const MARGEN = 18;
@@ -64,6 +64,39 @@ export function Puntos({ vista }: { vista: string }) {
       ))}
     </div>
   );
+}
+
+/** Con el teclado abierto, Safari empuja la página y el encabezado se va: el panel se ajusta a lo que queda a la vista. */
+export function useTeclado(activo: boolean) {
+  useEffect(() => {
+    const v = window.visualViewport;
+    if (!activo || !v) return;
+    const raiz = document.documentElement;
+    const quitar = () => {
+      raiz.classList.remove("n-teclado");
+      raiz.style.removeProperty("--n-tec-y");
+      raiz.style.removeProperty("--n-tec-h");
+    };
+    const medir = () => {
+      const h = huecoDelTeclado(raiz.clientHeight, v.height, v.offsetTop, v.scale);
+      // El chat conserva lo de abajo: el último mensaje sigue junto a donde se escribe.
+      const chats = [...document.querySelectorAll<HTMLElement>(".n-panel .n-ch")].map((el) => ({ el, falta: el.scrollHeight - el.clientHeight - el.scrollTop }));
+      if (h) {
+        raiz.style.setProperty("--n-tec-y", `${h.arriba}px`);
+        raiz.style.setProperty("--n-tec-h", `${h.alto}px`);
+        raiz.classList.add("n-teclado");
+      } else quitar();
+      for (const { el, falta } of chats) el.scrollTop = el.scrollHeight - el.clientHeight - falta;
+    };
+    medir();
+    v.addEventListener("resize", medir);
+    v.addEventListener("scroll", medir);
+    return () => {
+      v.removeEventListener("resize", medir);
+      v.removeEventListener("scroll", medir);
+      quitar();
+    };
+  }, [activo]);
 }
 
 /** El menú de abajo: recogido hasta que se toca o se sube; al bajar se recoge otra vez. */

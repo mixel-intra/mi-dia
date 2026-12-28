@@ -375,7 +375,7 @@ test("un chat por persona: leer, escribir, responder y destacar", async ({ page 
   await expect(p.getByRole("heading", { name: "Destacados" })).toBeVisible();
 });
 
-test("en el chat cada tema va en su recuadro y uno largo enseña lo último", async ({ page }) => {
+test("en el chat cada tema lleva su nombre y uno largo enseña lo último", async ({ page }) => {
   await abrirTablero(page, "?nuevo");
   await page.locator(".n-tres").click();
   await page.locator(".n-chats").getByRole("button", { name: /Ana Ríos/ }).click();

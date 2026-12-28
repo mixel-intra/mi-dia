@@ -800,9 +800,10 @@ Casos de prueba (`nuevo.test.ts`, `e2e/nuevo.*.spec.ts`):
 
 ## 37. Temas en el chat y salidas (27 dic 2026, decisiones 219 a 221)
 
-- **Un recuadro por tema.** En el chat de una persona, los mensajes seguidos sobre la misma ficha, de los dos, van juntos en un recuadro con el título de la ficha. Lo suelto queda fuera. Un cambio de día o algo que pasó con una ficha empieza otro recuadro.
+- **Temas.** En el chat de una persona, los mensajes seguidos sobre la misma ficha, de los dos, van juntos bajo el nombre de la ficha: chico, gris y del lado de quien escribe primero. Los separa el espacio, sin recuadro. Lo suelto no lleva nombre. Un cambio de día o algo que pasó con una ficha empieza otro grupo.
 - **Tema largo.** Si pasa de 5 mensajes seguidos se ven los últimos 4 y arriba dice «N anteriores»; tocarlo abre la ficha, donde está todo. Lo que no se había leído al abrir el chat nunca se esconde, ni lo que le sigue.
 - **Respuesta a algo escondido:** tocar la cita abre la ficha en ese mensaje.
+- **Teclado (teléfono).** Con el teclado abierto, la página del panel mide lo que queda a la vista: el encabezado y el campo siguen ahí, y el último mensaje junto al campo.
 - **Salidas.** Cada página del panel y la lista de Chats tienen una sola salida, a la izquierda.
 
 Casos de prueba (`chats.test.ts`, `e2e/nuevo.*.spec.ts`):
