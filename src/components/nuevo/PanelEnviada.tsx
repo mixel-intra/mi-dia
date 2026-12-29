@@ -46,7 +46,7 @@ export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
     { texto: "Eliminar", mal: true, alElegir: () => eliminar(e) },
   ];
 
-  const abajo = (
+  const datos = (
     <>
       <Acordeon nombre="Detalles" abierto={ajena} resumen={resumenDe(estadoParaMi(e), dia?.texto, archivos, e.notes, etiqueta?.name)}>
         <div className="n-da">
@@ -139,7 +139,7 @@ export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
         otro={e.para}
         falta={falta && revisar}
         sinChat={ajena}
-        abajo={abajo}
+        datos={datos}
         alFaltar={(motivo) => {
           regresar(e, motivo);
           enEsta({ falta: false });

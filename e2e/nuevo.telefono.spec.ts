@@ -163,7 +163,7 @@ test("en el chat la flecha va junto al nombre y los mensajes pasan por debajo", 
   await expect(page.locator(".n-chats")).toBeVisible();
 });
 
-test("en la ficha, la plática va primero; dejar presionado lo mío da Editar y Eliminar", async ({ page }) => {
+test("en la ficha, la plática va abierta al final; dejar presionado lo mío da Editar y Eliminar", async ({ page }) => {
   await abrirTablero(page, "?nuevo");
   await page.locator(".n-abremenu").tap();
   await page.getByRole("button", { name: /Avisos/ }).first().tap();

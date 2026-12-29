@@ -116,3 +116,21 @@ test("reacciono, la cambio y la quito; el pixelito de Claude es una de ellas", a
   await m.locator(".n-rea").click();
   await expect(m.locator(".n-rea")).toHaveCount(0);
 });
+
+test("la reacción va debajo del mensaje y no se repite el pixelito en lo que mandó Claude", async ({ page }) => {
+  await chatCon(page, /Ana Ríos/);
+  const m = panel(page).locator(".n-g.yo", { hasText: "¿Mañana sí hay junta con el hotel?" }).first();
+  const pie = panel(page).locator(".n-h", { hasText: "Mensaje de Claude" }).first();
+  await expect(pie.locator("svg")).toHaveCount(1);
+  await m.scrollIntoViewIfNeeded();
+  await m.hover();
+  await m.getByRole("button", { name: "Reaccionar" }).click();
+  await page.getByRole("group", { name: "Reaccionar" }).getByRole("button", { name: "Claude", exact: true }).click();
+  await expect(pie.locator("svg")).toHaveCount(0);
+  await page.waitForTimeout(800);
+  const b = (await m.boundingBox())!;
+  const r = (await m.locator(".n-rea").boundingBox())!;
+  const h = (await pie.boundingBox())!;
+  expect(r.y).toBeGreaterThanOrEqual(b.y + b.height);
+  expect(h.y).toBeGreaterThanOrEqual(r.y + r.height - 1);
+});

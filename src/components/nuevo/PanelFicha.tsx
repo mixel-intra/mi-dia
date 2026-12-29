@@ -150,7 +150,7 @@ export function PanelFicha(p: Props) {
       </div>
     </>
   );
-  const abajo = (
+  const datos = (
     <>
       <Acordeon nombre="Detalles" abierto={!ficha.sentBy} resumen={resumenDe(columna(ficha.col).nombre, fecha?.texto, archivos, ficha.notes, etiqueta?.name)}>
         <div className="n-da">
@@ -279,13 +279,13 @@ export function PanelFicha(p: Props) {
         ) : null}
       </CabezaPanel>
       {ficha.sentBy ? (
-        <ConPlatica fichaId={ficha.id} otro={ficha.sentBy} abajo={abajo}>
+        <ConPlatica fichaId={ficha.id} otro={ficha.sentBy} datos={datos}>
           {arriba}
         </ConPlatica>
       ) : (
         <div className="n-sc">
           {arriba}
-          {abajo}
+          {datos}
         </div>
       )}
     </>

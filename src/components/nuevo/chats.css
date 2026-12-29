@@ -130,13 +130,8 @@ html[data-foto="nieve"][data-nuevo="claro"] .n-equipo .n-carta { background: rgb
 .n-pla { flex: 0 0 51px; display: flex; flex-direction: column; overflow: hidden; transition: flex 0.42s var(--n-e); }
 .n-pla.si { flex: 1 0 296px; }
 .n-pla > button { flex: none; }
-/* El campo va con la plática; si la ficha no cabe, se queda a la vista. */
-.n-escribe { position: sticky; bottom: 0; z-index: 1; background: var(--n-panel); }
-/* «Suéltalas aquí» cubre todo el panel, no solo el campo. */
-.n-escribe:has(> .n-suelta-aqui) { position: static; }
-.n-fc .n-pie { padding-bottom: 14px; }
-.n-bajo { padding-bottom: env(safe-area-inset-bottom, 0px); }
-.n-teclado .n-fc:has(.n-escribe input:focus) > .n-bajo { display: none; }
+/* Con el teclado abierto, el espacio es para la plática. */
+.n-teclado .n-fc:has(+ .n-escribe input:focus) > .n-datos { display: none; }
 .n-pla .n-ple { display: block; flex: 1; min-height: 0; }
 .n-pla .n-ple > div { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--n-line) transparent; }
 

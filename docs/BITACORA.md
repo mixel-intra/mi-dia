@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-29 · La plática, abierta y al final
+**Hecho:** en la ficha van Detalles y Movimientos recogidos y la plática abierta al final (`ConPlatica`). La reacción va debajo del mensaje, en su pastilla.
+**Falta de esta fase:** verlo con el teclado del iPhone.
+**Decisiones tomadas:** 251 (corrige la 246) y 252.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida.
+
+---
+
 ## 2026-12-29 · Visor, perfil y reacciones
 **Hecho:** visor de fotos y PDF (`Visor.tsx`), fotos seguidas en cuadrícula, perfil de cada persona (`PanelPersona.tsx`, `ultima_vez`) y siete reacciones (`reaccionar`).
 **Falta de esta fase:** verlo en un iPhone de verdad (pellizcar, arrastrar) y las reacciones entre dos personas en la app real.

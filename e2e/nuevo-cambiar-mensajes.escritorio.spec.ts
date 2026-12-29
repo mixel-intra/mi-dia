@@ -1,4 +1,4 @@
-// La plática primero, y editar o eliminar lo que escribí (docs/02, sección 46), contra /prueba?nuevo.
+// La plática abierta al final, y editar o eliminar lo que escribí (docs/02, sección 46), contra /prueba?nuevo.
 import { expect, test, type Page } from "@playwright/test";
 
 const panel = (page: Page) => page.locator(".n-panel");
@@ -22,7 +22,7 @@ async function menuDe(page: Page, texto: string) {
   await burbuja(page, texto).getByRole("button", { name: "Más del mensaje" }).click();
 }
 
-test("la ficha abre con la plática arriba y los detalles recogidos", async ({ page }) => {
+test("la ficha abre con los detalles recogidos y la plática abierta al final", async ({ page }) => {
   await page.goto("/prueba?nuevo&tablero");
   await page.locator(".n-card", { hasText: "Aprobar el presupuesto" }).first().click();
   const p = panel(page);
@@ -31,9 +31,20 @@ test("la ficha abre con la plática arriba y los detalles recogidos", async ({ p
   await expect(platica).toHaveAttribute("aria-expanded", "true");
   await expect(detalles).toHaveAttribute("aria-expanded", "false");
   await page.waitForTimeout(600);
-  expect((await platica.boundingBox())!.y).toBeLessThan((await detalles.boundingBox())!.y);
+  const y = async (b: typeof platica) => (await b.boundingBox())!.y;
+  expect(await y(detalles)).toBeLessThan(await y(platica));
+  await expect(p.locator('.n-pie input[type="text"]')).toBeInViewport();
   await detalles.click();
   await expect(p.getByText("Lo pidió", { exact: true })).toBeInViewport();
+});
+
+test("lo que envié va igual: Detalles, Movimientos y, abierta, la plática", async ({ page }) => {
+  await conAna(page);
+  await burbuja(page, "¿Cómo vas con esto?").first().click();
+  const p = panel(page);
+  const botones = p.locator(".n-ac > button");
+  await expect(botones).toHaveText([/^Detalles/, /^Movimientos/, /^Plática/]);
+  expect(await botones.evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-expanded")))).toEqual(["false", "false", "true"]);
 });
 
 test("una ficha mía, sin plática, abre con sus detalles", async ({ page }) => {
