@@ -3,12 +3,12 @@
 // Adjuntos y ligas (docs/02, sección 38): cómo se ven en un mensaje, en la bandeja antes de enviar
 // y en la ficha.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { ARCHIVOS_A_LA_VEZ, avisoDePeso, esFoto, esPdf, extension, ligaCorta, pesoCorto, primeraLiga, sitioDe, TOPE_DE_ARCHIVO, trozos, type Archivo, type ArchivoListo, type Liga, type LigaLista } from "@/lib/tablero/adjuntos";
 import { Icono } from "./iconos";
 import { useMundo } from "./mundo";
 import { prepararArchivo } from "./preparar";
-import { Visor } from "./Visor";
+import { Bajar, Visor } from "./Visor";
 
 const frena = (e: MouseEvent) => e.stopPropagation();
 
@@ -33,13 +33,25 @@ export function Hoja({ nombre }: { nombre: string }) {
 const datosDe = (a: Pick<Archivo, "nombre" | "bytes">) => [extension(a.nombre), a.bytes ? pesoCorto(a.bytes) : ""].filter(Boolean).join(" · ");
 
 /** El archivo dentro de su mensaje. La foto llega borrosa y se aclara conforme sube. */
+/** Al pasar encima: descargar sin abrir. Tocar el archivo ya lo abre; con el dedo se descarga desde ahí. */
+function ConDescarga({ a, children }: { a: Archivo; children: ReactNode }) {
+  return (
+    <span className="n-pieza">
+      {children}
+      <Bajar a={a} className="n-baja" aria-label={`Descargar ${a.nombre}`} title="Descargar" onClick={frena}>
+        <Icono i="descarga" />
+      </Bajar>
+    </span>
+  );
+}
+
 export function ArchivoEnMensaje({ a, alVer }: { a: Archivo; alVer: (a: Archivo) => void }) {
   const sube = a.avance !== undefined;
   const estilo = (sube ? { "--av": a.avance } : {}) as CSSProperties;
   if (esFoto(a)) {
     const ancho = a.ancho ?? 4;
     const alto = a.alto ?? 3;
-    return (
+    const foto = (
       <button
         type="button"
         className={`n-img${sube ? " sube" : ""}`}
@@ -58,6 +70,7 @@ export function ArchivoEnMensaje({ a, alVer }: { a: Archivo; alVer: (a: Archivo)
         {sube ? <Anillo avance={a.avance} /> : null}
       </button>
     );
+    return sube ? foto : <ConDescarga a={a}>{foto}</ConDescarga>;
   }
   const cuerpo = (
     <>
@@ -75,22 +88,35 @@ export function ArchivoEnMensaje({ a, alVer }: { a: Archivo; alVer: (a: Archivo)
     </>
   );
   const clase = `n-doc${sube ? " sube" : ""}`;
-  return sube ? (
-    <span className={clase} style={estilo}>
-      {cuerpo}
-    </span>
-  ) : (
-    <button
-      type="button"
-      className={clase}
-      data-pieza={a.id}
-      onClick={(e) => {
-        e.stopPropagation();
-        alVer(a);
-      }}
-    >
-      {cuerpo}
-    </button>
+  if (sube)
+    return (
+      <span className={clase} style={estilo}>
+        {cuerpo}
+      </span>
+    );
+  // Lo que no se puede ver aquí (Word, Excel) se descarga al tocarlo.
+  if (!esPdf(a))
+    return (
+      <ConDescarga a={a}>
+        <Bajar a={a} className={clase} data-pieza={a.id} onClick={frena}>
+          {cuerpo}
+        </Bajar>
+      </ConDescarga>
+    );
+  return (
+    <ConDescarga a={a}>
+      <button
+        type="button"
+        className={clase}
+        data-pieza={a.id}
+        onClick={(e) => {
+          e.stopPropagation();
+          alVer(a);
+        }}
+      >
+        {cuerpo}
+      </button>
+    </ConDescarga>
   );
 }
 

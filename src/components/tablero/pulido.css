@@ -61,6 +61,8 @@
 
 /* ── 3. Configuración › Archivo (decisión 167) ─────────────────────── */
 .arch-search {
+  /* `.f-search` mide 230px de ancho en su barra; aquí va en columna y serían de alto. */
+  flex: none;
   margin-bottom: 10px;
 }
 .arch-list {

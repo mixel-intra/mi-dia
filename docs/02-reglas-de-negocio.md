@@ -996,3 +996,15 @@ Casos de prueba (`globos.test.ts`, `configuracion.test.ts`, `estado-y-globos.tes
 - Cambio lo que mando → lo que me mandan queda igual.
 - Hoy vacío sin haber cerrado nada hoy → no sale el pixelito.
 - «Muchas gracias» brilla; «Va, quedamos así» no.
+
+## 50. Descargar desde el chat (29 dic 2026, decisión 257)
+
+- Al pasar encima de un archivo salen dos iconos, no más: descargar, sin abrirlo, y tres puntos con reaccionar, responder y destacar. Tocar el archivo abre la vista previa.
+- Abierto en grande ya hay espacio: arriba, junto a descargar, van reaccionar, responder y destacar. Responder cierra y deja listo el campo. Desde el perfil o los archivos de una ficha solo sale descargar.
+- Lo que no se puede ver aquí (Word, Excel) se descarga al tocarlo.
+- En el teléfono no hay «pasar encima»: se toca, se abre y ahí está descargar.
+
+Casos de prueba (`e2e/nuevo-visor.escritorio.spec.ts`):
+- Descargar un PDF desde el chat → baja con su nombre y no se abre el visor.
+- Tocar un Word → se descarga y no se abre el visor.
+- Destaco una foto en grande y paso a la siguiente → la siguiente no está destacada.

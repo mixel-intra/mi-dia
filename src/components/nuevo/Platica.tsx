@@ -13,6 +13,7 @@ import { movimientoReducido } from "../tablero/useFlip";
 import { AquiSueltas, ArchivoEnMensaje, Bandeja, ConLigas, LigaEnMensaje, LigaPorEnviar, useBandeja, useLiga, useSoltar } from "./Adjuntos";
 import { Claude, Icono, type NombreIcono } from "./iconos";
 import { Menu } from "./Menu";
+import { ElegirReaccion } from "./AccionesEnGrande";
 import { brillar } from "./brillitos";
 import { Visor } from "./Visor";
 import { primero, useMundo, type MensajePorMandar } from "./mundo";
@@ -238,8 +239,9 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
         ) : null}
         {enCamino ? null : (
           <span className="n-acs" onClick={(e) => e.stopPropagation()}>
-            {/* Lo mío, mientras se puede cambiar: los tres puntos traen también «Responder». */}
-            {puedoCambiar(m, yo, new Date().getTime()) ? (
+            {/* Lo mío, mientras se puede cambiar: los tres puntos traen también «Responder». En un
+                archivo traen todo: ya lleva encima el de descargar. */}
+            {archivo || puedoCambiar(m, yo, new Date().getTime()) ? (
               <button
                 type="button"
                 className="n-fav rsp"
@@ -248,7 +250,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
                 aria-haspopup="menu"
                 onClick={(e) => {
                   const ancla = e.currentTarget;
-                  setMenu((a) => (a ? null : { ancla, m, conEstrella: false }));
+                  setMenu((a) => (a ? null : { ancla, m, conEstrella: Boolean(archivo) }));
                 }}
               >
                 <Icono i="puntos" />
@@ -258,7 +260,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
                 <Icono i="regresa" />
               </button>
             )}
-            <button
+            {archivo ? null : <button
               type="button"
               className="n-fav rsp"
               aria-label="Reaccionar"
@@ -270,8 +272,8 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
               }}
             >
               <Icono i="cara" />
-            </button>
-            <Estrella m={m} alTocar={() => destacar(m)} />
+            </button>}
+            {archivo && !m.destacado ? null : <Estrella m={m} alTocar={() => destacar(m)} />}
           </span>
         )}
         {m.reacciones ? <Reacciones m={m} nueva={reaccionAntes.get(m.id) !== JSON.stringify(m.reacciones)} /> : null}
@@ -372,7 +374,15 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
         );
       })}
       {partes.length ? null : <p className="n-ev">{vacio}</p>}
-      {viendo ? <Visor a={viendo} lista={archivosDelChat(lista)} alCerrar={() => setViendo(null)} /> : null}
+      {viendo ? (
+        <Visor
+          a={viendo}
+          lista={archivosDelChat(lista)}
+          alCerrar={() => setViendo(null)}
+          mensajeDe={(a) => lista.find((m) => m.archivo?.id === a.id && !m.id.startsWith("tmp-"))}
+          alResponder={alResponder}
+        />
+      ) : null}
       {menu ? (
         <Menu
           ancla={menu.ancla}
@@ -414,18 +424,6 @@ export function Estrella({ m, alTocar }: { m: Movimiento; alTocar: () => void })
     <button type="button" className="n-fav" aria-pressed={m.destacado} aria-label={dice} title={dice} onClick={alTocar}>
       <Icono i="estrella" />
     </button>
-  );
-}
-
-function ElegirReaccion({ puesta, alElegir }: { puesta?: string; alElegir: (r: Reaccion | null) => void }) {
-  return (
-    <div className="n-cars" role="group" aria-label="Reaccionar">
-      {REACCIONES.map(({ r, nombre }) => (
-        <button type="button" key={r} aria-label={nombre} title={nombre} aria-pressed={puesta === r} onClick={() => alElegir(puesta === r ? null : r)}>
-          {r === "claude" ? <Claude /> : r}
-        </button>
-      ))}
-    </div>
   );
 }
 
