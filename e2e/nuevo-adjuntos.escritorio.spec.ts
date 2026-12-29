@@ -160,6 +160,10 @@ test("al pedírselo a alguien, el archivo viaja con la tarea", async ({ page }) 
   await page.keyboard.press("f");
   await page.locator("dialog.n-buscar input").fill("Diseñar el botón de Reservar");
   await page.locator("dialog.n-buscar").getByText("Diseñar el botón de Reservar").first().click();
+  // Recogido ya dice que trae un archivo; al abrirlo, cuál.
+  const detalles = panel(page).getByRole("button", { name: /^Detalles/ });
+  await expect(detalles).toContainText("1 archivo");
+  await detalles.click();
   await expect(panel(page).getByRole("list", { name: "Archivos" })).toContainText("Brief hotel.pdf");
 });
 

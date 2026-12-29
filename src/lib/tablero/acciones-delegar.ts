@@ -136,6 +136,15 @@ export async function escribirle(idOtro: string, mensaje: MensajeNuevo): Promise
   return conNotificaciones(await sesion(), (s) => nucleo.escribirle(s, idOtro, mensaje));
 }
 
+/** Corregir o eliminar un mensaje mío (docs/02, sección 46). */
+export async function editarMensaje(idMensaje: string, texto: string): Promise<void> {
+  return nucleo.editarMensaje(await sesion(), idMensaje, texto);
+}
+
+export async function eliminarMensaje(idMensaje: string): Promise<void> {
+  return nucleo.eliminarMensaje(await sesion(), idMensaje);
+}
+
 /** Leí el chat con alguien, o solo lo de una ficha. */
 export async function cargarVistos(): Promise<VistoHasta[]> {
   return nucleo.cargarVistos(await sesion());

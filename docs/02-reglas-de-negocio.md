@@ -930,3 +930,21 @@ Casos de prueba (`e2e/nuevo-adjuntos.escritorio.spec.ts`, `herramientas.test.ts`
 - Se la pido a Ana con un PDF → la enviada lo trae.
 - Elijo uno de 11 MB al crear → lo dice en la ventana y el título sigue.
 - Claude adjunta sin decir a dónde, a mí mismo o a una ficha ajena → no se sube nada.
+
+## 46. La plática primero, y cambiar lo que escribí (29 dic 2026, decisiones 246 y 247)
+
+- Una ficha con plática la enseña arriba, abierta, con su campo pegado. «Detalles» y «Movimientos» van abajo, recogidos. Una ficha mía, sin nadie más, abre con sus detalles.
+- «Detalles» recogido dice estado, fecha, cuántos archivos trae, si hay notas y la etiqueta.
+- **Editar y eliminar** un mensaje mío, hasta 15 minutos después de mandarlo. En la computadora, en los tres puntos al pasar encima; en el teléfono, dejándolo presionado. Vale en el chat y en la ficha.
+- Editado, dice «Editado» abajo. No vuelve a notificar ni cuenta como nuevo.
+- Eliminado, se va para los dos con su archivo o su nota de voz, sin dejar rastro en la plática. Se puede deshacer mientras se ve el aviso. Lo que ya salió como notificación en el otro equipo no se puede recoger.
+- Una nota de voz, o un archivo sin nada escrito, se elimina pero no se edita. El porqué de «Le falta» se edita pero no se elimina.
+- La base da un minuto de gracia: eliminar espera a que se quite «Deshacer».
+
+Casos de prueba (`chats.test.ts`, `cambiar-mensajes.test.ts`, `e2e/nuevo-cambiar-mensajes.escritorio.spec.ts`):
+- Edito a medio escribir otra cosa → al guardar, lo otro sigue en el campo.
+- Elimino y toco «Deshacer» → el mensaje sigue.
+- Pasan 16 minutos → solo queda «Responder».
+- Intento cambiar lo de otra persona → no existe para mí.
+
+**Avisos: quién y qué pasó.** Cada aviso lleva la foto (o el tono) de quien lo provocó y una señal encima: verde, lo terminó; ámbar, me toca responder (falta mi visto bueno o me lo regresaron); rojo, urge; gris, me lo pidió o solo lo movió. Regla en `senalDe` (`avisos.ts`).

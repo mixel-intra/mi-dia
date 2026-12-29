@@ -79,7 +79,7 @@ export function useTiempoReal(real: boolean, yo: string, alMensaje: () => void, 
     const canal = supabase
       .channel(`mi-dia-${yo}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `owner_id=eq.${yo}` }, () => avisar("fichas"))
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "comments" }, alLlegarMensaje)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comments" }, alLlegarMensaje)
       .on("postgres_changes", { event: "*", schema: "public", table: "nudges" }, alLlegarMensaje)
       // Fase 5: mis avisos. También le dicen al remitente que algo que envió cambió de columna.
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${yo}` }, () =>

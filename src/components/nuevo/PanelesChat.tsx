@@ -19,6 +19,7 @@ import { Burbujas, Escribir, Estrella, useAlFondo } from "./Platica";
 export function PanelChat({ otro }: { otro: string }) {
   const { chat, nombre, enviados, ir, pila, escribir, recien, irAMensaje } = useMundo();
   const [respuesta, setRespuesta] = useState<Movimiento | null>(null);
+  const [corrige, setCorrige] = useState<Movimiento | null>(null);
   const [foco, setFoco] = useState(0);
   const lista = useMemo(() => chat.filter((m) => m.otro === otro), [chat, otro]);
   const rollo = useRef<HTMLDivElement>(null);
@@ -40,7 +41,9 @@ export function PanelChat({ otro }: { otro: string }) {
           conTitulo
           alBuscar={(m) => irAMensaje(m, true)}
           vacio={`Empieza la plática con ${quien}`}
+          alCorregir={setCorrige}
           alResponder={(m) => {
+            setCorrige(null);
             setRespuesta(m);
             setFoco((n) => n + 1);
           }}
@@ -51,6 +54,8 @@ export function PanelChat({ otro }: { otro: string }) {
         respuesta={respuesta}
         alQuitarRespuesta={() => setRespuesta(null)}
         foco={foco}
+        corrige={corrige}
+        alDejarDeCorregir={() => setCorrige(null)}
         alMandar={(m) => {
           setRespuesta(null);
           return escribir(otro, { ...m, respondeA: m.tras ? null : (respuesta?.id ?? null) });

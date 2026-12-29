@@ -2,7 +2,7 @@
 // renglón, qué va junto, qué falta por leer y a quién se enseña primero.
 
 import { diaLocal, diasEntre, diaYMes } from "@/lib/tiempo/tiempo";
-import type { Archivo, Liga } from "./adjuntos";
+import { textoDeArchivo, type Archivo, type Liga } from "./adjuntos";
 import { esperaVistoBueno, type Enviado, type PendienteEnviado } from "./delegar";
 import type { Persona } from "./tipos";
 
@@ -28,6 +28,8 @@ export interface Movimiento {
   liga?: Liga;
   /** Lo escribió Claude por esa persona, desde el conector. */
   claude?: boolean;
+  /** Se corrigió después de mandarlo. */
+  editado?: boolean;
 }
 
 export const MOVIMIENTO_VACIO: Omit<Movimiento, "id" | "tipo" | "otro" | "autor" | "at"> = {
@@ -40,6 +42,16 @@ export const MOVIMIENTO_VACIO: Omit<Movimiento, "id" | "tipo" | "otro" | "autor"
   sinLeer: false,
   regreso: false,
 };
+
+/** Lo que tengo para editar o eliminar un mensaje mío (docs/02, sección 46). La base da un minuto más. */
+export const MINUTOS_PARA_CAMBIAR = 15;
+
+export function puedoCambiar(m: Movimiento, yo: string, ahora: number): boolean {
+  return m.tipo === "mensaje" && m.autor === yo && !m.id.startsWith("tmp-") && ahora - Date.parse(m.at) < MINUTOS_PARA_CAMBIAR * 60_000;
+}
+
+/** Una nota de voz o un archivo sin nada escrito no tienen texto que corregir. */
+export const seEdita = (m: Movimiento) => m.voz === null && !(m.archivo && m.texto === textoDeArchivo(m.archivo));
 
 const primero = (n: string) => n.split(" ")[0] ?? n;
 const t = (m: Movimiento) => Date.parse(m.at);

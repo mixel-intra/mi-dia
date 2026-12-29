@@ -280,10 +280,16 @@ html[data-nuevo="claro"] .n-panel { box-shadow: 0 0 0 1px rgba(20, 26, 40, 0.08)
 .n-avisos .n-aviso { padding: 10px; }
 .n-aviso:hover { background: var(--n-sube); }
 .n-aviso > span:nth-child(2) { flex: 1; font-size: 14px; }
-.n-aviso > span > * { display: block; overflow-wrap: anywhere; }
+.n-aviso > span:nth-child(2) > * { display: block; overflow-wrap: anywhere; }
 .n-aviso b { font-weight: 600; }
 .n-aviso > span > span, .n-aviso small { color: var(--n-ink2); font-size: 13px; }
 .n-aviso > .n-punto { margin-top: 7px; }
+.n-aviso-de { position: relative; flex: none; }
+.n-aviso-de .n-cara { width: 42px; height: 42px; font-size: 13.5px; }
+.n-aviso-de .n-ic { position: absolute; right: -6px; bottom: -4px; width: 19px; height: 19px; box-shadow: 0 0 0 2px var(--n-panel); background: color-mix(in srgb, var(--n-ink) 22%, var(--n-panel)); color: var(--n-ink); }
+.n-aviso-de .n-ic svg { width: 11px; height: 11px; stroke-width: 2.8; }
+.n-win .n-aviso-de .n-ic.v { background: var(--n-verde); color: var(--n-panel); }
+.n-win .n-aviso-de .n-ic.a { background: var(--n-ambar); color: var(--n-panel); }
 .n-nada { color: var(--n-ink2); padding: 30px 12px; font-size: 14.5px; }
 
 /* ── Controles ── */

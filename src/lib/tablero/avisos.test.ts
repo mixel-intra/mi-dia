@@ -1,6 +1,6 @@
 // Casos de docs/04-notificaciones.md en las reglas de la campana.
 import { describe, expect, it } from "vitest";
-import { destinoAviso, hayToque, marcarLeidos, MAX_LEIDOS, ordenarAvisos, segundaLinea, separarAvisos, tituloAviso, type Aviso } from "./avisos";
+import { destinoAviso, hayToque, marcarLeidos, MAX_LEIDOS, ordenarAvisos, segundaLinea, senalDe, separarAvisos, tituloAviso, type Aviso } from "./avisos";
 
 const nombres: Record<string, string> = { diego: "Diego Lara", ana: "Ana Ríos" };
 const nombre = (id: string) => nombres[id] ?? "";
@@ -119,5 +119,16 @@ describe("Paquete 1 · 11. Avisos con historial", () => {
   it("una leída lleva al mismo lugar que cuando era nueva", () => {
     const a = aviso("reply", "2026-12-01T09:00:00Z");
     expect(destinoAviso({ ...a, leido: true })).toEqual(destinoAviso(a));
+  });
+});
+
+describe("46 · La señal de cada aviso", () => {
+  it("verde si se hizo, ámbar si me toca responder, rojo si urge y sin color si solo se movió", () => {
+    expect(senalDe(aviso("done", "x")).color).toBe("v");
+    expect(senalDe(aviso("done", "x", { faltaOk: true })).color).toBe("a");
+    expect(senalDe(aviso("status", "x", { texto: "Falta el logo" }))).toEqual({ icono: "regresa", color: "a" });
+    expect(senalDe(aviso("nudge", "x")).color).toBe("r");
+    expect(senalDe(aviso("status", "x", { aCol: "doing" })).color).toBe("");
+    expect(senalDe(aviso("new", "x")).color).toBe("");
   });
 });

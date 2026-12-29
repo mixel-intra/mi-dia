@@ -341,7 +341,7 @@ export function LigaPorEnviar({ liga, alQuitar }: { liga: Liga | "cargando"; alQ
  * Los archivos de una ficha. Salen si hay; adjuntar (`mas`) espera en «Más detalles», y también se
  * pueden soltar encima (`suelta`). Si la ficha tiene plática, el clip de abajo es el único.
  */
-export function ArchivosDeFicha({ fichaId, mas, suelta, duena }: { fichaId: string; mas?: boolean; suelta?: boolean; duena?: boolean }) {
+export function ArchivosDeFicha({ fichaId, mas, suelta, duena, alContar }: { fichaId: string; mas?: boolean; suelta?: boolean; duena?: boolean; alContar?: (n: number) => void }) {
   const { yo, archivosDe, adjuntar, quitarArchivo, alError } = useMundo();
   const preparar = usePreparar();
   const [lista, setLista] = useState<Archivo[]>([]);
@@ -358,6 +358,7 @@ export function ArchivosDeFicha({ fichaId, mas, suelta, duena }: { fichaId: stri
       vigente = false;
     };
   }, [fichaId, archivosDe]);
+  useEffect(() => alContar?.(lista.length), [alContar, lista.length]);
   const agregar = (archivos: readonly File[]) => {
     if (archivos.length > ARCHIVOS_A_LA_VEZ) alError(`Van hasta ${ARCHIVOS_A_LA_VEZ} a la vez.`);
     preparar(archivos.slice(0, ARCHIVOS_A_LA_VEZ), (a) => {
