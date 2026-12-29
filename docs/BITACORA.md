@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-29 · Configuración, globos de color y dos detalles
+**Hecho:** Configuración con Chat (color e intensidad de los globos), Notificaciones (el horario se mudó del menú) y Perfil con estado que dura lo que elijas. El pixelito duerme cuando Hoy queda en ceros y «gracias» suelta brillitos.
+**Falta de esta fase:** verlo en un iPhone de verdad.
+**Decisiones tomadas:** 253 a 256.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** lo que pida Eyder.
+
+---
+
 ## 2026-12-29 · La plática, abierta y al final
 **Hecho:** en la ficha van Detalles y Movimientos recogidos y la plática abierta al final (`ConPlatica`). La reacción va debajo del mensaje, en su pastilla.
 **Falta de esta fase:** verlo con el teclado del iPhone.

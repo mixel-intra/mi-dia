@@ -28,10 +28,12 @@ import { MAX_ETIQUETA, PALETA_ETIQUETAS } from "@/lib/tablero/etiquetas";
 import type { Etiqueta, Ficha } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { IconoBasurero, IconoCamara, IconoLupa, IconoPalomita, IconoVolver } from "./iconos";
+import { AjusteAvisos, AjusteChat, AjustePerfil } from "../nuevo/Ajustes";
+import type { Notificaciones } from "./useNotificaciones";
 import { DibujoEtiqueta, MarcaEtiqueta, nombreIcono } from "./MarcaEtiqueta";
 import { iniciales } from "./PanelEnviados";
 
-export type SeccionConfig = "me" | "labels" | "day" | "archive" | "keys";
+export type SeccionConfig = "me" | "chat" | "notif" | "labels" | "day" | "archive" | "keys";
 
 const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
   {
@@ -43,6 +45,16 @@ const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
         <path d="M2.8 13.4c.6-2.4 2.7-3.8 5.2-3.8s4.6 1.4 5.2 3.8" />
       </>
     ),
+  },
+  {
+    id: "chat",
+    nombre: "Chat",
+    dibujo: <path d="M8 2.500c3.300 0 5.800 2.200 5.800 5s-2.500 5-5.800 5c-.8 0-1.500-.1-2.200-.3L2.900 13.300l.8-2.500C2.800 10 2.200 8.800 2.200 7.500c0-2.800 2.500-5 5.800-5z" />,
+  },
+  {
+    id: "notif",
+    nombre: "Notificaciones",
+    dibujo: <path d="M4 11.200V7a4 4 0 0 1 8 0v4.200l1.200.1H2.800zM6.700 13.500c.7.600 1.900.600 2.600 0" />,
   },
   {
     id: "labels",
@@ -118,6 +130,9 @@ function recortarFoto(archivo: File): Promise<string> {
 interface Props {
   /** Con el diseño nuevo no hay día, columnas con fondo ni vista compacta: aquí tampoco. */
   nuevo?: boolean;
+  tema?: "claro" | "oscuro";
+  /** Sin ellas (o si este navegador no las ofrece), no hay sección. */
+  notificaciones?: Notificaciones;
   /** Sección con la que se abre; sin valor: Perfil en escritorio, la lista en el teléfono. */
   seccionInicial?: SeccionConfig;
   nombre: string;
@@ -150,6 +165,8 @@ interface Props {
 
 export function Configuracion({
   nuevo = false,
+  tema = "claro",
+  notificaciones,
   seccionInicial,
   nombre,
   perfil,
@@ -217,8 +234,40 @@ export function Configuracion({
     if (cuerpo.current) cuerpo.current.scrollTop = 0;
   };
   const nombreDe = (s: (typeof SECCIONES)[number]) => (nuevo && s.id === "day" ? "Se repiten" : s.nombre);
+  const secciones = SECCIONES.filter((s) => (s.id === "chat" ? nuevo : s.id === "notif" ? nuevo && Boolean(notificaciones?.estado) : true));
   const actual = SECCIONES.find((s) => s.id === seccion);
   const titulo = actual ? nombreDe(actual) : "Configuración";
+
+  const foto = (
+    <>
+      <button
+        type="button"
+        className={`pf-av${!nuevo && racha >= RACHA_ROJA ? " hot" : ""}`}
+        aria-label="Cambiar foto"
+        style={{ "--p": nuevo ? 0 : avancePerfil(planHoy) } as CSSProperties}
+        onClick={() => archivo.current?.click()}
+      >
+        <Cara clase="pf-face" foto={perfil.photo} nombre={nombre} />
+        <span className="pf-cam" aria-hidden="true">
+          <IconoCamara />
+        </span>
+      </button>
+      <input
+        ref={archivo}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          recortarFoto(f)
+            .then((photo) => alPerfil({ photo }))
+            .catch(() => alError("No se pudo leer esa imagen."));
+        }}
+      />
+    </>
+  );
 
   return (
     <dialog
@@ -241,7 +290,7 @@ export function Configuracion({
             </span>
           </div>
           <nav className="set-nav" aria-label="Secciones de configuración">
-            {SECCIONES.map((s) => (
+            {secciones.map((s) => (
               <button key={s.id} type="button" aria-current={s.id === seccion ? "page" : undefined} onClick={() => ir(s.id)}>
                 <span className="set-ic">
                   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
@@ -264,35 +313,13 @@ export function Configuracion({
             </button>
           </header>
           <div className="set-body" ref={cuerpo}>
-            {seccion === "me" ? (
+            {seccion === "chat" ? <AjusteChat perfil={perfil} alPerfil={alPerfil} tema={tema} /> : null}
+            {seccion === "notif" && notificaciones ? <AjusteAvisos {...notificaciones} /> : null}
+            {seccion === "me" && nuevo ? <AjustePerfil nombre={nombre} perfil={perfil} alPerfil={alPerfil} hoy={hoy} foto={foto} /> : null}
+            {seccion === "me" && !nuevo ? (
               <div className="pane">
                 <div className="pf-hero">
-                  <button
-                    type="button"
-                    className={`pf-av${!nuevo && racha >= RACHA_ROJA ? " hot" : ""}`}
-                    aria-label="Cambiar foto"
-                    style={{ "--p": nuevo ? 0 : avancePerfil(planHoy) } as CSSProperties}
-                    onClick={() => archivo.current?.click()}
-                  >
-                    <Cara clase="pf-face" foto={perfil.photo} nombre={nombre} />
-                    <span className="pf-cam" aria-hidden="true">
-                      <IconoCamara />
-                    </span>
-                  </button>
-                  <input
-                    ref={archivo}
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!f) return;
-                      recortarFoto(f)
-                        .then((photo) => alPerfil({ photo }))
-                        .catch(() => alError("No se pudo leer esa imagen."));
-                    }}
-                  />
+                  {foto}
                   <div className="pf-id">
                     <h3>{nombre}</h3>
                     <input

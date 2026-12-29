@@ -107,13 +107,20 @@ test("si esa ficha ya no está, lo dice", async ({ page }) => {
   await expect(page.getByText("Ese pendiente ya no está en tu tablero.").first()).toBeVisible({ timeout: 10_000 });
 });
 
-test("solo en mi horario: sale al prenderlas, empieza en horas de oficina y se queda como lo dejé", async ({ page }) => {
+test("solo en mi horario, en Configuración: sale al prenderlas, empieza en horas de oficina y se queda como lo dejé", async ({ page }) => {
   await conPermiso(page);
   await page.goto("/prueba?nuevo&tablero");
   await abrirMenu(page);
   const horario = page.getByRole("switch", { name: "Solo en mi horario" });
-  await expect(horario).toHaveCount(0);
   await interruptor(page).click();
+  // El menú solo prende y apaga.
+  await expect(interruptor(page)).toHaveAttribute("aria-checked", "true");
+  await expect(horario).toHaveCount(0);
+  const enConfiguracion = async () => {
+    await page.getByRole("menuitem", { name: "Configuración" }).click();
+    await page.locator("dialog.settings").getByRole("button", { name: "Notificaciones" }).click();
+  };
+  await enConfiguracion();
   await expect(horario).toHaveAttribute("aria-checked", "false");
   await horario.click();
   const dia = (nombre: string) => page.getByRole("button", { name: nombre, exact: true });
@@ -122,15 +129,12 @@ test("solo en mi horario: sale al prenderlas, empieza en horas de oficina y se q
   await expect(page.getByLabel("Desde")).toHaveValue("09:00");
   await dia("Sábado").click();
   await page.getByLabel("Hasta").fill("20:30");
-  // Todo cabe en la pantalla al desplegarse.
-  const caja = (await page.locator(".n-pop").boundingBox())!;
-  expect(caja.y).toBeGreaterThanOrEqual(0);
-  expect(caja.y + caja.height).toBeLessThanOrEqual(800);
-  const axe = await new AxeBuilder({ page }).include(".n-pop").analyze();
+  const axe = await new AxeBuilder({ page }).include("dialog.settings").analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await page.waitForTimeout(600);
   await page.keyboard.press("Escape");
   await abrirMenu(page);
+  await enConfiguracion();
   await expect(dia("Sábado")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Hasta")).toHaveValue("20:30");
 });

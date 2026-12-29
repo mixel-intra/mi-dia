@@ -3,7 +3,7 @@
 // Lo que comparten Chats, Equipo y las páginas del panel: datos ya listos y qué se puede hacer.
 // Lo arma Tablero.tsx; aquí no se guarda nada.
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, type CSSProperties } from "react";
 import type { Archivo, ArchivoListo, LigaLista } from "@/lib/tablero/adjuntos";
 import type { DatosDePersona, Movimiento, Reaccion, VistoHasta } from "@/lib/tablero/chats";
 import type { CambiosEnviada, Enviado, MensajeNuevo } from "@/lib/tablero/delegar";
@@ -26,6 +26,8 @@ export type MensajePorMandar = Omit<MensajeNuevo, "archivo" | "liga"> & { archiv
 
 export interface Mundo {
   yo: string;
+  /** El color de los globos que elegí: clases y variables para la plática. */
+  globos: { clase: string; estilo: CSSProperties | undefined };
   zona: string;
   hoy: string;
   minutos: number | null;

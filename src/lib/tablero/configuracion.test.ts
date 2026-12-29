@@ -1,7 +1,7 @@
 // Paquete 1, puntos 12 y 13 (docs/02, sección 20): Configuración, archivo, buscador y atajos.
 
 import { describe, expect, it } from "vitest";
-import {
+import { estadoVigente, preguntaDelDia,
   ATAJOS,
   DIAS_ARCHIVO,
   ICONOS_ETIQUETA,
@@ -98,6 +98,26 @@ describe("perfil", () => {
     expect(subtituloPerfil({ ...PERFIL_INICIAL, role: "Dirección", status: "En juntas" }, false)).toBe("Dirección");
     expect(subtituloPerfil({ ...PERFIL_INICIAL, role: "Dirección" })).toBe("Dirección");
     expect(subtituloPerfil(PERFIL_INICIAL)).toBe("Mi perfil");
+  });
+
+  it("el estado dura lo que elegí, contando el día en que lo puse", () => {
+    const en = (dias: number, hoy: string) => estadoVigente("En juntas", dias, "2026-12-29", hoy);
+    expect(en(1, "2026-12-29")).toBe("En juntas");
+    expect(en(1, "2026-12-30")).toBe("");
+    expect(en(3, "2026-12-31")).toBe("En juntas");
+    expect(en(3, "2027-01-01")).toBe("");
+    expect(en(7, "2027-01-04")).toBe("En juntas");
+    expect(en(7, "2027-01-05")).toBe("");
+    expect(en(0, "2028-01-01")).toBe("En juntas");
+    // Lo escrito antes de que hubiera duración se queda.
+    expect(estadoVigente("En juntas", 0, null, "2028-01-01")).toBe("En juntas");
+    expect(validarPerfil({ status: "Va", statusDays: 3 })).toEqual({ status: "Va", statusDays: 3 });
+    expect(() => validarPerfil({ statusDays: 2 })).toThrow();
+  });
+
+  it("la pregunta cambia de un día a otro y vuelve", () => {
+    expect(preguntaDelDia("2026-12-29")).not.toBe(preguntaDelDia("2026-12-30"));
+    expect(preguntaDelDia("2026-12-29")).toBe(preguntaDelDia("2027-01-02"));
   });
 
   it("«Hoy llevas 1 de 6 · racha de 3 días.»", () => {

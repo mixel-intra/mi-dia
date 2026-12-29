@@ -1,7 +1,8 @@
 // Traducción entre una fila de public.tasks (snake_case) y una Ficha (camelCase),
 // y la validación de lo que llega del navegador antes de escribirlo en la base.
 
-import { esDiasArchivo, esIconoEtiqueta, MAX_ESTADO, MAX_PUESTO, type Perfil } from "./configuracion";
+import { escribirGlobos, leerGlobos } from "./globos";
+import { esDiasArchivo, esDuracion, esIconoEtiqueta, MAX_ESTADO, MAX_PUESTO, type Perfil } from "./configuracion";
 import {
   esColumna,
   esVista,
@@ -209,6 +210,15 @@ export function validarPerfil(valor: unknown): Partial<Perfil> {
   };
   if (p.role !== undefined) cambios.role = texto(p.role, MAX_PUESTO, "puesto");
   if (p.status !== undefined) cambios.status = texto(p.status, MAX_ESTADO, "estado");
+  if (p.statusDays !== undefined) {
+    if (!esDuracion(p.statusDays)) falla("duración del estado");
+    cambios.statusDays = p.statusDays as number;
+  }
+  if (p.bubbles !== undefined) {
+    if (typeof p.bubbles !== "string") falla("color de los globos");
+    // Lo que no se entienda queda como siempre.
+    cambios.bubbles = escribirGlobos(leerGlobos(p.bubbles as string));
+  }
   if (p.photo !== undefined) {
     if (p.photo !== null && (typeof p.photo !== "string" || !p.photo.startsWith("data:image/jpeg;base64,") || p.photo.length > 120000)) falla("foto");
     cambios.photo = p.photo as string | null;

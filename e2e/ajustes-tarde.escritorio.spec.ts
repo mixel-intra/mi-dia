@@ -45,8 +45,14 @@ test("la ficha se recoge al picar fuera, guarda lo escrito y no lleva palomita",
   await ficha(page, "Revisar la propuesta").click();
   await expect(hoja(page).getByRole("button", { name: "Listo", exact: true })).toBeHidden();
   await hoja(page).locator("#fTitle").fill("Revisar la propuesta del hotel, ya");
+  // Recogerse dura 190 ms: se apunta al pasar, porque en una máquina lenta no se alcanza a ver.
+  await hoja(page).evaluate((d) => {
+    new MutationObserver(() => {
+      if (d.classList.contains("closing")) document.documentElement.dataset.seRecogio = "si";
+    }).observe(d, { attributes: true, attributeFilter: ["class"] });
+  });
   await page.mouse.click(200, 700);
-  await expect(page.locator("dialog.hoja.ficha.closing")).toHaveCount(1);
+  await expect(page.locator("html")).toHaveAttribute("data-se-recogio", "si");
   await expect(hoja(page)).toHaveCount(0);
   await expect(ficha(page, "Revisar la propuesta del hotel, ya")).toBeVisible();
 });

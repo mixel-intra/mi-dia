@@ -15,7 +15,7 @@ import { movimientoReducido } from "../tablero/useFlip";
 import type { Notificaciones } from "../tablero/useNotificaciones";
 import { Pastilla } from "./Equipo";
 import { Detalles, estiloFoto, rutaMini } from "./Escena";
-import { Cara, Icono, Isotipo } from "./iconos";
+import { Cara, Icono, Isotipo, Dormido } from "./iconos";
 import { Menu } from "./Menu";
 import { Tarjeta } from "./Tarjeta";
 import { BotonFiltro, PastillasFiltro } from "./Filtro";
@@ -51,6 +51,8 @@ interface Props {
   porRevisar: number;
   avisos: { n: number; urge: boolean };
   archivadas: number;
+  /** Hoy ya no tiene nada y hoy se cerró al menos una. */
+  enCeros: boolean;
   /** Está el inicio encima. */
   oculta: boolean;
   /** Qué se ve en medio. */
@@ -245,6 +247,12 @@ function UnaColumna({ c, lista, ...p }: Omit<Props, "tablero"> & { c: Columna; l
             );
           })}
           {aqui && aqui.antesDe === null ? hueco : null}
+        {c.id === "doing" && p.enCeros && !lista.length && !aqui ? (
+          <div className="n-ceros" role="listitem">
+            <Dormido />
+            Hoy ya quedó
+          </div>
+        ) : null}
         {hecho && p.archivadas ? (
           <div role="listitem">
             <button type="button" className="n-arch" onClick={p.alArchivo}>
