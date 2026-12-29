@@ -35,7 +35,7 @@ test("una foto se achica, sube con su anillo y se abre en grande", async ({ page
   await expect(ultimo(page)).toContainText("Así quedó la lona");
   await expect(ultimo(page).getByRole("progressbar")).toHaveCount(0);
   await ultimo(page).getByRole("button", { name: /Ver foto/ }).click();
-  const grande = page.locator(".n-visor img:not(.espera)").last();
+  const grande = page.locator(".n-visor .n-gf img").last();
   await expect.poll(() => grande.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(2000);
   // Lo que se guarda pesa mucho menos que lo que se eligió.
   const pesa = await grande.evaluate(async (i: HTMLImageElement) => (await (await fetch(i.src)).blob()).size);
@@ -53,7 +53,7 @@ test("varios a la vez: el PDF con su primera página y la hoja con su tipo, en o
   await expect(panel(page).locator(".n-bandeja li:not(.carga)")).toHaveCount(2);
   await expect(panel(page).locator(".n-bandeja img")).toHaveCount(1);
   await panel(page).getByRole("button", { name: "Enviar", exact: true }).click();
-  const docs = panel(page).locator("a.n-doc");
+  const docs = panel(page).locator("button.n-doc");
   await expect(docs).toHaveCount(2);
   await expect(docs.first()).toContainText("Brief hotel.pdf");
   await expect(docs.first().locator("img.n-pag")).toBeVisible();
@@ -114,12 +114,12 @@ test("en una ficha mía: adjuntar en «Más detalles», queda a la vista y se qu
   await panel(page).getByRole("button", { name: /Más detalles/ }).click();
   await expect(panel(page).getByRole("button", { name: "Adjuntar archivo" })).toBeVisible();
   await panel(page).getByLabel("Archivos para la ficha").setInputFiles(pdf());
-  await expect(panel(page).locator("a.n-fila")).toContainText("Brief hotel.pdf");
+  await expect(panel(page).locator("button.n-fila")).toContainText("Brief hotel.pdf");
   await axe(page, "ficha con archivos");
   await panel(page).getByRole("button", { name: "Menos detalles" }).click();
-  await expect(panel(page).locator("a.n-fila")).toBeVisible();
+  await expect(panel(page).locator("button.n-fila")).toBeVisible();
   await panel(page).getByRole("button", { name: "Quitar Brief hotel.pdf" }).click();
-  await expect(panel(page).locator("a.n-fila")).toHaveCount(0);
+  await expect(panel(page).locator("button.n-fila")).toHaveCount(0);
 });
 
 

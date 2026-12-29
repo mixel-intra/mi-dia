@@ -6,7 +6,7 @@
 
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Aviso } from "./avisos";
-import type { Movimiento, VistoHasta } from "./chats";
+import type { DatosDePersona, Movimiento, VistoHasta } from "./chats";
 import type { CambiosEnviada, Conversacion, Enviado, Mensaje, MensajeNuevo, NotaDeVoz } from "./delegar";
 import type { Horario } from "@/lib/notificaciones/horario";
 import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
@@ -150,6 +150,14 @@ export async function cargarVistos(): Promise<VistoHasta[]> {
   return nucleo.cargarVistos(await sesion());
 }
 
+export async function reaccionar(idMensaje: string, r: string | null): Promise<void> {
+  return nucleo.reaccionar(await sesion(), idMensaje, r);
+}
+
+export async function ultimaVez(persona: string): Promise<string | null> {
+  return nucleo.ultimaVez(await sesion(), persona);
+}
+
 export async function quienEsta(aqui: boolean): Promise<string[]> {
   return nucleo.quienEsta(await sesion(), aqui);
 }
@@ -171,8 +179,8 @@ export async function ponerHorario(horario: Horario | null): Promise<void> {
   return nucleo.ponerHorario(await sesion(), horario);
 }
 
-export async function cargarFotos(): Promise<Record<string, string>> {
-  return nucleo.cargarFotos(await sesion());
+export async function cargarGente(): Promise<Record<string, DatosDePersona>> {
+  return nucleo.cargarGente(await sesion());
 }
 
 export async function leerChat(idOtro: string, idFicha?: string | null): Promise<void> {
@@ -198,6 +206,10 @@ export async function prepararSubida(): Promise<{ ruta: string; url: string }> {
 
 export async function archivosDeFicha(idFicha: string): Promise<Archivo[]> {
   return adjuntos.archivosDeFicha(await sesion(), idFicha);
+}
+
+export async function archivosDeFichas(ids: string[]): Promise<Archivo[]> {
+  return adjuntos.archivosDeFichas(await sesion(), ids);
 }
 
 export async function adjuntarAFicha(idFicha: string, archivo: ArchivoSubido): Promise<Archivo> {

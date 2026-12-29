@@ -10,7 +10,7 @@ test("en la plática de una ficha: foto y PDF caben, y la foto se abre y se cier
   await panel.getByLabel("Archivos para enviar").setInputFiles([await foto(page), pdf("Propuesta con un nombre muy largo para que no quepa en un renglón final v3.pdf")]);
   await expect(panel.locator(".n-bandeja img")).toHaveCount(2);
   await panel.getByRole("button", { name: "Enviar", exact: true }).tap();
-  await expect(panel.locator("a.n-doc")).toBeInViewport();
+  await expect(panel.locator("button.n-doc")).toBeInViewport();
   // Sin teclado abierto, enviar no lo abre.
   await expect(panel.locator('.n-pie input[type="text"]')).not.toBeFocused();
   await expect(panel.locator(".n-g.yo").first().getByRole("button", { name: /Ver foto/ })).toBeEnabled();
@@ -22,7 +22,7 @@ test("en la plática de una ficha: foto y PDF caben, y la foto se abre y se cier
   }
   await panel.getByRole("button", { name: /Ver foto/ }).tap();
   await expect(page.locator(".n-visor")).toBeVisible();
-  await page.locator(".n-visor").tap({ position: { x: 195, y: 60 } });
+  await page.locator(".n-visor").tap({ position: { x: 195, y: 110 } });
   await expect(page.locator(".n-visor")).toHaveCount(0);
   await expect(panel).toBeVisible();
 });

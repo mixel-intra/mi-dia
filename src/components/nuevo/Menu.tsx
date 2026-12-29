@@ -25,10 +25,12 @@ interface Props {
   cabeza?: ReactNode;
   pie?: ReactNode;
   ancho?: boolean;
+  /** Lleva las reacciones: toma su ancho. */
+  caras?: boolean;
   alCerrar: () => void;
 }
 
-export function Menu({ ancla, nombre, opciones, cabeza, pie, ancho, alCerrar }: Props) {
+export function Menu({ ancla, nombre, opciones, cabeza, pie, ancho, caras, alCerrar }: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const cerrar = useRef(alCerrar);
   useEffect(() => {
@@ -94,7 +96,7 @@ export function Menu({ ancla, nombre, opciones, cabeza, pie, ancho, alCerrar }: 
 
   // Dentro de un diálogo modal, el menú tiene que vivir en él: lo de afuera no recibe clics.
   return createPortal(
-    <div ref={caja} className={`n-pop${ancho ? " an" : ""}`}>
+    <div ref={caja} className={`n-pop${ancho ? " an" : ""}${caras ? " caras" : ""}`}>
       {cabeza}
       <div role="menu" aria-label={nombre}>
         {opciones.map((o, i) => (

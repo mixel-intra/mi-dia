@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-29 · Visor, perfil y reacciones
+**Hecho:** visor de fotos y PDF (`Visor.tsx`), fotos seguidas en cuadrícula, perfil de cada persona (`PanelPersona.tsx`, `ultima_vez`) y siete reacciones (`reaccionar`).
+**Falta de esta fase:** verlo en un iPhone de verdad (pellizcar, arrastrar) y las reacciones entre dos personas en la app real.
+**Decisiones tomadas:** 248, 249 y 250.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida.
+
+---
+
 ## 2026-12-29 · La plática primero y cambiar mensajes
 **Hecho:** la ficha abre con la plática arriba (`ConPlatica`) y los mensajes propios se editan o eliminan por 15 minutos (`editar_mensaje`, `eliminar_mensaje`). Avisos ya enseña la foto de cada quien (buscaba por nombre corto) y una señal de qué pasó.
 **Falta de esta fase:** verlo entre dos personas en la app real y con el teclado del iPhone.

@@ -3,8 +3,9 @@
 // con las fechas contadas desde «hoy», para comparar capturas contra el prototipo.
 
 import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
+import { textoDeArchivo, type Archivo } from "./adjuntos";
 import type { Aviso } from "./avisos";
-import { MOVIMIENTO_VACIO, type Movimiento } from "./chats";
+import { MOVIMIENTO_VACIO, type DatosDePersona, type Movimiento } from "./chats";
 import type { EstadoDia } from "./dia";
 import type { Enviado, Mensaje } from "./delegar";
 import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona } from "./tipos";
@@ -449,5 +450,30 @@ export function masEnvios(hoy: string): EnvioDePrueba[] {
     uno(5, "carla", "Gafetes del evento", "todo", 9),
     uno(6, "ivan", "Quitar accesos de exempleados", "todo", -1),
     uno(7, "nora", "Encuesta de clima", "doing", 8),
+  ];
+}
+
+/** Cómo se presenta la gente de ejemplo en su perfil (docs/02 §47). */
+export const GENTE_DE_PRUEBA: Record<string, DatosDePersona> = {
+  ana: { foto: null, puesto: "Diseño", estado: "En junta hasta las 2", correo: "ana@ejemplo.mx" },
+  diego: { foto: null, puesto: "Ventas", estado: "", correo: "diego@ejemplo.mx" },
+  sofia: { foto: "/fondos/nuevo/mini-montana.jpg", puesto: "Producto", estado: "", correo: "sofia@ejemplo.mx" },
+};
+
+/** Lo que Ana me mandó, para ver las fotos juntas, el visor y su perfil (/prueba?fotos). */
+export function fotosDePrueba(hoy: string): Movimiento[] {
+  const de = (n: number, hora: string, archivo: Pick<Archivo, "nombre" | "mime" | "url" | "chica"> & Partial<Archivo>, dia = hoy): Movimiento => ({
+    ...MOVIMIENTO_VACIO, id: `foto-${n}`, tipo: "mensaje", otro: "ana", autor: "ana", at: aLas(dia, hora), texto: textoDeArchivo(archivo),
+    archivo: { id: `foto-${n}`, bytes: 245_000, ancho: null, alto: null, ...archivo },
+  });
+  const foto = (n: number, hora: string, nombre: string, ancho: number, alto: number, url = `nuevo/${nombre}`, chica = `nuevo/mini-${nombre}`) =>
+    de(n, hora, { nombre: `${nombre}.jpg`, mime: "image/jpeg", url: `/fondos/${url}.jpg`, chica: `/fondos/${chica}.jpg`, ancho, alto });
+  return [
+    foto(1, "08:01", "ciudad", 2000, 1243),
+    foto(2, "08:01", "tarde", 2000, 1333),
+    foto(3, "08:01", "silla", 1520, 2688, "silla-vertical-tarde", "suave/silla-vertical-tarde"),
+    foto(4, "08:01", "nieve", 2000, 1333),
+    foto(5, "08:01", "noche", 2000, 1322),
+    de(6, "08:03", { nombre: "Textos de la página.docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", url: "data:application/octet-stream,hola", chica: null }),
   ];
 }

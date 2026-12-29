@@ -45,3 +45,21 @@ describe("Quién está en Mi día", () => {
     await db.query("update public.users set workspace_id = $1 where id = $2", [mio, lu]);
   });
 });
+
+describe("La última vez de alguien (sección 47)", () => {
+  const vez = async (uid: string | null, de: string) => (await consultarComo<{ v: string | null }>(db, uid, "select public.ultima_vez($1) as v", [de]))[0].v;
+
+  it("la ve su equipo; quien nunca ha entrado no tiene", async () => {
+    await db.query("delete from public.presence");
+    expect(await vez(lu, eyder)).toBeNull();
+    await estan(eyder, true);
+    expect(await vez(lu, eyder)).not.toBeNull();
+    await expect(vez(null, eyder)).rejects.toThrow(/permission denied/);
+  });
+
+  it("de otro equipo no sale", async () => {
+    const [{ id: otro }] = (await db.query<{ id: string }>("insert into public.workspaces (name) values ('Tercero') returning id")).rows;
+    await db.query("update public.users set workspace_id = $1 where id = $2", [otro, lu]);
+    expect(await vez(lu, eyder)).toBeNull();
+  });
+});

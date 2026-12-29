@@ -9,6 +9,8 @@ import {
   avisosDePrueba,
   diaDePrueba,
   directosDePrueba,
+  fotosDePrueba,
+  GENTE_DE_PRUEBA,
   enviosDePrueba,
   fichaEnEsperaDePrueba,
   pedidaDePrueba,
@@ -36,6 +38,7 @@ const LLAVE_DE_PRUEBA = "BCHbVhI7yOU6Ia46T8W0G03nHRLbi6zGhTSpBVjW1Lkvz1HnUISMoFm
 // ?empezar: deja ver «Empezar mi día» en el pie y en el menú (oculto mientras se pule, decisión 183).
 // ?home: abre con el home de bienvenida, como la app real (paquete 2). Sin él, entra directo al tablero.
 // ?muchos: más gente y más pendientes, para ver Equipo cuando no caben todas (docs/02 §35).
+// ?fotos: Ana me mandó cinco fotos y un Word (docs/02 §47).
 // ?nuevo / ?antes: el diseño nuevo (docs/02 §34) sale al abrir a mano, desde su inicio (?tablero lo
 // salta); las pruebas de siempre ven el publicado y las suyas lo piden con ?nuevo.
 export default function TableroDePrueba() {
@@ -67,7 +70,7 @@ export default function TableroDePrueba() {
       historial: vacio ? {} : historialDePrueba(hoy),
       envios: vacio ? [] : [...enviosDePrueba(hoy, parametros.has("visto")), ...(pedida ? [pedida.envio] : []), ...(parametros.has("muchos") ? masEnvios(hoy) : [])],
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
-      directos: vacio ? [] : directosDePrueba(hoy),
+      directos: vacio ? [] : [...directosDePrueba(hoy), ...(parametros.has("fotos") ? fotosDePrueba(hoy) : [])],
       personas: parametros.has("muchos") ? [...PERSONAS_DE_PRUEBA, ...MAS_PERSONAS] : PERSONAS_DE_PRUEBA,
       avisos: vacio ? [] : [...(pedida ? [pedida.aviso] : []), ...avisosDePrueba(hoy, parametros.has("visto"))],
       dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
@@ -89,6 +92,7 @@ export default function TableroDePrueba() {
       enviosIniciales={inicio.envios}
       recibidasIniciales={inicio.recibidas}
       directosIniciales={inicio.directos}
+      genteInicial={GENTE_DE_PRUEBA}
       avisosIniciales={inicio.avisos}
       diaInicial={inicio.dia}
       zona={ZONA_DEL_EQUIPO}

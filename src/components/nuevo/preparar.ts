@@ -30,10 +30,54 @@ async function achicar(f: Fuente, tope: number, calidad: number): Promise<{ blob
   return salida;
 }
 
-async function primeraPagina(archivo: Blob): Promise<Blob | null> {
-  // Se baja solo cuando alguien adjunta un PDF.
+/** Se baja solo cuando alguien adjunta o abre un PDF. */
+async function lector() {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
+  return pdfjs;
+}
+
+export interface PdfAbierto {
+  paginas: number;
+  /** Ancho entre alto de la primera página. */
+  forma: number;
+  pintar: (n: number, canvas: HTMLCanvasElement, ancho: number) => Promise<void>;
+  cerrar: () => void;
+}
+
+/** Un PDF para leerlo aquí mismo, página por página. */
+export async function abrirPdf(url: string): Promise<PdfAbierto> {
+  const [pdfjs, r] = await Promise.all([lector(), fetch(url)]);
+  if (!r.ok) throw new Error("No se pudo abrir");
+  const tarea = pdfjs.getDocument({ data: new Uint8Array(await r.arrayBuffer()) });
+  const doc = await tarea.promise;
+  const base = (await doc.getPage(1)).getViewport({ scale: 1 });
+  return {
+    paginas: doc.numPages,
+    forma: base.width / base.height,
+    pintar: async (n, canvas, ancho) => {
+      if (canvas.width && canvas.dataset.lista) return;
+      canvas.dataset.lista = "1";
+      const pagina = await doc.getPage(n);
+      const uno = pagina.getViewport({ scale: 1 });
+      const viewport = pagina.getViewport({ scale: (ancho * Math.min(2, window.devicePixelRatio || 1)) / uno.width });
+      // Se pinta aparte: así no parpadea en blanco sobre la miniatura.
+      const hoja = document.createElement("canvas");
+      hoja.width = Math.ceil(viewport.width);
+      hoja.height = Math.ceil(viewport.height);
+      await pagina.render({ canvas: hoja, viewport, background: "#fff" }).promise;
+      canvas.style.aspectRatio = `${hoja.width} / ${hoja.height}`;
+      canvas.width = hoja.width;
+      canvas.height = hoja.height;
+      canvas.getContext("2d")!.drawImage(hoja, 0, 0);
+      hoja.width = hoja.height = 0;
+    },
+    cerrar: () => void tarea.destroy(),
+  };
+}
+
+async function primeraPagina(archivo: Blob): Promise<Blob | null> {
+  const pdfjs = await lector();
   const tarea = pdfjs.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()) });
   try {
     const pagina = await (await tarea.promise).getPage(1);
