@@ -339,6 +339,9 @@ dialog.n-crear[open] { animation: n-abre 0.32s var(--n-e); }
 .n-ops button.n-val { min-height: 38px; padding: 0 12px; background: color-mix(in srgb, var(--n-ink) 7%, transparent); font-size: 14px; }
 .n-ops button.n-val:is(:hover, [aria-expanded="true"]) { background: color-mix(in srgb, var(--n-ink) 13%, transparent); }
 .n-ops svg.n-suelto { width: 15px; height: 15px; }
+.n-ops button.n-solo { width: 38px; padding: 0; justify-content: center; }
+.n-crear .n-no-cupo { margin: 0 0 14px; font-size: 14px; color: var(--n-ink2); }
+.n-crear .n-bandeja { display: flex; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .n-fin { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; min-height: 42px; }
 .n-crear .n-fin .n-bt { height: 42px; border-radius: 21px; padding: 0 20px; margin-left: auto; white-space: nowrap; }
 

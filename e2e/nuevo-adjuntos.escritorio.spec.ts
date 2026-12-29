@@ -122,3 +122,55 @@ test("en una ficha mía: adjuntar en «Más detalles», queda a la vista y se qu
   await expect(panel(page).locator("a.n-fila")).toHaveCount(0);
 });
 
+
+// ── Al crear (docs/02, sección 45) ──
+
+async function abrirCrear(page: Page) {
+  await abrirTablero(page, "?nuevo");
+  await page.keyboard.press("n");
+  const crear = page.locator("dialog.n-crear");
+  await expect(crear).toBeVisible();
+  return crear;
+}
+
+test("al crear se adjunta: se quita, se guarda y al abrirla ahí está", async ({ page }) => {
+  const crear = await abrirCrear(page);
+  await crear.getByLabel("Título").fill("Revisar el brief del hotel");
+  await crear.getByLabel("Archivos para el pendiente").setInputFiles([pdf(), hoja()]);
+  await expect(crear.locator(".n-bandeja li:not(.carga)")).toHaveCount(2);
+  await axe(page, "crear con archivos");
+  await crear.locator(".n-bandeja button").last().click();
+  await expect(crear.locator(".n-bandeja li")).toHaveCount(1);
+  await crear.getByRole("button", { name: "Agregar", exact: true }).click();
+  await expect(crear).toHaveCount(0);
+  await ficha(page, "Revisar el brief del hotel").click();
+  await expect(panel(page).getByRole("list", { name: "Archivos" }).getByRole("listitem")).toHaveCount(1);
+  await expect(panel(page).getByRole("list", { name: "Archivos" })).toContainText("Brief hotel.pdf");
+});
+
+test("al pedírselo a alguien, el archivo viaja con la tarea", async ({ page }) => {
+  const crear = await abrirCrear(page);
+  await crear.getByLabel("Título").fill("Diseñar el botón de Reservar");
+  await crear.getByRole("button", { name: /Para quién/ }).click();
+  await page.locator(".n-pop").getByText("Ana Ríos").click();
+  await crear.getByLabel("Archivos para el pendiente").setInputFiles(pdf());
+  await expect(crear.locator(".n-bandeja li:not(.carga)")).toHaveCount(1);
+  await crear.getByRole("button", { name: "Pedírselo a Ana" }).click();
+  await expect(crear).toHaveCount(0);
+  await page.keyboard.press("f");
+  await page.locator("dialog.n-buscar input").fill("Diseñar el botón de Reservar");
+  await page.locator("dialog.n-buscar").getByText("Diseñar el botón de Reservar").first().click();
+  await expect(panel(page).getByRole("list", { name: "Archivos" })).toContainText("Brief hotel.pdf");
+});
+
+test("si pesa de más lo dice en la misma ventana, y no se pierde lo escrito", async ({ page }) => {
+  const crear = await abrirCrear(page);
+  await crear.getByLabel("Título").fill("Subir el video");
+  await crear.getByLabel("Archivos para el pendiente").setInputFiles({ name: "video.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(11 * 1024 * 1024) });
+  await expect(crear.getByRole("alert")).toContainText("pesa 11 MB y el tope es 10 MB");
+  await expect(crear.locator(".n-bandeja")).toHaveCount(0);
+  await lanzar(page, "dialog.n-crear form", "drop", pdf());
+  await expect(crear.locator(".n-bandeja li:not(.carga)")).toHaveCount(1);
+  await expect(crear.getByRole("alert")).toHaveCount(0);
+  await expect(crear.getByLabel("Título")).toHaveValue("Subir el video");
+});

@@ -77,6 +77,20 @@ export function extension(nombre: string): string {
   return m ? m[1].toUpperCase() : "";
 }
 
+const TIPOS: Record<string, string> = {
+  JPG: "image/jpeg",
+  JPEG: "image/jpeg",
+  PNG: "image/png",
+  WEBP: "image/webp",
+  GIF: "image/gif",
+  PDF: "application/pdf",
+  TXT: "text/plain",
+  MD: "text/markdown",
+  CSV: "text/csv",
+};
+/** El tipo de un archivo que no eligió un navegador (lo manda Claude). Lo desconocido solo se descarga. */
+export const tipoPorNombre = (nombre: string) => TIPOS[extension(nombre)] ?? "application/octet-stream";
+
 export function pesoCorto(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   const mb = bytes / 1024 / 1024;

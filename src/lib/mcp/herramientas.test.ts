@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { ArchivoSubido } from "@/lib/tablero/adjuntos";
 import type { Enviado, Mensaje } from "@/lib/tablero/delegar";
 import { colocar } from "@/lib/tablero/reglas";
 import type { EntradaHistorial, Etiqueta, Ficha, Reloj } from "@/lib/tablero/tipos";
@@ -53,6 +54,8 @@ function ficha(id: string, col: Ficha["col"], position: number, title: string, e
 const F1 = "aaaaaaaa-0000-4000-8000-000000000001";
 const F2 = "aaaaaaaa-0000-4000-8000-000000000002";
 const F3 = "aaaaaaaa-0000-4000-8000-000000000003";
+
+const CLAVE = `${YO}/55555555-5555-4555-8555-555555555555`;
 
 class TableroEnMemoria implements Puertos {
   yo = { id: YO, correo: "mixel@intralabs.ai" };
@@ -125,6 +128,26 @@ class TableroEnMemoria implements Puertos {
   async enviados(): Promise<Enviado[]> {
     return this.misEnviados;
   }
+  subidos: string[] = [];
+  pegados: { a: string; nombre: string; mime: string; ruta: string }[] = [];
+  async prepararSubida() {
+    return { ruta: CLAVE, url: "https://base.supabase.co/storage/v1/object/upload/sign/adjuntos/x?token=t" };
+  }
+  async subirTexto(contenido: string) {
+    this.subidos.push(contenido);
+    return CLAVE;
+  }
+  async adjuntar(a: string, { nombre, mime, ruta }: ArchivoSubido) {
+    this.pegados.push({ a, nombre, mime, ruta });
+  }
+  async mandarArchivo(a: string, archivo: ArchivoSubido) {
+    await this.adjuntar(a, archivo);
+  }
+  async archivos(id: string) {
+    return this.pegados
+      .filter((x) => x.a === id)
+      .map((x) => ({ id: x.ruta, nombre: x.nombre, mime: x.mime, bytes: 48_000, ancho: null, alto: null, url: "", chica: null }));
+  }
   async conversacion() {
     return this.mensajes;
   }
@@ -184,6 +207,8 @@ describe("Conector de Claude: herramientas", () => {
         "eliminar_ficha",
         "enviar_ficha",
         "escribir_mensaje",
+        "adjuntar_archivo",
+        "preparar_archivo",
         "mover_ficha",
         "retirar_ficha",
         "ver_avisos",
@@ -207,6 +232,40 @@ describe("Conector de Claude: herramientas", () => {
     expect((await llamar("escribir_mensaje", { para: "Mixel", texto: "Hola" })).error).toBe(true);
     expect((await llamar("escribir_mensaje", { para: "Nadie", texto: "Hola" })).error).toBe(true);
     expect(tablero.directos).toHaveLength(1);
+  });
+
+  it("un archivo que ya existe: da dónde subirlo y luego lo pone en la ficha, y ver_ficha lo enseña", async () => {
+    const { texto } = await llamar("preparar_archivo");
+    expect(texto).toContain(`Clave del archivo: ${CLAVE}`);
+    expect(texto).toContain('--upload-file "RUTA_DEL_ARCHIVO" "https://base.supabase.co/');
+    const r = await llamar("adjuntar_archivo", { ficha: F1, nombre: "Brief Nikché.pdf", clave: CLAVE });
+    expect(r).toMatchObject({ error: false, texto: expect.stringContaining("Revisar la landing de CEFEMEX") });
+    expect(tablero.pegados).toEqual([{ a: F1, nombre: "Brief Nikché.pdf", mime: "application/pdf", ruta: CLAVE }]);
+    expect((await llamar("ver_ficha", { id: F1 })).texto).toContain("Archivos:\n- Brief Nikché.pdf (47 KB)");
+  });
+
+  it("un texto que escribió Claude se manda directo, también al chat de alguien", async () => {
+    expect((await llamar("adjuntar_archivo", { para: "larry", nombre: "Notas.md", contenido: "# Notas" })).error).toBe(false);
+    expect(tablero.subidos).toEqual(["# Notas"]);
+    expect(tablero.pegados).toEqual([{ a: LARRY, nombre: "Notas.md", mime: "text/markdown", ruta: CLAVE }]);
+  });
+
+  it("si no se sabe a dónde va o qué es, no sube nada", async () => {
+    const bien = { nombre: "a.md", contenido: "x" };
+    for (const mal of [
+      bien,
+      { ...bien, ficha: F1, para: "larry" },
+      { ficha: F1, nombre: "a.md" },
+      { ...bien, ficha: F1, clave: CLAVE },
+      { ...bien, ficha: F1, nombre: "a.pdf" },
+      { ...bien, ficha: "aaaaaaaa-0000-4000-8000-00000000000f" },
+      { ...bien, para: "Mixel" },
+      { ...bien, para: "Nadie" },
+      { ficha: F1, nombre: "a.pdf", clave: "../../otra" },
+    ])
+      expect((await llamar("adjuntar_archivo", mal)).error, JSON.stringify(mal)).toBe(true);
+    expect(tablero.subidos).toEqual([]);
+    expect(tablero.pegados).toEqual([]);
   });
 
   it("ver_tablero muestra cada columna con sus fichas, ids y quién envió", async () => {

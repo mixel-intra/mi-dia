@@ -36,12 +36,15 @@ Luego, dentro de Claude Code, escribe `/mcp`, elige `midia` y conéctalo (abre l
 | `cambiar_estatus` / `cambiar_avance` | El último estatus y el avance (0–100) |
 | `enviar_ficha` / `retirar_ficha` | Delegar a alguien del equipo, y retirarlo mientras siga en sus Recibidos |
 | `ver_enviados`, `comentar`, `dar_toque` | Seguimiento de lo que enviaste |
+| `preparar_archivo` / `adjuntar_archivo` | Poner un archivo (hasta 10 MB) en una ficha o en el chat de alguien |
 | `escribir_mensaje` | Escribirle a alguien en el chat, sin que sea de una ficha |
 | `dar_visto_bueno` / `regresar_ficha` | «Sí, quedó» o «Regresarlo» (con motivo) a lo que enviaste pidiendo visto bueno y ya cerraron. `enviar_ficha` lo pide con `pedir_visto_bueno` |
 | `ver_avisos`, `ver_equipo` | La campana; el equipo y las etiquetas |
 | `eliminar_ficha` | Borra una ficha tuya. Claude confirma contigo antes |
 
 Lo que Claude escribe por ti se ve como «Mensaje de Claude», para ti y para quien lo recibe. La marca la pone la base (`comments.by_claude`) por el `client_id` del token. Si algún día se conecta otra app, hay que distinguirla ahí.
+
+**Archivos desde claude.ai.** Un texto que escribe Claude (notas, tabla) se adjunta sin más. Para subir un PDF, un Word o una foto, la cuenta de Claude tiene que permitir la salida a internet hacia `yymokhlqjwbtrgvyespz.supabase.co`: **Configuración → Capacidades** (en un plan de equipo lo cambia quien lo administra, en la configuración de la organización). En Claude Code no hace falta.
 
 Por ahora no puede empezar ni cerrar el día: eso se hace en la página.
 

@@ -6,6 +6,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { pesoCorto, tipoPorNombre } from "@/lib/tablero/adjuntos";
 import { segundaLinea, tituloAviso } from "@/lib/tablero/avisos";
 import { enEspera, esperaVistoBueno, motivoDeRegreso, type Enviado } from "@/lib/tablero/delegar";
 import { acomodarAvance, crear, deColumna, mover, plegar, primeraDe } from "@/lib/tablero/reglas";
@@ -42,6 +43,8 @@ Columnas: recibidos (lo que te enviaron; solo se llena cuando alguien te envía 
 - Para terminar un pendiente, muévelo a hecho con mover_ficha.
 - Lo que enviaste pidiendo tu visto bueno y ya cerraron sale en ver_enviados con «falta tu visto bueno»: se responde con dar_visto_bueno o regresar_ficha. Lo que tú cerraste y espera el visto bueno de quien te lo envió dice «en espera».
 - Para escribirle a alguien: comentar si es sobre una ficha, escribir_mensaje si no. Manda solo lo que la persona pidió decir; se ve como «Mensaje de Claude».
+- Para mandar un archivo: si lo escribiste tú y es texto, adjuntar_archivo con contenido; si es un archivo que ya existe (PDF, Word, foto), preparar_archivo, súbelo con el comando que te da y luego adjuntar_archivo. Tope: 10 MB. Si la ficha es para alguien más, adjunta antes de enviar_ficha: así le llega completa.
+- Adjunta solo lo que la persona pidió mandar. Si no puedes subirlo, dilo; no mandes en su lugar una liga que la otra persona no pueda abrir.
 - Antes de eliminar_ficha, confirma con la persona: no se puede deshacer.
 - Las fechas son AAAA-MM-DD, en la zona horaria de la persona.
 - Al contarle a la persona lo que hay, usa los nombres de las columnas como en la página: Recibidos, Por hacer, Hoy, En revisión, Hecho.`;
@@ -183,6 +186,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
         const [fichas, equipo, etiquetas] = await Promise.all([p.tablero(), p.equipo(), p.etiquetas()]);
         const propia = fichas.find((f) => f.id === id);
         const lineas: string[] = [];
+        const archivos = await p.archivos(id);
         if (propia) {
           lineas.push(`En tu tablero, columna ${columna(propia.col).nombre} [${NOMBRE_DE[propia.col]}]:`);
           lineas.push(lineaDeFicha(propia, equipo, etiquetas));
@@ -196,6 +200,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
           if (!enviada) throw new ErrorParaClaude("No encontré esa ficha ni en tu tablero ni en lo que enviaste.");
           lineas.push("La enviaste tú:", lineaDeEnviado(enviada, equipo));
         }
+        if (archivos.length) lineas.push("", "Archivos:", ...archivos.map((a) => `- ${a.nombre} (${pesoCorto(a.bytes)})`));
         if (!propia || propia.sentBy) {
           const mensajes = await p.conversacion(id);
           if (mensajes.length) {
@@ -469,6 +474,69 @@ export function crearServidorMcp(p: Puertos): McpServer {
         if (persona.id === p.yo.id) throw new ErrorParaClaude("No puedes escribirte a ti.");
         await p.escribirle(persona.id, a.texto);
         return `Listo, le escribí a ${persona.nombre}. Le aparece como «Mensaje de Claude».`;
+      }),
+  );
+
+  servidor.registerTool(
+    "preparar_archivo",
+    {
+      title: "Preparar la subida de un archivo",
+      description:
+        "Para adjuntar un archivo que ya existe (PDF, Word, Excel, foto; hasta 10 MB). Regresa la dirección para subirlo, de un solo uso, y la clave que pide adjuntar_archivo. Necesitas poder ejecutar comandos con salida a internet.",
+      inputSchema: {},
+      annotations: cambia,
+    },
+    async () =>
+      responder(async () => {
+        const { ruta, url } = await p.prepararSubida();
+        return [
+          `Clave del archivo: ${ruta}`,
+          "",
+          "Súbelo tal cual, cambiando RUTA_DEL_ARCHIVO:",
+          `curl --fail-with-body -sS -X PUT -H "content-type: application/octet-stream" --upload-file "RUTA_DEL_ARCHIVO" "${url}"`,
+          "",
+          "Si sube, usa adjuntar_archivo con esa clave. La dirección dura 2 horas y es solo para este archivo: no la compartas.",
+          `Si la red lo bloquea, no lo intentes por otro lado: dile a la persona que en Claude hay que permitir la salida a ${new URL(url).hostname} (Configuración → Capacidades), o que lo adjunte ella en Mi día.`,
+        ].join("\n");
+      }),
+  );
+
+  servidor.registerTool(
+    "adjuntar_archivo",
+    {
+      title: "Adjuntar un archivo",
+      description:
+        "Pone un archivo en una ficha (tuya o que enviaste) o lo manda al chat con alguien. Usa contenido para un texto que escribiste tú, o clave para uno que subiste con preparar_archivo. En una ficha ya enviada no avisa a la otra persona: si hace falta, dilo con comentar.",
+      inputSchema: {
+        ficha: idFicha.optional().describe("La ficha donde va. O usa para."),
+        para: z.string().min(1).optional().describe("A quién mandárselo por el chat: nombre o correo. O usa ficha."),
+        nombre: z.string().trim().min(1).max(200).describe("Con su terminación: «Brief Nikché.pdf»."),
+        clave: z
+          .string()
+          .regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}$/, "Usa la clave que da preparar_archivo")
+          .optional(),
+        contenido: z.string().min(1).max(200_000).optional().describe("El texto completo del archivo (.md, .txt, .csv, .html)."),
+      },
+      annotations: cambia,
+    },
+    async (a) =>
+      responder(async () => {
+        if (Boolean(a.ficha) === Boolean(a.para)) throw new ErrorParaClaude("Di dónde va: ficha o para, una de las dos.");
+        if (Boolean(a.clave) === Boolean(a.contenido)) throw new ErrorParaClaude("Manda clave o contenido, uno de los dos.");
+        const mime = tipoPorNombre(a.nombre);
+        if (a.contenido && /^(image|application\/pdf)/.test(mime)) throw new ErrorParaClaude("Ese tipo no se puede escribir como texto: súbelo con preparar_archivo.");
+        // Primero a dónde va: si no existe, no se sube nada.
+        const persona = a.para ? buscarIntegrante(await p.equipo(), a.para) : null;
+        if (persona?.id === p.yo.id) throw new ErrorParaClaude("No puedes mandártelo a ti.");
+        const lugar = a.ficha ? ((await p.tablero()).find((f) => f.id === a.ficha) ?? (await p.enviados()).find((e) => e.id === a.ficha)) : null;
+        if (a.ficha && !lugar) throw new ErrorParaClaude("No encontré esa ficha ni en tu tablero ni en lo que enviaste.");
+        const archivo = { ruta: a.clave ?? (await p.subirTexto(a.contenido!)), miniatura: null, nombre: a.nombre, mime, ancho: null, alto: null };
+        if (persona) {
+          await p.mandarArchivo(persona.id, archivo);
+          return `Listo, le mandé «${a.nombre}» a ${persona.nombre} por el chat.`;
+        }
+        await p.adjuntar(a.ficha!, archivo);
+        return `Listo, «${a.nombre}» ya está en «${lugar!.title}».`;
       }),
   );
 

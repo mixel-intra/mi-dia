@@ -272,6 +272,8 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 241 | **(29 dic) El icono de la app lleva número:** mensajes sin leer más avisos nuevos. Con la app cerrada suma `sw.js`, sin preguntarle a la base. | Eyder lo pidió, como en Slack. Contar en el servidor repetía reglas que ya viven en la app. |
 | 242 | **(29 dic) Un solo horario por persona, con días y dos horas,** en el mismo menú de las notificaciones. Lo de fuera no se junta para después. | Eyder lo pidió. Un horario por día o por tipo de aviso sería más que ajustar; y soltar todo junto a las 9:00 es ruido. |
 | 243 | **(29 dic) El chat se lee primero, y al volver la conexión se lee todo otra vez.** | Eyder notó que los mensajes tardaban. Las acciones de servidor van en fila y el chat iba al último: con 400 ms por lectura, 2.9 s; ahora 0.8 s. Y lo que llegaba sin conexión no salía hasta que pasara otra cosa. |
+| 244 | **(29 dic) Adjuntar también al crear;** la tarea no espera a que suba el archivo. | Eyder lo pidió: había que crearla, abrirla y luego adjuntar. Si la subida falla, no se pierde la tarea. |
+| 245 | **(29 dic) Claude sube archivos con una dirección de un solo uso** (`preparar_archivo` y `adjuntar_archivo`). | La forma oficial de Claude (`x-mcp-file`) es solo para conectores de su directorio y el nuestro es privado. En claude.ai depende de que la cuenta permita la salida a la dirección de Supabase; en Claude Code no. |
 
 ## Referencias que se consultaron
 

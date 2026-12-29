@@ -1240,7 +1240,7 @@ export function Tablero({
   // ── Crear ──
   // Lo nuevo hereda los filtros activos cuando son únicos (docs/02, sección 2); si aun así el
   // filtro lo oculta, el aviso lo dice y ofrece «Ver todo».
-  function crearFicha(valores: Partial<ValoresHoja> & { title: string; col: ColumnaId }, rapido: boolean) {
+  function crearFicha(valores: Partial<ValoresHoja> & { title: string; col: ColumnaId }, rapido: boolean, archivos: readonly ArchivoListo[] = []) {
     const { estatus, avance: _avance, repetir: _repetir, para: _para, ...datos } = valores;
     void _avance;
     void _repetir;
@@ -1260,6 +1260,7 @@ export function Tablero({
     if (!rapido) enfocar.current = nueva.id;
     ponerFichas(conEstatus ? r.fichas.map((f) => (f.id === nueva.id ? pintada : f)) : r.fichas);
     guardar([nueva.id], () => repo.current!.crear(nueva));
+    adjuntarNueva(nueva.id, archivos);
     if (conEstatus) guardar([nueva.id], () => repo.current!.estatus(nueva.id, pintada.statusText));
     if (valores.repetir) aplicarRepetir(nueva.id, { ...VALORES_VACIOS, ...valores, tagId: nueva.tagId, dueOn: nueva.dueOn });
     tablero.current?.querySelector<HTMLElement>(`#col-${nueva.col} .list`)?.scrollTo({ top: 0 });
@@ -1365,7 +1366,31 @@ export function Tablero({
   }
 
   /** Crear con «Para»: se crea y se envía; nunca aparece en mi tablero. */
-  function enviarNueva(v: ValoresHoja) {
+  /**
+   * Los archivos de una ficha recién creada: suben desde ya y se le pegan cuando existe. No la detienen:
+   * si uno falla, la ficha ya está y se dice cuál faltó.
+   */
+  function adjuntarNueva(id: string, archivos: readonly ArchivoListo[]) {
+    if (!archivos.length) return;
+    const subidas = archivos.map((a) => subirListo(a).catch(() => null));
+    // Mientras sube, la página no se recarga por versión.
+    porGuardar.current += 1;
+    void cola.current.then(async () => {
+      for (const [i, a] of archivos.entries()) {
+        try {
+          const subido = await subidas[i];
+          if (!subido) throw new Error("No subió");
+          await repoDelegar.adjuntar(id, subido);
+          setArchivosNuevos((n) => n + 1);
+        } catch {
+          mostrarAviso(`No se pudo adjuntar «${a.nombre}». Ábrela y súbelo otra vez.`);
+        }
+      }
+      porGuardar.current -= 1;
+    });
+  }
+
+  function enviarNueva(v: ValoresHoja, archivos: readonly ArchivoListo[] = []) {
     const ahora = reloj();
     // Mi etiqueta se queda conmigo (para encontrarla en Enviados); a la otra persona no le llega.
     const r = crear([], { id: nuevoId(), col: "todo", title: v.title, notes: v.notes, tagId: v.tagId, dueOn: v.dueOn }, ahora);
@@ -1375,6 +1400,7 @@ export function Tablero({
       await repo.current!.crear(nueva);
       await repoDelegar.enviar(nueva, v.para, v.vistoBueno);
     });
+    adjuntarNueva(nueva.id, archivos);
     // La regla es mía aunque la ficha se vaya: la próxima vez nace en mi Hoy.
     if (v.repetir) aplicarRepetir(nueva.id, v);
     avisarEnviado(v.para, nueva.title, nueva.id);
@@ -1576,12 +1602,12 @@ export function Tablero({
   }, [recibidasIds, recargarConversaciones]);
 
   // ── Hoja de la ficha ──
-  function cerrarHoja(h: Hoja, cierre: CierreHoja) {
+  function cerrarHoja(h: Hoja, cierre: CierreHoja, archivos: readonly ArchivoListo[] = []) {
     setHoja(null);
     if (h.tipo === "crear") {
       if (cierre.tipo === "guardar" && limpiarTitulo(cierre.valores.title)) {
-        if (cierre.valores.para) enviarNueva(cierre.valores);
-        else crearFicha(cierre.valores, false);
+        if (cierre.valores.para) enviarNueva(cierre.valores, archivos);
+        else crearFicha(cierre.valores, false, archivos);
       }
       return;
     }
@@ -2378,7 +2404,15 @@ export function Tablero({
     },
     [ligas, repoDelegar],
   );
-  const archivosDe = useCallback((id: string) => repoDelegar.archivosDeFicha(id), [repoDelegar]);
+  /** Sube al pegarse un archivo a una ficha recién creada: si ya la abrí, se vuelve a leer. */
+  const [archivosNuevos, setArchivosNuevos] = useState(0);
+  const archivosDe = useCallback(
+    (id: string) => {
+      void archivosNuevos;
+      return repoDelegar.archivosDeFicha(id);
+    },
+    [repoDelegar, archivosNuevos],
+  );
   const escribir = async (otro: string, m: MensajePorMandar): Promise<boolean> => {
     const id = `tmp-${nuevoId()}`;
     const original = m.respondeA ? chatAhora.find((x) => x.id === m.respondeA) : undefined;
@@ -2756,7 +2790,7 @@ export function Tablero({
               personas={destinatarios}
               hoy={hoy}
               alCrearEtiqueta={crearEtiqueta}
-              alGuardar={(valores) => cerrarHoja(hoja, { tipo: "guardar", valores })}
+              alGuardar={(valores, archivos) => cerrarHoja(hoja, { tipo: "guardar", valores }, archivos)}
               alCerrar={() => setHoja(null)}
             />
           ) : null}

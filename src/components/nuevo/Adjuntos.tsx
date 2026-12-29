@@ -146,8 +146,9 @@ export function Visor({ a, alCerrar }: { a: Archivo; alCerrar: () => void }) {
 // ── Elegir, pegar y soltar ──
 
 /** Lo que cabe se prepara; lo que no, se dice cómo mandarlo. */
-export function usePreparar(): (archivos: readonly File[], alListo: (a: ArchivoListo, i: number) => void, alFallar?: (i: number) => void) => void {
-  const { alError } = useMundo();
+export function usePreparar(decir?: (texto: string) => void): (archivos: readonly File[], alListo: (a: ArchivoListo, i: number) => void, alFallar?: (i: number) => void) => void {
+  const mundo = useMundo();
+  const alError = decir ?? mundo.alError;
   return useCallback(
     (archivos, alListo, alFallar) => {
       archivos.forEach((f, i) => {
@@ -167,7 +168,7 @@ export function usePreparar(): (archivos: readonly File[], alListo: (a: ArchivoL
   );
 }
 
-/** Soltar archivos sobre la página del panel donde está `ref`. Devuelve si hay algo encima. */
+/** Soltar archivos sobre la página del panel (o la ventana de crear) donde está `ref`. Devuelve si hay algo encima. */
 export function useSoltar(ref: RefObject<HTMLElement | null>, activo: boolean, alSoltar: (archivos: File[]) => void): boolean {
   const [encima, setEncima] = useState(false);
   const vivo = useRef(alSoltar);
@@ -175,7 +176,7 @@ export function useSoltar(ref: RefObject<HTMLElement | null>, activo: boolean, a
     vivo.current = alSoltar;
   });
   useEffect(() => {
-    const zona = activo ? ref.current?.closest<HTMLElement>(".n-pg") : null;
+    const zona = activo ? ref.current?.closest<HTMLElement>(".n-pg, .n-crear") : null;
     if (!zona) return;
     let dentro = 0;
     const trae = (e: DragEvent) => Boolean(e.dataTransfer?.types.includes("Files"));
@@ -228,9 +229,11 @@ interface EnBandeja {
 
 let folio = 0;
 
-export function useBandeja() {
-  const { alError } = useMundo();
-  const preparar = usePreparar();
+/** `decir`: dónde se cuenta lo que no cupo (en una ventana, adentro; si no, en el aviso de siempre). */
+export function useBandeja(decir?: (texto: string) => void) {
+  const mundo = useMundo();
+  const alError = decir ?? mundo.alError;
+  const preparar = usePreparar(decir);
   const [bandeja, setBandeja] = useState<EnBandeja[]>([]);
   const urls = useRef<string[]>([]);
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
