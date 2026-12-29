@@ -90,8 +90,13 @@ jobs:
       - if: steps.secretos.outputs.listos == 'si'
         name: Publicar en producción
         timeout-minutes: 10
+        env:
+          # Firma las notificaciones (docs/despliegue.md). Sin ella se publica igual, sin notificaciones.
+          LLAVE_NOTIFICACIONES: ${{ secrets.LLAVE_NOTIFICACIONES }}
         run: |
-          url=$(pnpm dlx vercel@50 deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          extra=()
+          if [ -n "$LLAVE_NOTIFICACIONES" ]; then extra=(--env "LLAVE_NOTIFICACIONES=$LLAVE_NOTIFICACIONES"); fi
+          url=$(pnpm dlx vercel@50 deploy --prebuilt --prod "${extra[@]}" --token="$VERCEL_TOKEN")
           echo "Publicado: $url"
           echo "### Publicado en Vercel" >> "$GITHUB_STEP_SUMMARY"
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
