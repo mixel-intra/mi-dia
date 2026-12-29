@@ -21,7 +21,7 @@ vercel deploy --prebuilt --prod
 - **Nunca subas secretos al repo:** cualquiera puede leerlo. `.env` solo lleva valores públicos y los secretos van en `.env.local` (ignorado) o en los secretos de GitHub.
 - **Si vuelve a bloquear** (por ejemplo, si el repo vuelve a ser privado): el paso «Publicar en producción» falla a los 10 minutos (`timeout-minutes`). En Vercel → Deployments, el despliegue sale como *Blocked* y dice por qué. Para volver a intentarlo: `gh run rerun <id> --failed`.
 
-No hace falta ninguna variable de entorno en Vercel: la URL y la llave pública de Supabase vienen en `.env` dentro del repo y se hornean en el build.
+No hace falta ninguna variable de entorno en el panel de Vercel: la URL y la llave pública de Supabase vienen en `.env` dentro del repo y se hornean en el build.
 
 ## Secretos del repo en GitHub (Settings → Secrets and variables → Actions)
 
@@ -30,8 +30,13 @@ No hace falta ninguna variable de entorno en Vercel: la URL y la llave pública 
 | `VERCEL_TOKEN` | Token de la cuenta de Vercel de Mixel (vercel.com/account/tokens), con alcance «mixel-8990's projects» → All Projects. Un token limitado a un solo proyecto no sirve: `vercel pull` falla con «Could not retrieve Project Settings». Vence el 1 dic 2027. | Mixel lo pega; nunca se escribe en el repo ni en el chat |
 | `VERCEL_ORG_ID` | Id de la cuenta en Vercel (sale de `.vercel/project.json` al ligar el proyecto) | Claude |
 | `VERCEL_PROJECT_ID` | Id del proyecto en Vercel (mismo archivo) | Claude |
+| `LLAVE_NOTIFICACIONES` | Firma las notificaciones: 32 bytes al azar en base64url. La Action se la pasa al servidor. Si se cambia, cada equipo se vuelve a registrar solo al abrir Mi día. | Eyder, con el comando de abajo |
 
-Si faltan, la Action no falla: avisa que no publicó.
+```bash
+openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | gh secret set LLAVE_NOTIFICACIONES --repo mixel-intra/mi-dia
+```
+
+Si faltan los de Vercel, la Action no falla: avisa que no publicó. Si falta `LLAVE_NOTIFICACIONES`, publica y el interruptor de notificaciones no sale.
 
 ## Supabase (hecho el 1 dic 2026)
 

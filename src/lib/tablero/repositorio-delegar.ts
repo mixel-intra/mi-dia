@@ -1,6 +1,7 @@
 // Dónde se guarda lo de delegar. Igual que RepositorioTablero: la interfaz no sabe de Supabase.
 // En memoria simula a las demás personas para /prueba y las pruebas; nada sale de la página.
 
+import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import { textoDeArchivo, type Archivo, type ArchivoSubido, type Liga } from "./adjuntos";
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
@@ -53,6 +54,9 @@ export interface RepositorioDelegar {
   fotos(): Promise<Record<string, string>>;
   /** Quién tiene Mi día abierto, sin mí; con `aqui`, avisa que yo también. */
   quienEsta(aqui: boolean): Promise<string[]>;
+  /** Notificaciones en este equipo (docs/02, sección 42). */
+  recibirNotificaciones(equipo: EquipoQueRecibe): Promise<void>;
+  olvidarEquipo(endpoint: string): Promise<void>;
   escribirle(otro: string, m: MensajeNuevo): Promise<{ id: string; at: string }>;
   /** Con ficha, solo lo de esa ficha; sin ella, todo el chat con esa persona. */
   leerChat(otro: string, fichaId?: string | null): Promise<void>;
@@ -406,6 +410,8 @@ export function repositorioDelegarEnMemoria(
     async quienEsta() {
       return ["ana", "sofia"];
     },
+    async recibirNotificaciones() {},
+    async olvidarEquipo() {},
     async escribirle(otro, m) {
       const texto = m.nota ? TEXTO_DE_VOZ : (m.texto ?? "").replace(/\s+/g, " ").trim() || (m.archivo ? textoDeArchivo(m.archivo) : "");
       if (!texto) throw new Error("Escribe algo");

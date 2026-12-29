@@ -266,6 +266,9 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 235 | **(28 dic) Lo escrito con Claude dice «Mensaje de Claude» con su icono.** La marca la pone la base por el `client_id` del token del conector. El conector gana `escribir_mensaje`. | Lo pidió Eyder: quien lo recibe debe saber que no lo tecleó la persona. |
 | 236 | **(28 dic) «Ya lo estoy haciendo» es el círculo azul que gira, dentro de Hoy.** Sin columna nueva ni botón siempre a la vista. | Eyder eligió la opción A de tres y pidió que la palomita salga al pasar por el círculo. |
 | 237 | **(28 dic) Quién está: solo un punto verde, automático.** La app avisa cada minuto (`quien_esta`) en vez de abrir un canal en vivo; la hora no sale de la base. | Eyder eligió la opción A. En Mi día el rojo es «urge», y nadie cambia su estado a mano. |
+| 238 | **(29 dic) Notificaciones del sistema con la página instalada, no con una app aparte.** Las mismas para Mac, iPhone y Chrome. | Eyder las pidió. Un DMG o la App Store piden cuenta de Apple de pago y otra versión que mantener, y no avisan mejor. |
+| 239 | **(29 dic) Suena solo lo que me toca.** Los movimientos y lo terminado sin visto bueno se quedan en Avisos. Un solo interruptor por equipo, sin opciones por tipo. | Calma: si suena todo, se apagan. |
+| 240 | **(29 dic) Las manda el servidor de la app después de responder, no la base.** La base deja la lista (`push_queue`) y la recoge quien provocó el aviso; la llave que firma es un secreto de GitHub. | Sin servicios nuevos ni llave de administrador de Supabase. Lo que se hace por Claude pasa por lo mismo. |
 
 ## Referencias que se consultaron
 

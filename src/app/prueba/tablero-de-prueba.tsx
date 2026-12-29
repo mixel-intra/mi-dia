@@ -27,6 +27,9 @@ import { ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 
 // ?vacio muestra el tablero sin fichas, como lo verá alguien la primera vez.
 // ?vista=compact abre en la vista compacta (en memoria la vista no se guarda al recargar).
+// La mitad pública de una llave de notificaciones que nadie guardó: enseña el interruptor, no manda.
+const LLAVE_DE_PRUEBA = "BCHbVhI7yOU6Ia46T8W0G03nHRLbi6zGhTSpBVjW1Lkvz1HnUISMoFmEXVYemXtI8MLPckPg3oDr_aQyJiQ0FOM";
+
 // ?dia=nuevo|empezado|cerrado elige cómo empieza el día (ver diaDePrueba).
 // ?visto: lo que Diego ya cerró espera mi visto bueno (paquete 1, punto 7).
 // ?espera: lo que me enviaron pide visto bueno: al cerrarlo, la tarjeta dice «En espera» (docs/02 §29).
@@ -93,6 +96,7 @@ export default function TableroDePrueba() {
       bienvenida={inicio.home}
       empezar={inicio.empezar}
       nuevo={inicio.nuevo}
+      llaveNotificaciones={LLAVE_DE_PRUEBA}
     />
   );
 }

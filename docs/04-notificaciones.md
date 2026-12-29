@@ -69,7 +69,7 @@ El prototipo calcula los avisos al vuelo, comparando el estado. En el producto c
 - Guardar cada aviso como fila (tabla `notifications`), creada por la operación que lo origina.
 - Entregar en tiempo real al usuario conectado (websocket, eventos del servidor o el tiempo real de la base de datos).
 - No duplicar: un solo aviso `status` vivo por pendiente (se reemplaza si vuelve a cambiar); un solo `comment`/`reply` vivo por pendiente (muestra el último mensaje).
-- Fuera de alcance por ahora: notificaciones push del sistema, correo, WhatsApp. Ver `docs/10-pendientes-abiertos.md`.
+- Las notificaciones del sistema (Mac y teléfono) ya existen: `docs/02` §42. Fuera de alcance por ahora: correo y WhatsApp.
 
 ## Casos de prueba
 

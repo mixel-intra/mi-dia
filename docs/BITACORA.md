@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-29 · Notificaciones en la Mac y el iPhone
+**Hecho:** interruptor en el menú de la foto, `public/sw.js`, `src/lib/notificaciones/`, tablas `push_devices` y `push_queue` (`*_notificaciones.sql`). Una notificación cifrada salió por el servicio de Google y llegó a un Chrome limpio.
+**Falta de esta fase:** poner `LLAVE_NOTIFICACIONES` en GitHub (`docs/despliegue.md`), y verlo en producción entre dos personas, en Safari y en el iPhone de Eyder.
+**Decisiones tomadas:** 238 a 240.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida.
+
+---
+
 ## 2026-12-28 · Quién está en Mi día
 **Hecho:** punto verde (`Cara` con `vivo`), `useQuienEsta`, tabla `presence` y función `quien_esta` (`*_quien_esta.sql`).
 **Falta de esta fase:** verlo entre dos personas de verdad.

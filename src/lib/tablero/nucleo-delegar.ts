@@ -1,3 +1,4 @@
+import { esEquipoValido, type EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import "server-only";
 
 // El núcleo de delegar (docs/02, secciones 3, 4 y 5): enviar, retirar y el toque son funciones de
@@ -372,6 +373,19 @@ export async function quienEsta({ supabase }: Sesion, aqui: boolean): Promise<st
   const { data, error } = await supabase.rpc("quien_esta", { p_aqui: aqui === true });
   falla("ver quién está", error);
   return (data ?? []) as string[];
+}
+
+/** Este equipo quiere notificaciones. La base solo acepta direcciones de servicios conocidos. */
+export async function recibirNotificaciones({ supabase }: Sesion, equipo: EquipoQueRecibe): Promise<void> {
+  if (!esEquipoValido(equipo)) throw new Error("Dato inválido: equipo");
+  const { error } = await supabase.rpc("recibir_notificaciones", { p_endpoint: equipo.endpoint, p_p256dh: equipo.p256dh, p_auth: equipo.auth });
+  falla("prender las notificaciones", error);
+}
+
+export async function olvidarEquipo({ supabase }: Sesion, endpoint: string): Promise<void> {
+  if (typeof endpoint !== "string" || endpoint.length > 1000) throw new Error("Dato inválido: equipo");
+  const { error } = await supabase.rpc("olvidar_equipo", { p_endpoint: endpoint });
+  falla("apagar las notificaciones", error);
 }
 
 /** Destacar un mensaje, o quitarlo de destacados. Solo lo veo yo. */

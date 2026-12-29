@@ -161,6 +161,7 @@ import { Buscar } from "../nuevo/Buscar";
 import { Equipo } from "../nuevo/Equipo";
 import { ListaChats } from "../nuevo/ListaChats";
 import { DarCaras } from "../nuevo/iconos";
+import { recogerNotificaciones, useNotificaciones } from "./useNotificaciones";
 import { useQuienEsta } from "./useQuienEsta";
 import { DarMundo, type MensajePorMandar, type Mundo, type Pagina } from "../nuevo/mundo";
 import { prepararLiga } from "../nuevo/preparar";
@@ -282,6 +283,8 @@ export interface PropsTablero {
   archivoInicial?: Ficha[];
   /** Abre con el home de bienvenida (paquete 2). En `/prueba`, solo con `?home`. */
   bienvenida?: boolean;
+  /** La mitad pública de la llave de las notificaciones; sin ella no se ofrecen. */
+  llaveNotificaciones?: string | null;
   /** Deja ver «Empezar mi día» en el pie y en el menú. Oculto mientras se pule (decisión 183); en `/prueba`, con `?empezar`. */
   empezar?: boolean;
   /** El diseño nuevo (docs/02, sección 34). El anterior sigue en `?antes` mientras se asienta. */
@@ -333,6 +336,7 @@ export function Tablero({
   bienvenida: conBienvenida = false,
   empezar: conEmpezar = false,
   nuevo = false,
+  llaveNotificaciones = null,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   // Configuración, archivo y buscador (paquete 1, puntos 12 y 13).
@@ -2406,6 +2410,46 @@ export function Tablero({
     else if (archivo.some((f) => f.id === id)) ir({ k: "guardada", id }, encima);
     else mostrarAviso(TEXTO_YA_NO_ESTA);
   };
+  // ── Notificaciones del sistema (docs/02, sección 42) ──
+  /** Lo que tocaron en una notificación y todavía no llega al tablero. */
+  const [porAbrir, setPorAbrir] = useState<string | null>(null);
+  const estaAqui = (id: string) => fichas.some((f) => f.id === id) || enviados.some((e) => e.id === id) || archivo.some((f) => f.id === id);
+  const notificaciones = useNotificaciones({
+    llave: nuevo ? llaveNotificaciones : null,
+    recibir: repoDelegar.recibirNotificaciones,
+    olvidar: repoDelegar.olvidarEquipo,
+    viendo: (d) => {
+      const p = enHomeRef.current ? undefined : pilaRef.current.at(-1);
+      return p !== undefined && p.id === d.id && (d.tipo === "chat" ? p.k === "chat" : p.k === "ficha" || p.k === "enviada");
+    },
+    abrir: (d) => {
+      if (enHomeRef.current) entrarAlTablero("tablero");
+      const p = pilaRef.current.at(-1);
+      if (d.tipo === "chat") {
+        if (personas.some((x) => x.id === d.id) && !(p?.k === "chat" && p.id === d.id)) ir({ k: "chat", id: d.id });
+      } else if (p?.id !== d.id) setPorAbrir(d.id);
+    },
+    alFallar: () => mostrarAviso("No se pudo. Inténtalo de nuevo."),
+  });
+  const irAPorAbrir = useRef<(id: string) => void>(() => undefined);
+  useEffect(() => {
+    irAPorAbrir.current = (id) => {
+      setPorAbrir(null);
+      irAFicha(id);
+    };
+  });
+  const yaLlego = porAbrir !== null && estaAqui(porAbrir);
+  useEffect(() => {
+    if (!porAbrir) return;
+    // Recién enviada, puede tardar un momento en llegar; si no llega, lo dice.
+    const t = window.setTimeout(() => irAPorAbrir.current(porAbrir), yaLlego ? 0 : 6000);
+    return () => clearTimeout(t);
+  }, [porAbrir, yaLlego]);
+  const marcaAbierta = !enHome && cima && (cima.k === "chat" ? `chat:${cima.id}` : cima.k === "ficha" || cima.k === "enviada" ? `ficha:${cima.id}` : null);
+  useEffect(() => {
+    if (marcaAbierta) recogerNotificaciones(marcaAbierta);
+  }, [marcaAbierta]);
+
   const mundo: Mundo = {
     yo,
     zona,
@@ -2607,6 +2651,8 @@ export function Tablero({
               alTema: () => ponerNTema(temaNuevo === "claro" ? "oscuro" : "claro"),
               alVer: (v) => ponerNVer(String(v)),
               alAnima: () => ponerNAnima(animado ? "0" : "1"),
+              notificaciones: notificaciones.estado,
+              alNotificaciones: notificaciones.alternar,
             }}
             noche={nochePlena}
             porRevisar={mundo.porRevisar.size}

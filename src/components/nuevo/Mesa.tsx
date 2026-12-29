@@ -12,6 +12,7 @@ import type { Columna, Etiqueta, Ficha, Filtros } from "@/lib/tablero/tipos";
 import type { EstadoArrastre } from "../tablero/useArrastre";
 import { useEnNavegador, useMedio } from "../tablero/useGuardado";
 import { movimientoReducido } from "../tablero/useFlip";
+import type { EstadoNotificaciones } from "../tablero/useNotificaciones";
 import { Pastilla } from "./Equipo";
 import { Detalles, estiloFoto, rutaMini } from "./Escena";
 import { Cara, Icono, Isotipo } from "./iconos";
@@ -29,6 +30,8 @@ export interface Apariencia {
   alTema: () => void;
   alVer: (v: number) => void;
   alAnima: () => void;
+  notificaciones: EstadoNotificaciones;
+  alNotificaciones: () => void;
 }
 
 interface Props {
@@ -303,6 +306,18 @@ function MenuYo({ yo, apariencia: a, alInicio, alConfigurar }: { yo: Props["yo"]
                 <span id="n-anima">Animaciones de fondo</span>
                 <button type="button" className="n-sw" role="switch" aria-checked={a.anima} aria-labelledby="n-anima" onClick={a.alAnima} />
               </div>
+              {a.notificaciones ? (
+                <div className="n-anima">
+                  <span>
+                    <span id="n-notif">Notificaciones</span>
+                    {a.notificaciones === "bloqueadas" ? <small>Bloqueadas en los ajustes</small> : null}
+                    {a.notificaciones === "instalar" ? <small>Agrega Mi día a tu pantalla de inicio</small> : null}
+                  </span>
+                  {a.notificaciones === "si" || a.notificaciones === "no" ? (
+                    <button type="button" className="n-sw" role="switch" aria-checked={a.notificaciones === "si"} aria-labelledby="n-notif" onClick={a.alNotificaciones} />
+                  ) : null}
+                </div>
+              ) : null}
             </>
           }
           opciones={[

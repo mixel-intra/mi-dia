@@ -869,3 +869,19 @@ Casos de prueba (`presencia.test.ts`, `supabase/pruebas/quien-esta.test.ts`, `e2
 - 5 minutos sin moverme → se apaga; me muevo → vuelve.
 - Deja de avisar 151 segundos → ya no sale a los demás.
 - Alguien de otro equipo → no le sale.
+
+## 42. Notificaciones (29 dic 2026, decisiones 238 a 240)
+
+- Mi día avisa en la computadora y en el teléfono, aunque la ventana esté cerrada. Se prende en el menú de mi foto, equipo por equipo; nunca pregunta solo.
+- **Suena solo lo que me toca:** me escribieron, me enviaron un pendiente, algo urge, esperan mi visto bueno o me regresaron algo. Que alguien mueva o termine una ficha se queda en Avisos.
+- Un aviso por chat y uno por ficha: el nuevo reemplaza al anterior. Tocarlo abre ese chat o esa ficha. Al abrirlos en la app, su aviso se quita.
+- Si ya tengo ese chat o esa ficha enfrente, no sale. En Safari sí sale: Apple exige enseñar cada aviso.
+- En iPhone y iPad solo funciona con Mi día en la pantalla de inicio; mientras no, el menú lo dice. Si el navegador las bloqueó, también.
+- Al salir de la cuenta, ese equipo deja de recibir. Al volver a entrar se prenden solas si estaban prendidas.
+- Lo que no se pudo mandar en 10 minutos ya no se manda: sigue en la app.
+
+Casos de prueba (`notificacion.test.ts`, `llave.test.ts`, `supabase/pruebas/notificaciones.test.ts`, `e2e/nuevo-notificaciones.*.spec.ts`):
+- Le escribo a Lu, que tiene Mac y iPhone → le llega a los dos, una vez.
+- Lu termina algo que le envié sin pedir visto bueno → no suena; me lo pide → suena.
+- Tengo abierto el chat de Ana y me escribe → no sale; me escribe Diego → sale.
+- Alguien más entra en ese navegador → a mí ya no me llega ahí.

@@ -8,9 +8,11 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Aviso } from "./avisos";
 import type { Movimiento, VistoHasta } from "./chats";
 import type { CambiosEnviada, Conversacion, Enviado, Mensaje, MensajeNuevo, NotaDeVoz } from "./delegar";
+import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import type { Hilo } from "./hilos";
 import type { Sesion } from "./nucleo";
 import * as nucleo from "./nucleo-delegar";
+import { conNotificaciones } from "@/lib/notificaciones/mandar";
 import { leerLiga, type LigaLeida } from "@/lib/enlaces/leer-liga";
 import type { Archivo, ArchivoSubido } from "./adjuntos";
 import * as adjuntos from "./nucleo-adjuntos";
@@ -26,7 +28,7 @@ async function sesion(): Promise<Sesion> {
 
 /** Manda una ficha propia al Recibidos de alguien del equipo. */
 export async function enviarFicha(idFicha: string, idPara: string, vistoBueno = false): Promise<void> {
-  return nucleo.enviarFicha(await sesion(), idFicha, idPara, vistoBueno);
+  return conNotificaciones(await sesion(), (s) => nucleo.enviarFicha(s, idFicha, idPara, vistoBueno));
 }
 
 /** «Sí, quedó» (paquete 1, punto 7). */
@@ -36,7 +38,7 @@ export async function darVistoBueno(idFicha: string): Promise<void> {
 
 /** «Regresarlo»: vuelve al Hoy de la otra persona con el comentario. */
 export async function regresarFicha(idFicha: string, motivo: string): Promise<void> {
-  return nucleo.regresarFicha(await sesion(), idFicha, motivo);
+  return conNotificaciones(await sesion(), (s) => nucleo.regresarFicha(s, idFicha, motivo));
 }
 
 /** Eliminar algo que envié del tablero de la otra persona (paquete 1, punto 8). */
@@ -70,12 +72,12 @@ export async function cargarConversacion(idFicha: string): Promise<Mensaje[]> {
 
 /** Escribir en la conversación de una ficha enviada (remitente o dueño). */
 export async function comentar(idFicha: string, textoPedido: string): Promise<Mensaje> {
-  return nucleo.comentar(await sesion(), idFicha, textoPedido);
+  return conNotificaciones(await sesion(), (s) => nucleo.comentar(s, idFicha, textoPedido));
 }
 
 /** Mandar una nota de voz (docs/02, sección 25). */
 export async function mandarNotaDeVoz(idFicha: string, nota: NotaDeVoz): Promise<Mensaje> {
-  return nucleo.mandarNotaDeVoz(await sesion(), idFicha, nota);
+  return conNotificaciones(await sesion(), (s) => nucleo.mandarNotaDeVoz(s, idFicha, nota));
 }
 
 /** El audio de una nota de voz, para oírla. */
@@ -90,7 +92,7 @@ export async function marcarLeida(idFicha: string): Promise<void> {
 
 /** «Dar un toque: esto urge». La base rechaza un segundo el mismo día. */
 export async function darToque(idFicha: string): Promise<void> {
-  return nucleo.darToque(await sesion(), idFicha);
+  return conNotificaciones(await sesion(), (s) => nucleo.darToque(s, idFicha));
 }
 
 /** El dueño abre una ficha recibida: deja de ser nueva y el toque queda visto («Urge» sigue). */
@@ -120,7 +122,7 @@ export async function despacharConversacion(idFicha: string): Promise<void> {
 
 /** Pedir el visto bueno de quien me envió algo que ya cerré. */
 export async function pedirVistoBueno(idFicha: string, a?: string): Promise<void> {
-  return nucleo.pedirVistoBueno(await sesion(), idFicha, a);
+  return conNotificaciones(await sesion(), (s) => nucleo.pedirVistoBueno(s, idFicha, a));
 }
 
 /** Todo mi chat, con todas las personas (docs/02, sección 35). */
@@ -130,7 +132,7 @@ export async function cargarChat(): Promise<Movimiento[]> {
 
 /** Escribirle a alguien del equipo, sobre una ficha o no. */
 export async function escribirle(idOtro: string, mensaje: MensajeNuevo): Promise<{ id: string; at: string }> {
-  return nucleo.escribirle(await sesion(), idOtro, mensaje);
+  return conNotificaciones(await sesion(), (s) => nucleo.escribirle(s, idOtro, mensaje));
 }
 
 /** Leí el chat con alguien, o solo lo de una ficha. */
@@ -140,6 +142,15 @@ export async function cargarVistos(): Promise<VistoHasta[]> {
 
 export async function quienEsta(aqui: boolean): Promise<string[]> {
   return nucleo.quienEsta(await sesion(), aqui);
+}
+
+/** Este equipo quiere notificaciones (docs/02, sección 42). */
+export async function recibirNotificaciones(equipo: EquipoQueRecibe): Promise<void> {
+  return nucleo.recibirNotificaciones(await sesion(), equipo);
+}
+
+export async function olvidarEquipo(endpoint: string): Promise<void> {
+  return nucleo.olvidarEquipo(await sesion(), endpoint);
 }
 
 export async function cargarFotos(): Promise<Record<string, string>> {

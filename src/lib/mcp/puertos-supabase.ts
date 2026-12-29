@@ -5,6 +5,7 @@ import "server-only";
 
 import * as tablero from "@/lib/tablero/nucleo";
 import * as delegar from "@/lib/tablero/nucleo-delegar";
+import { conNotificaciones } from "@/lib/notificaciones/mandar";
 import type { Integrante, Puertos } from "./puertos";
 
 export function puertosDeSupabase(sesion: tablero.Sesion, correo: string): Puertos {
@@ -22,21 +23,21 @@ export function puertosDeSupabase(sesion: tablero.Sesion, correo: string): Puert
     reloj: () => tablero.relojDelUsuario(supabase),
     tablero: () => tablero.cargarTablero(sesion),
     crear: (ficha) => tablero.crearFicha(sesion, ficha),
-    mover: (id, col, position, reacomodo) => tablero.moverFicha(sesion, id, col, position, reacomodo),
+    mover: (id, col, position, reacomodo) => conNotificaciones(sesion, (s) => tablero.moverFicha(s, id, col, position, reacomodo)),
     editar: (id, cambios) => tablero.editarFicha(sesion, id, cambios),
     eliminar: (id) => tablero.eliminarFicha(sesion, id),
     estatus: (id, texto) => tablero.cambiarEstatusFicha(sesion, id, texto),
     avance: (id, valor) => tablero.cambiarAvanceFicha(sesion, id, valor),
     historial: (id) => tablero.historialDe(sesion, id),
-    enviar: (id, para, vistoBueno) => delegar.enviarFicha(sesion, id, para, vistoBueno === true),
+    enviar: (id, para, vistoBueno) => conNotificaciones(sesion, (s) => delegar.enviarFicha(s, id, para, vistoBueno === true)),
     vistoBueno: (id) => delegar.darVistoBueno(sesion, id),
-    regresar: (id, motivo) => delegar.regresarFicha(sesion, id, motivo),
+    regresar: (id, motivo) => conNotificaciones(sesion, (s) => delegar.regresarFicha(s, id, motivo)),
     retirar: (id) => delegar.retirarFicha(sesion, id),
     enviados: () => delegar.cargarEnviados(sesion),
     conversacion: (id) => delegar.cargarConversacion(sesion, id),
-    comentar: (id, texto) => delegar.comentar(sesion, id, texto),
-    escribirle: (persona, texto) => delegar.escribirle(sesion, persona, { texto }),
-    toque: (id) => delegar.darToque(sesion, id),
+    comentar: (id, texto) => conNotificaciones(sesion, (s) => delegar.comentar(s, id, texto)),
+    escribirle: (persona, texto) => conNotificaciones(sesion, (s) => delegar.escribirle(s, persona, { texto })),
+    toque: (id) => conNotificaciones(sesion, (s) => delegar.darToque(s, id)),
     // Claude solo lee los avisos sin ver; el historial es de la campana.
     avisos: async () => (await delegar.cargarAvisos(sesion)).filter((a) => !a.leido),
   };
