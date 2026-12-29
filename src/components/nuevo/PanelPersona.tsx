@@ -116,7 +116,7 @@ export function PanelPersona({ otro }: { otro: string }) {
   );
   return (
     <>
-      <div className={`n-luz${aqui ? "" : " no"}`} aria-hidden="true">
+      <div className={`n-aura${aqui ? "" : " no"}`} aria-hidden="true">
         <Cara nombre={quien} />
       </div>
       <CabezaPanel titulo="" />

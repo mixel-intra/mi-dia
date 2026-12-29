@@ -67,10 +67,10 @@
 .n-quien > button:hover { background: var(--n-sube); }
 .n-quien > button > span:last-child { line-height: 1.22; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .n-quien small { display: block; font-size: 12.5px; font-weight: 400; letter-spacing: 0; color: var(--n-ink2); }
-.n-luz { position: absolute; z-index: 0; inset: -150px -90px auto; height: 440px; overflow: hidden; pointer-events: none; filter: blur(58px) saturate(1.35); opacity: 0.5; -webkit-mask: linear-gradient(#000 35%, transparent); mask: linear-gradient(#000 35%, transparent); transition: opacity 0.6s; animation: n-aparece 0.7s ease-out; }
-.n-luz.no { opacity: 0.2; }
-.n-win .n-luz .n-cara { width: 100%; height: 100%; border-radius: 0; font-size: 0; }
-.n-luz ~ * { position: relative; z-index: 1; }
+.n-aura { position: absolute; z-index: 0; inset: -150px -90px auto; height: 440px; overflow: hidden; pointer-events: none; filter: blur(58px) saturate(1.35); opacity: 0.5; -webkit-mask: linear-gradient(#000 35%, transparent); mask: linear-gradient(#000 35%, transparent); transition: opacity 0.6s; animation: n-aparece 0.7s ease-out; }
+.n-aura.no { opacity: 0.2; }
+.n-win .n-aura .n-cara { width: 100%; height: 100%; border-radius: 0; font-size: 0; }
+.n-aura ~ * { position: relative; z-index: 1; }
 .n-perfil { display: flex; flex-direction: column; align-items: center; padding: 26px 18px 24px; text-align: center; }
 .n-retrato { position: relative; flex: none; width: 132px; height: 132px; margin-top: 12px; }
 .n-win .n-retrato > button { display: block; width: 132px; height: 132px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
@@ -126,7 +126,7 @@
 @keyframes n-asoma { from { transform: translateY(9px) scale(0.5); opacity: 0; } }
 .n-pop .n-cars button[aria-pressed="true"] { background: color-mix(in srgb, var(--n-ink) 13%, transparent); }
 @media (hover: hover) { .n-cars button:hover { transform: translateY(-3px) scale(1.22); } }
-.n-cars .n-claude { width: 24px; height: 16px; }
+.n-pop .n-cars .n-claude { width: 24px; height: 16px; margin: 0; stroke: none; }
 .n-cars + [role="menu"]:not(:empty) { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--n-line); }
 .n-g.reac { margin-bottom: 13px; }
 .n-win .n-rea { position: absolute; z-index: 1; bottom: -14px; right: 10px; display: flex; align-items: center; gap: 3px; height: 24px; padding: 0 7px; border: 0; border-radius: 12px; background: var(--n-pop); color: var(--n-ink); font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 0 0 2px var(--n-panel), inset 0 0 0 1px var(--n-line); }
@@ -134,7 +134,7 @@
 /* El dedo alcanza más que el dibujo. */
 .n-rea::after { content: ""; position: absolute; inset: -6px -8px -10px; }
 .n-rea small { font-size: 12px; font-weight: 600; }
-.n-rea .n-claude { width: 17px; height: 11px; display: block; }
+.n-rea .n-claude { width: 17px; height: 11px; margin: 0; stroke: none; display: block; }
 .n-rea.nueva { animation: n-asoma 0.45s var(--n-r); }
 .n-rea.nueva .n-claude { animation: n-brinca 0.62s 0.2s ease-out; }
 @keyframes n-brinca { 0%, 45%, 80%, 100% { transform: none; } 22% { transform: translateY(-9px); } 63% { transform: translateY(-4px); } }
@@ -154,5 +154,5 @@
 }
 @media (hover: none) { .n-win .n-fle { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  :is(.n-visor, .n-luz, .n-globo, .n-rea, .n-cars, .n-retrato) :is(*, *::before, *::after), .n-visor *, .n-luz, .n-rea { animation: none !important; transition-duration: 0.01ms !important; }
+  :is(.n-visor, .n-aura, .n-globo, .n-rea, .n-cars, .n-retrato) :is(*, *::before, *::after), .n-visor *, .n-aura, .n-rea { animation: none !important; transition-duration: 0.01ms !important; }
 }
