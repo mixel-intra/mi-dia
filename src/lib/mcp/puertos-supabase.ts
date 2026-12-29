@@ -4,6 +4,7 @@ import "server-only";
 // Supabase que lleva el token de quien conectó (la RLS decide qué puede ver y cambiar).
 
 import * as tablero from "@/lib/tablero/nucleo";
+import * as adjuntos from "@/lib/tablero/nucleo-adjuntos";
 import * as delegar from "@/lib/tablero/nucleo-delegar";
 import { conNotificaciones } from "@/lib/notificaciones/mandar";
 import type { Integrante, Puertos } from "./puertos";
@@ -37,6 +38,11 @@ export function puertosDeSupabase(sesion: tablero.Sesion, correo: string): Puert
     conversacion: (id) => delegar.cargarConversacion(sesion, id),
     comentar: (id, texto) => conNotificaciones(sesion, (s) => delegar.comentar(s, id, texto)),
     escribirle: (persona, texto) => conNotificaciones(sesion, (s) => delegar.escribirle(s, persona, { texto })),
+    prepararSubida: () => adjuntos.prepararSubida(sesion),
+    subirTexto: (contenido) => adjuntos.subirTexto(sesion, contenido),
+    adjuntar: (id, archivo) => adjuntos.adjuntarAFicha(sesion, id, archivo),
+    mandarArchivo: (persona, archivo) => conNotificaciones(sesion, (s) => delegar.escribirle(s, persona, { archivo })),
+    archivos: (id) => adjuntos.archivosDeFicha(sesion, id),
     toque: (id) => conNotificaciones(sesion, (s) => delegar.darToque(s, id)),
     // Claude solo lee los avisos sin ver; el historial es de la campana.
     avisos: async () => (await delegar.cargarAvisos(sesion)).filter((a) => !a.leido),

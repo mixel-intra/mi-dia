@@ -18,6 +18,15 @@ export async function prepararSubida({ supabase, uid }: Sesion): Promise<{ ruta:
   return { ruta, url: data.signedUrl };
 }
 
+/** Un texto que se guarda como archivo (lo escribió Claude). Regresa su ruta. */
+export async function subirTexto({ supabase, uid }: Sesion, contenido: string): Promise<string> {
+  const ruta = `${uid}/${randomUUID()}`;
+  // Nunca como página: siempre se descarga.
+  const { error } = await supabase.storage.from(ESPACIO).upload(ruta, new Blob([contenido]), { contentType: "application/octet-stream" });
+  if (error) throw new Error(`No se pudo subir el archivo: ${error.message}`);
+  return ruta;
+}
+
 const RUTA = /^[0-9a-f-]{36}\/[0-9a-f-]{36}$/;
 const lado = (n: unknown) => (typeof n === "number" && n >= 1 && n <= 20_000 ? Math.round(n) : null);
 

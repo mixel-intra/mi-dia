@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-29 · Adjuntar al crear y desde Claude
+**Hecho:** clip en la ventana de crear, para mí o para alguien más. El conector tiene `preparar_archivo` y `adjuntar_archivo`, y `ver_ficha` dice qué archivos hay.
+**Falta de esta fase:** subir un archivo de verdad desde Claude: la base de prueba no imita Storage, así que se comprueba ya publicado.
+**Decisiones tomadas:** 244 y 245.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida y probar con un PDF.
+
+---
+
 ## 2026-12-29 · Mensajes al momento
 **Hecho:** el chat se lee primero cuando me escriben (de 2.9 a 0.8 s con 400 ms por lectura) y se pone al corriente al reconectar o volver a la ventana.
 **Falta de esta fase:** verlo entre dos personas en la app real; la reconexión de Supabase no se probó contra el servicio, solo la regla y el regreso del internet en `/prueba`.

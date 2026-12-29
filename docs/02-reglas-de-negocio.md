@@ -915,3 +915,18 @@ Casos de prueba (`al-corriente.test.ts`, `e2e/nuevo-al-momento.*.spec.ts`):
 - Me escriben tres seguidos → salen los tres, una vez cada uno.
 - Me escriben sin internet → sale al volver, sin recargar.
 - Vuelvo a la ventana 10 segundos después de leer, con conexión → no se lee otra vez.
+
+## 45. Adjuntar al crear y desde Claude (29 dic 2026, decisiones 244 y 245)
+
+- **Al crear.** El clip está en la ventana de «+», junto a la etiqueta. También se pega o se suelta encima. Vale igual para mí o para pedírselo a alguien: el archivo viaja con la tarea.
+- Mismo tope que siempre: 10 MB por archivo, hasta 10. Si no cabe, lo dice en la misma ventana y lo escrito se queda.
+- La tarea se guarda o se envía de inmediato; los archivos se le pegan en cuanto terminan de subir. Si uno falla, la tarea ya está y se dice cuál faltó.
+- **Desde Claude.** Puede poner un archivo en una ficha mía o que envié, o mandarlo al chat de alguien. Un texto que escribió va directo; un archivo que ya existe se sube con una dirección de un solo uso que dura 2 horas.
+- Lo que sube Claude va tal cual: la foto no se achica ni pierde su ubicación, y el PDF no enseña su primera página.
+- `ver_ficha` dice qué archivos trae la ficha.
+
+Casos de prueba (`e2e/nuevo-adjuntos.escritorio.spec.ts`, `herramientas.test.ts`):
+- Creo una tarea con un PDF → al abrirla, ahí está.
+- Se la pido a Ana con un PDF → la enviada lo trae.
+- Elijo uno de 11 MB al crear → lo dice en la ventana y el título sigue.
+- Claude adjunta sin decir a dónde, a mí mismo o a una ficha ajena → no se sube nada.

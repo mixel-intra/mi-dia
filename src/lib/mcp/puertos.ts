@@ -2,6 +2,7 @@
 // puertosDeSupabase (puertos-supabase.ts) con el núcleo y el token de quien conectó; en las
 // pruebas, un tablero en memoria. Así las herramientas no saben nada de Supabase ni de HTTP.
 
+import type { Archivo, ArchivoSubido } from "@/lib/tablero/adjuntos";
 import type { Aviso } from "@/lib/tablero/avisos";
 import type { Enviado, Mensaje } from "@/lib/tablero/delegar";
 import type { Reacomodo } from "@/lib/tablero/repositorio";
@@ -39,6 +40,13 @@ export interface Puertos {
   comentar(id: string, texto: string): Promise<Mensaje>;
   /** Al chat general con alguien, sin ficha. */
   escribirle(persona: string, texto: string): Promise<unknown>;
+  /** Un lugar para subir un archivo, con permiso de un solo uso. */
+  prepararSubida(): Promise<{ ruta: string; url: string }>;
+  subirTexto(contenido: string): Promise<string>;
+  adjuntar(id: string, archivo: ArchivoSubido): Promise<unknown>;
+  /** Un archivo al chat general con alguien. */
+  mandarArchivo(persona: string, archivo: ArchivoSubido): Promise<unknown>;
+  archivos(id: string): Promise<Archivo[]>;
   toque(id: string): Promise<void>;
   avisos(): Promise<Aviso[]>;
 }
