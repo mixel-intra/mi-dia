@@ -180,7 +180,7 @@ No se construye (punto 8 del documento): planear sobre el tablero, vista de cale
 Ideas que salieron y se dejaron fuera a propósito:
 
 - Integración con calendario (bloquear tiempo en concentración).
-- Notificaciones push, por correo o por WhatsApp.
+- Notificaciones por correo o por WhatsApp (las del sistema ya están: `docs/02` §42).
 - Hora de cierre configurable por persona.
 - Que cumplir el plan antes de las 17:00 permita cerrar antes.
 - Días festivos en la racha.

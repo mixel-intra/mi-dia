@@ -1,5 +1,6 @@
 import { Tablero } from "@/components/tablero/Tablero";
 import { cieloA, scriptDelCielo } from "@/lib/cielo/cielo";
+import { llaves } from "@/lib/notificaciones/llave";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { cargarAvisos, cargarEnviados } from "@/lib/tablero/acciones-delegar";
 import { conversacionesRecibidas } from "@/lib/tablero/conversaciones-servidor";
@@ -87,6 +88,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
         hoyInicial={hoy}
         bienvenida
         nuevo={nuevo}
+        llaveNotificaciones={llaves()?.publica ?? null}
       />
     </>
   );

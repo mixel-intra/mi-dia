@@ -6,6 +6,7 @@
 // de Claude (src/lib/mcp) llama al mismo núcleo con el token de quien conectó.
 
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { conNotificaciones } from "@/lib/notificaciones/mandar";
 import type { Perfil } from "./configuracion";
 import * as nucleo from "./nucleo";
 import type { Repeticion } from "./repetir";
@@ -37,7 +38,8 @@ export async function moverFicha(
   posicion: number,
   reacomodo: Reacomodo[],
 ): Promise<Ficha[]> {
-  return nucleo.moverFicha(await sesion(), idFicha, colDestino, posicion, reacomodo);
+  // Terminar algo que pide visto bueno le avisa a quien lo pidió.
+  return conNotificaciones(await sesion(), (s) => nucleo.moverFicha(s, idFicha, colDestino, posicion, reacomodo));
 }
 
 /** Título, notas, mi etiqueta o fecha. */
