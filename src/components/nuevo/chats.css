@@ -313,7 +313,7 @@ dialog.n-buscar { overflow: hidden; }
 .n-img .n-anillo { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; color: #fff; }
 
 .n-doc { display: block; width: 260px; max-width: 100%; border-radius: 15px; overflow: hidden; background: color-mix(in srgb, var(--n-ink) 7%, transparent); transition: background 0.2s; }
-a.n-doc:hover, .n-liga:hover { background: color-mix(in srgb, var(--n-ink) 11%, transparent); }
+button.n-doc:hover, .n-liga:hover { background: color-mix(in srgb, var(--n-ink) 11%, transparent); }
 .n-pag { display: block; width: 100%; height: 132px; object-fit: cover; object-position: top; background: #fff; transition: opacity 0.4s; }
 .n-doc.sube .n-pag { opacity: calc(0.35 + var(--av) * 0.65); }
 .n-arc { display: flex; align-items: center; gap: 10px; padding: 9px 11px; }
@@ -370,17 +370,10 @@ a.n-doc:hover, .n-liga:hover { background: color-mix(in srgb, var(--n-ink) 11%, 
 .n-adj:hover { color: var(--n-ink); }
 .n-adj svg { width: 17px; height: 17px; }
 
-/* La foto en grande */
-.n-visor { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: rgba(6, 8, 12, 0.92); cursor: zoom-out; }
-.n-visor[open] { display: grid; place-items: center; animation: n-aparece 0.22s ease-out; }
-.n-visor::backdrop { background: none; }
 @keyframes n-aparece { from { opacity: 0; } }
-.n-visor img { grid-area: 1 / 1; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); object-fit: contain; border-radius: 10px; }
-.n-visor img.espera { opacity: 0; }
-.n-visor > .n-x { position: absolute; z-index: 1; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; color: #fff; background: rgba(0, 0, 0, 0.45); }
 
 @media (prefers-reduced-motion: reduce) {
   .n-img.sube img { transform: none; }
   :is(.n-img img, .n-pag, .n-anillo circle + circle) { transition: none; }
-  :is(.n-anillo.gira, .n-por-liga.carga i, .n-bandeja li, .n-por-liga, .n-visor[open]) { animation: none; }
+  :is(.n-anillo.gira, .n-por-liga.carga i, .n-bandeja li, .n-por-liga) { animation: none; }
 }

@@ -860,6 +860,8 @@ Casos de prueba (`reglas.test.ts`, `e2e/nuevo-haciendo.*.spec.ts`):
 
 ## 41. Quién está en Mi día (28 dic 2026, decisión 237)
 
+(Desde la sección 47 sí se dice hace cuánto estuvo.)
+
 - Un punto verde sobre la foto de quien tiene Mi día abierto y se movió en los últimos 5 minutos. Sale en Chats, en su chat, en Equipo y en mi propia foto. Sin punto, no está.
 - Es automático: no hay estados que poner a mano, ni amarillo, ni rojo, ni gris.
 - Al cerrar, el punto se quita solo en unos 3 minutos. En los demás se actualiza cada minuto.
@@ -948,3 +950,30 @@ Casos de prueba (`chats.test.ts`, `cambiar-mensajes.test.ts`, `e2e/nuevo-cambiar
 - Intento cambiar lo de otra persona → no existe para mí.
 
 **Avisos: quién y qué pasó.** Cada aviso lleva la foto (o el tono) de quien lo provocó y una señal encima: verde, lo terminó; ámbar, me toca responder (falta mi visto bueno o me lo regresaron); rojo, urge; gris, me lo pidió o solo lo movió. Regla en `senalDe` (`avisos.ts`).
+
+## 47. Fotos y archivos en grande, y el perfil de cada quien (29 dic 2026, decisiones 248 y 249)
+
+- **Visor.** Tocar una foto o un archivo lo abre en grande sobre negro, con todo lo de ese chat o esa ficha en una tira abajo. Se recorre con flechas, tira, teclado o el dedo. Arrastrar hacia abajo, tocar afuera o Esc lo cierra. Se acerca con un clic, dos toques o pellizcando.
+- Un PDF se lee ahí mismo. Lo que el navegador no puede enseñar (Word, Excel) dice qué es y se descarga. Descargar siempre está arriba a la derecha.
+- **Fotos juntas.** Dos o más fotos seguidas de la misma persona, sin texto, van en una cuadrícula. Cada una sigue siendo su propio mensaje.
+- **Perfil.** Se abre tocando el nombre en el chat: foto, puesto, estado, si está o hace cuánto estuvo, Mensaje, Correo, Pedirle algo, sus fotos y archivos conmigo, pendientes entre los dos y destacados (si hay).
+- «Hace 12 min», «Hace 3 h», «Ayer» o «El 26 dic». Sale de la última señal de `presence` y solo la ve su mismo equipo (`ultima_vez`).
+- Tocar su foto saluda: «Hola, …» si está, «Regreso al rato» si no.
+
+Casos de prueba (`chats.test.ts`, `presencia.test.ts`, `quien-esta.test.ts`, `e2e/nuevo-visor.*.spec.ts`):
+- Cinco fotos seguidas → una cuadrícula de dos y tres.
+- Una foto con texto → va sola.
+- Alguien de otro equipo pregunta cuándo estuve → no recibe nada.
+- «Mensaje» desde el perfil → regresa al mismo chat, no abre otro encima.
+
+## 48. Reacciones (29 dic 2026, decisión 250)
+
+- A cualquier mensaje, mío, de la otra persona o de Claude: ❤️ 👍 🎉 👀 🚀 🙏 y el pixelito de Claude. No hay más.
+- Una por persona. Otra la cambia; la misma la quita. Tocar la que ya está pegada al mensaje pone la misma, o quita la mía.
+- En la computadora, con la carita al pasar encima; en el teléfono, dejando presionado el mensaje. La barra es chica, del tamaño del texto, como la de Claude.
+- No notifica, no cuenta como sin leer y no marca «Editado». Le llega a la otra persona al momento.
+
+Casos de prueba (`chats.test.ts`, `reacciones.test.ts`, `e2e/nuevo-visor.*.spec.ts`):
+- Reacciono y luego elijo otra → queda solo la segunda.
+- Reaccionar a un mensaje entre otras dos personas → no existe para mí.
+- Una reacción que no está en la lista → la base la rechaza.

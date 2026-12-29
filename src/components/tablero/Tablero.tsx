@@ -152,6 +152,7 @@ import "./paquete2.css";
 import "./pulido.css";
 import "../nuevo/nuevo.css";
 import "../nuevo/chats.css";
+import "../nuevo/visor.css";
 import { Crear } from "../nuevo/Crear";
 import { useEscena } from "../nuevo/Escena";
 import { Inicio } from "../nuevo/Inicio";
@@ -168,7 +169,8 @@ import { DarMundo, type MensajePorMandar, type Mundo, type Pagina } from "../nue
 import { prepararLiga } from "../nuevo/preparar";
 import { PanelEnviada } from "../nuevo/PanelEnviada";
 import { PanelArchivo, PanelChat, PanelDestacados, PanelGuardada, PanelPendientes } from "../nuevo/PanelesChat";
-import { conPendiente, enOrden, MOVIMIENTO_VACIO, puedoCambiar, ultimoVisto, type FiltroEquipo, type Movimiento, type VistoHasta } from "@/lib/tablero/chats";
+import { PanelArchivos, PanelPersona } from "../nuevo/PanelPersona";
+import { conPendiente, conReaccion, enOrden, esReaccion, MOVIMIENTO_VACIO, puedoCambiar, ultimoVisto, type DatosDePersona, type FiltroEquipo, type Movimiento, type Reaccion, type VistoHasta } from "@/lib/tablero/chats";
 import { PanelAvisos } from "../nuevo/PanelAvisos";
 import { PanelFicha } from "../nuevo/PanelFicha";
 import { cieloA } from "@/lib/cielo/cielo";
@@ -272,6 +274,8 @@ export interface PropsTablero {
   recibidasIniciales?: Record<string, RecibidaDePrueba>;
   /** Solo en memoria: mensajes que no son de una ficha (docs/02 §35). */
   directosIniciales?: Movimiento[];
+  /** En /prueba: cómo se presenta cada quien. */
+  genteInicial?: Record<string, DatosDePersona>;
   /** Mis avisos, nuevos y ya leídos, traídos en el servidor (Fase 5). En memoria van al repositorio. */
   avisosIniciales?: AvisoCampana[];
   /** El plan de hoy, el último día cerrado y los días con actividad (Fase 6). */
@@ -329,6 +333,7 @@ export function Tablero({
   enviosIniciales,
   recibidasIniciales,
   directosIniciales,
+  genteInicial,
   avisosIniciales,
   diaInicial,
   enviadosIniciales,
@@ -464,7 +469,7 @@ export function Tablero({
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
     modo === "base"
       ? repositorioDelegarServidor
-      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [], directosIniciales)),
+      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [], directosIniciales, genteInicial)),
   );
   const [conversaciones, setConversaciones] = useState<Record<string, Conversacion>>(conversacionesIniciales ?? {});
   const [panelEnviados, setPanelEnviados] = useState<{
@@ -2455,15 +2460,17 @@ export function Tablero({
     });
   };
 
-  const [fotos, setFotos] = useState<Record<string, string>>({});
+  const [gente, setGente] = useState<Record<string, DatosDePersona>>({});
+  const refrescarGente = useCallback(() => void repoDelegar.gente().then(setGente, () => undefined), [repoDelegar]);
   useEffect(() => {
-    if (nuevo) repoDelegar.fotos().then(setFotos).catch(() => undefined);
-  }, [nuevo, repoDelegar]);
+    if (nuevo) refrescarGente();
+  }, [nuevo, refrescarGente]);
+  const archivosDeFichas = useCallback((ids: string[]) => repoDelegar.archivosDeFichas(ids), [repoDelegar]);
   const { aqui, otros: enMiDia } = useQuienEsta(nuevo, repoDelegar.quienEsta);
   const caras = useMemo(() => {
     const tonos = tonosDe(personas.map((p) => p.id));
-    return new Map(personas.map((p) => [p.name, { tono: tonos.get(p.id)!, foto: p.id === yo ? undefined : fotos[p.id], aqui: p.id === yo ? aqui : enMiDia.includes(p.id) }]));
-  }, [personas, fotos, yo, aqui, enMiDia]);
+    return new Map(personas.map((p) => [p.name, { tono: tonos.get(p.id)!, foto: p.id === yo ? undefined : (gente[p.id]?.foto ?? undefined), aqui: p.id === yo ? aqui : enMiDia.includes(p.id) }]));
+  }, [personas, gente, yo, aqui, enMiDia]);
 
   const cerrarPanel = () => {
     if (idAbierta) enfocar.current = idAbierta;
@@ -2548,6 +2555,11 @@ export function Tablero({
     porRevisar: new Set(enviadosAhora.filter(esperaVistoBueno).map((e) => e.id)),
     pila,
     ir,
+    volverA: (p) => {
+      const abajo = pilaRef.current.at(-2);
+      if (abajo?.k === p.k && abajo.id === p.id) alAtras();
+      else ir(p, true);
+    },
     enEsta: (c) => {
       const p = pilaRef.current.at(-1);
       if (p) ponerPila([...pilaRef.current.slice(0, -1), { ...p, ...c }]);
@@ -2589,6 +2601,20 @@ export function Tablero({
     archivosDe,
     adjuntar: async (id, a, alAvanzar) => repoDelegar.adjuntar(id, await subirListo(a, alAvanzar)),
     quitarArchivo: (id) => repoDelegar.quitarArchivo(id),
+    archivosDeFichas,
+    gente,
+    refrescarGente,
+    estaAqui: (id) => enMiDia.includes(id),
+    ultimaVez: (id) => repoDelegar.ultimaVez(id),
+    reaccionar: (m, r) => {
+      const poner = (v: Reaccion | null) => setChat((l) => l && l.map((x) => (x.id === m.id ? conReaccion(x, yo, v) : x)));
+      const antes = m.reacciones?.[yo];
+      poner(r);
+      repoDelegar.reaccionar(m.id, r).catch(() => {
+        poner(esReaccion(antes) ? antes : null);
+        mostrarAviso("No se pudo guardar. Revisa tu conexión.");
+      });
+    },
     destacar: (m) => {
       const si = !m.destacado;
       const poner = (v: boolean) => setChat((l) => l && l.map((x) => (x.id === m.id ? { ...x, destacado: v } : x)));
@@ -2670,7 +2696,9 @@ export function Tablero({
     if (!p) return null;
     if (p.k === "chat") return { nombre: `Chat con ${nombre(p.id)}`, desde: primerNombreDe(p.id), que: <PanelChat otro={p.id} /> };
     if (p.k === "lista") return { nombre: `Pendientes con ${primerNombreDe(p.id)}`, desde: "Pendientes", que: <PanelPendientes otro={p.id} /> };
-    if (p.k === "destacados") return { nombre: "Destacados", desde: "Destacados", que: <PanelDestacados /> };
+    if (p.k === "destacados") return { nombre: "Destacados", desde: "Destacados", que: <PanelDestacados otro={p.id} /> };
+    if (p.k === "persona") return { nombre: `Perfil de ${nombre(p.id)}`, desde: primerNombreDe(p.id), que: <PanelPersona otro={p.id} /> };
+    if (p.k === "archivos") return { nombre: "Fotos y archivos", desde: "Fotos y archivos", que: <PanelArchivos otro={p.id} /> };
     if (p.k === "archivo") return { nombre: "Archivo", desde: "Archivo", que: <PanelArchivo /> };
     if (p.k === "guardada") {
       const f = archivo.find((x) => x.id === p.id);

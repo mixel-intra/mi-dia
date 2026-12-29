@@ -181,15 +181,20 @@ export function CabezaPanel({ titulo, callado, children }: { titulo: string; cal
   );
 }
 
-/** El de un chat. En teléfono flota sobre los mensajes. */
-export function CabezaChat({ nombre, cara, children }: { nombre: string; cara: ReactNode; children?: ReactNode }) {
+/** El de un chat. En teléfono flota sobre los mensajes. El nombre abre su perfil. */
+export function CabezaChat({ nombre, cara, estuvo, aqui, alAbrir, children }: { nombre: string; cara: ReactNode; estuvo: string; aqui: boolean; alAbrir: () => void; children?: ReactNode }) {
   return (
     <div className="n-ph n-phc">
       <Salida />
-      <div className="n-quien">
-        {cara}
-        <h2>{nombre}</h2>
-      </div>
+      <h2 className="n-quien">
+        <button type="button" title="Ver perfil" onClick={alAbrir}>
+          {cara}
+          <span>
+            {nombre}
+            {estuvo ? <small className={aqui ? "si" : undefined}>{estuvo}</small> : null}
+          </span>
+        </button>
+      </h2>
       {children}
       <EnGrande />
     </div>

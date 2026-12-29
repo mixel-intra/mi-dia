@@ -5,13 +5,13 @@
 
 import { createContext, useContext } from "react";
 import type { Archivo, ArchivoListo, LigaLista } from "@/lib/tablero/adjuntos";
-import type { Movimiento, VistoHasta } from "@/lib/tablero/chats";
+import type { DatosDePersona, Movimiento, Reaccion, VistoHasta } from "@/lib/tablero/chats";
 import type { CambiosEnviada, Enviado, MensajeNuevo } from "@/lib/tablero/delegar";
 import type { Etiqueta, Ficha, Persona } from "@/lib/tablero/tipos";
 
 /** Lo que puede enseñar el panel de la derecha. */
 export interface Pagina {
-  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos";
+  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos" | "persona" | "archivos";
   /** De la ficha o de la persona. */
   id: string;
   /** Se tocó «Le falta»: el campo de abajo pregunta qué. */
@@ -46,6 +46,8 @@ export interface Mundo {
   pila: readonly Pagina[];
   /** Abrir algo desde fuera del panel; `encima`, desde dentro: se puede regresar. */
   ir: (p: Pagina, encima?: boolean) => void;
+  /** Regresa a esa página si es la de abajo; si no, la abre encima. */
+  volverA: (p: Pagina) => void;
   /** Cambia algo de la página abierta sin salir de ella. */
   enEsta: (c: Partial<Pagina>) => void;
   irAMensaje: (m: Movimiento, encima?: boolean) => void;
@@ -64,7 +66,15 @@ export interface Mundo {
   archivosDe: (fichaId: string) => Promise<Archivo[]>;
   adjuntar: (fichaId: string, a: ArchivoListo, alAvanzar: (de0a1: number) => void) => Promise<Archivo>;
   quitarArchivo: (id: string) => Promise<void>;
+  archivosDeFichas: (ids: string[]) => Promise<Archivo[]>;
+  /** Cómo se presenta cada quien. */
+  gente: Readonly<Record<string, DatosDePersona>>;
+  refrescarGente: () => void;
+  estaAqui: (persona: string) => boolean;
+  ultimaVez: (persona: string) => Promise<string | null>;
   destacar: (m: Movimiento) => void;
+  /** Mi reacción a un mensaje; sin ella, la quita. */
+  reaccionar: (m: Movimiento, r: Reaccion | null) => void;
   /** Corregir un mensaje mío. */
   corregir: (m: Movimiento, texto: string) => void;
   /** Eliminarlo para los dos; se puede deshacer mientras se ve el aviso. */

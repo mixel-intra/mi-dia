@@ -58,8 +58,9 @@ interface FilaArchivo {
   width: number | null;
   height: number | null;
   thumb: string | null;
+  created_at: string;
 }
-const CAMPOS = "id,comment_id,uploaded_by,name,mime,bytes,width,height,thumb";
+const CAMPOS = "id,comment_id,uploaded_by,name,mime,bytes,width,height,thumb,created_at";
 
 const filaAArchivo = (f: FilaArchivo): Archivo => ({
   id: f.id,
@@ -72,6 +73,7 @@ const filaAArchivo = (f: FilaArchivo): Archivo => ({
   url: `/api/archivo/${f.id}`,
   chica: f.thumb ? `/api/archivo/${f.id}?v=chica` : null,
   de: f.uploaded_by,
+  at: f.created_at,
 });
 
 /** Lo que traen mis mensajes, por mensaje. Si falla, el chat se lee igual, sin adjuntos. */
@@ -95,6 +97,14 @@ export async function adjuntosDelChat({ supabase }: Sesion): Promise<Map<string,
 
 export async function archivosDeFicha({ supabase }: Sesion, idFicha: string): Promise<Archivo[]> {
   const { data, error } = await supabase.from("attachments").select(CAMPOS).eq("task_id", validarId(idFicha)).order("created_at").returns<FilaArchivo[]>();
+  if (error) throw new Error(`No se pudieron leer los archivos: ${error.message}`);
+  return (data ?? []).map(filaAArchivo);
+}
+
+/** Lo que traen varias fichas: para el perfil de una persona. */
+export async function archivosDeFichas({ supabase }: Sesion, ids: string[]): Promise<Archivo[]> {
+  if (!Array.isArray(ids) || !ids.length) return [];
+  const { data, error } = await supabase.from("attachments").select(CAMPOS).in("task_id", ids.slice(0, 200).map(validarId)).order("created_at", { ascending: false }).limit(500).returns<FilaArchivo[]>();
   if (error) throw new Error(`No se pudieron leer los archivos: ${error.message}`);
   return (data ?? []).map(filaAArchivo);
 }
@@ -123,7 +133,7 @@ export async function limpiarArchivos({ supabase }: Sesion): Promise<void> {
 }
 
 /** La dirección temporal de un archivo, o nulo si no existe o no me toca. `chica`: su miniatura; `liga`: la imagen de una vista previa. */
-export async function direccionDe({ supabase }: Pick<Sesion, "supabase">, id: string, cual: "archivo" | "chica" | "liga", segundos: number): Promise<string | null> {
+export async function direccionDe({ supabase }: Pick<Sesion, "supabase">, id: string, cual: "archivo" | "chica" | "liga" | "baja", segundos: number): Promise<string | null> {
   let ruta: string | null = null;
   let descarga: string | undefined;
   if (cual === "liga") {
@@ -132,7 +142,7 @@ export async function direccionDe({ supabase }: Pick<Sesion, "supabase">, id: st
   } else {
     const { data } = await supabase.from("attachments").select("path,thumb,name,mime").eq("id", validarId(id)).maybeSingle<{ path: string; thumb: string | null; name: string; mime: string }>();
     ruta = (cual === "chica" ? data?.thumb : data?.path) ?? null;
-    if (cual === "archivo" && data && !/^(image\/(jpeg|png|webp|gif)|application\/pdf)$/.test(data.mime)) descarga = data.name;
+    if (data && (cual === "baja" || (cual === "archivo" && !/^(image\/(jpeg|png|webp|gif)|application\/pdf)$/.test(data.mime)))) descarga = data.name;
   }
   if (!ruta) return null;
   const { data } = await supabase.storage.from(ESPACIO).createSignedUrl(ruta, segundos, descarga ? { download: descarga } : undefined);

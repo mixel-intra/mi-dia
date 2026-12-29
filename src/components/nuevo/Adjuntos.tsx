@@ -4,10 +4,11 @@
 // y en la ficha.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
-import { ARCHIVOS_A_LA_VEZ, avisoDePeso, esFoto, esPdf, extension, ligaCorta, pesoCorto, primeraLiga, seAbre, sitioDe, TOPE_DE_ARCHIVO, trozos, type Archivo, type ArchivoListo, type Liga, type LigaLista } from "@/lib/tablero/adjuntos";
+import { ARCHIVOS_A_LA_VEZ, avisoDePeso, esFoto, esPdf, extension, ligaCorta, pesoCorto, primeraLiga, sitioDe, TOPE_DE_ARCHIVO, trozos, type Archivo, type ArchivoListo, type Liga, type LigaLista } from "@/lib/tablero/adjuntos";
 import { Icono } from "./iconos";
 import { useMundo } from "./mundo";
 import { prepararArchivo } from "./preparar";
+import { Visor } from "./Visor";
 
 const frena = (e: MouseEvent) => e.stopPropagation();
 
@@ -21,7 +22,7 @@ export function Anillo({ avance }: { avance?: number }) {
   );
 }
 
-function Hoja({ nombre }: { nombre: string }) {
+export function Hoja({ nombre }: { nombre: string }) {
   return (
     <span className="n-hoja" aria-hidden="true">
       {extension(nombre) || <Icono i="clip" />}
@@ -42,6 +43,7 @@ export function ArchivoEnMensaje({ a, alVer }: { a: Archivo; alVer: (a: Archivo)
       <button
         type="button"
         className={`n-img${sube ? " sube" : ""}`}
+        data-pieza={a.id}
         aria-label={`Ver foto ${a.nombre}`}
         disabled={sube}
         // Muy larga o muy ancha se recorta aquí; completa se ve al abrirla.
@@ -78,9 +80,17 @@ export function ArchivoEnMensaje({ a, alVer }: { a: Archivo; alVer: (a: Archivo)
       {cuerpo}
     </span>
   ) : (
-    <a className={clase} href={a.url} target="_blank" rel="noopener" download={seAbre(a) ? undefined : a.nombre} onClick={frena}>
+    <button
+      type="button"
+      className={clase}
+      data-pieza={a.id}
+      onClick={(e) => {
+        e.stopPropagation();
+        alVer(a);
+      }}
+    >
       {cuerpo}
-    </a>
+    </button>
   );
 }
 
@@ -118,28 +128,6 @@ export function ConLigas({ texto }: { texto: string }) {
     ) : (
       t.texto
     ),
-  );
-}
-
-/** La foto en grande. Tocar o Esc la cierra. */
-export function Visor({ a, alCerrar }: { a: Archivo; alCerrar: () => void }) {
-  const caja = useRef<HTMLDialogElement>(null);
-  const [lista, setLista] = useState(false);
-  useEffect(() => {
-    const d = caja.current;
-    if (d && !d.open) d.showModal();
-  }, []);
-  return (
-    <dialog ref={caja} className="n-visor" aria-label={a.nombre} onClose={alCerrar} onClick={() => caja.current?.close()} onPointerDown={(e) => e.stopPropagation()}>
-      <button type="button" className="n-x" aria-label="Cerrar foto">
-        <Icono i="x" />
-      </button>
-      {/* La miniatura mientras llega la grande. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {lista || !a.chica ? null : <img src={a.chica} alt="" style={{ width: a.ancho ?? undefined, aspectRatio: a.ancho && a.alto ? `${a.ancho} / ${a.alto}` : undefined }} />}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={lista || !a.chica ? "" : "espera"} src={a.url} alt={a.nombre} onLoad={() => setLista(true)} />
-    </dialog>
   );
 }
 
@@ -365,7 +353,7 @@ export function ArchivosDeFicha({ fichaId, mas, suelta, duena, alContar }: { fic
       const id = `tmp-${++folio}`;
       const chica = a.mini ? URL.createObjectURL(a.mini) : null;
       const cambia = (c: Partial<Archivo>) => setLista((l) => l.map((x) => (x.id === id ? { ...x, ...c } : x)));
-      setLista((l) => [...l, { id, nombre: a.nombre, mime: a.mime, bytes: a.blob.size, ancho: a.ancho, alto: a.alto, url: "", chica, de: yo, avance: 0 }]);
+      setLista((l) => [...l, { id, nombre: a.nombre, mime: a.mime, bytes: a.blob.size, ancho: a.ancho, alto: a.alto, url: "", chica, de: yo, at: new Date().toISOString(), avance: 0 }]);
       adjuntar(fichaId, a, (avance) => cambia({ avance })).then(
         (listo) => cambia({ ...listo, chica: chica ?? listo.chica, avance: undefined }),
         () => {
@@ -409,14 +397,10 @@ export function ArchivosDeFicha({ fichaId, mas, suelta, duena, alContar }: { fic
               <li key={a.id}>
                 {sube ? (
                   <span className="n-fila">{cara}</span>
-                ) : esFoto(a) ? (
-                  <button type="button" className="n-fila" onClick={() => setViendo(a)}>
+                ) : (
+                  <button type="button" className="n-fila" data-pieza={a.id} onClick={() => setViendo(a)}>
                     {cara}
                   </button>
-                ) : (
-                  <a className="n-fila" href={a.url} target="_blank" rel="noopener" download={seAbre(a) ? undefined : a.nombre}>
-                    {cara}
-                  </a>
                 )}
                 {!sube && (duena || a.de === yo) ? (
                   <button type="button" className="n-x" aria-label={`Quitar ${a.nombre}`} title="Quitar" onClick={() => quitar(a)}>
@@ -446,7 +430,7 @@ export function ArchivosDeFicha({ fichaId, mas, suelta, duena, alContar }: { fic
         }}
       />
       {encima ? <AquiSueltas /> : null}
-      {viendo ? <Visor a={viendo} alCerrar={() => setViendo(null)} /> : null}
+      {viendo ? <Visor a={viendo} lista={lista.filter((x) => x.avance === undefined)} alCerrar={() => setViendo(null)} /> : null}
     </div>
   );
 }

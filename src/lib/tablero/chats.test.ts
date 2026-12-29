@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buscarMensajes, citaDe, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat, porTemas,
+  archivosDelChat, buscarMensajes, citaDe, conReaccion, deADos, fotosJuntas, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat, porTemas,
   personasPorReciente, repartoDelEquipo, textoDeEvento, traerAlFrente, ultimaLinea, type Movimiento, type OpcionesEquipo,
   puedoCambiar, seEdita, ultimoVisto,
 } from "./chats";
@@ -189,5 +189,38 @@ describe("46 · Editar y eliminar mensajes", () => {
     expect(seEdita(m({ voz: 3 }))).toBe(false);
     expect(seEdita(m({ archivo, texto: "plan.pdf" }))).toBe(false);
     expect(seEdita(m({ archivo, texto: "Aquí va" }))).toBe(true);
+  });
+});
+
+describe("47 · Fotos juntas", () => {
+  const archivo = (id: string) => ({ id, nombre: `${id}.jpg`, mime: "image/jpeg", bytes: 1, ancho: 4, alto: 3, url: "u", chica: null });
+  const foto = (id: string, c: Partial<Movimiento> = {}): Movimiento => ({ ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro: "ana", autor: "ana", texto: "Foto", at: "2026-12-29T17:50:00Z", archivo: archivo(id), ...c });
+  const partes = (l: Movimiento[]) => partesDelChat(l, { yo: "yo", zona: "America/Mexico_City", hoy: "2026-12-29", porRevisar: new Set() }).flatMap((p) => (p.tipo === "mensajes" ? [p.mensajes.map((m) => m.id).join("")] : []));
+
+  it("se juntan las seguidas de la misma persona; un texto o la otra persona las separa", () => {
+    expect(partes([foto("a"), foto("b"), foto("c", { archivo: undefined, texto: "Mira" }), foto("d"), foto("e", { autor: "yo" })])).toEqual(["ab", "c", "d", "e"]);
+  });
+  it("una foto con algo escrito va sola", () => {
+    expect(fotosJuntas([foto("a"), foto("b", { texto: "La buena" }), foto("c"), foto("d")]).map((g) => g.length)).toEqual([1, 1, 2]);
+  });
+  it("ningún renglón queda con una sola", () => {
+    for (let n = 2; n < 20; n++) {
+      const dos = deADos(n);
+      expect(dos).toBeLessThanOrEqual(n);
+      expect([dos % 2, (n - dos) % 3]).toEqual([0, 0]);
+    }
+  });
+  it("lo que apenas sube no entra al visor", () => {
+    expect(archivosDelChat([foto("a"), foto("b", { archivo: { ...archivo("b"), avance: 0.4 } })]).map((a) => a.id)).toEqual(["a"]);
+  });
+});
+
+describe("48 · Reacciones", () => {
+  const m: Movimiento = { ...MOVIMIENTO_VACIO, id: "r", tipo: "mensaje", otro: "ana", autor: "ana", texto: "Ya", at: "2026-12-29T17:50:00Z", reacciones: { ana: "👍" } };
+  it("una por persona; quitarla deja la de la otra, y sin ninguna no queda nada", () => {
+    const con = conReaccion(conReaccion(m, "yo", "🎉"), "yo", "claude");
+    expect(con.reacciones).toEqual({ ana: "👍", yo: "claude" });
+    expect(conReaccion(con, "yo", null).reacciones).toEqual({ ana: "👍" });
+    expect(conReaccion(m, "ana", null).reacciones).toBeUndefined();
   });
 });

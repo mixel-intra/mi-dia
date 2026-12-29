@@ -9,7 +9,7 @@ import "server-only";
 
 import { conversacionDe, conversacionesRecibidas, enviadosDe, filaAMensaje } from "./conversaciones-servidor";
 import { esTipoAviso, type Aviso } from "./avisos";
-import type { Movimiento, VistoHasta } from "./chats";
+import { esReaccion, type DatosDePersona, type Movimiento, type VistoHasta } from "./chats";
 import type { Hilo } from "./hilos";
 import { MAX_BYTES_DE_VOZ, MAX_SEGUNDOS_DE_VOZ, motivoDeRegreso, tipoDeVoz, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } from "./filas";
@@ -301,9 +301,9 @@ export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
   const [{ data, error }, adjuntos, marcas] = await Promise.all([
     sesion.supabase.rpc("mi_chat"),
     adjuntosDelChat(sesion),
-    sesion.supabase.from("comments").select("id,by_claude,edited_at").or("by_claude.is.true,edited_at.not.is.null").order("created_at", { ascending: false }).limit(1000).returns<{ id: string; by_claude: boolean; edited_at: string | null }[]>(),
+    sesion.supabase.from("comments").select("id,by_claude,edited_at,reactions").or("by_claude.is.true,edited_at.not.is.null,reactions.not.is.null").order("created_at", { ascending: false }).limit(1000).returns<{ id: string; by_claude: boolean; edited_at: string | null; reactions: Record<string, string> | null }[]>(),
   ]);
-  if (marcas.error) console.error("No se pudo leer qué se escribió con Claude o se editó", marcas.error);
+  if (marcas.error) console.error("No se pudo leer qué se escribió con Claude, se editó o tiene reacciones", marcas.error);
   const marcaDe = new Map((marcas.data ?? []).map((f) => [f.id, f]));
   falla("leer el chat", error);
   return ((Array.isArray(data) ? data : []) as FilaChat[])
@@ -325,6 +325,7 @@ export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
       ...adjuntos.get(f.id),
       ...(marcaDe.get(f.id)?.by_claude ? { claude: true } : {}),
       ...(marcaDe.get(f.id)?.edited_at ? { editado: true } : {}),
+      ...(marcaDe.get(f.id)?.reactions ? { reacciones: marcaDe.get(f.id)!.reactions! } : {}),
     }));
 }
 
@@ -377,11 +378,20 @@ export async function cargarVistos({ supabase }: Sesion): Promise<VistoHasta[]> 
   return ((Array.isArray(data) ? data : []) as { otro_id: string; tarea_id: string | null; hasta: string }[]).map((f) => ({ otro: f.otro_id, fichaId: f.tarea_id, at: f.hasta }));
 }
 
-/** Las fotos de perfil del equipo, por persona. Quien no tiene no viene. */
-export async function cargarFotos({ supabase }: Sesion): Promise<Record<string, string>> {
-  const { data, error } = await supabase.from("users").select("id,photo").not("photo", "is", null);
-  falla("leer las fotos", error);
-  return Object.fromEntries(((data ?? []) as { id: string; photo: string }[]).map((f) => [f.id, f.photo]));
+/** Cómo se presenta cada quien en mi equipo: foto, puesto, estado y correo. */
+export async function cargarGente({ supabase }: Sesion): Promise<Record<string, DatosDePersona>> {
+  const { data, error } = await supabase.from("users").select("id,photo,role,status,email");
+  falla("leer los perfiles", error);
+  return Object.fromEntries(
+    ((data ?? []) as { id: string; photo: string | null; role: string | null; status: string | null; email: string | null }[]).map((f) => [f.id, { foto: f.photo, puesto: f.role ?? "", estado: f.status ?? "", correo: f.email ?? "" }]),
+  );
+}
+
+/** Cuándo estuvo por última vez alguien de mi equipo; nada si nunca ha entrado. */
+export async function ultimaVez({ supabase }: Sesion, persona: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc("ultima_vez", { p_persona: validarId(persona) });
+  falla("ver cuándo estuvo", error);
+  return typeof data === "string" ? data : null;
 }
 
 /** Quién de mi equipo tiene Mi día abierto; con `aqui`, avisa que yo también. */
@@ -420,6 +430,13 @@ export async function ponerHorario({ supabase, uid }: Sesion, h: Horario | null)
 }
 
 /** Destacar un mensaje, o quitarlo de destacados. Solo lo veo yo. */
+/** Mi reacción a un mensaje; sin ella, la quita. */
+export async function reaccionar({ supabase }: Sesion, idMensaje: string, r: string | null): Promise<void> {
+  if (r !== null && !esReaccion(r)) throw new Error("Dato inválido: reacción");
+  const { error } = await supabase.rpc("reaccionar", { p_mensaje: validarId(idMensaje), p_reaccion: r });
+  falla("reaccionar", error);
+}
+
 export async function destacar({ supabase, uid }: Sesion, idMensaje: string, si: boolean): Promise<void> {
   const id = validarId(idMensaje);
   if (!si) {

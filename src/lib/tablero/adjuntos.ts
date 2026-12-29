@@ -20,6 +20,8 @@ export interface Archivo {
   chica: string | null;
   /** Quién lo subió. */
   de?: string;
+  /** Cuándo llegó (ISO, UTC). */
+  at?: string;
   /** De 0 a 1 mientras se sube. */
   avance?: number;
 }
@@ -68,6 +70,9 @@ export const esFoto = (a: Pick<Archivo, "mime">) => FOTOS.includes(a.mime);
 export const esPdf = (a: Pick<Archivo, "mime">) => a.mime === "application/pdf";
 /** Lo demás se descarga: nunca se abre como página. */
 export const seAbre = (a: Pick<Archivo, "mime">) => esFoto(a) || esPdf(a);
+
+/** Para descargarlo: lo que está en Storage lo pide así; lo que apenas subí ya está aquí. */
+export const paraBajar = (url: string) => (url.startsWith("/api/archivo/") ? `${url}?v=baja` : url);
 
 /** Lo que dice el mensaje si no se escribió nada con el archivo. */
 export const textoDeArchivo = (a: Pick<Archivo, "mime" | "nombre">) => (esFoto(a) ? "Foto" : a.nombre);

@@ -2,7 +2,7 @@
 // renglón, qué va junto, qué falta por leer y a quién se enseña primero.
 
 import { diaLocal, diasEntre, diaYMes } from "@/lib/tiempo/tiempo";
-import { textoDeArchivo, type Archivo, type Liga } from "./adjuntos";
+import { esFoto, textoDeArchivo, type Archivo, type Liga } from "./adjuntos";
 import { esperaVistoBueno, type Enviado, type PendienteEnviado } from "./delegar";
 import type { Persona } from "./tipos";
 
@@ -28,8 +28,40 @@ export interface Movimiento {
   liga?: Liga;
   /** Lo escribió Claude por esa persona, desde el conector. */
   claude?: boolean;
+  /** Qué reacción puso cada quien. */
+  reacciones?: Readonly<Record<string, string>>;
   /** Se corrigió después de mandarlo. */
   editado?: boolean;
+}
+
+/** Las reacciones (docs/02, sección 48). La base acepta estas y ninguna más. */
+export const REACCIONES = [
+  { r: "❤️", nombre: "Me encanta" },
+  { r: "👍", nombre: "De acuerdo" },
+  { r: "🎉", nombre: "A celebrar" },
+  { r: "👀", nombre: "Lo estoy viendo" },
+  { r: "🚀", nombre: "Vamos" },
+  { r: "🙏", nombre: "Gracias" },
+  // El bichito de Claude, dibujado (iconos.tsx).
+  { r: "claude", nombre: "Claude" },
+] as const;
+export type Reaccion = (typeof REACCIONES)[number]["r"];
+export const esReaccion = (r: unknown): r is Reaccion => REACCIONES.some((x) => x.r === r);
+
+/** Con mi reacción puesta, o sin ella. */
+export function conReaccion(m: Movimiento, quien: string, r: Reaccion | null): Movimiento {
+  const reacciones = { ...m.reacciones };
+  if (r) reacciones[quien] = r;
+  else delete reacciones[quien];
+  return { ...m, reacciones: Object.keys(reacciones).length ? reacciones : undefined };
+}
+
+/** Lo que su perfil dice de alguien (docs/02, sección 47). */
+export interface DatosDePersona {
+  foto: string | null;
+  puesto: string;
+  estado: string;
+  correo: string;
 }
 
 export const MOVIMIENTO_VACIO: Omit<Movimiento, "id" | "tipo" | "otro" | "autor" | "at"> = {
@@ -185,7 +217,8 @@ export function partesDelChat(
     const cierra = !sig || sig.tipo !== "mensaje" || sig.autor !== m.autor || diaDe(sig.at, o.zona, o.hoy) !== suDia;
     const hora = cierra ? horaDe(m.at, o.zona) : null;
     const previa = partes.at(-1);
-    if (o.juntar !== false && previa?.tipo === "mensajes" && m.fichaId && previa.fichaId === m.fichaId && previa.mio === mio) {
+    const juntas = o.juntar !== false && m.fichaId !== null;
+    if (previa?.tipo === "mensajes" && previa.fichaId === m.fichaId && previa.mio === mio && (juntas || (soloFoto(m) && soloFoto(previa.mensajes[0])))) {
       previa.mensajes.push(m);
       previa.hora = hora;
       return;
@@ -338,3 +371,35 @@ export function estadoParaMi(e: Enviado): string {
   if (esperaVistoBueno(e)) return "Terminado, falta que lo revises";
   return { inbox: "Sin empezar", todo: "Sin empezar", doing: "Lo trabaja hoy", review: "Casi listo", done: "Terminado" }[e.col];
 }
+
+// ── Fotos juntas, y todo lo que se han mandado (docs/02, sección 47) ──
+
+/** Una foto sola, sin nada escrito ni respuesta: puede ir junto a otra. */
+const soloFoto = (m: Movimiento) => Boolean(m.archivo && esFoto(m.archivo) && m.texto === textoDeArchivo(m.archivo) && !m.respondeA && !m.claude && !m.editado);
+
+/** Mensajes seguidos; dos fotos solas o más van juntas en una cuadrícula. */
+export function fotosJuntas(mensajes: readonly Movimiento[]): Movimiento[][] {
+  const salida: Movimiento[][] = [];
+  for (const m of mensajes) {
+    const antes = salida.at(-1);
+    if (antes && soloFoto(m) && soloFoto(antes[0]) && antes[0].fichaId === m.fichaId) antes.push(m);
+    else salida.push([m]);
+  }
+  return salida;
+}
+
+/** De cuántas fotos es cada renglón: de tres, y de dos arriba lo que sobre. Nunca queda una sola. */
+export const deADos = (n: number): number => (n % 3 === 0 ? 0 : n % 3 === 1 ? 4 : 2);
+
+/** Los archivos de unos mensajes, del más viejo al más nuevo. */
+export function archivosDelChat(chat: readonly Movimiento[]): Archivo[] {
+  return chat.flatMap((m) => (m.archivo && m.archivo.avance === undefined ? [{ ...m.archivo, de: m.autor, at: m.at }] : []));
+}
+
+/** Lo que nos hemos mandado: en el chat y en los pendientes entre los dos. */
+export function juntarArchivos(deChat: readonly Archivo[], deFichas: readonly Archivo[]): Archivo[] {
+  return [...deChat, ...deFichas].sort((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
+}
+
+/** «Hoy, 13:06». */
+export const cuandoLargo = (at: string, zona: string, hoy: string) => `${diaDe(at, zona, hoy)}, ${horaDe(at, zona)}`;

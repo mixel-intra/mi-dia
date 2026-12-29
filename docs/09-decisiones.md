@@ -276,6 +276,9 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 245 | **(29 dic) Claude sube archivos con una dirección de un solo uso** (`preparar_archivo` y `adjuntar_archivo`). | La forma oficial de Claude (`x-mcp-file`) es solo para conectores de su directorio y el nuestro es privado. En claude.ai depende de que la cuenta permita la salida a la dirección de Supabase; en Claude Code no. |
 | 246 | **(29 dic) En la ficha, la plática va arriba y los detalles abajo, recogidos.** | Eyder lo pidió: al abrir una ficha con alguien, lo primero que se busca es qué se dijo. |
 | 247 | **(29 dic) Un mensaje se edita o se elimina hasta 15 minutos después.** Eliminarlo no deja «mensaje eliminado». | Eyder lo pidió con ese plazo. Se borra de verdad, no se esconde: así tampoco sale en búsquedas, avisos ni en Claude. |
+| 248 | **(29 dic) Fotos y archivos se abren en un visor propio, y las fotos seguidas van juntas.** El PDF se lee ahí; Word y Excel solo se descargan. | Eyder lo pidió con WhatsApp de referencia y aprobó la muestra. Enseñar un Word por dentro exigiría mandarlo a un servicio ajeno. |
+| 249 | **(29 dic) Perfil por persona, con hace cuánto estuvo.** Cambia lo de la 237, donde la hora no salía de la base. | Eyder pidió verlo. Solo lo ve su mismo equipo. |
+| 250 | **(29 dic) Siete reacciones: las seis de Claude y su pixelito.** Es la única excepción a «sin emojis en la interfaz». No notifican. | Eyder lo pidió así, sin catálogo. La reacción vive en el mensaje para que llegue por el mismo aviso en vivo. |
 
 ## Referencias que se consultaron
 

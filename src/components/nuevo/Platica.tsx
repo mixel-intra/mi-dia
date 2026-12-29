@@ -4,14 +4,15 @@
 // el chat con una persona y la ficha (ahí, solo lo de esa ficha).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
-import { citaDe, horaDe, partesDelChat, porTemas, puedoCambiar, seEdita, textoDeEvento, ultimoVisto, type Mensajes, type Movimiento } from "@/lib/tablero/chats";
+import { archivosDelChat, citaDe, deADos, fotosJuntas, horaDe, partesDelChat, porTemas, puedoCambiar, seEdita, textoDeEvento, REACCIONES, ultimoVisto, type Mensajes, type Movimiento, type Reaccion } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
 import { duracionDeVoz } from "@/lib/tablero/delegar";
 import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
 import { movimientoReducido } from "../tablero/useFlip";
-import { AquiSueltas, ArchivoEnMensaje, Bandeja, ConLigas, LigaEnMensaje, LigaPorEnviar, useBandeja, useLiga, useSoltar, Visor } from "./Adjuntos";
+import { AquiSueltas, ArchivoEnMensaje, Bandeja, ConLigas, LigaEnMensaje, LigaPorEnviar, useBandeja, useLiga, useSoltar } from "./Adjuntos";
 import { Claude, Icono, type NombreIcono } from "./iconos";
 import { Menu } from "./Menu";
+import { Visor } from "./Visor";
 import { primero, useMundo, type MensajePorMandar } from "./mundo";
 
 // ── Notas de voz ──
@@ -117,14 +118,15 @@ interface PropsBurbujas {
 }
 
 export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregir, alBuscar }: PropsBurbujas) {
-  const { yo, zona, hoy, nombre, porRevisar, recien, vistos, irAFicha, destacar, borrarMensaje } = useMundo();
+  const { yo, zona, hoy, nombre, porRevisar, recien, vistos, irAFicha, destacar, reaccionar, borrarMensaje } = useMundo();
   const visto = ultimoVisto(lista, yo, vistos);
   const caja = useRef<HTMLDivElement>(null);
   const [alLlegar] = useState(() => new Set(lista.map((m) => m.id)));
+  const [reaccionAntes] = useState(() => new Map(lista.map((m) => [m.id, JSON.stringify(m.reacciones)])));
   // Abrir el chat marca leído; lo que era nuevo se recuerda para no esconderlo mientras se mira.
   const [nuevos, setNuevos] = useState<ReadonlySet<string>>(() => new Set(lista.filter((m) => m.sinLeer).map((m) => m.id)));
   if (lista.some((m) => m.sinLeer && !nuevos.has(m.id))) setNuevos(new Set([...nuevos, ...lista.filter((m) => m.sinLeer).map((m) => m.id)]));
-  const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento; conEstrella: boolean } | null>(null);
+  const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento; conEstrella: boolean; soloCaras?: boolean } | null>(null);
   const [viendo, setViendo] = useState<Archivo | null>(null);
   const seMovio = useRef(false);
   const quien = primero(nombre(otro));
@@ -188,7 +190,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
     return (
       <div
         key={m.id}
-        className={`n-g${mio ? " yo" : ""}${nueva ? " nueva" : ""}${conTitulo && m.fichaId ? " va" : ""}${archivo || liga ? " trae" : ""}`}
+        className={`n-g${mio ? " yo" : ""}${nueva ? " nueva" : ""}${conTitulo && m.fichaId ? " va" : ""}${archivo || liga ? " trae" : ""}${m.reacciones ? " reac" : ""}`}
         data-m={m.id}
         onClick={conTitulo && m.fichaId ? () => !window.getSelection()?.toString() && irAFicha(m.fichaId!, true) : undefined}
       >
@@ -242,9 +244,23 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
                 <Icono i="regresa" />
               </button>
             )}
+            <button
+              type="button"
+              className="n-fav rsp"
+              aria-label="Reaccionar"
+              title="Reaccionar"
+              aria-haspopup="menu"
+              onClick={(e) => {
+                const ancla = e.currentTarget;
+                setMenu((a) => (a ? null : { ancla, m, conEstrella: false, soloCaras: true }));
+              }}
+            >
+              <Icono i="cara" />
+            </button>
             <Estrella m={m} alTocar={() => destacar(m)} />
           </span>
         )}
+        {m.reacciones ? <Reacciones m={m} nueva={reaccionAntes.get(m.id) !== JSON.stringify(m.reacciones)} /> : null}
       </div>
     );
   };
@@ -261,7 +277,23 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
       </p>
     ) : null;
   };
-  const deCorrido = (p: Mensajes) => p.mensajes.map((m, i) => [burbuja(m), alPie(p, m, i)]);
+  const deCorrido = (p: Mensajes) => {
+    let i = -1;
+    return fotosJuntas(p.mensajes).map((g) => {
+      const pies = g.map((m) => alPie(p, m, ++i));
+      if (g.length === 1) return [burbuja(g[0]), pies];
+      return [
+        <div className={`n-mos${p.mio ? " yo" : ""}`} key={`fotos-${g[0].id}`} style={{ "--dos": deADos(g.length) } as CSSProperties}>
+          {g.map((m, n) => (
+            <div className={n < deADos(g.length) ? "dos" : ""} key={m.id}>
+              {burbuja(m)}
+            </div>
+          ))}
+        </div>,
+        pies,
+      ];
+    });
+  };
 
   const frena = (e: MouseEvent) => {
     if (!seMovio.current) return;
@@ -324,13 +356,25 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
         );
       })}
       {partes.length ? null : <p className="n-ev">{vacio}</p>}
-      {viendo ? <Visor a={viendo} alCerrar={() => setViendo(null)} /> : null}
+      {viendo ? <Visor a={viendo} lista={archivosDelChat(lista)} alCerrar={() => setViendo(null)} /> : null}
       {menu ? (
         <Menu
           ancla={menu.ancla}
-          nombre="Mensaje"
+          nombre={menu.soloCaras ? "Reaccionar" : "Mensaje"}
+          caras
           alCerrar={() => setMenu(null)}
-          opciones={[
+          cabeza={
+            menu.soloCaras || menu.conEstrella ? (
+              <ElegirReaccion
+                puesta={lista.find((x) => x.id === menu.m.id)?.reacciones?.[yo]}
+                alElegir={(r) => {
+                  setMenu(null);
+                  reaccionar(menu.m, r);
+                }}
+              />
+            ) : undefined
+          }
+          opciones={menu.soloCaras ? [] : [
             { texto: "Responder", alElegir: () => alResponder(menu.m) },
             ...(menu.conEstrella ? [{ texto: menu.m.destacado ? "Quitar de destacados" : "Destacar", alElegir: () => destacar(menu.m) }] : []),
             ...(puedoCambiar(menu.m, yo, new Date().getTime())
@@ -353,6 +397,45 @@ export function Estrella({ m, alTocar }: { m: Movimiento; alTocar: () => void })
   return (
     <button type="button" className="n-fav" aria-pressed={m.destacado} aria-label={dice} title={dice} onClick={alTocar}>
       <Icono i="estrella" />
+    </button>
+  );
+}
+
+function ElegirReaccion({ puesta, alElegir }: { puesta?: string; alElegir: (r: Reaccion | null) => void }) {
+  return (
+    <div className="n-cars" role="group" aria-label="Reaccionar">
+      {REACCIONES.map(({ r, nombre }) => (
+        <button type="button" key={r} aria-label={nombre} title={nombre} aria-pressed={puesta === r} onClick={() => alElegir(puesta === r ? null : r)}>
+          {r === "claude" ? <Claude /> : r}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Las reacciones, pegadas a su mensaje. Tocarlas quita la mía o pone la misma. */
+function Reacciones({ m, nueva }: { m: Movimiento; nueva: boolean }) {
+  const { yo, nombre, reaccionar } = useMundo();
+  const todas = Object.entries(m.reacciones ?? {});
+  const distintas = [...new Set(todas.map(([, r]) => r))];
+  const mia = m.reacciones?.[yo];
+  const dice = todas.map(([id, r]) => `${id === yo ? "Tú" : primero(nombre(id))}: ${REACCIONES.find((x) => x.r === r)?.nombre ?? r}`).join(", ");
+  return (
+    <button
+      type="button"
+      className={`n-rea${mia ? " mia" : ""}${nueva ? " nueva" : ""}`}
+      key={distintas.join("")}
+      aria-label={dice}
+      title={dice}
+      onClick={(e) => {
+        e.stopPropagation();
+        reaccionar(m, mia ? null : (distintas[0] as Reaccion));
+      }}
+    >
+      {distintas.map((r) => (
+        <span key={r}>{r === "claude" ? <Claude /> : r}</span>
+      ))}
+      {todas.length > distintas.length ? <small>{todas.length}</small> : null}
     </button>
   );
 }

@@ -6,7 +6,7 @@ import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import { textoDeArchivo, type Archivo, type ArchivoSubido, type Liga } from "./adjuntos";
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
-import { MOVIMIENTO_VACIO, type Movimiento, type VistoHasta } from "./chats";
+import { MOVIMIENTO_VACIO, conReaccion, type DatosDePersona, type Reaccion, type Movimiento, type VistoHasta } from "./chats";
 import { contarNoLeidos, esperaVistoBueno, marcarVistos, motivoDeRegreso, TEXTO_DE_VOZ, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { relojDe } from "./fechas";
 import { turnoDe, type Hilo } from "./hilos";
@@ -51,8 +51,12 @@ export interface RepositorioDelegar {
   chat(): Promise<Movimiento[]>;
   /** Hasta dónde leyó cada quien lo que le escribí. */
   vistos(): Promise<VistoHasta[]>;
-  /** Las fotos de perfil del equipo, por persona. */
-  fotos(): Promise<Record<string, string>>;
+  /** Foto, puesto, estado y correo de mi equipo, por persona. */
+  gente(): Promise<Record<string, DatosDePersona>>;
+  /** Mi reacción a un mensaje; sin ella, la quita. */
+  reaccionar(idMensaje: string, r: Reaccion | null): Promise<void>;
+  /** Cuándo estuvo por última vez en Mi día. */
+  ultimaVez(persona: string): Promise<string | null>;
   /** Quién tiene Mi día abierto, sin mí; con `aqui`, avisa que yo también. */
   quienEsta(aqui: boolean): Promise<string[]>;
   /** Notificaciones en este equipo (docs/02, sección 42). */
@@ -75,6 +79,7 @@ export interface RepositorioDelegar {
   /** Qué dice una liga de sí misma; `imagen` viene como data URL. */
   verLiga(url: string): Promise<Liga | null>;
   archivosDeFicha(id: string): Promise<Archivo[]>;
+  archivosDeFichas(ids: string[]): Promise<Archivo[]>;
   adjuntar(id: string, archivo: ArchivoSubido): Promise<Archivo>;
   quitarArchivo(idArchivo: string): Promise<void>;
   /** Borra lo que subí y ya nadie usa. */
@@ -106,6 +111,7 @@ export function repositorioDelegarEnMemoria(
   recibidasIniciales: Record<string, RecibidaDePrueba> = {},
   avisosIniciales: readonly Aviso[] = [],
   directosIniciales: readonly Movimiento[] = [],
+  gente: Record<string, DatosDePersona> = {},
 ): RepositorioDelegarEnMemoria {
   let avisos = [...avisosIniciales];
   let horario: Horario | null = null;
@@ -123,6 +129,7 @@ export function repositorioDelegarEnMemoria(
   const respuestas = new Map<string, string>();
   const regresos = new Set<string>();
   const editados = new Set<string>();
+  const reacciones = new Map<string, Movimiento["reacciones"]>();
   /** La lista donde vive un mensaje mío. */
   const dondeEsta = (id: string): { id: string; autor: string; texto: string }[] => {
     const lista = [directos, ...[...envios.values(), ...recibidas.values()].map((x) => x.mensajes)].find((l) => l.some((m) => m.id === id && m.autor === yo));
@@ -144,6 +151,7 @@ export function repositorioDelegarEnMemoria(
     url: subidos.get(a.ruta)?.url ?? "",
     chica: a.miniatura ? (subidos.get(a.miniatura)?.url ?? null) : null,
     de: yo,
+    at: new Date().toISOString(),
   });
   const ahora = () => new Date().toISOString();
   const resumen = (e: Envio): Enviado => {
@@ -412,7 +420,7 @@ export function repositorioDelegarEnMemoria(
         const hasta = chatLeido.get(m.otro);
         salida.push({ ...m, ...adjuntos.get(m.id), destacado: destacados.has(m.id), sinLeer: m.sinLeer && !(hasta && Date.parse(m.at) <= Date.parse(hasta)) });
       }
-      return salida.map((m) => (editados.has(m.id) ? { ...m, editado: true } : m));
+      return salida.map((m) => ({ ...m, ...(editados.has(m.id) ? { editado: true } : {}), ...(reacciones.has(m.id) ? { reacciones: reacciones.get(m.id) } : {}) }));
     },
     async vistos() {
       // Sofía ya abrió el chat; los demás, solo lo que diga cada envío.
@@ -421,8 +429,16 @@ export function repositorioDelegarEnMemoria(
         ...[...envios.values()].flatMap(({ enviado: e, vistoHasta }) => (vistoHasta ? [{ otro: e.para, fichaId: e.id, at: vistoHasta }] : [])),
       ];
     },
-    async fotos() {
-      return {};
+    async gente() {
+      return gente;
+    },
+    async reaccionar(id, r) {
+      const m = (await this.chat()).find((x) => x.id === id);
+      if (!m) throw new Error("No existe ese mensaje");
+      reacciones.set(id, conReaccion(m, yo, r).reacciones);
+    },
+    async ultimaVez(persona) {
+      return persona === "diego" ? new Date(Date.now() - 12 * 60_000).toISOString() : null;
     },
     async quienEsta() {
       return ["ana", "sofia"];
@@ -482,6 +498,9 @@ export function repositorioDelegarEnMemoria(
     },
     async archivosDeFicha(id) {
       return [...(deFichas.get(id) ?? [])];
+    },
+    async archivosDeFichas(ids) {
+      return ids.flatMap((id) => deFichas.get(id) ?? []);
     },
     async adjuntar(id, archivo) {
       const a = enMemoria(archivo);
