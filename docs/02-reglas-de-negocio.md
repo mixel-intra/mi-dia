@@ -970,7 +970,7 @@ Casos de prueba (`chats.test.ts`, `presencia.test.ts`, `quien-esta.test.ts`, `e2
 
 - A cualquier mensaje, mío, de la otra persona o de Claude: ❤️ 👍 🎉 👀 🚀 🙏 y el pixelito de Claude. No hay más.
 - Una por persona. Otra la cambia; la misma la quita. Tocar la que ya está pegada al mensaje pone la misma, o quita la mía.
-- En la computadora, con la carita al pasar encima; en el teléfono, dejando presionado el mensaje.
+- En la computadora, con la carita al pasar encima; en el teléfono, dejando presionado el mensaje. La barra es chica, del tamaño del texto, como la de Claude.
 - No notifica, no cuenta como sin leer y no marca «Editado». Le llega a la otra persona al momento.
 
 Casos de prueba (`chats.test.ts`, `reacciones.test.ts`, `e2e/nuevo-visor.*.spec.ts`):

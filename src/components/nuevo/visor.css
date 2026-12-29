@@ -114,9 +114,10 @@
 :is(.n-ptira, .n-rej) small { max-width: 100%; font-size: 11px; color: var(--n-ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Reacciones ── */
-.n-pop.caras { width: auto; min-width: 220px; max-width: calc(100vw - 20px); }
+.n-pop.caras { width: auto; min-width: 0; max-width: calc(100vw - 20px); }
 .n-cars { display: flex; justify-content: space-between; }
-.n-pop .n-cars button { width: 38px; height: 40px; display: grid; place-items: center; border-radius: 12px; font-size: 22px; line-height: 1; transition: transform 0.35s var(--n-r), background 0.15s; animation: n-asoma 0.38s var(--n-r) backwards; }
+/* Del tamaño del texto, como en Claude: se eligen, no se lucen. */
+.n-pop .n-cars button { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; font-size: 16px; line-height: 1; transition: transform 0.35s var(--n-r), background 0.15s; animation: n-asoma 0.38s var(--n-r) backwards; }
 .n-cars button:nth-child(2) { animation-delay: 25ms; }
 .n-cars button:nth-child(3) { animation-delay: 50ms; }
 .n-cars button:nth-child(4) { animation-delay: 75ms; }
@@ -125,8 +126,10 @@
 .n-cars button:nth-child(7) { animation-delay: 150ms; }
 @keyframes n-asoma { from { transform: translateY(9px) scale(0.5); opacity: 0; } }
 .n-pop .n-cars button[aria-pressed="true"] { background: color-mix(in srgb, var(--n-ink) 13%, transparent); }
-@media (hover: hover) { .n-cars button:hover { transform: translateY(-3px) scale(1.22); } }
-.n-pop .n-cars .n-claude { width: 24px; height: 16px; margin: 0; stroke: none; }
+@media (hover: hover) { .n-cars button:hover { transform: scale(1.14); } }
+.n-pop .n-cars .n-claude { width: 18px; height: 12px; margin: 0; stroke: none; }
+.n-pop.caras:has([role^="menuitem"]) { min-width: 220px; }
+.n-pop.caras:not(:has([role^="menuitem"])) { padding: 4px; border-radius: 13px; }
 .n-cars + [role="menu"]:not(:empty) { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--n-line); }
 .n-g.reac { margin-bottom: 13px; }
 .n-win .n-rea { position: absolute; z-index: 1; bottom: -14px; right: 10px; display: flex; align-items: center; gap: 3px; height: 24px; padding: 0 7px; border: 0; border-radius: 12px; background: var(--n-pop); color: var(--n-ink); font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 0 0 2px var(--n-panel), inset 0 0 0 1px var(--n-line); }
@@ -152,7 +155,11 @@
   .n-win .n-phc .n-quien > button { height: 46px; padding: 0 18px 0 6px; }
   .n-perfil { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
 }
-@media (hover: none) { .n-win .n-fle { display: none; } }
+@media (hover: none) {
+  .n-win .n-fle { display: none; }
+  /* El dibujo sigue chico; el dedo tiene su espacio. */
+  .n-pop .n-cars button { width: 40px; height: 40px; font-size: 18px; }
+}
 @media (prefers-reduced-motion: reduce) {
   :is(.n-visor, .n-aura, .n-globo, .n-rea, .n-cars, .n-retrato) :is(*, *::before, *::after), .n-visor *, .n-aura, .n-rea { animation: none !important; transition-duration: 0.01ms !important; }
 }
