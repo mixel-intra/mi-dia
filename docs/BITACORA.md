@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-29 · Número en el icono y horario
+**Hecho:** el icono de la app lleva lo que no he visto (`useNumerito.ts`, `sw.js`) y las notificaciones pueden sonar solo en mis días y horas (`push_hours`, `AjusteNotificaciones.tsx`).
+**Falta de esta fase:** ver el número en el Dock y en el iPhone de verdad; aquí se probó imitando el icono.
+**Decisiones tomadas:** 241 y 242.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida.
+
+---
+
 ## 2026-12-29 · Notificaciones en la Mac y el iPhone
 **Hecho:** interruptor en el menú de la foto, `public/sw.js`, `src/lib/notificaciones/`, tablas `push_devices` y `push_queue` (`*_notificaciones.sql`). Una notificación cifrada salió por el servicio de Google y llegó a un Chrome limpio.
 **Falta de esta fase:** poner `LLAVE_NOTIFICACIONES` en GitHub (`docs/despliegue.md`), y verlo en producción entre dos personas, en Safari y en el iPhone de Eyder.

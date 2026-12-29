@@ -4,9 +4,11 @@
 // las prende otra vez sola si estaban prendidas (useNotificaciones).
 
 import { useEffect } from "react";
+import { ponerNumerito } from "@/components/tablero/useNumerito";
 
 export function SinNotificaciones() {
   useEffect(() => {
+    ponerNumerito(0);
     if (!("serviceWorker" in navigator)) return;
     void navigator.serviceWorker
       .getRegistration()

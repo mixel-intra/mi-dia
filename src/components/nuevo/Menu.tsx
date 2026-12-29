@@ -46,7 +46,9 @@ export function Menu({ ancla, nombre, opciones, cabeza, pie, ancho, alCerrar }: 
     const x = lado ? r.right + 10 : Math.min(Math.max(10, r.right > window.innerWidth - w - 20 ? r.right - w : r.left), window.innerWidth - w - 10);
     const y = lado ? Math.max(10, r.bottom - h) : arriba ? Math.max(10, r.top - h - 6) : r.bottom + 6;
     p.style.left = `${x}px`;
-    p.style.top = `${y}px`;
+    // Si nace hacia arriba, crece hacia arriba: lo que se despliega adentro no se sale de la pantalla.
+    if (lado || arriba) p.style.bottom = `${Math.max(10, window.innerHeight - y - h)}px`;
+    else p.style.top = `${y}px`;
     p.style.setProperty("--o", `${Math.min(w, Math.max(0, r.left + r.width / 2 - x))}px ${lado || arriba ? "100%" : "0"}`);
     if (!movimientoReducido())
       p.animate([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(.32,.72,0,1)" });

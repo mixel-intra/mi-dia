@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { leerDestino, type Destino, type EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
+import type { Horario } from "@/lib/notificaciones/horario";
 import { guardar, leerGuardado } from "./useGuardado";
 
 const CLAVE = "mi-dia:notificaciones";
@@ -41,9 +42,19 @@ interface Opciones {
   viendo: (d: Destino) => boolean;
   abrir: (d: Destino) => void;
   alFallar: () => void;
+  leerHorario: () => Promise<Horario | null>;
+  guardarHorario: (h: Horario | null) => Promise<void>;
 }
 
-export function useNotificaciones(opciones: Opciones): { estado: EstadoNotificaciones; alternar: () => void } {
+export interface Notificaciones {
+  estado: EstadoNotificaciones;
+  alternar: () => void;
+  /** `null`: a cualquier hora. `undefined`: todavía no se sabe. */
+  horario: Horario | null | undefined;
+  ponerHorario: (h: Horario | null) => void;
+}
+
+export function useNotificaciones(opciones: Opciones): Notificaciones {
   const { llave } = opciones;
   const [estado, setEstado] = useState<EstadoNotificaciones>(null);
   const ocupado = useRef(false);
@@ -127,7 +138,38 @@ export function useNotificaciones(opciones: Opciones): { estado: EstadoNotificac
     })();
   }, [llave, estado]);
 
-  return { estado, alternar };
+  // El horario es de la persona: se lee al estar prendidas aquí.
+  const [horario, setHorario] = useState<Horario | null | undefined>(undefined);
+  const prendidas = estado === "si";
+  useEffect(() => {
+    if (!prendidas) return;
+    let vigente = true;
+    o.current.leerHorario().then((h) => vigente && setHorario(h)).catch(() => undefined);
+    return () => {
+      vigente = false;
+    };
+  }, [prendidas]);
+  // Los toques seguidos se juntan: se guarda cómo quedó.
+  const porGuardar = useRef<{ t: number; antes: Horario | null } | null>(null);
+  const ponerHorario = useCallback(
+    (h: Horario | null) => {
+      if (horario === undefined) return;
+      const antes = porGuardar.current ? porGuardar.current.antes : horario;
+      if (porGuardar.current) clearTimeout(porGuardar.current.t);
+      setHorario(h);
+      const t = window.setTimeout(() => {
+        porGuardar.current = null;
+        o.current.guardarHorario(h).catch(() => {
+          setHorario(antes);
+          o.current.alFallar();
+        });
+      }, 400);
+      porGuardar.current = { t, antes };
+    },
+    [horario],
+  );
+
+  return { estado, alternar, horario, ponerHorario };
 }
 
 /** Lo que ya abrí no se queda en el centro de notificaciones. */

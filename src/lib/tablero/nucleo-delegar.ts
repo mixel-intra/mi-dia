@@ -1,3 +1,4 @@
+import { esHorario, type Horario } from "@/lib/notificaciones/horario";
 import { esEquipoValido, type EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import "server-only";
 
@@ -386,6 +387,21 @@ export async function olvidarEquipo({ supabase }: Sesion, endpoint: string): Pro
   if (typeof endpoint !== "string" || endpoint.length > 1000) throw new Error("Dato inválido: equipo");
   const { error } = await supabase.rpc("olvidar_equipo", { p_endpoint: endpoint });
   falla("apagar las notificaciones", error);
+}
+
+/** Mi horario de notificaciones; `null`, a cualquier hora. */
+export async function miHorario({ supabase }: Sesion): Promise<Horario | null> {
+  const { data, error } = await supabase.from("push_hours").select("days,from_time,to_time").maybeSingle<{ days: number[]; from_time: string; to_time: string }>();
+  falla("leer tu horario", error);
+  return data ? { dias: data.days, desde: data.from_time.slice(0, 5), hasta: data.to_time.slice(0, 5) } : null;
+}
+
+export async function ponerHorario({ supabase, uid }: Sesion, h: Horario | null): Promise<void> {
+  if (h !== null && !esHorario(h)) throw new Error("Dato inválido: horario");
+  const { error } = h
+    ? await supabase.from("push_hours").upsert({ user_id: uid, days: h.dias, from_time: h.desde, to_time: h.hasta })
+    : await supabase.from("push_hours").delete().eq("user_id", uid);
+  falla("guardar tu horario", error);
 }
 
 /** Destacar un mensaje, o quitarlo de destacados. Solo lo veo yo. */

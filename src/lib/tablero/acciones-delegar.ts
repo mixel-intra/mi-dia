@@ -8,6 +8,7 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Aviso } from "./avisos";
 import type { Movimiento, VistoHasta } from "./chats";
 import type { CambiosEnviada, Conversacion, Enviado, Mensaje, MensajeNuevo, NotaDeVoz } from "./delegar";
+import type { Horario } from "@/lib/notificaciones/horario";
 import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import type { Hilo } from "./hilos";
 import type { Sesion } from "./nucleo";
@@ -151,6 +152,14 @@ export async function recibirNotificaciones(equipo: EquipoQueRecibe): Promise<vo
 
 export async function olvidarEquipo(endpoint: string): Promise<void> {
   return nucleo.olvidarEquipo(await sesion(), endpoint);
+}
+
+export async function miHorario(): Promise<Horario | null> {
+  return nucleo.miHorario(await sesion());
+}
+
+export async function ponerHorario(horario: Horario | null): Promise<void> {
+  return nucleo.ponerHorario(await sesion(), horario);
 }
 
 export async function cargarFotos(): Promise<Record<string, string>> {
