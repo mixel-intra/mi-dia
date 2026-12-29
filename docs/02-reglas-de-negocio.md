@@ -933,9 +933,9 @@ Casos de prueba (`e2e/nuevo-adjuntos.escritorio.spec.ts`, `herramientas.test.ts`
 - Elijo uno de 11 MB al crear → lo dice en la ventana y el título sigue.
 - Claude adjunta sin decir a dónde, a mí mismo o a una ficha ajena → no se sube nada.
 
-## 46. La plática primero, y cambiar lo que escribí (29 dic 2026, decisiones 246 y 247)
+## 46. La plática abierta, y cambiar lo que escribí (29 dic 2026, decisiones 246 y 247)
 
-- Una ficha con plática la enseña arriba, abierta, con su campo pegado. «Detalles» y «Movimientos» van abajo, recogidos. Una ficha mía, sin nadie más, abre con sus detalles.
+- Una ficha con plática lleva «Detalles» y «Movimientos» primero, recogidos, y la plática al final, abierta y con su campo abajo (así quedó con la decisión 251; unas horas estuvo arriba). Una ficha mía, sin nadie más, abre con sus detalles.
 - «Detalles» recogido dice estado, fecha, cuántos archivos trae, si hay notas y la etiqueta.
 - **Editar y eliminar** un mensaje mío, hasta 15 minutos después de mandarlo. En la computadora, en los tres puntos al pasar encima; en el teléfono, dejándolo presionado. Vale en el chat y en la ficha.
 - Editado, dice «Editado» abajo. No vuelve a notificar ni cuenta como nuevo.
@@ -969,8 +969,9 @@ Casos de prueba (`chats.test.ts`, `presencia.test.ts`, `quien-esta.test.ts`, `e2
 ## 48. Reacciones (29 dic 2026, decisión 250)
 
 - A cualquier mensaje, mío, de la otra persona o de Claude: ❤️ 👍 🎉 👀 🚀 🙏 y el pixelito de Claude. No hay más.
-- Una por persona. Otra la cambia; la misma la quita. Tocar la que ya está pegada al mensaje pone la misma, o quita la mía.
+- Una por persona. Otra la cambia; la misma la quita. Tocar la que ya está debajo del mensaje pone la misma, o quita la mía.
 - En la computadora, con la carita al pasar encima; en el teléfono, dejando presionado el mensaje. La barra es chica, del tamaño del texto, como la de Claude.
+- Lo que se puso va debajo del mensaje, en una pastilla con cuántas personas reaccionaron. El «Mensaje de Claude» va después, sin fondo; si la reacción es el pixelito, el pie se queda solo con el texto.
 - No notifica, no cuenta como sin leer y no marca «Editado». Le llega a la otra persona al momento.
 
 Casos de prueba (`chats.test.ts`, `reacciones.test.ts`, `e2e/nuevo-visor.*.spec.ts`):

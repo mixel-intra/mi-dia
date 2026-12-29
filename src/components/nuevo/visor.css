@@ -58,7 +58,7 @@
 .n-mos .n-fav { width: 28px; height: 28px; margin-left: 2px; background: rgba(12, 14, 18, 0.72); color: #fff; }
 .n-mos .n-fav:not([aria-pressed="true"], :focus-visible) { display: none; }
 .n-mos .n-g:hover .n-fav { display: grid; color: #fff; }
-.n-mos .n-rea { bottom: 5px; }
+.n-win .n-mos .n-g > .n-rea { top: auto; bottom: 5px; left: 5px; right: auto; background: rgba(12, 14, 18, 0.74); color: #fff; }
 .n-mos .n-g.reac { margin-bottom: 0; }
 
 /* ── Perfil ── */
@@ -131,12 +131,17 @@
 .n-pop.caras:has([role^="menuitem"]) { min-width: 220px; }
 .n-pop.caras:not(:has([role^="menuitem"])) { padding: 4px; border-radius: 13px; }
 .n-cars + [role="menu"]:not(:empty) { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--n-line); }
-.n-g.reac { margin-bottom: 13px; }
-.n-win .n-rea { position: absolute; z-index: 1; bottom: -14px; right: 10px; display: flex; align-items: center; gap: 3px; height: 24px; padding: 0 7px; border: 0; border-radius: 12px; background: var(--n-pop); color: var(--n-ink); font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 0 0 2px var(--n-panel), inset 0 0 0 1px var(--n-line); }
-.n-g.yo > .n-rea { right: auto; left: 10px; }
+/* Abajo y aparte, en su pastilla: no tapa lo escrito ni se confunde con el pie del mensaje. */
+.n-g.reac { margin-bottom: 33px; }
+.n-win .n-rea { position: absolute; z-index: 1; top: calc(100% + 5px); left: 0; display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--n-ink) 8%, transparent); color: var(--n-ink2); font-size: 14px; line-height: 1; cursor: pointer; transition: background 0.2s; }
+.n-g.yo > .n-rea { left: auto; right: 0; }
+.n-win .n-rea.mia { background: color-mix(in srgb, var(--n-ink) 15%, transparent); color: var(--n-ink); }
+.n-win .n-rea:hover { background: color-mix(in srgb, var(--n-ink) 20%, transparent); }
 /* El dedo alcanza más que el dibujo. */
-.n-rea::after { content: ""; position: absolute; inset: -6px -8px -10px; }
-.n-rea small { font-size: 12px; font-weight: 600; }
+.n-rea::after { content: ""; position: absolute; inset: -5px -8px -8px; }
+.n-rea small { font-size: 12.5px; font-weight: 500; }
+/* El número es dibujo: quién puso qué ya va en su nombre accesible. */
+.n-rea small::after { content: attr(data-n); }
 .n-rea .n-claude { width: 17px; height: 11px; margin: 0; stroke: none; display: block; }
 .n-rea.nueva { animation: n-asoma 0.45s var(--n-r); }
 .n-rea.nueva .n-claude { animation: n-brinca 0.62s 0.2s ease-out; }

@@ -270,9 +270,11 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
     const sig = p.mensajes[i + 1];
     const claude = m.claude && !sig?.claude ? "Mensaje de Claude" : "";
     const dice = [claude, m.editado ? "Editado" : "", sig ? "" : p.hora, m.id === visto ? "Visto" : ""].filter(Boolean).join(" · ");
+    // Con el pixelito de reacción, el del pie sobra: se confunden.
+    const yaEsta = Object.values(m.reacciones ?? {}).includes("claude");
     return dice ? (
       <p className={`n-h${p.mio ? " yo" : ""}`} key={`h-${m.id}`}>
-        {claude ? <Claude /> : null}
+        {claude && !yaEsta ? <Claude /> : null}
         {dice}
       </p>
     ) : null;
@@ -413,7 +415,7 @@ function ElegirReaccion({ puesta, alElegir }: { puesta?: string; alElegir: (r: R
   );
 }
 
-/** Las reacciones, pegadas a su mensaje. Tocarlas quita la mía o pone la misma. */
+/** Las reacciones, debajo de su mensaje. Tocarlas quita la mía o pone la misma. */
 function Reacciones({ m, nueva }: { m: Movimiento; nueva: boolean }) {
   const { yo, nombre, reaccionar } = useMundo();
   const todas = Object.entries(m.reacciones ?? {});
@@ -435,7 +437,7 @@ function Reacciones({ m, nueva }: { m: Movimiento; nueva: boolean }) {
       {distintas.map((r) => (
         <span key={r}>{r === "claude" ? <Claude /> : r}</span>
       ))}
-      {todas.length > distintas.length ? <small>{todas.length}</small> : null}
+      <small data-n={todas.length} />
     </button>
   );
 }
@@ -723,11 +725,10 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
 // ── La plática de una ficha ──
 
 /**
- * Lo primero de la ficha, después del título: se queda con el espacio que sobra y el campo va
- * pegado a ella. `children` es lo de arriba y `abajo`, los detalles. Con «Le falta», lo escrito la
- * regresa.
+ * Va al final de la ficha, abierta: se queda con el espacio que sobra y el campo, abajo.
+ * `children` es lo de arriba y `datos`, los detalles, recogidos. Con «Le falta», lo escrito la regresa.
  */
-export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, abajo, children }: { fichaId: string; otro: string; falta?: boolean; sinChat?: boolean; alFaltar?: (motivo: string) => void; abajo: ReactNode; children: ReactNode }) {
+export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, datos, children }: { fichaId: string; otro: string; falta?: boolean; sinChat?: boolean; alFaltar?: (motivo: string) => void; datos: ReactNode; children: ReactNode }) {
   const { yo, chat, nombre, escribir, pila, irAMensaje } = useMundo();
   const [si, setSi] = useState(true);
   const [respuesta, setRespuesta] = useState<Movimiento | null>(null);
@@ -740,7 +741,7 @@ export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, abajo, chi
   const hoja = useRef<HTMLDivElement>(null);
   const id = useId();
   useAlFondo(rollo, lista.length, cima);
-  // Lo que acabo de mandar queda a la vista aunque se estuvieran viendo los detalles.
+  // Lo que acabo de mandar queda a la vista aunque la ficha estuviera hasta arriba.
   const mios = lista.filter((m) => m.autor === yo && m.tipo === "mensaje").length;
   const antes = useRef(mios);
   useEffect(() => {
@@ -751,93 +752,62 @@ export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, abajo, chi
   useEffect(() => {
     if (falta) aLaPlatica(hoja.current);
   }, [falta]);
-  // Lo que se abre hasta abajo se va viendo mientras crece.
-  const alDesplegar = (e: MouseEvent) => {
-    const b = (e.target as Element).closest(".n-ac > button");
-    const caja = hoja.current;
-    if (!b || !caja || b.getAttribute("aria-expanded") === "true") return;
-    const fin = performance.now() + 500;
-    const seguir = () => {
-      const c = caja.getBoundingClientRect();
-      const r = b.parentElement!.getBoundingClientRect();
-      const baja = Math.min(r.bottom - c.bottom, r.top - c.top);
-      if (baja > 0) caja.scrollTop += baja;
-      if (performance.now() < fin) requestAnimationFrame(seguir);
-    };
-    requestAnimationFrame(seguir);
-  };
-  const campo =
-    sinChat && !falta ? null : (
-      <div className="n-escribe">
-        <Escribir
-          key={falta ? "falta" : "chat"}
-          placeholder={falta ? "¿Qué le falta?" : respuesta ? "Tu respuesta" : `Escríbele a ${quien} sobre esto`}
-          respuesta={falta ? null : respuesta}
-          alQuitarRespuesta={() => setRespuesta(null)}
-          corrige={falta ? null : corrige}
-          alDejarDeCorregir={() => setCorrige(null)}
-          soloTexto={falta}
-          foco={falta ? 1 : foco}
-          alMandar={(m) => {
-            if (falta) return alFaltar?.(m.texto ?? "");
-            setRespuesta(null);
-            setSi(true);
-            return escribir(otro, { ...m, fichaId, respondeA: m.tras ? null : (respuesta?.id ?? null) });
-          }}
-        />
-      </div>
-    );
-  if (sinChat)
-    return (
-      <>
-        <div className="n-sc" ref={hoja}>
-          {children}
-          {abajo}
-        </div>
-        {campo}
-      </>
-    );
   return (
-    <div className="n-sc n-fc" ref={hoja}>
-      {children}
-      <div className={`n-ac n-pla${si ? " si" : ""}`}>
-        <button type="button" aria-expanded={si} aria-controls={id} onClick={() => setSi(!si)}>
-          Plática
-          <small>{cuantos || ""}</small>
-          <Icono i="abajo" />
-        </button>
-        <div className={`n-ple${si ? " si" : ""}`} id={id}>
-          <div ref={rollo}>
-            <Burbujas
-              lista={lista}
-              otro={otro}
-              conTitulo={false}
-              vacio="Aún no hablan de esto"
-              alCorregir={setCorrige}
-              alResponder={(m) => {
-                setCorrige(null);
-                setRespuesta(m);
-                setFoco((n) => n + 1);
-              }}
-              alBuscar={(m) => irAMensaje(m, true)}
-            />
+    <>
+      <div className="n-sc n-fc" ref={hoja}>
+        {children}
+        <div className="n-datos">{datos}</div>
+        {sinChat ? null : (
+          <div className={`n-ac n-pla${si ? " si" : ""}`}>
+            <button type="button" aria-expanded={si} aria-controls={id} onClick={() => setSi(!si)}>
+              Plática
+              <small>{cuantos || ""}</small>
+              <Icono i="abajo" />
+            </button>
+            <div className={`n-ple${si ? " si" : ""}`} id={id}>
+              <div ref={rollo}>
+                <Burbujas
+                  lista={lista}
+                  otro={otro}
+                  conTitulo={false}
+                  vacio="Aún no hablan de esto"
+                  alCorregir={setCorrige}
+                  alResponder={(m) => {
+                    setCorrige(null);
+                    setRespuesta(m);
+                    setFoco((n) => n + 1);
+                  }}
+                  alBuscar={(m) => irAMensaje(m, true)}
+                />
+              </div>
+            </div>
           </div>
+        )}
+      </div>
+      {sinChat && !falta ? null : (
+        <div className="n-escribe">
+          <Escribir
+            key={falta ? "falta" : "chat"}
+            placeholder={falta ? "¿Qué le falta?" : respuesta ? "Tu respuesta" : `Escríbele a ${quien} sobre esto`}
+            respuesta={falta ? null : respuesta}
+            alQuitarRespuesta={() => setRespuesta(null)}
+            corrige={falta ? null : corrige}
+            alDejarDeCorregir={() => setCorrige(null)}
+            soloTexto={falta}
+            foco={falta ? 1 : foco}
+            alMandar={(m) => {
+              if (falta) return alFaltar?.(m.texto ?? "");
+              setRespuesta(null);
+              setSi(true);
+              return escribir(otro, { ...m, fichaId, respondeA: m.tras ? null : (respuesta?.id ?? null) });
+            }}
+          />
         </div>
-      </div>
-      {campo}
-      <div className="n-bajo" onClick={alDesplegar}>
-        {abajo}
-      </div>
-    </div>
+      )}
+    </>
   );
 }
 
-/** Sube o baja la ficha hasta que la plática termine justo sobre el campo. */
-function aLaPlatica(hoja: HTMLElement | null) {
-  const pla = hoja?.querySelector<HTMLElement>(".n-pla");
-  const campo = hoja?.querySelector<HTMLElement>(".n-escribe");
-  if (!hoja || !pla || !campo) return;
-  hoja.scrollTo({ top: pla.offsetTop - hoja.offsetTop + pla.offsetHeight + campo.offsetHeight - hoja.clientHeight, behavior: movimientoReducido() ? "auto" : "smooth" });
-}
+const aLaPlatica = (hoja: HTMLElement | null) => hoja?.scrollTo({ top: hoja.scrollHeight, behavior: movimientoReducido() ? "auto" : "smooth" });
 
 export const estiloDeBarra = (pct: number): CSSProperties => ({ transform: `scaleX(${pct / 100})` });

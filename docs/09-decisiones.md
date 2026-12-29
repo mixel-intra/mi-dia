@@ -279,6 +279,8 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 248 | **(29 dic) Fotos y archivos se abren en un visor propio, y las fotos seguidas van juntas.** El PDF se lee ahí; Word y Excel solo se descargan. | Eyder lo pidió con WhatsApp de referencia y aprobó la muestra. Enseñar un Word por dentro exigiría mandarlo a un servicio ajeno. |
 | 249 | **(29 dic) Perfil por persona, con hace cuánto estuvo.** Cambia lo de la 237, donde la hora no salía de la base. | Eyder pidió verlo. Solo lo ve su mismo equipo. |
 | 250 | **(29 dic) Siete reacciones: las seis de Claude y su pixelito.** Es la única excepción a «sin emojis en la interfaz». No notifican. | Eyder lo pidió así, sin catálogo. La reacción vive en el mensaje para que llegue por el mismo aviso en vivo. |
+| 251 | **(29 dic) En la ficha, la plática va al final pero es lo que abre.** Detalles y Movimientos van antes, recogidos. Corrige la 246. | Eyder no pedía cambiar el orden, sino qué se ve abierto al entrar. |
+| 252 | **(29 dic) La reacción va debajo del mensaje, en su pastilla con el número.** Antes iba en la esquina, encima. | Eyder lo pidió como en Claude: que no tape ni compita con el «Mensaje de Claude». |
 
 ## Referencias que se consultaron
 

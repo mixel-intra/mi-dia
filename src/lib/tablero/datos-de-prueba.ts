@@ -474,6 +474,6 @@ export function fotosDePrueba(hoy: string): Movimiento[] {
     foto(3, "08:01", "silla", 1520, 2688, "silla-vertical-tarde", "suave/silla-vertical-tarde"),
     foto(4, "08:01", "nieve", 2000, 1333),
     foto(5, "08:01", "noche", 2000, 1322),
-    de(6, "08:03", { nombre: "Textos de la página.docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", url: "data:application/octet-stream,hola", chica: null }),
+    { ...de(6, "08:03", { nombre: "Textos de la página.docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", url: "data:application/octet-stream,hola", chica: null }), reacciones: { ana: "👍" } },
   ];
 }
