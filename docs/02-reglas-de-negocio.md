@@ -900,3 +900,18 @@ Casos de prueba (`horario.test.ts`, `supabase/pruebas/horario-de-notificaciones.
 - Viernes de 22:00 a 6:00: sábado 5:00 → suena; sábado 23:00 → no.
 - Quito todos los días → el último no se deja quitar.
 - Llega una con la app cerrada → el número sube uno.
+
+## 44. Mensajes al momento (29 dic 2026, decisión 243)
+
+- Cuando me escriben o me avisan que urge, el chat se lee de inmediato y antes que lo demás. Fichas, avisos y enviados siguen agrupados por ráfaga.
+- Si llegan varios mientras se lee, se lee una vez más al terminar; no una por mensaje.
+- **Ponerse al corriente.** El tiempo real no repite lo que pasó sin conexión, así que se vuelve a leer todo:
+  - al reconectarse, siempre;
+  - al volver a la ventana o al internet, salvo que se haya leído hace menos de 15 segundos con la conexión viva;
+  - con el tiempo real caído y la app a la vista, cada 20 segundos.
+
+Casos de prueba (`al-corriente.test.ts`, `e2e/nuevo-al-momento.*.spec.ts`):
+- Me escriben y cada lectura tarda 400 ms → se ve en menos de 1 segundo.
+- Me escriben tres seguidos → salen los tres, una vez cada uno.
+- Me escriben sin internet → sale al volver, sin recargar.
+- Vuelvo a la ventana 10 segundos después de leer, con conexión → no se lee otra vez.

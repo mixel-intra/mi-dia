@@ -271,6 +271,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 240 | **(29 dic) Las manda el servidor de la app después de responder, no la base.** La base deja la lista (`push_queue`) y la recoge quien provocó el aviso; la llave que firma es un secreto de GitHub. | Sin servicios nuevos ni llave de administrador de Supabase. Lo que se hace por Claude pasa por lo mismo. |
 | 241 | **(29 dic) El icono de la app lleva número:** mensajes sin leer más avisos nuevos. Con la app cerrada suma `sw.js`, sin preguntarle a la base. | Eyder lo pidió, como en Slack. Contar en el servidor repetía reglas que ya viven en la app. |
 | 242 | **(29 dic) Un solo horario por persona, con días y dos horas,** en el mismo menú de las notificaciones. Lo de fuera no se junta para después. | Eyder lo pidió. Un horario por día o por tipo de aviso sería más que ajustar; y soltar todo junto a las 9:00 es ruido. |
+| 243 | **(29 dic) El chat se lee primero, y al volver la conexión se lee todo otra vez.** | Eyder notó que los mensajes tardaban. Las acciones de servidor van en fila y el chat iba al último: con 400 ms por lectura, 2.9 s; ahora 0.8 s. Y lo que llegaba sin conexión no salía hasta que pasara otra cosa. |
 
 ## Referencias que se consultaron
 

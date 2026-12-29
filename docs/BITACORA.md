@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-29 · Mensajes al momento
+**Hecho:** el chat se lee primero cuando me escriben (de 2.9 a 0.8 s con 400 ms por lectura) y se pone al corriente al reconectar o volver a la ventana.
+**Falta de esta fase:** verlo entre dos personas en la app real; la reconexión de Supabase no se probó contra el servicio, solo la regla y el regreso del internet en `/prueba`.
+**Decisiones tomadas:** 243.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida.
+
+---
+
 ## 2026-12-29 · Número en el icono y horario
 **Hecho:** el icono de la app lleva lo que no he visto (`useNumerito.ts`, `sw.js`) y las notificaciones pueden sonar solo en mis días y horas (`push_hours`, `AjusteNotificaciones.tsx`).
 **Falta de esta fase:** ver el número en el Dock y en el iPhone de verdad; aquí se probó imitando el icono.

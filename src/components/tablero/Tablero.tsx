@@ -508,19 +508,43 @@ export function Tablero({
   const [enCamino, setEnCamino] = useState<Movimiento[]>([]);
   /** Lo que subí desde aquí se sigue viendo de la copia local: no parpadea al llegar el mensaje. */
   const [locales, setLocales] = useState<ReadonlyMap<string, Pick<Archivo, "url" | "chica">>>(new Map());
+  const lecturaChat = useRef({ leyendo: false, otra: false, llegaron: [] as string[] });
+  const otraLectura = useRef<() => Promise<void>>(async () => undefined);
   const recargarChat = useCallback(
     async (llego?: string) => {
+      const l = lecturaChat.current;
+      if (llego) l.llegaron.push(llego);
+      // Ya se está leyendo: al terminar se lee una vez más, no una por cada quien que lo pidió.
+      if (l.leyendo) {
+        l.otra = true;
+        return;
+      }
+      l.leyendo = true;
       try {
-        const lista = await repoDelegar.chat();
-        setChat(lista);
+        do {
+          l.otra = false;
+          const llegaron = l.llegaron.splice(0);
+          try {
+            setChat(await repoDelegar.chat());
+          } catch {
+            // sin conexión: se queda lo que había
+          }
+          if (llegaron.length) setEnCamino((x) => x.filter((m) => !llegaron.includes(m.id)));
+        } while (l.otra);
         setVistos(await repoDelegar.vistos());
       } catch {
-        // sin conexión: se queda lo que había
+        // sin conexión: se quedan los que había
+      } finally {
+        l.leyendo = false;
+        // Pidieron leer mientras se veían los «Visto».
+        if (l.otra) void otraLectura.current();
       }
-      if (llego) setEnCamino((l) => l.filter((m) => m.id !== llego));
     },
     [repoDelegar],
   );
+  useEffect(() => {
+    otraLectura.current = recargarChat;
+  }, [recargarChat]);
   /** La que acabo de aprobar enseña «Quedó» un momento. */
   const [recien, setRecien] = useState<string | null>(null);
   /** Sube cuando llega algo en tiempo real: la conversación abierta y Enviados se vuelven a leer. */
@@ -1387,11 +1411,12 @@ export function Tablero({
   useEffect(() => {
     (repoDelegar as Partial<RepositorioDelegarEnMemoria>).conFichas?.(fichasRef.current);
     let vigente = true;
+    // El chat primero: las lecturas van en fila y es lo que se está esperando.
+    if (nuevo) void cola.current.then(() => recargarChat());
     repoDelegar
       .hilos()
       .then((lista) => vigente && setHilos(lista))
       .catch(() => undefined);
-    if (nuevo) void cola.current.then(() => recargarChat());
     return () => {
       vigente = false;
     };
@@ -1521,7 +1546,20 @@ export function Tablero({
     },
     [arrastrando, prepararFlip, ponerFichas, recargarConversaciones, recargarAvisos, recargarEnviados],
   );
-  useTiempoReal(modo === "base", yo, alCambioEnVivo);
+  const alMensajeEnVivo = useCallback(() => {
+    if (nuevo) void recargarChat();
+  }, [nuevo, recargarChat]);
+  useTiempoReal(modo === "base", yo, alMensajeEnVivo, alCambioEnVivo);
+  // En /prueba, la prueba hace de la otra persona.
+  useEffect(() => {
+    if (modo !== "memoria") return;
+    const llega = (e: Event) => {
+      const { otro, texto } = (e as CustomEvent<{ otro: string; texto: string }>).detail;
+      (repoDelegar as RepositorioDelegarEnMemoria).llegaDe(otro, texto);
+    };
+    window.addEventListener("prueba:escribe", llega);
+    return () => window.removeEventListener("prueba:escribe", llega);
+  }, [modo, repoDelegar]);
 
   // Las conversaciones de las recibidas: al cargar en memoria, y cuando cambian las recibidas.
   const recibidasIds = fichas
