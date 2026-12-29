@@ -13,13 +13,41 @@ export interface Perfil {
   role: string;
   /** Estado corto: «¿En qué andas hoy?», 60 letras a lo mucho. */
   status: string;
+  /** Cuánto dura mi estado: 1 (hoy), 3 o 7 días; 0 = siempre. */
+  statusDays: number;
   /** La foto como data URL (JPEG de 192 px); nula = iniciales. */
   photo: string | null;
   /** A los cuántos días lo hecho pasa al archivo; 0 = nunca. */
   archiveDays: number;
+  /** El color de los globos de mi chat (globos.ts); vacío = los de siempre. */
+  bubbles: string;
 }
 
-export const PERFIL_INICIAL: Perfil = { role: "", status: "", photo: null, archiveDays: 7 };
+export const PERFIL_INICIAL: Perfil = { role: "", status: "", statusDays: 0, photo: null, archiveDays: 7, bubbles: "" };
+
+/** «¿Cuánto lo dejas?» */
+export const DURACIONES = [
+  { dias: 1, texto: "Hoy" },
+  { dias: 3, texto: "3 días" },
+  { dias: 7, texto: "1 semana" },
+  { dias: 0, texto: "Siempre" },
+] as const;
+
+export function esDuracion(v: unknown): v is number {
+  return DURACIONES.some((d) => d.dias === v);
+}
+
+/** El estado que se enseña hoy: vacío si ya se cumplió su tiempo. `desde` es el día en que lo puse. */
+export function estadoVigente(texto: string | null, dias: number | null, desde: string | null, hoy: string): string {
+  if (!texto) return "";
+  return !dias || !desde || diasEntre(desde, hoy) < dias ? texto : "";
+}
+
+/** La pregunta cambia con el día. */
+const PREGUNTAS = ["¿En qué andas hoy?", "¿Qué traes en la cabeza?", "¿En qué estás pensando?", "¿Qué canción traes pegada?"];
+export function preguntaDelDia(hoy: string): string {
+  return PREGUNTAS[Math.abs(diasEntre("2026-01-01", hoy)) % PREGUNTAS.length];
+}
 
 export const MAX_PUESTO = 40;
 export const MAX_ESTADO = 60;

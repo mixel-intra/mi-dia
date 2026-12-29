@@ -123,6 +123,8 @@ import { useArrastre } from "./useArrastre";
 import { movimientoReducido, useFlip } from "./useFlip";
 import { Palabras, TOQUE, URGE } from "./palabras";
 import { Buscador } from "./Buscador";
+import { hoyEnCeros } from "@/lib/tablero/nuevo";
+import { vestirGlobos } from "@/lib/tablero/globos";
 import { Configuracion, type SeccionConfig } from "./Configuracion";
 import { ListaRepetidas } from "./ListaRepetidas";
 import { BotonVista, MenuPerfil } from "./Vista";
@@ -153,6 +155,7 @@ import "./pulido.css";
 import "../nuevo/nuevo.css";
 import "../nuevo/chats.css";
 import "../nuevo/visor.css";
+import "../nuevo/ajustes.css";
 import { Crear } from "../nuevo/Crear";
 import { useEscena } from "../nuevo/Escena";
 import { Inicio } from "../nuevo/Inicio";
@@ -2539,6 +2542,7 @@ export function Tablero({
 
   const mundo: Mundo = {
     yo,
+    globos: vestirGlobos(perfil.bubbles, temaNuevo),
     zona,
     hoy,
     minutos,
@@ -2815,6 +2819,7 @@ export function Tablero({
             porRevisar={mundo.porRevisar.size}
             avisos={{ n: avisosNuevos.length, urge: avisosNuevos.some((a) => a.tipo === "nudge") }}
             archivadas={archivo.length}
+            enCeros={hoyEnCeros(fichas, hoy)}
             oculta={enHome}
             vista={vistaNueva}
             equipo={<Equipo etiqueta={etiquetaFiltrada(filtros)} filtro={filtroEquipo} traer={traer} />}
@@ -3229,6 +3234,8 @@ export function Tablero({
       {config ? (
         <Configuracion
           nuevo={nuevo}
+          tema={temaNuevo}
+          notificaciones={notificaciones}
           seccionInicial={config.seccion}
           nombre={nombre(yo)}
           perfil={perfil}

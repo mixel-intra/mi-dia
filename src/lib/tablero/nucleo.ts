@@ -37,7 +37,7 @@ import {
   type FilaRepeticion,
   type FilaTarea,
 } from "./filas";
-import type { Perfil } from "./configuracion";
+import { estadoVigente, type Perfil } from "./configuracion";
 import { colocar, crear, limpiarTitulo } from "./reglas";
 import { textoCreadaSola, toca, type Repeticion } from "./repetir";
 import type { Reacomodo } from "./repositorio";
@@ -113,26 +113,38 @@ export async function eliminarEtiqueta({ supabase }: Sesion, idEtiqueta: string)
 interface FilaPerfil {
   role: string | null;
   status: string | null;
+  status_days: number | null;
+  status_on: string | null;
   photo: string | null;
   archive_days: number | null;
+  bubbles: string | null;
 }
 
-export function filaAPerfil(f: FilaPerfil | null | undefined): Perfil {
-  return { role: f?.role ?? "", status: f?.status ?? "", photo: f?.photo ?? null, archiveDays: f?.archive_days ?? 7 };
+export function filaAPerfil(f: FilaPerfil | null | undefined, hoy: string): Perfil {
+  const status = estadoVigente(f?.status ?? "", f?.status_days ?? 0, f?.status_on ?? null, hoy);
+  return { role: f?.role ?? "", status, statusDays: status ? (f?.status_days ?? 0) : 0, photo: f?.photo ?? null, archiveDays: f?.archive_days ?? 7, bubbles: f?.bubbles ?? "" };
 }
 
 /** Mi puesto, estado, foto y días de archivo. */
 export async function miPerfil({ supabase, uid }: Sesion): Promise<Perfil> {
-  const fila = revisar(await supabase.from("users").select("role,status,photo,archive_days").eq("id", uid).maybeSingle<FilaPerfil>(), "leer tu perfil");
-  return filaAPerfil(fila);
+  const [fila, { hoy }] = await Promise.all([
+    supabase.from("users").select("role,status,status_days,status_on,photo,archive_days,bubbles").eq("id", uid).maybeSingle<FilaPerfil>().then((r) => revisar(r, "leer tu perfil")),
+    relojDelUsuario(supabase),
+  ]);
+  return filaAPerfil(fila, hoy);
 }
 
-/** Guarda lo que venga de mi perfil (puesto, estado, foto, días de archivo). */
+/** Guarda lo que venga de mi perfil (puesto, estado y lo que dura, foto, días de archivo, globos). */
 export async function guardarPerfil({ supabase, uid }: Sesion, entrada: Partial<Perfil>): Promise<void> {
   const c = validarPerfil(entrada);
   const fila: Record<string, unknown> = {};
   if (c.role !== undefined) fila.role = c.role;
-  if (c.status !== undefined) fila.status = c.status;
+  // El estado va aparte: el día en que empieza a contar lo pone la base.
+  if (c.status !== undefined) {
+    const { error } = await supabase.rpc("poner_estado", { p_texto: c.status, p_dias: c.statusDays ?? 0 });
+    if (error) throw new Error(`No se pudo guardar tu estado: ${error.message}`);
+  }
+  if (c.bubbles !== undefined) fila.bubbles = c.bubbles;
   if (c.photo !== undefined) fila.photo = c.photo;
   if (c.archiveDays !== undefined) fila.archive_days = c.archiveDays;
   if (!Object.keys(fila).length) return;

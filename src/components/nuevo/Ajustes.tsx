@@ -1,0 +1,162 @@
+"use client";
+
+// Las secciones de Configuración del diseño nuevo (docs/02, sección 49): Perfil, Chat y Notificaciones.
+
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { DURACIONES, MAX_ESTADO, MAX_PUESTO, preguntaDelDia, type Perfil } from "@/lib/tablero/configuracion";
+import { COLORES_GLOBO, conColor, escribirGlobos, leerGlobos, pintaDe, vestirGlobos, type Lado } from "@/lib/tablero/globos";
+import type { Notificaciones } from "../tablero/useNotificaciones";
+import { Horario } from "./AjusteNotificaciones";
+
+type Tema = "claro" | "oscuro";
+type DePerfil = { perfil: Perfil; alPerfil: (c: Partial<Perfil>) => void };
+
+/** Botones de una sola elección. */
+function Tramos<T extends string | number>({ nombre, valor, opciones, alElegir }: { nombre: string; valor: T; opciones: readonly { id: T; texto: string }[]; alElegir: (v: T) => void }) {
+  return (
+    <div className="n-aj-seg" role="radiogroup" aria-label={nombre}>
+      {opciones.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={o.id === valor} onClick={() => alElegir(o.id)}>
+          {o.texto}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const alEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  if (e.key === "Enter") e.currentTarget.blur();
+};
+
+export function AjustePerfil({ nombre, perfil, alPerfil, hoy, foto }: DePerfil & { nombre: string; hoy: string; foto: ReactNode }) {
+  const [texto, setTexto] = useState(perfil.status);
+  const limpio = texto.replace(/\s+/g, " ").trim();
+  // Lo que se escribe por primera vez dura hoy.
+  const dias = perfil.status ? perfil.statusDays : 1;
+  const guardar = (statusDays: number) => alPerfil({ status: limpio, statusDays: limpio ? statusDays : 0 });
+  return (
+    <div className="pane n-aj-per">
+      <div className="n-aj-foto">
+        {limpio ? <p className="n-globo">{limpio}</p> : null}
+        {foto}
+      </div>
+      <h3>{nombre}</h3>
+      <input
+        type="text"
+        className="n-aj-puesto"
+        defaultValue={perfil.role}
+        placeholder="Tu puesto"
+        maxLength={MAX_PUESTO}
+        aria-label="Puesto"
+        autoComplete="off"
+        onBlur={(e) => {
+          const v = e.target.value.trim();
+          if (v !== perfil.role) alPerfil({ role: v });
+        }}
+        onKeyDown={alEnter}
+      />
+      <input
+        type="text"
+        className="n-aj-estado"
+        value={texto}
+        placeholder={preguntaDelDia(hoy)}
+        maxLength={MAX_ESTADO}
+        aria-label="Estado"
+        autoComplete="off"
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={() => limpio !== perfil.status && guardar(dias)}
+        onKeyDown={alEnter}
+      />
+      <div className={`n-aj-abre${limpio ? " si" : ""}`}>
+        <div>
+          <p>¿Cuánto lo dejas?</p>
+          <Tramos nombre="Cuánto dura el estado" valor={dias} opciones={DURACIONES.map((d) => ({ id: d.dias as number, texto: d.texto }))} alElegir={guardar} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const MUESTRA: [Lado, string][] = [
+  ["el", "¿Cómo vas con la propuesta?"],
+  ["yo", "Ya casi. Me falta el precio."],
+  ["yo", "Te la mando a las 5"],
+  ["el", "Va, aquí la espero"],
+];
+
+export function AjusteChat({ perfil, alPerfil, tema }: DePerfil & { tema: Tema }) {
+  const [lado, setLado] = useState<Lado>("yo");
+  // Mientras se mueve la barra se ve aquí; se guarda al soltar.
+  const [globos, setGlobos] = useState(() => leerGlobos(perfil.bubbles));
+  const id = useId();
+  const g = globos[lado];
+  const { clase, estilo } = vestirGlobos(escribirGlobos(globos), tema);
+  const guardar = (con = globos) => {
+    const bubbles = escribirGlobos(con);
+    if (bubbles !== perfil.bubbles) alPerfil({ bubbles });
+  };
+  const pista = [0, 50, 100].map((fuerza) => pintaDe({ ...g, fuerza }, lado, tema).fondo).join(", ");
+  return (
+    <div className="pane n-aj-chat">
+      <div className={`n-aj-muestra${clase}`} style={estilo} role="img" aria-label="Así se ve tu chat">
+        {MUESTRA.map(([de, texto]) => (
+          <span key={texto} className={`n-g${de === "yo" ? " yo" : ""}`}>
+            {texto}
+          </span>
+        ))}
+      </div>
+      <Tramos nombre="Qué globos" valor={lado} opciones={[{ id: "yo", texto: "Lo que mando" }, { id: "el", texto: "Lo que me mandan" }]} alElegir={setLado} />
+      <div className="n-aj-cols" role="radiogroup" aria-label="Color">
+        {COLORES_GLOBO.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            role="radio"
+            aria-checked={c.id === g.color}
+            aria-label={c.nombre}
+            title={c.nombre}
+            onClick={() => {
+              const con = { ...globos, [lado]: conColor(g, c.id) };
+              setGlobos(con);
+              guardar(con);
+            }}
+          >
+            <i style={c.hex ? { background: c.hex } : undefined} />
+          </button>
+        ))}
+      </div>
+      <label className="n-aj-int" htmlFor={id}>
+        Intensidad
+        <input
+          type="range"
+          id={id}
+          className="n-rango"
+          min={0}
+          max={100}
+          value={g.fuerza}
+          style={{ "--pista": `linear-gradient(90deg, ${pista})` } as CSSProperties}
+          onChange={(e) => setGlobos({ ...globos, [lado]: { ...g, fuerza: Number(e.target.value) } })}
+          onPointerUp={() => guardar()}
+          onKeyUp={() => guardar()}
+          onBlur={() => guardar()}
+        />
+      </label>
+    </div>
+  );
+}
+
+export function AjusteAvisos({ estado, alternar, horario, ponerHorario }: Notificaciones) {
+  const nota = estado === "bloqueadas" ? "Bloqueadas en los ajustes" : estado === "instalar" ? "Agrega Mi día a tu pantalla de inicio" : "";
+  return (
+    <div className="pane n-aj-not">
+      <div className="n-anima">
+        <span>
+          <span id="n-aj-recibir">Recibir notificaciones</span>
+          {nota ? <small>{nota}</small> : null}
+        </span>
+        {nota ? null : <button type="button" className="n-sw" role="switch" aria-checked={estado === "si"} aria-labelledby="n-aj-recibir" onClick={alternar} />}
+      </div>
+      {estado === "si" && horario !== undefined ? <Horario horario={horario} poner={ponerHorario} /> : null}
+    </div>
+  );
+}

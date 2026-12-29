@@ -210,3 +210,4 @@ Cada campo `*_on` y `local_day` es una fecha **en la zona del usuario que hizo l
 - `chat_reads`: hasta dónde leí lo suelto de cada persona. Lo de las fichas sigue en `comment_reads`.
 - `message_stars`: mis mensajes destacados.
 - Funciones: `mi_chat()` (todo lo que he platicado, con lo que pasó en cada ficha), `escribirle`, `leer_chat`, `nota_de_voz` y `editar_enviada`.
+- **Estado y globos (29 dic 2026)**: `users.status_days` (0 = siempre, 1, 3 o 7) y `users.status_on` se escriben solo con `public.poner_estado(texto, dias)`, que pone la fecha con `public.hoy()`. El estado vencido no se borra: la app deja de enseñarlo (`estadoVigente`). `users.bubbles` guarda mis globos («azul-85 gris-50»; vacío = los de siempre). `*_estado_y_globos.sql`.

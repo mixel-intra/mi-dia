@@ -281,6 +281,10 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 250 | **(29 dic) Siete reacciones: las seis de Claude y su pixelito.** Es la única excepción a «sin emojis en la interfaz». No notifican. | Eyder lo pidió así, sin catálogo. La reacción vive en el mensaje para que llegue por el mismo aviso en vivo. |
 | 251 | **(29 dic) En la ficha, la plática va al final pero es lo que abre.** Detalles y Movimientos van antes, recogidos. Corrige la 246. | Eyder no pedía cambiar el orden, sino qué se ve abierto al entrar. |
 | 252 | **(29 dic) La reacción va debajo del mensaje, en su pastilla con el número.** Antes iba en la esquina, encima. | Eyder lo pidió como en Claude: que no tape ni compita con el «Mensaje de Claude». |
+| 253 | **(29 dic) Cada quien elige el color de sus globos, los que manda y los que le mandan.** Nueve colores e intensidad; es una excepción a «el color es señal», solo en el chat. La letra se ajusta sola. | Eyder lo pidió. Solo lo ve quien lo elige, así que nadie recibe el gusto de otra persona. |
+| 254 | **(29 dic) El estado dura lo que elijas y empieza en Hoy.** No se borra al vencer: deja de enseñarse. | Eyder lo pidió. Un estado viejo dice algo falso; por eso lo normal es que se quite solo. |
+| 255 | **(29 dic) El horario de notificaciones se muda a Configuración.** En el menú queda solo prender y apagar. | Eyder lo pidió: se ajusta una vez y estorbaba en el menú. |
+| 256 | **(29 dic) Dos detalles escondidos: el pixelito duerme con Hoy en ceros y «gracias» suelta brillitos.** Se descartaron «Hecho con amor», «Ya es tarde» y el aniversario. | Eyder los eligió. Salen por algo que hiciste, nunca piden nada. |
 
 ## Referencias que se consultaron
 

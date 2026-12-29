@@ -892,7 +892,7 @@ Casos de prueba (`notificacion.test.ts`, `llave.test.ts`, `supabase/pruebas/noti
 
 - **Número en el icono.** La app instalada lleva en su icono, en el Dock y en la pantalla de inicio, los mensajes sin leer más los avisos nuevos: los mismos números de Chats y Avisos. Al verlos, baja solo; en cero no hay número.
 - Con la app cerrada, cada notificación suma uno. Al abrirla vuelve al número exacto. Si lo leí en otro equipo, el icono se corrige hasta abrirla aquí.
-- **Solo en mi horario.** Sale en el menú de mi foto cuando las notificaciones están prendidas. Empieza en lunes a viernes de 9:00 a 18:00; se cambian los días y las dos horas. Apagado, suenan a cualquier hora.
+- **Solo en mi horario.** Sale en Configuración > Notificaciones cuando están prendidas (sección 49). Empieza en lunes a viernes de 9:00 a 18:00; se cambian los días y las dos horas. Apagado, suenan a cualquier hora.
 - Es de la persona: vale igual en todos sus equipos, con la hora de su zona. Nadie más lo ve.
 - Si termina antes de lo que empieza (22:00 a 6:00), pasa la medianoche; la madrugada es del día en que empezó.
 - Fuera de horario no suena nada, tampoco lo que urge, y no se manda después: queda en la app.
@@ -978,3 +978,21 @@ Casos de prueba (`chats.test.ts`, `reacciones.test.ts`, `e2e/nuevo-visor.*.spec.
 - Reacciono y luego elijo otra → queda solo la segunda.
 - Reaccionar a un mensaje entre otras dos personas → no existe para mí.
 - Una reacción que no está en la lista → la base la rechaza.
+
+## 49. Configuración, globos de color y dos detalles (29 dic 2026, decisiones 253 a 256)
+
+- El menú de mi foto solo prende y apaga las notificaciones. El horario vive en **Configuración > Notificaciones**, que también tiene el interruptor.
+- **Configuración > Chat.** El color de lo que mando y de lo que me mandan, cada uno por su lado: gris (el de siempre), azul, turquesa, salvia, arena, durazno, rosa, lila y grafito, con su intensidad de 0 a 100. Arriba, una muestra que cambia al momento.
+- Solo cambia lo que veo yo. Se guarda en mi cuenta y sale igual en todos mis equipos. Con el gris a la mitad no se toca nada.
+- La letra del globo se pone clara u oscura sola: siempre con contraste de 4.5 o más, en los dos temas.
+- **Estado.** La pregunta cambia cada día («¿En qué andas hoy?», «¿Qué traes en la cabeza?»…). Al escribir aparece «¿Cuánto lo dejas?»: Hoy (así empieza), 3 días, 1 semana o Siempre. Cumplido el tiempo ya no se enseña, ni a mí ni a mi equipo. Cambiar el texto o la duración vuelve a contar desde hoy. Lo escrito antes de esto se queda como Siempre.
+- **Hoy en ceros.** Si Hoy se queda sin fichas y hoy cerré al menos una, el pixelito duerme en la columna: «Hoy ya quedó».
+- **Gracias.** Un mensaje con la palabra «gracias» suelta brillitos de pixeles alrededor: a quien lo manda al mandarlo, a quien lo recibe al verlo por primera vez. Una sola vez.
+- Con movimiento reducido no hay brillitos y el pixelito no se mueve.
+
+Casos de prueba (`globos.test.ts`, `configuracion.test.ts`, `estado-y-globos.test.ts`, `e2e/nuevo-configuracion.escritorio.spec.ts`):
+- Estado por 3 días puesto el 29 → se ve hasta el 31; el 1 ya no.
+- Cualquier color, con cualquier intensidad y en los dos temas → la letra se lee.
+- Cambio lo que mando → lo que me mandan queda igual.
+- Hoy vacío sin haber cerrado nada hoy → no sale el pixelito.
+- «Muchas gracias» brilla; «Va, quedamos así» no.

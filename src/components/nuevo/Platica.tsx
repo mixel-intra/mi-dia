@@ -6,12 +6,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
 import { archivosDelChat, citaDe, deADos, fotosJuntas, horaDe, partesDelChat, porTemas, puedoCambiar, seEdita, textoDeEvento, REACCIONES, ultimoVisto, type Mensajes, type Movimiento, type Reaccion } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
+import { daGracias } from "@/lib/tablero/globos";
 import { duracionDeVoz } from "@/lib/tablero/delegar";
 import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
 import { movimientoReducido } from "../tablero/useFlip";
 import { AquiSueltas, ArchivoEnMensaje, Bandeja, ConLigas, LigaEnMensaje, LigaPorEnviar, useBandeja, useLiga, useSoltar } from "./Adjuntos";
 import { Claude, Icono, type NombreIcono } from "./iconos";
 import { Menu } from "./Menu";
+import { brillar } from "./brillitos";
 import { Visor } from "./Visor";
 import { primero, useMundo, type MensajePorMandar } from "./mundo";
 
@@ -118,7 +120,7 @@ interface PropsBurbujas {
 }
 
 export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregir, alBuscar }: PropsBurbujas) {
-  const { yo, zona, hoy, nombre, porRevisar, recien, vistos, irAFicha, destacar, reaccionar, borrarMensaje } = useMundo();
+  const { yo, zona, hoy, nombre, globos, porRevisar, recien, vistos, irAFicha, destacar, reaccionar, borrarMensaje } = useMundo();
   const visto = ultimoVisto(lista, yo, vistos);
   const caja = useRef<HTMLDivElement>(null);
   const [alLlegar] = useState(() => new Set(lista.map((m) => m.id)));
@@ -126,6 +128,18 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
   // Abrir el chat marca leído; lo que era nuevo se recuerda para no esconderlo mientras se mira.
   const [nuevos, setNuevos] = useState<ReadonlySet<string>>(() => new Set(lista.filter((m) => m.sinLeer).map((m) => m.id)));
   if (lista.some((m) => m.sinLeer && !nuevos.has(m.id))) setNuevos(new Set([...nuevos, ...lista.filter((m) => m.sinLeer).map((m) => m.id)]));
+  // «Gracias» suelta brillitos: al mandarlo, al llegar o la primera vez que lo leo.
+  const brillaron = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const vistas = (brillaron.current ??= new Set(lista.filter((m) => !m.sinLeer).map((m) => m.id)));
+    for (const m of lista) {
+      if (vistas.has(m.id)) continue;
+      vistas.add(m.id);
+      // Lo mío ya brilló al salir; aquí solo cambia de id al guardarse.
+      if ((m.autor === yo && !m.id.startsWith("tmp-")) || m.tipo !== "mensaje" || !daGracias(m.texto)) continue;
+      brillar(caja.current, m.id);
+    }
+  }, [lista, yo]);
   const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento; conEstrella: boolean; soloCaras?: boolean } | null>(null);
   const [viendo, setViendo] = useState<Archivo | null>(null);
   const seMovio = useRef(false);
@@ -303,7 +317,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
     e.stopPropagation();
   };
   return (
-    <div className="n-tl" ref={caja} onPointerDown={alTocar} onClickCapture={frena}>
+    <div className={`n-tl${globos.clase}`} style={globos.estilo} ref={caja} onPointerDown={alTocar} onClickCapture={frena}>
       {partes.map((p, i) => {
         if (p.tipo === "dia") return <p className="n-dia" key={p.clave}>{p.texto}</p>;
         if (p.tipo === "mensajes")

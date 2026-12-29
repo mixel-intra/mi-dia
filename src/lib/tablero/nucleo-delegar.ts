@@ -13,7 +13,8 @@ import { esReaccion, type DatosDePersona, type Movimiento, type VistoHasta } fro
 import type { Hilo } from "./hilos";
 import { MAX_BYTES_DE_VOZ, MAX_SEGUNDOS_DE_VOZ, motivoDeRegreso, tipoDeVoz, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } from "./filas";
-import { ponerEtiqueta, type Sesion } from "./nucleo";
+import { relojDelUsuario, ponerEtiqueta, type Sesion } from "./nucleo";
+import { estadoVigente } from "./configuracion";
 import { textoDeArchivo } from "./adjuntos";
 import { adjuntosDelChat, validarArchivo, validarLiga } from "./nucleo-adjuntos";
 import type { ColumnaId, Ficha } from "./tipos";
@@ -380,10 +381,10 @@ export async function cargarVistos({ supabase }: Sesion): Promise<VistoHasta[]> 
 
 /** Cómo se presenta cada quien en mi equipo: foto, puesto, estado y correo. */
 export async function cargarGente({ supabase }: Sesion): Promise<Record<string, DatosDePersona>> {
-  const { data, error } = await supabase.from("users").select("id,photo,role,status,email");
+  const [{ data, error }, { hoy }] = await Promise.all([supabase.from("users").select("id,photo,role,status,status_days,status_on,email"), relojDelUsuario(supabase)]);
   falla("leer los perfiles", error);
   return Object.fromEntries(
-    ((data ?? []) as { id: string; photo: string | null; role: string | null; status: string | null; email: string | null }[]).map((f) => [f.id, { foto: f.photo, puesto: f.role ?? "", estado: f.status ?? "", correo: f.email ?? "" }]),
+    ((data ?? []) as { id: string; photo: string | null; role: string | null; status: string | null; status_days: number | null; status_on: string | null; email: string | null }[]).map((f) => [f.id, { foto: f.photo, puesto: f.role ?? "", estado: estadoVigente(f.status, f.status_days, f.status_on, hoy), correo: f.email ?? "" }]),
   );
 }
 

@@ -145,3 +145,14 @@ export function Cara({ nombre, foto: propia, chica, vivo }: { nombre: string; fo
     </span>
   );
 }
+
+/** El bichito dormido, para cuando Hoy queda en ceros. */
+export function Dormido() {
+  return (
+    <svg viewBox="0 0 12 9" className="n-dormido" aria-hidden="true" shapeRendering="crispEdges">
+      <path className="z" fill="currentColor" d="M8 0h2v1H9v1H8zM5 2h1v1H5z" />
+      <path fill="#cd7b5f" d="M2 4h8v2h2v2h-2v1H2V8H0V6h2z" />
+      <path fill="#111" d="M2 6h2v1H2zM8 6h2v1H8z" />
+    </svg>
+  );
+}

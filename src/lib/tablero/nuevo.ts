@@ -1,3 +1,4 @@
+import type { Ficha } from "./tipos";
 // El diseño nuevo (docs/02, sección 34): reglas puras de la mesa, el inicio y los menús.
 // Lo que se guarda y cómo sigue siendo de reglas.ts; aquí solo va lo que el diseño nuevo dice distinto.
 
@@ -200,4 +201,9 @@ export function tonosDe(ids: readonly string[]): Map<string, number> {
     salida.set(id, (i * 360) / TONOS + 20);
   }
   return salida;
+}
+
+/** Hoy quedó en ceros: ya no hay nada en Hoy y al menos una se cerró hoy. */
+export function hoyEnCeros(fichas: readonly Ficha[], hoy: string): boolean {
+  return fichas.every((f) => f.col !== "doing") && fichas.some((f) => f.col === "done" && f.doneOn === hoy);
 }
