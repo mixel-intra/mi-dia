@@ -1,8 +1,19 @@
 // Recibe las notificaciones de Mi día aunque la ventana esté cerrada (docs/02, sección 42).
-// No guarda nada en caché ni toca las visitas: solo enseña el aviso y, al tocarlo, abre su lugar.
+// No toca las visitas ni guarda páginas: solo enseña el aviso y, al tocarlo, abre su lugar.
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+
+// El número del icono. La app guarda aquí cuánto hay sin ver; cada aviso con la app cerrada suma uno.
+// Si hay una ventana viva, ella pone el número exacto (useNumerito.ts).
+async function sumarUno() {
+  if (!self.navigator.setAppBadge) return;
+  const c = await caches.open("mi-dia:cuenta");
+  const n = Number(await (await c.match("/cuenta"))?.text()) || 0;
+  await c.put("/cuenta", new Response(String(n + 1)));
+  await self.navigator.setAppBadge(n + 1);
+  for (const v of await ventanas()) v.postMessage({ midia: "cuenta" });
+}
 
 const ventanas = () => self.clients.matchAll({ type: "window", includeUncontrolled: true });
 
@@ -17,6 +28,7 @@ function loEstoyViendo(ventana, abrir) {
 }
 
 async function avisar(n) {
+  await sumarUno().catch(() => undefined);
   // Safari pide enseñar siempre algo por cada aviso; Chrome deja callarlo si ya se está viendo.
   if (self.navigator.userAgentData) {
     const enfrente = (await ventanas()).find((v) => v.focused);

@@ -1,5 +1,6 @@
 // Notificaciones (docs/02, sección 42), contra /prueba?nuevo. El servicio de avisos del navegador se
 // imita: Chrome le entrega a sw.js un aviso como si hubiera llegado de internet.
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const abrirMenu = (page: Page) => page.locator(".n-yo").click();
@@ -94,4 +95,64 @@ test("con la ventana cerrada abre directo ahí, y la dirección queda limpia", a
 test("si esa ficha ya no está, lo dice", async ({ page }) => {
   await page.goto("/prueba?nuevo&tablero&abrir=ficha%3Ano-existe");
   await expect(page.getByText("Ese pendiente ya no está en tu tablero.").first()).toBeVisible({ timeout: 10_000 });
+});
+
+test("solo en mi horario: sale al prenderlas, empieza en horas de oficina y se queda como lo dejé", async ({ page }) => {
+  await conPermiso(page);
+  await page.goto("/prueba?nuevo&tablero");
+  await abrirMenu(page);
+  const horario = page.getByRole("switch", { name: "Solo en mi horario" });
+  await expect(horario).toHaveCount(0);
+  await interruptor(page).click();
+  await expect(horario).toHaveAttribute("aria-checked", "false");
+  await horario.click();
+  const dia = (nombre: string) => page.getByRole("button", { name: nombre, exact: true });
+  await expect(dia("Lunes")).toHaveAttribute("aria-pressed", "true");
+  await expect(dia("Sábado")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByLabel("Desde")).toHaveValue("09:00");
+  await dia("Sábado").click();
+  await page.getByLabel("Hasta").fill("20:30");
+  // Todo cabe en la pantalla al desplegarse.
+  const caja = (await page.locator(".n-pop").boundingBox())!;
+  expect(caja.y).toBeGreaterThanOrEqual(0);
+  expect(caja.y + caja.height).toBeLessThanOrEqual(800);
+  const axe = await new AxeBuilder({ page }).include(".n-pop").analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Escape");
+  await abrirMenu(page);
+  await expect(dia("Sábado")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Hasta")).toHaveValue("20:30");
+});
+
+test("el icono lleva lo que no he visto, y con la app cerrada suma", async ({ page, context }) => {
+  await conPermiso(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { numeros: number[] };
+    w.numeros = [];
+    navigator.setAppBadge = async (n) => void w.numeros.push(n ?? -1);
+    navigator.clearAppBadge = async () => void w.numeros.push(0);
+  });
+  await page.goto("/prueba?nuevo&tablero");
+  const ultimo = () => page.evaluate(() => (window as unknown as { numeros: number[] }).numeros.at(-1));
+  const chats = Number(await page.locator(".n-tres").innerText());
+  expect(chats).toBeGreaterThan(0);
+  await expect.poll(ultimo).toBeGreaterThanOrEqual(chats);
+  const antes = (await ultimo())!;
+  await abrirMenu(page);
+  await interruptor(page).click();
+  const s = await conServicio(page);
+  const guardado = () => page.evaluate(async () => (await (await caches.open("mi-dia:cuenta")).match("/cuenta"))?.text());
+  await expect.poll(guardado).toBe(String(antes));
+
+  // Sin ventana de la app (una página en blanco del mismo sitio): suma sola.
+  const otra = await context.newPage();
+  await otra.goto("/icono-192.png");
+  await page.goto("/manifest.webmanifest");
+  await s.llega({ titulo: "Ana", texto: "Hola", marca: "chat:ana", abrir: "chat:ana" });
+  await expect.poll(guardado).toBe(String(antes + 1));
+
+  // Al abrirla, vuelve al número exacto.
+  await page.goto("/prueba?nuevo&tablero");
+  await expect.poll(guardado).toBe(String(antes));
 });

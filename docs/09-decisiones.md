@@ -269,6 +269,8 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 238 | **(29 dic) Notificaciones del sistema con la página instalada, no con una app aparte.** Las mismas para Mac, iPhone y Chrome. | Eyder las pidió. Un DMG o la App Store piden cuenta de Apple de pago y otra versión que mantener, y no avisan mejor. |
 | 239 | **(29 dic) Suena solo lo que me toca.** Los movimientos y lo terminado sin visto bueno se quedan en Avisos. Un solo interruptor por equipo, sin opciones por tipo. | Calma: si suena todo, se apagan. |
 | 240 | **(29 dic) Las manda el servidor de la app después de responder, no la base.** La base deja la lista (`push_queue`) y la recoge quien provocó el aviso; la llave que firma es un secreto de GitHub. | Sin servicios nuevos ni llave de administrador de Supabase. Lo que se hace por Claude pasa por lo mismo. |
+| 241 | **(29 dic) El icono de la app lleva número:** mensajes sin leer más avisos nuevos. Con la app cerrada suma `sw.js`, sin preguntarle a la base. | Eyder lo pidió, como en Slack. Contar en el servidor repetía reglas que ya viven en la app. |
+| 242 | **(29 dic) Un solo horario por persona, con días y dos horas,** en el mismo menú de las notificaciones. Lo de fuera no se junta para después. | Eyder lo pidió. Un horario por día o por tipo de aviso sería más que ajustar; y soltar todo junto a las 9:00 es ruido. |
 
 ## Referencias que se consultaron
 

@@ -162,6 +162,7 @@ import { Equipo } from "../nuevo/Equipo";
 import { ListaChats } from "../nuevo/ListaChats";
 import { DarCaras } from "../nuevo/iconos";
 import { recogerNotificaciones, useNotificaciones } from "./useNotificaciones";
+import { useNumerito } from "./useNumerito";
 import { useQuienEsta } from "./useQuienEsta";
 import { DarMundo, type MensajePorMandar, type Mundo, type Pagina } from "../nuevo/mundo";
 import { prepararLiga } from "../nuevo/preparar";
@@ -2430,7 +2431,11 @@ export function Tablero({
       } else if (p?.id !== d.id) setPorAbrir(d.id);
     },
     alFallar: () => mostrarAviso("No se pudo. Inténtalo de nuevo."),
+    leerHorario: repoDelegar.miHorario,
+    guardarHorario: repoDelegar.ponerHorario,
   });
+  // El mismo número que enseñan Chats y Avisos, en el icono de la app. Mientras no llega el chat, no se toca.
+  useNumerito(nuevo && chat ? sinLeer.length + avisosNuevos.length : null);
   const irAPorAbrir = useRef<(id: string) => void>(() => undefined);
   useEffect(() => {
     irAPorAbrir.current = (id) => {
@@ -2651,8 +2656,7 @@ export function Tablero({
               alTema: () => ponerNTema(temaNuevo === "claro" ? "oscuro" : "claro"),
               alVer: (v) => ponerNVer(String(v)),
               alAnima: () => ponerNAnima(animado ? "0" : "1"),
-              notificaciones: notificaciones.estado,
-              alNotificaciones: notificaciones.alternar,
+              notificaciones,
             }}
             noche={nochePlena}
             porRevisar={mundo.porRevisar.size}

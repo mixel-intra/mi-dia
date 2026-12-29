@@ -885,3 +885,18 @@ Casos de prueba (`notificacion.test.ts`, `llave.test.ts`, `supabase/pruebas/noti
 - Lu termina algo que le envié sin pedir visto bueno → no suena; me lo pide → suena.
 - Tengo abierto el chat de Ana y me escribe → no sale; me escribe Diego → sale.
 - Alguien más entra en ese navegador → a mí ya no me llega ahí.
+
+## 43. Número en el icono y horario (29 dic 2026, decisiones 241 y 242)
+
+- **Número en el icono.** La app instalada lleva en su icono, en el Dock y en la pantalla de inicio, los mensajes sin leer más los avisos nuevos: los mismos números de Chats y Avisos. Al verlos, baja solo; en cero no hay número.
+- Con la app cerrada, cada notificación suma uno. Al abrirla vuelve al número exacto. Si lo leí en otro equipo, el icono se corrige hasta abrirla aquí.
+- **Solo en mi horario.** Sale en el menú de mi foto cuando las notificaciones están prendidas. Empieza en lunes a viernes de 9:00 a 18:00; se cambian los días y las dos horas. Apagado, suenan a cualquier hora.
+- Es de la persona: vale igual en todos sus equipos, con la hora de su zona. Nadie más lo ve.
+- Si termina antes de lo que empieza (22:00 a 6:00), pasa la medianoche; la madrugada es del día en que empezó.
+- Fuera de horario no suena nada, tampoco lo que urge, y no se manda después: queda en la app.
+
+Casos de prueba (`horario.test.ts`, `supabase/pruebas/horario-de-notificaciones.test.ts`, `e2e/nuevo-notificaciones.*.spec.ts`):
+- Lunes 8:59 → no suena; 9:00 → suena; 18:00 → no.
+- Viernes de 22:00 a 6:00: sábado 5:00 → suena; sábado 23:00 → no.
+- Quito todos los días → el último no se deja quitar.
+- Llega una con la app cerrada → el número sube uno.
