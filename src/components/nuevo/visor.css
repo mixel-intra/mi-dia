@@ -16,8 +16,8 @@
 .n-pdf { width: 100%; height: calc(100dvh - var(--arriba)); margin-bottom: calc(-1 * var(--abajo)); padding-bottom: var(--abajo); display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; overscroll-behavior: contain; }
 .n-pdf:focus-visible { outline: 0; }
 .n-pdf canvas { width: min(100%, 780px); flex: none; border-radius: 6px; background: #fff top / 100% auto no-repeat; }
-.n-espera { width: min(100%, 780px); aspect-ratio: 1 / 1.294; flex: none; border-radius: 6px; background: #fff top / 100% auto no-repeat; opacity: 0.6; animation: n-late 1.4s ease-in-out infinite alternate; }
-@keyframes n-late { to { opacity: 0.35; } }
+.n-espera { width: min(100%, 780px); aspect-ratio: 1 / 1.294; flex: none; border-radius: 6px; background: #fff top / 100% auto no-repeat; opacity: 0.6; animation: n-pulsa 1.4s ease-in-out infinite alternate; }
+@keyframes n-pulsa { to { opacity: 0.35; } }
 .n-sinv { display: grid; justify-items: center; text-align: center; max-width: 380px; }
 .n-sinv > span { width: 108px; height: 108px; margin-bottom: 20px; display: grid; place-items: center; border-radius: 26px; background: rgba(255, 255, 255, 0.12); font-size: 23px; font-weight: 700; letter-spacing: 0.01em; }
 .n-sinv b { font-size: 19px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
@@ -77,8 +77,8 @@
 .n-win .n-retrato .n-cara { width: 132px; height: 132px; font-size: 42px; }
 .n-retrato .n-viva.si > .n-cara { -webkit-mask: radial-gradient(circle at calc(100% - 19px) calc(100% - 19px), transparent 16px, #000 16.6px); mask: radial-gradient(circle at calc(100% - 19px) calc(100% - 19px), transparent 16px, #000 16.6px); }
 .n-retrato .n-viva > i { right: 8px; bottom: 8px; width: 22px; height: 22px; }
-.n-retrato .n-viva > i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: n-onda 2.8s ease-out infinite; }
-@keyframes n-onda { from { transform: scale(1); opacity: 0.55; } 70%, to { transform: scale(2.2); opacity: 0; } }
+.n-retrato .n-viva > i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: n-eco 2.8s ease-out infinite; }
+@keyframes n-eco { from { transform: scale(1); opacity: 0.55; } 70%, to { transform: scale(2.2); opacity: 0; } }
 .n-globo { position: absolute; z-index: 2; left: 50%; bottom: calc(100% - 20px); translate: -50% 0; width: max-content; max-width: 290px; padding: 9px 17px; border-radius: 21px; background: #fff; color: #14161b; font-size: 14.5px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24); transform-origin: 30% 120%; animation: n-globo 0.5s 0.12s var(--n-r) backwards; }
 .n-globo::before, .n-globo::after { content: ""; position: absolute; border-radius: 50%; background: #fff; }
 .n-globo::before { width: 14px; height: 14px; left: 24px; bottom: -6px; }
