@@ -92,6 +92,8 @@ interface Envio {
 /** En memoria: la pantalla le cuenta qué fichas hay, para el título y el remitente de las recibidas. */
 export interface RepositorioDelegarEnMemoria extends RepositorioDelegar {
   conFichas(fichas: readonly Ficha[]): void;
+  /** La otra persona me escribe, desde su Mi día. */
+  llegaDe(otro: string, texto: string): void;
 }
 
 export function repositorioDelegarEnMemoria(
@@ -444,6 +446,9 @@ export function repositorioDelegarEnMemoria(
       if (m.respondeA) respuestas.set(id, m.respondeA);
       if (m.nota) audios.set(id, { mime: m.nota.mime, audio: m.nota.audio });
       return { id, at };
+    },
+    llegaDe(otro, texto) {
+      directos.push({ ...MOVIMIENTO_VACIO, id: `m-${++siguiente}`, tipo: "mensaje", otro, autor: otro, texto, at: ahora(), sinLeer: true });
     },
     async leerChat(otro, fichaId) {
       if (!fichaId) chatLeido.set(otro, ahora());

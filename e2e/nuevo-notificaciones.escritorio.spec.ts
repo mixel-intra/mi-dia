@@ -30,9 +30,25 @@ async function conServicio(page: Page) {
   await cdp.send("ServiceWorker.enable");
   await expect.poll(() => registro).not.toBe("");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  // Lo que sw.js pide enseñar se apunta aquí y no sale en la pantalla: la lista que regresa Chrome
+  // depende del centro de notificaciones de la máquina y en la Mac a veces llega vacía.
+  const sw = page.context().serviceWorkers()[0] ?? (await page.context().waitForEvent("serviceworker"));
+  await sw.evaluate(() => {
+    const yo = self as unknown as { registration: ServiceWorkerRegistration; enseñadas: Map<string, { titulo: string; o: NotificationOptions }> };
+    yo.enseñadas = new Map();
+    yo.registration.showNotification = async (titulo, o = {}) => void yo.enseñadas.set(o.tag ?? "", { titulo, o });
+  });
   return {
     llega: (n: object) => cdp.send("ServiceWorker.deliverPushMessage", { origin: new URL(page.url()).origin, registrationId: registro, data: JSON.stringify(n) }),
-    aLaVista: () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title} | ${n.body}`)),
+    aLaVista: () =>
+      sw.evaluate(() => [...(self as unknown as { enseñadas: Map<string, { titulo: string; o: NotificationOptions }> }).enseñadas.values()].map((n) => `${n.titulo} | ${n.o.body}`)),
+    toca: (marca: string) =>
+      sw.evaluate((m) => {
+        const { enseñadas } = self as unknown as { enseñadas: Map<string, { titulo: string; o: NotificationOptions }> };
+        const Evento = (globalThis as unknown as { ExtendableEvent: new (t: string) => Event }).ExtendableEvent;
+        const notification = { data: enseñadas.get(m)!.o.data, close: () => enseñadas.delete(m) };
+        self.dispatchEvent(Object.defineProperty(new Evento("notificationclick"), "notification", { value: notification }));
+      }, marca),
   };
 }
 
@@ -70,13 +86,7 @@ test("llega, se toca y abre ese chat; con el chat enfrente ya no sale", async ({
   await s.llega(n);
   await expect.poll(s.aLaVista).toEqual(["Ana | ¿Lo viste?"]);
 
-  const [sw] = page.context().serviceWorkers();
-  await sw.evaluate(async () => {
-    const yo = self as unknown as { registration: ServiceWorkerRegistration };
-    const [notification] = await yo.registration.getNotifications();
-    const Evento = (globalThis as unknown as { NotificationEvent: new (t: string, o: object) => Event }).NotificationEvent;
-    self.dispatchEvent(new Evento("notificationclick", { notification }));
-  });
+  await s.toca("chat:ana");
   await expect(page.locator(".n-panel").getByText("Ana Ríos").first()).toBeVisible();
   await expect.poll(s.aLaVista).toEqual([]);
 
@@ -135,8 +145,9 @@ test("el icono lleva lo que no he visto, y con la app cerrada suma", async ({ pa
   });
   await page.goto("/prueba?nuevo&tablero");
   const ultimo = () => page.evaluate(() => (window as unknown as { numeros: number[] }).numeros.at(-1));
+  // El número sale cuando carga el chat.
+  await expect(page.locator(".n-tres")).toHaveText(/[1-9]/);
   const chats = Number(await page.locator(".n-tres").innerText());
-  expect(chats).toBeGreaterThan(0);
   await expect.poll(ultimo).toBeGreaterThanOrEqual(chats);
   const antes = (await ultimo())!;
   await abrirMenu(page);

@@ -23,18 +23,27 @@ export function esperarConexion(tope = 15_000): Promise<void> {
 
 /**
  * En memoria (/prueba) no hay red: sin conexión, el repositorio falla como fallaría el servidor,
- * para probar el camino real con `context.setOffline(true)`.
+ * para probar el camino real con `context.setOffline(true)`. Con `window.tardanza` (ms) cada
+ * llamada tarda eso y van en fila, como las acciones de servidor de Next.
  */
+let fila: Promise<unknown> = Promise.resolve();
+
 export function comoServidor<T extends object>(repo: T): T {
   return new Proxy(repo, {
     get(objetivo, nombre, receptor) {
       const valor = Reflect.get(objetivo, nombre, receptor);
       if (typeof valor !== "function") return valor;
+      // Esto no va por la red: es la pantalla, o la prueba haciendo de la otra persona.
+      if (nombre === "conFichas" || nombre === "llegaDe") return valor.bind(objetivo);
       return (...args: unknown[]) => {
         if (typeof navigator !== "undefined" && navigator.onLine === false) {
           return Promise.reject(new TypeError("Failed to fetch"));
         }
-        return valor.apply(objetivo, args);
+        const tarda = typeof window === "undefined" ? 0 : ((window as { tardanza?: number }).tardanza ?? 0);
+        if (!tarda) return valor.apply(objetivo, args);
+        const r = fila.then(() => new Promise((listo) => setTimeout(listo, tarda))).then(() => valor.apply(objetivo, args));
+        fila = r.catch(() => undefined);
+        return r;
       };
     },
   });
