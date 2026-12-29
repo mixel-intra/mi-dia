@@ -65,6 +65,10 @@ export interface Mundo {
   adjuntar: (fichaId: string, a: ArchivoListo, alAvanzar: (de0a1: number) => void) => Promise<Archivo>;
   quitarArchivo: (id: string) => Promise<void>;
   destacar: (m: Movimiento) => void;
+  /** Corregir un mensaje mío. */
+  corregir: (m: Movimiento, texto: string) => void;
+  /** Eliminarlo para los dos; se puede deshacer mientras se ve el aviso. */
+  borrarMensaje: (m: Movimiento) => void;
   sacarDelArchivo: (f: Ficha) => void;
   audioDe: (idMensaje: string) => Promise<string>;
   alError: (texto: string) => void;

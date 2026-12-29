@@ -183,6 +183,8 @@ test("avisos a la derecha: cada uno lleva a su lugar", async ({ page }) => {
   await page.locator(".n-campana").click();
   const p = panel(page);
   await expect(p.getByRole("heading", { name: "Avisos" })).toBeVisible();
+  // Con las dos iniciales y su tono: se encontró a la persona, no solo su nombre corto.
+  await expect(p.locator(".n-aviso", { hasText: "Diego te avisó que urge" }).locator(".n-cara.t")).toHaveText("DL");
   await p.locator(".n-aviso", { hasText: "Diego te avisó que urge" }).click();
   await expect(p.getByLabel("Título")).toHaveValue(/Aprobar el presupuesto/);
   await expect(p.locator(".n-pla .n-ev", { hasText: "urge" })).toContainText("Diego avisó que urge");
@@ -324,6 +326,7 @@ test("lo que pedí se edita ahí mismo", async ({ page }) => {
   await carta(page, "Agendar llamada").locator(".n-ir").click();
   await panel(page).getByLabel("Título").fill("Agendar la llamada");
   await panel(page).getByLabel("Título").press("Enter");
+  await panel(page).getByRole("button", { name: /^Detalles/ }).click();
   await dato(page, "Para").getByRole("button").click();
   await elegir(page, "Mañana");
   await expect(carta(page, "Agendar la llamada")).toContainText("Mañana");

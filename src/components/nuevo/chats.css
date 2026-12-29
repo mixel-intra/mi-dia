@@ -130,6 +130,13 @@ html[data-foto="nieve"][data-nuevo="claro"] .n-equipo .n-carta { background: rgb
 .n-pla { flex: 0 0 51px; display: flex; flex-direction: column; overflow: hidden; transition: flex 0.42s var(--n-e); }
 .n-pla.si { flex: 1 0 296px; }
 .n-pla > button { flex: none; }
+/* El campo va con la plática; si la ficha no cabe, se queda a la vista. */
+.n-escribe { position: sticky; bottom: 0; z-index: 1; background: var(--n-panel); }
+/* «Suéltalas aquí» cubre todo el panel, no solo el campo. */
+.n-escribe:has(> .n-suelta-aqui) { position: static; }
+.n-fc .n-pie { padding-bottom: 14px; }
+.n-bajo { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.n-teclado .n-fc:has(.n-escribe input:focus) > .n-bajo { display: none; }
 .n-pla .n-ple { display: block; flex: 1; min-height: 0; }
 .n-pla .n-ple > div { height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--n-line) transparent; }
 
@@ -178,7 +185,7 @@ html[data-nuevo="claro"] .n-g.yo { background: color-mix(in srgb, var(--n-ink) 1
 .n-g.yo .n-acs { left: auto; right: 100%; flex-direction: row-reverse; }
 .n-fav { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 50%; color: var(--n-ink2); opacity: 0; transform: scale(0.7); transition: opacity 0.2s, transform 0.35s var(--n-r), color 0.2s; }
 .n-fav svg { width: 16px; height: 16px; transition: fill 0.2s; }
-.n-g:hover .n-fav, .n-fav:focus-visible, .n-fav[aria-pressed="true"] { opacity: 1; transform: none; }
+.n-g:hover .n-fav, .n-fav:focus-visible, .n-fav[aria-pressed="true"], .n-fav[aria-expanded="true"] { opacity: 1; transform: none; }
 .n-fav:hover, .n-fav[aria-pressed="true"] { color: var(--n-ink); }
 .n-fav:active { transform: scale(0.75); }
 .n-fav[aria-pressed="true"] svg { fill: currentColor; }

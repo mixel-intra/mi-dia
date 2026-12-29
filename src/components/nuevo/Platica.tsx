@@ -4,7 +4,7 @@
 // el chat con una persona y la ficha (ahí, solo lo de esa ficha).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
-import { citaDe, horaDe, partesDelChat, porTemas, textoDeEvento, ultimoVisto, type Mensajes, type Movimiento } from "@/lib/tablero/chats";
+import { citaDe, horaDe, partesDelChat, porTemas, puedoCambiar, seEdita, textoDeEvento, ultimoVisto, type Mensajes, type Movimiento } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
 import { duracionDeVoz } from "@/lib/tablero/delegar";
 import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
@@ -111,19 +111,20 @@ interface PropsBurbujas {
   conTitulo: boolean;
   vacio: string;
   alResponder: (m: Movimiento) => void;
+  alCorregir: (m: Movimiento) => void;
   /** A dónde saltar si el original no está aquí. */
   alBuscar?: (m: Movimiento) => void;
 }
 
-export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar }: PropsBurbujas) {
-  const { yo, zona, hoy, nombre, porRevisar, recien, vistos, irAFicha, destacar } = useMundo();
+export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregir, alBuscar }: PropsBurbujas) {
+  const { yo, zona, hoy, nombre, porRevisar, recien, vistos, irAFicha, destacar, borrarMensaje } = useMundo();
   const visto = ultimoVisto(lista, yo, vistos);
   const caja = useRef<HTMLDivElement>(null);
   const [alLlegar] = useState(() => new Set(lista.map((m) => m.id)));
   // Abrir el chat marca leído; lo que era nuevo se recuerda para no esconderlo mientras se mira.
   const [nuevos, setNuevos] = useState<ReadonlySet<string>>(() => new Set(lista.filter((m) => m.sinLeer).map((m) => m.id)));
   if (lista.some((m) => m.sinLeer && !nuevos.has(m.id))) setNuevos(new Set([...nuevos, ...lista.filter((m) => m.sinLeer).map((m) => m.id)]));
-  const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento } | null>(null);
+  const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento; conEstrella: boolean } | null>(null);
   const [viendo, setViendo] = useState<Archivo | null>(null);
   const seMovio = useRef(false);
   const quien = primero(nombre(otro));
@@ -169,7 +170,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
     const largo = window.setTimeout(() => {
       seMovio.current = true;
       navigator.vibrate?.(8);
-      setMenu({ ancla: g, m });
+      setMenu({ ancla: g, m, conEstrella: true });
     }, 430);
     window.addEventListener("pointermove", mover);
     window.addEventListener("pointerup", fin);
@@ -221,9 +222,26 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
         ) : null}
         {enCamino ? null : (
           <span className="n-acs" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="n-fav rsp" aria-label="Responder" title="Responder" onClick={() => alResponder(m)}>
-              <Icono i="regresa" />
-            </button>
+            {/* Lo mío, mientras se puede cambiar: los tres puntos traen también «Responder». */}
+            {puedoCambiar(m, yo, new Date().getTime()) ? (
+              <button
+                type="button"
+                className="n-fav rsp"
+                aria-label="Más del mensaje"
+                title="Más"
+                aria-haspopup="menu"
+                onClick={(e) => {
+                  const ancla = e.currentTarget;
+                  setMenu((a) => (a ? null : { ancla, m, conEstrella: false }));
+                }}
+              >
+                <Icono i="puntos" />
+              </button>
+            ) : (
+              <button type="button" className="n-fav rsp" aria-label="Responder" title="Responder" onClick={() => alResponder(m)}>
+                <Icono i="regresa" />
+              </button>
+            )}
             <Estrella m={m} alTocar={() => destacar(m)} />
           </span>
         )}
@@ -231,11 +249,11 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
     );
   };
 
-  /** Bajo la burbuja: quién lo escribió si fue Claude, la hora al cerrar y «Visto». */
+  /** Bajo la burbuja: quién lo escribió si fue Claude, si se editó, la hora al cerrar y «Visto». */
   const alPie = (p: Mensajes, m: Movimiento, i: number) => {
     const sig = p.mensajes[i + 1];
     const claude = m.claude && !sig?.claude ? "Mensaje de Claude" : "";
-    const dice = [claude, sig ? "" : p.hora, m.id === visto ? "Visto" : ""].filter(Boolean).join(" · ");
+    const dice = [claude, m.editado ? "Editado" : "", sig ? "" : p.hora, m.id === visto ? "Visto" : ""].filter(Boolean).join(" · ");
     return dice ? (
       <p className={`n-h${p.mio ? " yo" : ""}`} key={`h-${m.id}`}>
         {claude ? <Claude /> : null}
@@ -314,7 +332,13 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alBuscar 
           alCerrar={() => setMenu(null)}
           opciones={[
             { texto: "Responder", alElegir: () => alResponder(menu.m) },
-            { texto: menu.m.destacado ? "Quitar de destacados" : "Destacar", alElegir: () => destacar(menu.m) },
+            ...(menu.conEstrella ? [{ texto: menu.m.destacado ? "Quitar de destacados" : "Destacar", alElegir: () => destacar(menu.m) }] : []),
+            ...(puedoCambiar(menu.m, yo, new Date().getTime())
+              ? [
+                  ...(seEdita(menu.m) ? [{ texto: "Editar", alElegir: () => alCorregir(menu.m) }] : []),
+                  ...(menu.m.regreso ? [] : [{ texto: "Eliminar", mal: true, alElegir: () => borrarMensaje(menu.m) }]),
+                ]
+              : []),
           ]}
         />
       ) : null}
@@ -395,6 +419,60 @@ export function useAlFondo(ref: RefObject<HTMLElement | null>, cuantos: number, 
 
 // ── Escribir ──
 
+/** Corregir un mensaje: el mismo lugar donde se escribe, con lo que decía. */
+function Corregir({ m, alCerrar }: { m: Movimiento; alCerrar: () => void }) {
+  const { corregir } = useMundo();
+  const [texto, setTexto] = useState(m.texto);
+  const campo = useRef<HTMLInputElement>(null);
+  const cerrar = useRef(alCerrar);
+  useEffect(() => {
+    cerrar.current = alCerrar;
+  });
+  useEffect(() => {
+    const c = campo.current;
+    c?.focus({ preventScroll: true });
+    c?.setSelectionRange(c.value.length, c.value.length);
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector(".n-pop, dialog[open]")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      cerrar.current();
+    };
+    window.addEventListener("keydown", tecla, true);
+    return () => window.removeEventListener("keydown", tecla, true);
+  }, []);
+  const limpio = texto.replace(/\s+/g, " ").trim();
+  return (
+    <>
+      <div className="n-cita">
+        <span>
+          <b>Editas tu mensaje</b>
+          <span>{m.texto}</span>
+        </span>
+        <button type="button" className="n-x" aria-label="Dejar de editar" onClick={alCerrar}>
+          <Icono i="x" />
+        </button>
+      </div>
+      <form
+        className="n-pie"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!limpio) return;
+          corregir(m, limpio);
+          alCerrar();
+        }}
+      >
+        <input ref={campo} type="text" value={texto} aria-label="Editar mensaje" autoComplete="off" enterKeyHint="done" maxLength={2000} onChange={(e) => setTexto(e.target.value)} />
+        {limpio ? (
+          <button className="n-env" aria-label="Guardar">
+            <Icono i="ok" />
+          </button>
+        ) : null}
+      </form>
+    </>
+  );
+}
+
 interface PropsEscribir {
   placeholder: string;
   respuesta?: Movimiento | null;
@@ -403,10 +481,13 @@ interface PropsEscribir {
   soloTexto?: boolean;
   /** Cada vez que cambia, el campo toma el foco. */
   foco?: number;
+  /** El mensaje que se corrige; lo que se estaba escribiendo espera. */
+  corrige?: Movimiento | null;
+  alDejarDeCorregir?: () => void;
   alMandar: (m: MensajePorMandar) => Promise<boolean> | void;
 }
 
-export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto, foco = 0, alMandar }: PropsEscribir) {
+export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto, foco = 0, corrige, alDejarDeCorregir, alMandar }: PropsEscribir) {
   const { yo, nombre, alError } = useMundo();
   const [texto, setTexto] = useState("");
   const campo = useRef<HTMLInputElement>(null);
@@ -417,7 +498,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
   const liga = useLiga(soloTexto || bandeja.length ? "" : texto);
   const archivos = useRef<HTMLInputElement>(null);
   const forma = useRef<HTMLFormElement>(null);
-  const encima = useSoltar(forma, !soloTexto && !graba, agregar);
+  const encima = useSoltar(forma, !soloTexto && !graba && !corrige, agregar);
   const preparando = bandeja.some((x) => !x.listo);
   useEffect(() => {
     if (foco) campo.current?.focus({ preventScroll: true });
@@ -427,7 +508,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
   useEffect(() => {
     vivo.current = { graba, cancelar: grabadora.cancelar, alQuitarRespuesta };
   });
-  const algoAbierto = graba || Boolean(respuesta);
+  const algoAbierto = graba || (Boolean(respuesta) && !corrige);
   useEffect(() => {
     if (!algoAbierto) return;
     const tecla = (e: KeyboardEvent) => {
@@ -470,6 +551,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
     if (no[0]) setTexto((x) => x || t);
   };
 
+  if (corrige && !graba) return <Corregir key={corrige.id} m={corrige} alCerrar={() => alDejarDeCorregir?.()} />;
   return (
     <>
       {respuesta && !graba ? (
@@ -558,13 +640,15 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
 // ── La plática de una ficha ──
 
 /**
- * Va al final de la ficha: el acordeón se queda con el espacio que sobra y el campo, abajo.
- * `children` es lo de arriba. Con «Le falta», lo escrito la regresa.
+ * Lo primero de la ficha, después del título: se queda con el espacio que sobra y el campo va
+ * pegado a ella. `children` es lo de arriba y `abajo`, los detalles. Con «Le falta», lo escrito la
+ * regresa.
  */
-export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, children }: { fichaId: string; otro: string; falta?: boolean; sinChat?: boolean; alFaltar?: (motivo: string) => void; children: ReactNode }) {
+export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, abajo, children }: { fichaId: string; otro: string; falta?: boolean; sinChat?: boolean; alFaltar?: (motivo: string) => void; abajo: ReactNode; children: ReactNode }) {
   const { yo, chat, nombre, escribir, pila, irAMensaje } = useMundo();
   const [si, setSi] = useState(true);
   const [respuesta, setRespuesta] = useState<Movimiento | null>(null);
+  const [corrige, setCorrige] = useState<Movimiento | null>(null);
   const [foco, setFoco] = useState(0);
   const lista = chat.filter((m) => m.fichaId === fichaId);
   const cuantos = lista.filter((m) => m.tipo === "mensaje").length;
@@ -573,55 +657,42 @@ export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, children }
   const hoja = useRef<HTMLDivElement>(null);
   const id = useId();
   useAlFondo(rollo, lista.length, cima);
-  // Lo que acabo de mandar queda a la vista aunque la ficha estuviera hasta arriba.
+  // Lo que acabo de mandar queda a la vista aunque se estuvieran viendo los detalles.
   const mios = lista.filter((m) => m.autor === yo && m.tipo === "mensaje").length;
   const antes = useRef(mios);
   useEffect(() => {
-    const el = hoja.current;
-    if (mios > antes.current) el?.scrollTo({ top: el.scrollHeight, behavior: movimientoReducido() ? "auto" : "smooth" });
+    if (mios > antes.current) aLaPlatica(hoja.current);
     antes.current = mios;
   }, [mios]);
   const quien = primero(nombre(otro));
   useEffect(() => {
-    if (!falta) return;
-    const el = hoja.current;
-    el?.scrollTo({ top: el.scrollHeight, behavior: movimientoReducido() ? "auto" : "smooth" });
+    if (falta) aLaPlatica(hoja.current);
   }, [falta]);
-  return (
-    <>
-      <div className="n-sc n-fc" ref={hoja}>
-        {children}
-        {sinChat ? null : (
-          <div className={`n-ac n-pla${si ? " si" : ""}`}>
-            <button type="button" aria-expanded={si} aria-controls={id} onClick={() => setSi(!si)}>
-              Plática
-              <small>{cuantos || ""}</small>
-              <Icono i="abajo" />
-            </button>
-            <div className={`n-ple${si ? " si" : ""}`} id={id}>
-              <div ref={rollo}>
-                <Burbujas
-                  lista={lista}
-                  otro={otro}
-                  conTitulo={false}
-                  vacio="Aún no hablan de esto"
-                  alResponder={(m) => {
-                    setRespuesta(m);
-                    setFoco((n) => n + 1);
-                  }}
-                  alBuscar={(m) => irAMensaje(m, true)}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-      {sinChat && !falta ? null : (
+  // Lo que se abre hasta abajo se va viendo mientras crece.
+  const alDesplegar = (e: MouseEvent) => {
+    const b = (e.target as Element).closest(".n-ac > button");
+    const caja = hoja.current;
+    if (!b || !caja || b.getAttribute("aria-expanded") === "true") return;
+    const fin = performance.now() + 500;
+    const seguir = () => {
+      const c = caja.getBoundingClientRect();
+      const r = b.parentElement!.getBoundingClientRect();
+      const baja = Math.min(r.bottom - c.bottom, r.top - c.top);
+      if (baja > 0) caja.scrollTop += baja;
+      if (performance.now() < fin) requestAnimationFrame(seguir);
+    };
+    requestAnimationFrame(seguir);
+  };
+  const campo =
+    sinChat && !falta ? null : (
+      <div className="n-escribe">
         <Escribir
           key={falta ? "falta" : "chat"}
           placeholder={falta ? "¿Qué le falta?" : respuesta ? "Tu respuesta" : `Escríbele a ${quien} sobre esto`}
           respuesta={falta ? null : respuesta}
           alQuitarRespuesta={() => setRespuesta(null)}
+          corrige={falta ? null : corrige}
+          alDejarDeCorregir={() => setCorrige(null)}
           soloTexto={falta}
           foco={falta ? 1 : foco}
           alMandar={(m) => {
@@ -631,9 +702,59 @@ export function ConPlatica({ fichaId, otro, falta, sinChat, alFaltar, children }
             return escribir(otro, { ...m, fichaId, respondeA: m.tras ? null : (respuesta?.id ?? null) });
           }}
         />
-      )}
-    </>
+      </div>
+    );
+  if (sinChat)
+    return (
+      <>
+        <div className="n-sc" ref={hoja}>
+          {children}
+          {abajo}
+        </div>
+        {campo}
+      </>
+    );
+  return (
+    <div className="n-sc n-fc" ref={hoja}>
+      {children}
+      <div className={`n-ac n-pla${si ? " si" : ""}`}>
+        <button type="button" aria-expanded={si} aria-controls={id} onClick={() => setSi(!si)}>
+          Plática
+          <small>{cuantos || ""}</small>
+          <Icono i="abajo" />
+        </button>
+        <div className={`n-ple${si ? " si" : ""}`} id={id}>
+          <div ref={rollo}>
+            <Burbujas
+              lista={lista}
+              otro={otro}
+              conTitulo={false}
+              vacio="Aún no hablan de esto"
+              alCorregir={setCorrige}
+              alResponder={(m) => {
+                setCorrige(null);
+                setRespuesta(m);
+                setFoco((n) => n + 1);
+              }}
+              alBuscar={(m) => irAMensaje(m, true)}
+            />
+          </div>
+        </div>
+      </div>
+      {campo}
+      <div className="n-bajo" onClick={alDesplegar}>
+        {abajo}
+      </div>
+    </div>
   );
+}
+
+/** Sube o baja la ficha hasta que la plática termine justo sobre el campo. */
+function aLaPlatica(hoja: HTMLElement | null) {
+  const pla = hoja?.querySelector<HTMLElement>(".n-pla");
+  const campo = hoja?.querySelector<HTMLElement>(".n-escribe");
+  if (!hoja || !pla || !campo) return;
+  hoja.scrollTo({ top: pla.offsetTop - hoja.offsetTop + pla.offsetHeight + campo.offsetHeight - hoja.clientHeight, behavior: movimientoReducido() ? "auto" : "smooth" });
 }
 
 export const estiloDeBarra = (pct: number): CSSProperties => ({ transform: `scaleX(${pct / 100})` });

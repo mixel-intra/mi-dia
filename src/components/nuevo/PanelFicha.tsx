@@ -76,6 +76,7 @@ export function PanelFicha(p: Props) {
   const espera = enEspera(ficha);
   const etiqueta = p.etiquetas.find((e) => e.id === ficha.tagId);
   const [mas, setMas] = useState(false);
+  const [archivos, setArchivos] = useState(0);
   const [para, setPara] = useState("");
   const [reviso, setReviso] = useState(false);
   const [historial, setHistorial] = useState<EntradaHistorial[]>([]);
@@ -106,7 +107,7 @@ export function PanelFicha(p: Props) {
   // `minutos` hace que esto se vuelva a contar cada minuto.
   const hace = ficha.statusAt && p.minutos !== null ? haceRato(new Date().getTime() - new Date(ficha.statusAt).getTime(), diasEntre(diaLocal(zona, new Date(ficha.statusAt)), hoy)) : "";
 
-  const cuerpo = (
+  const arriba = (
     <>
       <div className="n-fi">
         <AreaTexto
@@ -147,8 +148,11 @@ export function PanelFicha(p: Props) {
         )}
         {espera ? <p className="n-nota-espera">{p.aprueba ? `${primero(p.aprueba)} lo está revisando` : "En espera de su visto bueno"}</p> : null}
       </div>
-
-      <Acordeon nombre="Detalles" abierto resumen={[columna(ficha.col).nombre, fecha?.texto, etiqueta?.name].filter(Boolean).join(" · ")}>
+    </>
+  );
+  const abajo = (
+    <>
+      <Acordeon nombre="Detalles" abierto={!ficha.sentBy} resumen={resumenDe(columna(ficha.col).nombre, fecha?.texto, archivos, ficha.notes, etiqueta?.name)}>
         <div className="n-da">
           <Dato nombre="Estado">
             <BotonMenu nombre="Estado" menu={(m) => <MenuColumna {...m} valor={ficha.col} alElegir={p.alMover} />}>
@@ -227,7 +231,7 @@ export function PanelFicha(p: Props) {
             </Dato>
           ) : null}
           {mas ? <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(e) => notas.poner(e.target.value)} onBlur={notas.soltar} /> : null}
-          <ArchivosDeFicha fichaId={ficha.id} mas={mas && !ficha.sentBy} suelta={!ficha.sentBy} duena />
+          <ArchivosDeFicha fichaId={ficha.id} mas={mas && !ficha.sentBy} suelta={!ficha.sentBy} duena alContar={setArchivos} />
           <BotonMas abierto={mas} notas={Boolean(notas.value.trim())} alCambiar={setMas} />
         </div>
       </Acordeon>
@@ -275,15 +279,22 @@ export function PanelFicha(p: Props) {
         ) : null}
       </CabezaPanel>
       {ficha.sentBy ? (
-        <ConPlatica fichaId={ficha.id} otro={ficha.sentBy}>
-          {cuerpo}
+        <ConPlatica fichaId={ficha.id} otro={ficha.sentBy} abajo={abajo}>
+          {arriba}
         </ConPlatica>
       ) : (
-        <div className="n-sc">{cuerpo}</div>
+        <div className="n-sc">
+          {arriba}
+          {abajo}
+        </div>
       )}
     </>
   );
 }
+
+/** Lo que se sabe de la ficha sin abrir «Detalles». */
+export const resumenDe = (estado: string, fecha: string | undefined, archivos: number, notas: string | undefined, etiqueta: string | undefined) =>
+  [estado, fecha, archivos ? `${archivos} ${archivos === 1 ? "archivo" : "archivos"}` : "", notas?.trim() ? "Con notas" : "", etiqueta].filter(Boolean).join(" · ");
 
 /** Ya hecha: la fecha a secas, sin reclamo. */
 function momentoDeFecha(fecha: string, hoy: string): string {

@@ -162,3 +162,37 @@ test("en el chat la flecha va junto al nombre y los mensajes pasan por debajo", 
   await expect(page.locator(".n-panel")).toHaveCount(0);
   await expect(page.locator(".n-chats")).toBeVisible();
 });
+
+test("en la ficha, la plática va primero; dejar presionado lo mío da Editar y Eliminar", async ({ page }) => {
+  await abrirTablero(page, "?nuevo");
+  await page.locator(".n-abremenu").tap();
+  await page.getByRole("button", { name: /Avisos/ }).first().tap();
+  const p = page.locator(".n-panel");
+  await p.locator(".n-aviso", { hasText: "Diego te avisó que urge" }).tap();
+  await expect(p.getByRole("button", { name: /^Detalles/ })).toHaveAttribute("aria-expanded", "false");
+  const campo = p.locator(".n-pie input[type=text]");
+  await expect(campo).toBeInViewport();
+  await campo.fill("Falta una firma");
+  await campo.press("Enter");
+  const mia = p.locator(".n-g", { hasText: "Falta una firma" });
+  await expect(mia.locator(".n-acs")).toHaveCount(1);
+  await expect(mia).toBeInViewport();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: test.info().outputPath("ficha.png") });
+  const c = (await mia.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c.x + 20, y: c.y + 12 }] });
+  await page.waitForTimeout(600);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(page.getByRole("menuitem", { name: "Eliminar" })).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath("menu.png") });
+  await page.getByRole("menuitem", { name: "Editar" }).tap();
+  await page.getByLabel("Editar mensaje").fill("Faltan dos firmas");
+  await page.getByRole("button", { name: "Guardar" }).tap();
+  await expect(p.locator(".n-g", { hasText: "Faltan dos firmas" })).toHaveCount(1);
+  await p.getByRole("button", { name: /^Detalles/ }).tap();
+  await expect(p.getByText("Lo pidió", { exact: true })).toBeInViewport();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: test.info().outputPath("detalles.png") });
+});

@@ -168,7 +168,7 @@ import { DarMundo, type MensajePorMandar, type Mundo, type Pagina } from "../nue
 import { prepararLiga } from "../nuevo/preparar";
 import { PanelEnviada } from "../nuevo/PanelEnviada";
 import { PanelArchivo, PanelChat, PanelDestacados, PanelGuardada, PanelPendientes } from "../nuevo/PanelesChat";
-import { conPendiente, enOrden, MOVIMIENTO_VACIO, ultimoVisto, type FiltroEquipo, type Movimiento, type VistoHasta } from "@/lib/tablero/chats";
+import { conPendiente, enOrden, MOVIMIENTO_VACIO, puedoCambiar, ultimoVisto, type FiltroEquipo, type Movimiento, type VistoHasta } from "@/lib/tablero/chats";
 import { PanelAvisos } from "../nuevo/PanelAvisos";
 import { PanelFicha } from "../nuevo/PanelFicha";
 import { cieloA } from "@/lib/cielo/cielo";
@@ -504,6 +504,8 @@ export function Tablero({
   // ── Un chat por persona (docs/02, sección 35) ──
   const [chat, setChat] = useState<Movimiento[] | null>(null);
   const [vistos, setVistos] = useState<VistoHasta[]>([]);
+  /** Los que acabo de eliminar: ya no se ven aunque el aviso todavía deje deshacer. */
+  const [quitados, setQuitados] = useState<ReadonlySet<string>>(new Set());
   /** Lo que acabo de escribir y todavía no confirma la base. */
   const [enCamino, setEnCamino] = useState<Movimiento[]>([]);
   /** Lo que subí desde aquí se sigue viendo de la copia local: no parpadea al llegar el mensaje. */
@@ -2308,8 +2310,8 @@ export function Tablero({
   ) : undefined;
   const enviadosAhora = useMemo(() => (nuevo ? aplicarPendiente(enviados, pendienteEnviado, hoy, new Date().toISOString()) : enviados), [nuevo, enviados, pendienteEnviado, hoy]);
   const chatAhora = useMemo(
-    () => enOrden(conPendiente([...(chat ?? []).map((m) => (m.archivo && locales.has(m.id) ? { ...m, archivo: { ...m.archivo, ...locales.get(m.id) } } : m)), ...enCamino], pendienteEnviado, enviados.find((e) => e.id === pendienteEnviado?.id), yo, new Date().toISOString())),
-    [chat, enCamino, locales, pendienteEnviado, enviados, yo],
+    () => enOrden(conPendiente([...(chat ?? []).filter((m) => !quitados.has(m.id)).map((m) => (m.archivo && locales.has(m.id) ? { ...m, archivo: { ...m.archivo, ...locales.get(m.id) } } : m)), ...enCamino], pendienteEnviado, enviados.find((e) => e.id === pendienteEnviado?.id), yo, new Date().toISOString())),
+    [chat, quitados, enCamino, locales, pendienteEnviado, enviados, yo],
   );
   const sinLeer = chatAhora.filter((m) => m.sinLeer);
   /** En la tarjeta, el punto es «tiene un mensaje que no he leído». */
@@ -2441,6 +2443,7 @@ export function Tablero({
       return false;
     }
   };
+  const noSePudoCambiar = (m: Movimiento) => (puedoCambiar(m, yo, new Date().getTime()) ? "No se pudo guardar. Revisa tu conexión." : "Ya pasaron 15 minutos: ese mensaje se queda como está.");
   const guardarEnviada = (operacion: () => Promise<void>, falla = "No se pudo guardar. Revisa tu conexión.") => {
     cola.current = cola.current.then(async () => {
       try {
@@ -2594,6 +2597,56 @@ export function Tablero({
         poner(!si);
         mostrarAviso("No se pudo guardar. Revisa tu conexión.");
       });
+    },
+    corregir: (m, texto) => {
+      if (texto === m.texto) return;
+      const poner = (c: Partial<Movimiento>) => setChat((l) => l && l.map((x) => (x.id === m.id ? { ...x, ...c } : x)));
+      poner({ texto, editado: true });
+      repoDelegar.editarMensaje(m.id, texto).then(
+        () => recargarChat(),
+        () => {
+          poner({ texto: m.texto, editado: m.editado });
+          mostrarAviso(noSePudoCambiar(m));
+        },
+      );
+    },
+    borrarMensaje: (m) => {
+      const poner = (fuera: boolean) =>
+        setQuitados((antes) => {
+          const s = new Set(antes);
+          if (fuera) s.add(m.id);
+          else s.delete(m.id);
+          return s;
+        });
+      mostrarAviso("Mensaje eliminado", {
+        etiqueta: "Deshacer",
+        alHacer: () => {
+          if (borrado.current?.id === m.id) {
+            clearTimeout(borrado.current.timer);
+            borrado.current = null;
+          }
+          poner(false);
+        },
+      });
+      poner(true);
+      borrado.current = {
+        id: m.id,
+        timer: window.setTimeout(confirmarBorrado, DURACION_AVISO),
+        hacer: () => {
+          repoDelegar.eliminarMensaje(m.id).then(
+            () => {
+              void recargarChat();
+              void recargarConversaciones();
+              // Su archivo ya no lo usa nadie.
+              if (m.archivo || m.liga) repoDelegar.limpiarArchivos().catch(() => undefined);
+            },
+            () => {
+              poner(false);
+              mostrarAviso(noSePudoCambiar(m));
+            },
+          );
+        },
+      };
     },
     sacarDelArchivo: (f) => {
       if (cima?.k === "guardada") {

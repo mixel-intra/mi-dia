@@ -16,12 +16,13 @@ import { Cara, Icono, IconoEtiqueta } from "./iconos";
 import { Menu, type Opcion } from "./Menu";
 import { primero, useMundo } from "./mundo";
 import { Acordeon, CabezaPanel } from "./Panel";
-import { BotonMas, Dato, useTexto } from "./PanelFicha";
+import { BotonMas, Dato, resumenDe, useTexto } from "./PanelFicha";
 import { ConPlatica, estiloDeBarra, QuedoBien } from "./Platica";
 
 export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
   const { yo, hoy, zona, minutos, nombre, chat, etiquetas, porId, recien, editar, urge, retirar, eliminar, regresar, enEsta, crearEtiqueta } = useMundo();
   const [mas, setMas] = useState(false);
+  const [archivos, setArchivos] = useState(0);
   const [masOpciones, setMasOpciones] = useState<HTMLElement | null>(null);
   const titulo = useTexto(e.title, (title) => title.trim() && editar(e, { title }));
   const notas = useTexto(e.notes ?? "", (notes) => editar(e, { notes }));
@@ -44,6 +45,74 @@ export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
     ...(e.col === "inbox" ? [{ texto: "Pasarlo a mi día", alElegir: () => retirar(e) }] : []),
     { texto: "Eliminar", mal: true, alElegir: () => eliminar(e) },
   ];
+
+  const abajo = (
+    <>
+      <Acordeon nombre="Detalles" abierto={ajena} resumen={resumenDe(estadoParaMi(e), dia?.texto, archivos, e.notes, etiqueta?.name)}>
+        <div className="n-da">
+          <Dato nombre="Estado">
+            <span className="n-val">{estadoParaMi(e)}</span>
+          </Dato>
+          <Dato nombre="Lo hace">
+            <span className="n-val">
+              <Cara nombre={nombre(e.para)} chica />
+              {nombre(e.para)}
+            </span>
+          </Dato>
+          <Dato nombre="Para">
+            {ajena ? (
+              <span className="n-val">{dia?.texto ?? "Sin fecha"}</span>
+            ) : (
+              <BotonMenu nombre="Para cuándo" menu={(m) => <MenuFecha {...m} hoy={hoy} valor={e.dueOn ?? null} alElegir={(dueOn) => editar(e, { dueOn })} />}>
+                {dia ? <span className={dia.vencida ? "r" : undefined}>{dia.texto}</span> : "Sin fecha"}
+              </BotonMenu>
+            )}
+          </Dato>
+          {hecha || ajena ? null : (
+            <Dato nombre="Al terminar">
+              <span className="n-val n-largo">Lo reviso yo</span>
+              <button type="button" className="n-sw" role="switch" aria-checked={Boolean(e.pideOk)} aria-label="Lo reviso yo al terminar" onClick={() => editar(e, { pideOk: !e.pideOk })} />
+            </Dato>
+          )}
+          {!ajena && (etiqueta || mas) ? (
+            <Dato nombre="Etiqueta">
+              <BotonMenu nombre="Etiqueta" menu={(m) => <MenuEtiqueta {...m} etiquetas={etiquetas} valor={e.tagId ?? null} alElegir={(tagId) => editar(e, { tagId })} alCrear={crearEtiqueta} />}>
+                {etiqueta ? <IconoEtiqueta etiqueta={etiqueta} /> : null}
+                {etiqueta?.name ?? "Sin etiqueta"}
+              </BotonMenu>
+            </Dato>
+          ) : null}
+          {!hecha && e.progress ? (
+            <Dato nombre="Avance">
+              <div className="n-barra" role="img" aria-label={`Avance ${e.progress}%`}>
+                <i style={estiloDeBarra(e.progress)} />
+              </div>
+              <output>{e.progress}%</output>
+            </Dato>
+          ) : null}
+          {!mas ? null : ajena ? (
+            <p className="n-leida">{e.notes}</p>
+          ) : (
+            <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(ev) => notas.poner(ev.target.value)} onBlur={notas.soltar} />
+          )}
+          <ArchivosDeFicha fichaId={e.id} alContar={setArchivos} />
+          {ajena && !e.notes ? null : <BotonMas abierto={mas} notas={Boolean(notas.value.trim())} alCambiar={setMas} />}
+        </div>
+      </Acordeon>
+      {pasos.length ? (
+        <Acordeon nombre="Movimientos" resumen={String(pasos.length)}>
+          <ul className="n-mov">
+            {pasos.map((x) => (
+              <li key={x.id}>
+                {x.texto}
+                <span>{momento(x.at, zona, hoy)}</span>
+              </li>
+            ))}
+          </ul>
+        </Acordeon>
+      ) : null}
+    </>
+  );
 
   return (
     <>
@@ -70,6 +139,7 @@ export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
         otro={e.para}
         falta={falta && revisar}
         sinChat={ajena}
+        abajo={abajo}
         alFaltar={(motivo) => {
           regresar(e, motivo);
           enEsta({ falta: false });
@@ -108,69 +178,6 @@ export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
             </div>
           ) : null}
         </div>
-        <Acordeon nombre="Detalles" abierto resumen={[estadoParaMi(e), dia?.texto, etiqueta?.name].filter(Boolean).join(" · ")}>
-          <div className="n-da">
-            <Dato nombre="Estado">
-              <span className="n-val">{estadoParaMi(e)}</span>
-            </Dato>
-            <Dato nombre="Lo hace">
-              <span className="n-val">
-                <Cara nombre={nombre(e.para)} chica />
-                {nombre(e.para)}
-              </span>
-            </Dato>
-            <Dato nombre="Para">
-              {ajena ? (
-                <span className="n-val">{dia?.texto ?? "Sin fecha"}</span>
-              ) : (
-                <BotonMenu nombre="Para cuándo" menu={(m) => <MenuFecha {...m} hoy={hoy} valor={e.dueOn ?? null} alElegir={(dueOn) => editar(e, { dueOn })} />}>
-                  {dia ? <span className={dia.vencida ? "r" : undefined}>{dia.texto}</span> : "Sin fecha"}
-                </BotonMenu>
-              )}
-            </Dato>
-            {hecha || ajena ? null : (
-              <Dato nombre="Al terminar">
-                <span className="n-val n-largo">Lo reviso yo</span>
-                <button type="button" className="n-sw" role="switch" aria-checked={Boolean(e.pideOk)} aria-label="Lo reviso yo al terminar" onClick={() => editar(e, { pideOk: !e.pideOk })} />
-              </Dato>
-            )}
-            {!ajena && (etiqueta || mas) ? (
-              <Dato nombre="Etiqueta">
-                <BotonMenu nombre="Etiqueta" menu={(m) => <MenuEtiqueta {...m} etiquetas={etiquetas} valor={e.tagId ?? null} alElegir={(tagId) => editar(e, { tagId })} alCrear={crearEtiqueta} />}>
-                  {etiqueta ? <IconoEtiqueta etiqueta={etiqueta} /> : null}
-                  {etiqueta?.name ?? "Sin etiqueta"}
-                </BotonMenu>
-              </Dato>
-            ) : null}
-            {!hecha && e.progress ? (
-              <Dato nombre="Avance">
-                <div className="n-barra" role="img" aria-label={`Avance ${e.progress}%`}>
-                  <i style={estiloDeBarra(e.progress)} />
-                </div>
-                <output>{e.progress}%</output>
-              </Dato>
-            ) : null}
-            {!mas ? null : ajena ? (
-              <p className="n-leida">{e.notes}</p>
-            ) : (
-              <AreaTexto className="n-notas" rows={2} placeholder="Notas" aria-label="Notas" value={notas.value} onChange={(ev) => notas.poner(ev.target.value)} onBlur={notas.soltar} />
-            )}
-            <ArchivosDeFicha fichaId={e.id} />
-            {ajena && !e.notes ? null : <BotonMas abierto={mas} notas={Boolean(notas.value.trim())} alCambiar={setMas} />}
-          </div>
-        </Acordeon>
-        {pasos.length ? (
-          <Acordeon nombre="Movimientos" resumen={String(pasos.length)}>
-            <ul className="n-mov">
-              {pasos.map((x) => (
-                <li key={x.id}>
-                  {x.texto}
-                  <span>{momento(x.at, zona, hoy)}</span>
-                </li>
-              ))}
-            </ul>
-          </Acordeon>
-        ) : null}
       </ConPlatica>
     </>
   );

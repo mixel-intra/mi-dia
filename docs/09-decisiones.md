@@ -274,6 +274,8 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 243 | **(29 dic) El chat se lee primero, y al volver la conexión se lee todo otra vez.** | Eyder notó que los mensajes tardaban. Las acciones de servidor van en fila y el chat iba al último: con 400 ms por lectura, 2.9 s; ahora 0.8 s. Y lo que llegaba sin conexión no salía hasta que pasara otra cosa. |
 | 244 | **(29 dic) Adjuntar también al crear;** la tarea no espera a que suba el archivo. | Eyder lo pidió: había que crearla, abrirla y luego adjuntar. Si la subida falla, no se pierde la tarea. |
 | 245 | **(29 dic) Claude sube archivos con una dirección de un solo uso** (`preparar_archivo` y `adjuntar_archivo`). | La forma oficial de Claude (`x-mcp-file`) es solo para conectores de su directorio y el nuestro es privado. En claude.ai depende de que la cuenta permita la salida a la dirección de Supabase; en Claude Code no. |
+| 246 | **(29 dic) En la ficha, la plática va arriba y los detalles abajo, recogidos.** | Eyder lo pidió: al abrir una ficha con alguien, lo primero que se busca es qué se dijo. |
+| 247 | **(29 dic) Un mensaje se edita o se elimina hasta 15 minutos después.** Eliminarlo no deja «mensaje eliminado». | Eyder lo pidió con ese plazo. Se borra de verdad, no se esconde: así tampoco sale en búsquedas, avisos ni en Claude. |
 
 ## Referencias que se consultaron
 

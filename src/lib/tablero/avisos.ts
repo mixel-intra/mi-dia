@@ -79,6 +79,14 @@ export function quienFue(a: Pick<Aviso, "actor" | "actorNombre">, nombre: (id: s
   return primerNombre(nombre(a.actor) || a.actorNombre || "") || "Alguien";
 }
 
+/** Lo que dice de un vistazo: verde, se hizo; ámbar, me toca responder; rojo, urge; sin color, solo se movió. */
+export function senalDe(a: Aviso): { icono: "ok" | "urge" | "regresa" | "sube" | "adelante"; color: "v" | "a" | "r" | "" } {
+  if (a.tipo === "nudge") return { icono: "urge", color: "r" };
+  if (a.tipo === "done") return { icono: "ok", color: a.faltaOk ? "a" : "v" };
+  if (a.tipo === "status" && a.texto) return { icono: "regresa", color: "a" };
+  return { icono: a.tipo === "new" ? "sube" : "adelante", color: "" };
+}
+
 /** Los mensajes ya no van en la campana: viven en Conversaciones (decisión 197). */
 export function sinMensajes<T extends Pick<Aviso, "tipo">>(lista: readonly T[]): T[] {
   return lista.filter((a) => a.tipo !== "comment" && a.tipo !== "reply");

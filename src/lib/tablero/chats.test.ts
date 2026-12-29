@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buscarMensajes, citaDe, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat, porTemas,
   personasPorReciente, repartoDelEquipo, textoDeEvento, traerAlFrente, ultimaLinea, type Movimiento, type OpcionesEquipo,
-  ultimoVisto,
+  puedoCambiar, seEdita, ultimoVisto,
 } from "./chats";
 import { enviosDePrueba, PERSONAS_DE_PRUEBA } from "./datos-de-prueba";
 
@@ -168,5 +168,26 @@ describe("«Visto» (docs/02 §39)", () => {
   it("leer una ficha solo ve lo de esa ficha", () => {
     const lista = [de("a", "yo", 10, { fichaId: "f" }), de("b", "yo", 20)];
     expect(ultimoVisto(lista, "yo", [hasta(40, "f")])).toBe("a");
+  });
+});
+
+describe("46 · Editar y eliminar mensajes", () => {
+  const ahora = Date.parse("2026-12-29T18:00:00Z");
+  const m = (c: Partial<Movimiento>): Movimiento => ({ ...MOVIMIENTO_VACIO, id: "m1", tipo: "mensaje", otro: "lu", autor: "yo", texto: "Hola", at: "2026-12-29T17:50:00Z", ...c });
+
+  it("solo lo mío, ya mandado y de hace menos de 15 minutos", () => {
+    expect(puedoCambiar(m({}), "yo", ahora)).toBe(true);
+    expect(puedoCambiar(m({ at: "2026-12-29T17:45:00Z" }), "yo", ahora)).toBe(false);
+    expect(puedoCambiar(m({ autor: "lu" }), "yo", ahora)).toBe(false);
+    expect(puedoCambiar(m({ id: "tmp-1" }), "yo", ahora)).toBe(false);
+    expect(puedoCambiar(m({ tipo: "urge" }), "yo", ahora)).toBe(false);
+  });
+
+  it("una nota de voz o un archivo sin nada escrito no se editan", () => {
+    const archivo = { id: "a", nombre: "plan.pdf", mime: "application/pdf", bytes: 1, ancho: null, alto: null, url: "", chica: null, de: "yo" };
+    expect(seEdita(m({}))).toBe(true);
+    expect(seEdita(m({ voz: 3 }))).toBe(false);
+    expect(seEdita(m({ archivo, texto: "plan.pdf" }))).toBe(false);
+    expect(seEdita(m({ archivo, texto: "Aquí va" }))).toBe(true);
   });
 });

@@ -298,13 +298,13 @@ const TIPOS_DE_CHAT: readonly string[] = ["mensaje", "urge", "pide", "fin", "ok"
 
 /** Todo mi chat (public.mi_chat()): mensajes y lo que pasó con las fichas, con todas las personas. */
 export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
-  const [{ data, error }, adjuntos, conClaude] = await Promise.all([
+  const [{ data, error }, adjuntos, marcas] = await Promise.all([
     sesion.supabase.rpc("mi_chat"),
     adjuntosDelChat(sesion),
-    sesion.supabase.from("comments").select("id").eq("by_claude", true).order("created_at", { ascending: false }).limit(1000).returns<{ id: string }[]>(),
+    sesion.supabase.from("comments").select("id,by_claude,edited_at").or("by_claude.is.true,edited_at.not.is.null").order("created_at", { ascending: false }).limit(1000).returns<{ id: string; by_claude: boolean; edited_at: string | null }[]>(),
   ]);
-  if (conClaude.error) console.error("No se pudo leer qué se escribió con Claude", conClaude.error);
-  const deClaude = new Set((conClaude.data ?? []).map((f) => f.id));
+  if (marcas.error) console.error("No se pudo leer qué se escribió con Claude o se editó", marcas.error);
+  const marcaDe = new Map((marcas.data ?? []).map((f) => [f.id, f]));
   falla("leer el chat", error);
   return ((Array.isArray(data) ? data : []) as FilaChat[])
     .filter((f) => TIPOS_DE_CHAT.includes(f.tipo))
@@ -323,7 +323,8 @@ export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
       sinLeer: f.sin_leer === true,
       regreso: f.regreso === true,
       ...adjuntos.get(f.id),
-      ...(deClaude.has(f.id) ? { claude: true } : {}),
+      ...(marcaDe.get(f.id)?.by_claude ? { claude: true } : {}),
+      ...(marcaDe.get(f.id)?.edited_at ? { editado: true } : {}),
     }));
 }
 
@@ -347,6 +348,20 @@ export async function escribirle({ supabase }: Sesion, idOtro: string, m: Mensaj
   ).single<{ id: string; created_at: string }>();
   falla("mandar el mensaje", error);
   return { id: data!.id, at: data!.created_at };
+}
+
+/** Corregir un mensaje mío, hasta 15 minutos después de mandarlo. */
+export async function editarMensaje({ supabase }: Sesion, idMensaje: string, texto: string): Promise<void> {
+  const limpio = typeof texto === "string" ? texto.replace(/\s+/g, " ").trim() : "";
+  if (!limpio || limpio.length > 2000) throw new Error("Dato inválido: mensaje");
+  const { error } = await supabase.rpc("editar_mensaje", { p_mensaje: validarId(idMensaje), p_texto: limpio });
+  falla("editar el mensaje", error);
+}
+
+/** Eliminarlo para los dos, en el mismo plazo. */
+export async function eliminarMensaje({ supabase }: Sesion, idMensaje: string): Promise<void> {
+  const { error } = await supabase.rpc("eliminar_mensaje", { p_mensaje: validarId(idMensaje) });
+  falla("eliminar el mensaje", error);
 }
 
 /** Leí el chat con alguien, o solo lo de una ficha. */

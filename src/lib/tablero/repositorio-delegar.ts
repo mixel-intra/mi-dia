@@ -65,6 +65,9 @@ export interface RepositorioDelegar {
   /** Con ficha, solo lo de esa ficha; sin ella, todo el chat con esa persona. */
   leerChat(otro: string, fichaId?: string | null): Promise<void>;
   destacar(idMensaje: string, si: boolean): Promise<void>;
+  /** Un mensaje mío, hasta 15 minutos después de mandarlo. */
+  editarMensaje(idMensaje: string, texto: string): Promise<void>;
+  eliminarMensaje(idMensaje: string): Promise<void>;
   /** Corregir algo que envié; la etiqueta es la mía. */
   editarEnviada(id: string, cambios: CambiosEnviada): Promise<void>;
   /** Sube un archivo y regresa dónde quedó; se usa al mandar el mensaje o adjuntarlo. */
@@ -119,6 +122,13 @@ export function repositorioDelegarEnMemoria(
   const destacados = new Set(directos.filter((m) => m.destacado).map((m) => m.id));
   const respuestas = new Map<string, string>();
   const regresos = new Set<string>();
+  const editados = new Set<string>();
+  /** La lista donde vive un mensaje mío. */
+  const dondeEsta = (id: string): { id: string; autor: string; texto: string }[] => {
+    const lista = [directos, ...[...envios.values(), ...recibidas.values()].map((x) => x.mensajes)].find((l) => l.some((m) => m.id === id && m.autor === yo));
+    if (!lista) throw new Error("No existe ese mensaje");
+    return lista;
+  };
   let siguiente = 0;
   const audios = new Map<string, { mime: string; audio: string }>();
   const subidos = new Map<string, { url: string; bytes: number }>();
@@ -402,7 +412,7 @@ export function repositorioDelegarEnMemoria(
         const hasta = chatLeido.get(m.otro);
         salida.push({ ...m, ...adjuntos.get(m.id), destacado: destacados.has(m.id), sinLeer: m.sinLeer && !(hasta && Date.parse(m.at) <= Date.parse(hasta)) });
       }
-      return salida;
+      return salida.map((m) => (editados.has(m.id) ? { ...m, editado: true } : m));
     },
     async vistos() {
       // Sofía ya abrió el chat; los demás, solo lo que diga cada envío.
@@ -482,6 +492,14 @@ export function repositorioDelegarEnMemoria(
       for (const [id, lista] of deFichas) deFichas.set(id, lista.filter((a) => a.id !== idArchivo));
     },
     async limpiarArchivos() {},
+    async editarMensaje(idMensaje, texto) {
+      dondeEsta(idMensaje).find((m) => m.id === idMensaje)!.texto = texto;
+      editados.add(idMensaje);
+    },
+    async eliminarMensaje(idMensaje) {
+      const lista = dondeEsta(idMensaje);
+      lista.splice(lista.findIndex((m) => m.id === idMensaje), 1);
+    },
     async destacar(idMensaje, si) {
       if (si) destacados.add(idMensaje);
       else destacados.delete(idMensaje);

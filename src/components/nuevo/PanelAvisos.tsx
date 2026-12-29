@@ -2,9 +2,9 @@
 
 // Lo que pasó mientras no veías: nuevo arriba, lo ya visto abajo. Cada aviso lleva a su lugar.
 
-import { quienFue, segundaLinea, tituloAviso, type Aviso } from "@/lib/tablero/avisos";
+import { quienFue, segundaLinea, senalDe, tituloAviso, type Aviso } from "@/lib/tablero/avisos";
 import { CabezaPanel } from "./Panel";
-import { Cara } from "./iconos";
+import { Cara, Icono } from "./iconos";
 
 interface Props {
   nuevos: Aviso[];
@@ -16,17 +16,26 @@ interface Props {
 }
 
 export function PanelAvisos({ nuevos, leidos, nombre, cuando, alElegir, alMarcarTodo }: Props) {
-  const fila = (a: Aviso, nuevo: boolean) => (
-    <button type="button" className="n-aviso" key={a.id} onClick={() => alElegir(a)}>
-      <Cara nombre={quienFue(a, nombre)} />
-      <span>
-        <b>{a.tipo === "nudge" ? `${quienFue(a, nombre)} te avisó que urge` : tituloAviso(a, nombre)}</b>
-        <span>{segundaLinea(a)}</span>
-        <small>{cuando(a.at)}</small>
-      </span>
-      {nuevo ? <i className={`n-punto${a.tipo === "nudge" ? " r" : ""}`} /> : null}
-    </button>
-  );
+  const fila = (a: Aviso, nuevo: boolean) => {
+    const { icono, color } = senalDe(a);
+    return (
+      <button type="button" className="n-aviso" key={a.id} onClick={() => alElegir(a)}>
+        <span className="n-aviso-de">
+          {/* La foto y el tono van por el nombre completo. */}
+          <Cara nombre={nombre(a.actor) || quienFue(a, nombre)} />
+          <i className={`n-ic ${color}`}>
+            <Icono i={icono} />
+          </i>
+        </span>
+        <span>
+          <b>{a.tipo === "nudge" ? `${quienFue(a, nombre)} te avisó que urge` : tituloAviso(a, nombre)}</b>
+          <span>{segundaLinea(a)}</span>
+          <small>{cuando(a.at)}</small>
+        </span>
+        {nuevo ? <i className={`n-punto${a.tipo === "nudge" ? " r" : ""}`} /> : null}
+      </button>
+    );
+  };
   return (
     <>
       <CabezaPanel titulo="Avisos">

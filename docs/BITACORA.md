@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-29 · La plática primero y cambiar mensajes
+**Hecho:** la ficha abre con la plática arriba (`ConPlatica`) y los mensajes propios se editan o eliminan por 15 minutos (`editar_mensaje`, `eliminar_mensaje`). Avisos ya enseña la foto de cada quien (buscaba por nombre corto) y una señal de qué pasó.
+**Falta de esta fase:** verlo entre dos personas en la app real y con el teclado del iPhone.
+**Decisiones tomadas:** 246 y 247.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar (Eyder ya lo pidió).
+
+---
+
 ## 2026-12-29 · Adjuntar al crear y desde Claude
 **Hecho:** clip en la ventana de crear, para mí o para alguien más. El conector tiene `preparar_archivo` y `adjuntar_archivo`, y `ver_ficha` dice qué archivos hay.
 **Falta de esta fase:** subir un archivo de verdad desde Claude: la base de prueba no imita Storage, así que se comprueba ya publicado.
