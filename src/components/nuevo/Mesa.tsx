@@ -7,7 +7,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type Keyboar
 import type { FiltroEquipo } from "@/lib/tablero/chats";
 import type { Conversacion } from "@/lib/tablero/delegar";
 import { quienAprueba } from "@/lib/tablero/delegar";
-import { CLAVES_NUEVO, etiquetaFiltrada, FONDOS, type Tema } from "@/lib/tablero/nuevo";
+import { CLAVES_NUEVO, etiquetaFiltrada, FONDOS, type Tema, type VistaNueva } from "@/lib/tablero/nuevo";
 import type { Columna, Etiqueta, Ficha, Filtros } from "@/lib/tablero/tipos";
 import type { EstadoArrastre } from "../tablero/useArrastre";
 import { useEnNavegador, useGuardado, useMedio } from "../tablero/useGuardado";
@@ -59,7 +59,12 @@ interface Props {
   /** Está el inicio encima. */
   oculta: boolean;
   /** Qué se ve en medio. */
-  vista: "dia" | "equipo";
+  vista: VistaNueva;
+  calendario: ReactNode;
+  /** Qué día o semana se ve, y sus botones. */
+  tituloCalendario: string;
+  mando: ReactNode;
+  viene: ReactNode;
   equipo: ReactNode;
   filtroEquipo: FiltroEquipo;
   alFiltroEquipo: (f: FiltroEquipo) => void;
@@ -80,7 +85,7 @@ interface Props {
   alAtrasadas: (si: boolean) => void;
   alCrear: () => void;
   alInicio: () => void;
-  alVista: (v: "dia" | "equipo") => void;
+  alVista: (v: VistaNueva) => void;
   alChats: () => void;
   alBuscar: () => void;
   alAvisos: () => void;
@@ -104,14 +109,14 @@ export function Mesa({ tablero, ...p }: Props) {
   }, [abierta, vista, tablero]);
   // Al volver de Equipo las columnas entran como allá; al abrir la app ya tienen su entrada.
   const [volvio, setVolvio] = useState(false);
-  if (vista === "equipo" && !volvio) setVolvio(true);
+  if (vista !== "dia" && !volvio) setVolvio(true);
   const telefono = useMedio("(max-width: 700px)");
   const abajo = useMenuDeAbajo(telefono);
   const [menos, setMenos] = useGuardado(CLAVES_NUEVO.menos);
   useTeclado(telefono);
   const riel = useRef<HTMLElement>(null);
   const filtro = {
-    vista,
+    vista: vista === "equipo" ? "equipo" : "dia",
     etiquetas: p.etiquetas,
     etiqueta: etiquetaFiltrada(p.filtros),
     estado: vista === "equipo" ? p.filtroEquipo : p.filtros.fechas.includes("late") ? ("atrasados" as const) : "",
@@ -152,6 +157,9 @@ export function Mesa({ tablero, ...p }: Props) {
           <button type="button" className="n-uno" aria-current={vista === "dia" ? "page" : undefined} aria-label="Mi día" title="Mi día" onClick={() => p.alVista("dia")}>
             <Icono i="tablero" />
           </button>
+          <button type="button" className="n-calendario" aria-current={vista === "calendario" ? "page" : undefined} aria-label="Calendario" title="Calendario" onClick={() => p.alVista("calendario")}>
+            <Icono i="calendario" />
+          </button>
           <button type="button" className="n-dos" aria-label={`Equipo${p.porRevisar ? `: ${p.porRevisar} por revisar` : ""}`} title="Equipo" aria-current={vista === "equipo" ? "page" : undefined} onClick={() => p.alVista("equipo")}>
             <Icono i="equipo" />
             {p.porRevisar ? <span className="n-num a">{p.porRevisar}</span> : null}
@@ -188,17 +196,18 @@ export function Mesa({ tablero, ...p }: Props) {
         {p.chats}
         <div className="n-esc" onClick={(e) => p.panel && !(e.target as Element).closest("button, .card, input") && p.alTocarFuera()}>
           <header>
-            <h1 key={vista}>{vista === "dia" ? "Mi día" : "Equipo"}</h1>
-            <BotonFiltro {...filtro} />
+            <h1 key={vista}>{vista === "dia" ? "Mi día" : vista === "equipo" ? "Equipo" : p.tituloCalendario}</h1>
+            {vista === "calendario" ? p.mando : <BotonFiltro {...filtro} />}
+            {vista === "dia" && !p.visita ? p.viene : null}
             {telefono ? (
               <button type="button" className="n-x n-lupa" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={p.alBuscar}>
                 <Icono i="lupa" />
               </button>
             ) : null}
-            <PastillasFiltro {...filtro} />
+            {vista === "calendario" ? null : <PastillasFiltro {...filtro} />}
             {vista === "dia" ? p.visita : null}
             {telefono ? (
-              <Puntos vista={vista} />
+              vista === "calendario" ? null : <Puntos vista={vista} />
             ) : (
               <button type="button" className="n-x n-campana" aria-label={avisosDice} title="Avisos" onClick={p.alAvisos}>
                 <Icono i="campana" />
@@ -211,7 +220,7 @@ export function Mesa({ tablero, ...p }: Props) {
               <UnaColumna key={c.id} {...p} c={c} lista={lista} />
             ))}
           </main>
-          {vista === "equipo" ? p.equipo : null}
+          {vista === "equipo" ? p.equipo : vista === "calendario" ? p.calendario : null}
         </div>
         {p.recuerdo}
         {p.panel}

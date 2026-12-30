@@ -300,6 +300,9 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 269 | **(30 dic) Cumpleaños y aniversario son una sorpresa de pixeles que se abre, solo para quien cumple.** Un pastel o un edificio con un piso por año; luego se quedan en la orilla de la ventana hasta que acabe el día. | Eyder eligió la muestra. Llegan al encabezado sin tapar nada y no piden nada; la música solo suena al picar. |
 | 270 | **(30 dic) Las fechas del equipo van en un secreto de GitHub, no en el código ni en una migración.** | El repositorio es público y son datos personales. A cada pantalla llegan solo las suyas. |
 | 271 | **(30 dic) `pnpm e2e` revisa solo el diseño vigente.** Se quitan las pruebas del anterior (`/?antes`), que ya nadie usa, y lo que sigue vivo pasa al nuevo: arrastrar, teclado, sin conexión, notas de voz, lo enviado, etiquetas y archivo. `/?antes` se queda sin pruebas de navegador. | Eran 241 de 333 y dos tercios del tiempo de cada revisión. Al cambiar un diseño, sus pruebas se van con él. | M |
+| 272 | **(30 dic) El calendario se publica con juntas de ejemplo, marcadas, antes de conectar cuentas.** No cuentan para avisos ni choques. | Lo pidió Eyder, para que se vea y la conexión avance. Si contaran, el tablero avisaría de juntas que no existen. |
+| 273 | **(30 dic) La semana es un tablero: cada día una columna y cada junta una tarjeta.** No hay cuadrícula de horas. | Eyder la eligió entre varias muestras: se lee igual que Mi día y los ratos libres se dicen con palabras. |
+| 274 | **(30 dic) Apartar tiempo se guarda en Mi día (`focus_blocks`), no en un calendario de fuera.** | Todavía no hay conexión ni permiso para escribir en ellos. Cuando lo haya, se manda de aquí. |
 
 ## Referencias que se consultaron
 

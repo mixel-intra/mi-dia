@@ -1,6 +1,7 @@
 // Dónde se guarda lo de delegar. Igual que RepositorioTablero: la interfaz no sabe de Supabase.
 // En memoria simula a las demás personas para /prueba y las pruebas; nada sale de la página.
 
+import type { Bloque } from "./calendario";
 import type { Horario } from "@/lib/notificaciones/horario";
 import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import { textoDeArchivo, type Archivo, type ArchivoSubido, type Liga } from "./adjuntos";
@@ -61,6 +62,11 @@ export interface RepositorioDelegar {
   /** Marca de qué pendiente son y le adjunta sus fotos y archivos. */
   notasAPendiente(ids: string[], idFicha: string): Promise<void>;
   eliminarNotas(ids: string[]): Promise<void>;
+  // Apartar tiempo (docs/02 §54).
+  apartados(): Promise<Bloque[]>;
+  /** Uno por pendiente: el nuevo sustituye al anterior. */
+  apartar(b: Bloque): Promise<void>;
+  quitarApartado(fichaId: string): Promise<void>;
   /** Hasta dónde leyó cada quien lo que le escribí. */
   vistos(): Promise<VistoHasta[]>;
   /** Foto, puesto, estado y correo de mi equipo, por persona. */
@@ -138,6 +144,7 @@ export function repositorioDelegarEnMemoria(
   const recibidas = new Map(Object.entries(recibidasIniciales).map(([id, r]) => [id, { ...r, mensajes: [...r.mensajes] }]));
   const directos = [...directosIniciales];
   let temas = [...temasIniciales];
+  let apartados: Bloque[] = [];
   /** Cambia mis notas; como en la base, o todas o ninguna. */
   const cambiarNotas = (ids: readonly string[], c: Partial<Movimiento>) => {
     const donde = ids.map((id) => directos.findIndex((m) => m.id === id && m.otro === yo));
@@ -441,6 +448,15 @@ export function repositorioDelegarEnMemoria(
         salida.push({ ...m, ...adjuntos.get(m.id), destacado: destacados.has(m.id), sinLeer: m.sinLeer && !(hasta && Date.parse(m.at) <= Date.parse(hasta)) });
       }
       return salida.map((m) => ({ ...m, ...(editados.has(m.id) ? { editado: true } : {}), ...(reacciones.has(m.id) ? { reacciones: reacciones.get(m.id) } : {}) }));
+    },
+    async apartados() {
+      return apartados;
+    },
+    async apartar(b) {
+      apartados = [...apartados.filter((x) => x.fichaId !== b.fichaId), b];
+    },
+    async quitarApartado(id) {
+      apartados = apartados.filter((x) => x.fichaId !== id);
     },
     async temas() {
       return temas;

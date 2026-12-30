@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Calendario con juntas de ejemplo
+**Hecho:** página de calendario (día, semana y mes), apartar tiempo desde un pendiente y lo que viene junto al título, en compu y teléfono (`Calendario.tsx`, `Apartar.tsx`, `useApartados.ts`, `calendario.ts`, `*_apartar_tiempo.sql`).
+**Falta de esta fase:** conectar las cuentas (Mixel) y verlo en un iPhone de verdad.
+**Decisiones tomadas:** 272 a 274.
+**Dudas para Mixel o Eyder:** qué calendarios se conectan y con qué permiso (`10`, B18).
+**Siguiente paso:** la conexión; las juntas de verdad entran donde hoy está `juntasDeEjemplo`.
+
+---
+
 ## 2026-12-30 · Pruebas solo del diseño vigente
 **Hecho:** se quitaron las pruebas de navegador del diseño anterior y lo que sigue vivo se reescribió contra el nuevo (`escritorio`, `teclado`, `telefono`, `voz`, `sin-conexion`, `enviadas` y `configuracion` en `e2e/`). De 333 pasan a ser 124; en una Mac, de 3 minutos a 1.2.
 **Falta de esta fase:** nada.

@@ -8,6 +8,7 @@ import "server-only";
 // de la página (acciones-delegar.ts) y el conector de Claude (src/lib/mcp).
 
 import { conversacionDe, conversacionesRecibidas, enviadosDe, filaAMensaje } from "./conversaciones-servidor";
+import { esBloque, type Bloque } from "./calendario";
 import { esTipoAviso, type Aviso } from "./avisos";
 import { esReaccion, type DatosDePersona, type Movimiento, type VistoHasta, MOVIMIENTO_VACIO } from "./chats";
 import { limpiarNota, limpiarTema, type Tema } from "./tu-chat";
@@ -331,6 +332,26 @@ export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
       ...(marcaDe.get(f.id)?.reactions ? { reacciones: marcaDe.get(f.id)!.reactions! } : {}),
     })),
   ];
+}
+
+// ── Apartar tiempo (docs/02, sección 54) ──
+
+export async function cargarApartados({ supabase }: Sesion): Promise<Bloque[]> {
+  const { data, error } = await supabase.from("focus_blocks").select("task_id,day,from_min,to_min").order("day").returns<{ task_id: string; day: string; from_min: number; to_min: number }[]>();
+  falla("leer el tiempo apartado", error);
+  return (data ?? []).map((f) => ({ fichaId: f.task_id, dia: f.day, de: f.from_min, a: f.to_min }));
+}
+
+/** Uno por pendiente: el nuevo sustituye al anterior. La RLS revisa que el pendiente sea mío. */
+export async function apartar({ supabase, uid }: Sesion, b: Bloque): Promise<void> {
+  if (!esBloque(b)) throw new Error("Dato inválido: tiempo");
+  const { error } = await supabase.from("focus_blocks").upsert({ task_id: validarId(b.fichaId), user_id: uid, day: b.dia, from_min: b.de, to_min: b.a }, { onConflict: "task_id,user_id" });
+  falla("apartar el tiempo", error);
+}
+
+export async function quitarApartado({ supabase, uid }: Sesion, idFicha: string): Promise<void> {
+  const { error } = await supabase.from("focus_blocks").delete().eq("task_id", validarId(idFicha)).eq("user_id", uid);
+  falla("quitar el tiempo apartado", error);
 }
 
 // ── Tu chat (docs/02, sección 53) ──

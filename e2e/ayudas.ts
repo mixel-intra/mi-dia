@@ -4,8 +4,8 @@ import type { ColumnaId } from "../src/lib/tablero/tipos";
 /** Martes 1 de diciembre de 2026, 10:00 en Mérida (UTC−6). Misma hora para el tablero y el prototipo. */
 export const AHORA = new Date("2026-12-01T16:00:00Z");
 
-export async function abrirTablero(page: Page, consulta = "") {
-  await page.clock.setFixedTime(AHORA);
+export async function abrirTablero(page: Page, consulta = "", cuando = AHORA) {
+  await page.clock.setFixedTime(cuando);
   await page.goto(`/prueba${consulta}`);
   await expect(page.locator(".app")).toBeVisible();
 }

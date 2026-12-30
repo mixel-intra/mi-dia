@@ -167,6 +167,9 @@ import { Equipo } from "../nuevo/Equipo";
 import { ListaChats } from "../nuevo/ListaChats";
 import { TuChat } from "../nuevo/TuChat";
 import { Fiesta, Recuerdo, useSorpresa, Visita } from "../nuevo/Sorpresa";
+import { Calendario, LoQueViene, MandoCalendario, type Vistazo } from "../nuevo/Calendario";
+import { tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
+import { useApartados } from "./useApartados";
 import type { MisFechas } from "@/lib/tablero/sorpresas";
 import { useTuChat, type Guardando } from "./useTuChat";
 import { limpiarNota, pendienteDeNotas, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
@@ -183,7 +186,7 @@ import { conPendiente, conReaccion, enOrden, esReaccion, MOVIMIENTO_VACIO, puedo
 import { PanelAvisos } from "../nuevo/PanelAvisos";
 import { PanelFicha } from "../nuevo/PanelFicha";
 import { cieloA } from "@/lib/cielo/cielo";
-import { CLAVES_NUEVO, cuantoSeVe, etiquetaFiltrada, filtroAtrasados, filtroPorEtiqueta, fondoDe, temaDe, tonosDe, type DestinoInicio, type Tema } from "@/lib/tablero/nuevo";
+import { CLAVES_NUEVO, cuantoSeVe, etiquetaFiltrada, filtroAtrasados, filtroPorEtiqueta, fondoDe, temaDe, tonosDe, type DestinoInicio, type Tema, type VistaNueva } from "@/lib/tablero/nuevo";
 import { buscarEtiquetaPorNombre, limpiarNombreEtiqueta, nuevaEtiqueta } from "@/lib/tablero/etiquetas";
 import { reglaAGuardar, soloRegla, type Repeticion } from "@/lib/tablero/repetir";
 import { Campana } from "./Campana";
@@ -470,7 +473,9 @@ export function Tablero({
     },
     [ponerPila],
   );
-  const [vistaNueva, setVistaNueva] = useState<"dia" | "equipo">("dia");
+  const [vistaNueva, setVistaNueva] = useState<VistaNueva>("dia");
+  /** Qué se ve del calendario; sin tocarlo, la semana de hoy. */
+  const [vistazo, setVistazo] = useState<Vistazo | null>(null);
   const [chatsAbiertos, setChatsAbiertos] = useState(false);
   const chatsAbiertosRef = useRef(chatsAbiertos);
   useEffect(() => {
@@ -2515,11 +2520,12 @@ export function Tablero({
     controlPanel.current?.antes();
     ponerPila(pilaRef.current.slice(0, -1));
   };
-  const cambiarVista = (v: "dia" | "equipo") => {
+  const cambiarVista = (v: VistaNueva) => {
     if (window.innerWidth <= 700) setChatsAbiertos(false);
     if (v === vistaNueva) return;
     ponerPila([]);
     setFiltroEquipo("");
+    setVistazo(null);
     setVistaNueva(v);
   };
   const irAFicha = (id: string, encima = false, mas: Partial<Pagina> = {}) => {
@@ -2676,8 +2682,13 @@ export function Tablero({
     hacerPendiente: notasAPendiente,
   });
 
+  const apartados = useApartados(nuevo, repoDelegar, mostrarAviso);
+  const mirando: Vistazo = vistazo ?? { z: "semana", dia: hoy };
+
   const mundo: Mundo = {
     yo,
+    ahora: minutos ?? 0,
+    ...apartados,
     miFoto: perfil.photo,
     tuyo,
     globos: vestirGlobos(perfil.bubbles, temaNuevo),
@@ -2963,10 +2974,14 @@ export function Tablero({
             avisos={{ n: avisosNuevos.length, urge: avisosNuevos.some((a) => a.tipo === "nudge") }}
             archivadas={archivo.length}
             enCeros={hoyEnCeros(fichas, hoy)}
-            visita={<Visita e={sorpresa} alAbrir={() => setAbriendo(true)} />}
+            visita={sorpresa.paso === "llega" ? <Visita e={sorpresa} alAbrir={() => setAbriendo(true)} /> : null}
             recuerdo={<Recuerdo e={sorpresa} alAbrir={() => setAbriendo(true)} />}
             oculta={enHome}
             vista={vistaNueva}
+            calendario={<Calendario v={mirando} alCambiar={setVistazo} />}
+            tituloCalendario={tituloDelCalendario(mirando.z, mirando.dia, hoy)}
+            mando={<MandoCalendario v={mirando} alCambiar={setVistazo} />}
+            viene={<LoQueViene alAbrir={() => cambiarVista("calendario")} />}
             equipo={<Equipo etiqueta={etiquetaFiltrada(filtros)} filtro={filtroEquipo} traer={traer} />}
             filtroEquipo={filtroEquipo}
             alFiltroEquipo={setFiltroEquipo}
