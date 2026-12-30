@@ -290,6 +290,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 259 | **(30 dic) El menú tiene una raya; lo de abajo se recoge.** Abajo va Buscar. El modo claro u oscuro se queda abajo, arriba de mi foto. | Idea de Eyder, vista en WhatsApp; la luna la pidió donde estaba. Empieza abierto para que nadie pierda la lupa. |
 | 260 | **(30 dic) Fondo «Año nuevo» con fuegos artificiales dibujados sobre una foto.** La foto se generó con Higgsfield. | Eyder pidió una ciudad de noche con fuegos. Dibujarlos en vez de poner un video pesa menos y nunca se repite igual. |
 | 261 | **(30 dic) La ventana y las columnas usan todo el ancho del monitor.** Se quitan el tope de 1560 px de la ventana y el de 420 px de las columnas; desde 1850 px, al abrir Chats o una ficha las columnas se angostan en vez de salirse. | Lo pidió Mixel: en un monitor de 3008 px sobraba casi media pantalla y, con Chats abierto, las columnas quedaban cortadas. El tope era del diseño anterior y se había quedado; además corría la foto del vidrio respecto a la de atrás. |
+| 268 | **(30 dic) `pnpm e2e` revisa solo el diseño vigente.** Se quitan las pruebas del anterior (`/?antes`), que ya nadie usa, y lo que sigue vivo pasa al nuevo: arrastrar, teclado, sin conexión, notas de voz, lo enviado, etiquetas y archivo. `/?antes` se queda sin pruebas de navegador. | Eran 241 de 333 y dos tercios del tiempo de cada revisión. Al cambiar un diseño, sus pruebas se van con él. (262 a 267 están en la rama `cambio/tu-chat`.) | M |
 
 ## Referencias que se consultaron
 

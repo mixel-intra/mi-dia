@@ -8,8 +8,8 @@ const PUERTO = Number(process.env.PUERTO_E2E ?? 3000);
 
 export default defineConfig({
   testDir: "e2e",
-  // Las capturas contra el prototipo se toman aparte (`pnpm capturas`), no en cada revisión.
-  testIgnore: process.env.CAPTURAS ? [] : ["**/capturas.spec.ts"],
+  // Solo se prueba el diseño vigente, con ?nuevo (decisión 268). Las capturas se toman aparte (`pnpm capturas`).
+  testIgnore: process.env.CAPTURAS ? [] : ["**/*capturas.spec.ts"],
   outputDir: "test-results",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -26,7 +26,7 @@ export default defineConfig({
   projects: [
     {
       name: "escritorio",
-      testMatch: /(escritorio|capturas|cielo)\.spec\.ts/,
+      testMatch: /(escritorio|capturas)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], channel: "chrome", viewport: { width: 1280, height: 800 } },
     },
     {

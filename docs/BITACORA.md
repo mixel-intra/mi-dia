@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Pruebas solo del diseño vigente
+**Hecho:** se quitaron las pruebas de navegador del diseño anterior y lo que sigue vivo se reescribió contra el nuevo (`escritorio`, `teclado`, `telefono`, `voz`, `sin-conexion`, `enviadas` y `configuracion` en `e2e/`). De 333 pasan a ser 124; en una Mac, de 3 minutos a 1.2.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 268.
+**Dudas para Mixel o Eyder:** cuándo se retira `/?antes`, que ya no tiene pruebas de navegador.
+**Siguiente paso:** publicar cuando Mixel lo pida.
+
+---
+
 ## 2026-12-30 · Todo el ancho en monitores grandes
 **Hecho:** la ventana va de orilla a orilla y las columnas de Mi día y de Equipo se reparten el ancho (`nuevo.css`, `chats.css`, `repartoDelEquipo`). Medido en Chrome a 1280, 1440, 1728, 1920 y 3008 px, con y sin Chats y ficha (`e2e/nuevo-ancho.escritorio.spec.ts`).
 **Falta de esta fase:** nada.
