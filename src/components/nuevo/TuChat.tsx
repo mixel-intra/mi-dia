@@ -12,7 +12,7 @@ import { enColumnas, enNotas, enUnRenglon, hallarTemas, LARGO_DE_TEMA, limpiarTe
 import { useGuardado, useMedio } from "../tablero/useGuardado";
 import { ArchivoEnMensaje, ConLigas, LigaEnMensaje } from "./Adjuntos";
 import { Cara, Claude, Icono } from "./iconos";
-import { Menu } from "./Menu";
+import { Menu, type Opcion } from "./Menu";
 import { useMundo } from "./mundo";
 import { CabezaTuya } from "./Panel";
 import { Escribir, useAlFondo, Voz } from "./Platica";
@@ -196,7 +196,7 @@ export function TuChat({ tema }: { tema?: Tema }) {
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
   // Lo que se eliminó o se fue a otro tema ya no cuenta.
   const elegidos = notas.filter((m) => marcados.has(m.id));
-  const [menu, setMenu] = useState<{ ancla: HTMLElement; cual: "ir" | "poner" | "tema" } | null>(null);
+  const [menu, setMenu] = useState<{ ancla: HTMLElement; cual: "ir" | "poner" | "tema" } | { ancla: HTMLElement; cual: "mas"; m: Movimiento } | null>(null);
   const [renombra, setRenombra] = useState(false);
   const [viendo, setViendo] = useState<Archivo | null>(null);
   const ids = elegidos.map((m) => m.id);
@@ -242,7 +242,17 @@ export function TuChat({ tema }: { tema?: Tema }) {
 
   const comun = temaEnComun(elegidos);
   const suTema = comun ? tuyo.temas.find((t) => t.id === comun) : undefined;
-  const lista = { notas, marcados, hay, tema, alAlternar: alternar, alSoltar: soltar, alVer: setViendo };
+  /** Los tres puntos de un archivo: lo mismo que al elegirlo, sin elegirlo antes. */
+  const opcionesDe = (m: Movimiento, alTemas: () => void): Opcion[] => [
+    { texto: "Poner tema", icono: <Icono i="etiqueta" />, alElegir: () => {
+      setMarcados(new Set([m.id]));
+      alTemas();
+    } },
+    { texto: "Hacer pendiente", icono: <Icono i="pendiente" />, alElegir: () => tuyo.hacerPendiente([m.id]) },
+    { texto: "Eliminar", icono: <Icono i="basura" />, mal: true, alElegir: () => tuyo.eliminar([m.id]) },
+  ];
+  const alMas = (ancla: HTMLElement, m: Movimiento) => setMenu((x) => (x ? null : { ancla, cual: "mas", m }));
+  const lista = { alMas, notas, marcados, hay, tema, alAlternar: alternar, alSoltar: soltar, alVer: setViendo };
   const n = ids.length;
   return (
     <>
@@ -305,6 +315,9 @@ export function TuChat({ tema }: { tema?: Tema }) {
           alCerrar={() => setMenu(null)}
         />
       ) : null}
+      {menu?.cual === "mas" ? (
+        <Menu ancla={menu.ancla} nombre="Más opciones" alCerrar={() => setMenu(null)} opciones={opcionesDe(menu.m, () => setMenu({ ancla: menu.ancla, cual: "poner" }))} />
+      ) : null}
       {menu?.cual === "tema" && tema ? (
         <Menu
           ancla={menu.ancla}
@@ -323,7 +336,11 @@ export function TuChat({ tema }: { tema?: Tema }) {
           ]}
         />
       ) : null}
-      {viendo ? <Visor a={viendo} lista={archivosDelChat(notas)} alCerrar={() => setViendo(null)} /> : null}
+      {viendo ? <Visor a={viendo} lista={archivosDelChat(notas)} opcionesDe={(a) => {
+        const m = notas.find((x) => x.archivo?.id === a.id);
+        // Queda elegido, con «Poner tema» a la vista abajo.
+        return m && !m.id.startsWith("tmp-") ? opcionesDe(m, () => undefined) : [];
+      }} alCerrar={() => setViendo(null)} /> : null}
     </>
   );
 }
@@ -375,6 +392,7 @@ interface PropsLista {
   alAlternar: (m: Movimiento) => void;
   alSoltar: () => void;
   alVer: (a: Archivo) => void;
+  alMas: (ancla: HTMLElement, m: Movimiento) => void;
 }
 
 function Hilo(p: PropsLista) {
@@ -424,7 +442,7 @@ function Mural(p: PropsLista) {
   );
 }
 
-function UnaNota({ x, nueva, marcados, hay, tema, alAlternar, alSoltar, alVer }: PropsLista & { x: Nota; nueva?: boolean }) {
+function UnaNota({ x, nueva, marcados, hay, tema, alAlternar, alSoltar, alVer, alMas }: PropsLista & { x: Nota; nueva?: boolean }) {
   const { tuyo, fichas, enviados, archivo: archivadas, irAFicha } = useMundo();
   const { m } = x;
   const { archivo, liga } = m;
@@ -510,6 +528,22 @@ function UnaNota({ x, nueva, marcados, hay, tema, alAlternar, alSoltar, alVer }:
         onClick={() => alAlternar(m)}
       >
         {archivo ? <ArchivoEnMensaje a={archivo} alVer={alVer} /> : null}
+        {archivo && raton && !m.id.startsWith("tmp-") ? (
+          <button
+            type="button"
+            className="n-baja n-otras"
+            tabIndex={hay ? -1 : undefined}
+            aria-label={`Más de ${archivo.nombre}`}
+            title="Más"
+            aria-haspopup="menu"
+            onClick={(e) => {
+              e.stopPropagation();
+              alMas(e.currentTarget, m);
+            }}
+          >
+            <Icono i="puntos" />
+          </button>
+        ) : null}
         {liga ? <LigaEnMensaje l={liga} /> : null}
         {cuerpo}
       </div>

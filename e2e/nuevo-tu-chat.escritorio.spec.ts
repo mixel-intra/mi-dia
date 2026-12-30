@@ -141,6 +141,22 @@ test("lo que busco en Chats también sale de lo mío y me lleva ahí", async ({ 
   await expect(nota(page, "El plomero viene")).toBeInViewport();
 });
 
+test("los tres puntos de una foto, en el chat y en grande", async ({ page }) => {
+  await abrirMio(page);
+  const foto = pagina(page).locator(".n-g", { has: page.getByRole("button", { name: "Ver foto tarde.jpg" }) });
+  await foto.hover();
+  await foto.getByRole("button", { name: "Más de tarde.jpg" }).click();
+  await page.getByRole("menuitem", { name: "Poner tema" }).click();
+  await page.locator(".n-pop.temas").getByText("Compras", { exact: true }).click();
+  await expect(aviso(page)).toContainText("En Compras");
+  await foto.getByRole("button", { name: "Ver foto tarde.jpg" }).click();
+  const v = page.getByRole("dialog", { name: "Fotos y archivos" });
+  await v.getByRole("button", { name: "Más opciones" }).click();
+  await page.getByRole("menuitem", { name: "Eliminar" }).click();
+  await expect(v).toHaveCount(0);
+  await expect(foto).toHaveCount(0);
+});
+
 test("los temas se recogen y así se quedan", async ({ page }) => {
   await abrirMio(page);
   await lista(page).getByRole("button", { name: "Cerrar mis temas" }).click();

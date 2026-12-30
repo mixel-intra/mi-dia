@@ -9,6 +9,7 @@ import { cuandoLargo, type Movimiento } from "@/lib/tablero/chats";
 import { movimientoReducido } from "../tablero/useFlip";
 import { AccionesEnGrande } from "./AccionesEnGrande";
 import { Icono } from "./iconos";
+import { Menu, type Opcion } from "./Menu";
 import { useMundo } from "./mundo";
 import { abrirPdf, type PdfAbierto } from "./preparar";
 
@@ -146,16 +147,19 @@ interface PropsVisor {
   /** El mensaje que lo trae: con él salen reaccionar, responder y destacar junto a descargar. */
   mensajeDe?: (a: Archivo) => Movimiento | undefined;
   alResponder?: (m: Movimiento) => void;
+  /** Lo que va en los tres puntos, si algo; al elegirlo se cierra y luego se hace. */
+  opcionesDe?: (a: Archivo) => Opcion[];
   alCerrar: () => void;
 }
 
-export function Visor({ a, lista: todas, mensajeDe, alResponder, alCerrar }: PropsVisor) {
+export function Visor({ a, lista: todas, mensajeDe, alResponder, opcionesDe, alCerrar }: PropsVisor) {
   const { yo, nombre, zona, hoy } = useMundo();
   // Lo que llegue mientras se mira no mueve lo que se está viendo.
   const [lista] = useState(() => (todas.some((x) => x.id === a.id) ? [...todas] : [a]));
   const [k, setK] = useState(() => Math.max(0, lista.findIndex((x) => x.id === a.id)));
   const [ya, setYa] = useState(false);
   const [solo, setSolo] = useState(false);
+  const [mas, setMas] = useState<HTMLElement | null>(null);
   const caja = useRef<HTMLDialogElement>(null);
   const pista = useRef<HTMLDivElement>(null);
   const negro = useRef<HTMLDivElement>(null);
@@ -166,6 +170,7 @@ export function Visor({ a, lista: todas, mensajeDe, alResponder, alCerrar }: Pro
   const luego = useRef<(() => void) | null>(null);
   const actual = lista[k];
   const mensaje = mensajeDe?.(actual);
+  const opciones = opcionesDe?.(actual) ?? [];
   const vivo = useRef({ k, alCerrar });
   useEffect(() => {
     vivo.current = { k, alCerrar };
@@ -456,6 +461,35 @@ export function Visor({ a, lista: todas, mensajeDe, alResponder, alCerrar }: Pro
           <Bajar a={actual} className="n-x" aria-label={`Descargar ${actual.nombre}`} title="Descargar">
             <Icono i="descarga" />
           </Bajar>
+          {opciones.length ? (
+            <button
+              type="button"
+              className="n-x"
+              aria-label="Más opciones"
+              title="Más"
+              aria-haspopup="menu"
+              onClick={(e) => {
+                const b = e.currentTarget;
+                setMas((x) => (x ? null : b));
+              }}
+            >
+              <Icono i="puntos" />
+            </button>
+          ) : null}
+          {mas ? (
+            <Menu
+              ancla={mas}
+              nombre="Más opciones"
+              alCerrar={() => setMas(null)}
+              opciones={opciones.map((o) => ({
+                ...o,
+                alElegir: () => {
+                  luego.current = o.alElegir;
+                  cerrar();
+                },
+              }))}
+            />
+          ) : null}
         </span>
       </div>
       {varios ? (

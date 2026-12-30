@@ -106,7 +106,7 @@ test("a los 15 minutos ya no se puede, y lo de la otra persona nunca", async ({ 
   await page.clock.runFor(1000);
   await escribe(page, "Ya quedó dicho");
   await expect(burbuja(page, "Ya quedó dicho").getByRole("button", { name: "Más del mensaje" })).toHaveCount(1);
-  await page.clock.runFor(16 * 60_000);
+  await page.clock.fastForward(16 * 60_000);
   await expect(burbuja(page, "Ya quedó dicho").getByRole("button", { name: "Más del mensaje" })).toHaveCount(0);
   await expect(burbuja(page, "Ya quedó dicho").getByRole("button", { name: "Responder" })).toHaveCount(1);
   await expect(panel(page).locator(".n-g:not(.yo)").getByRole("button", { name: "Más del mensaje" })).toHaveCount(0);

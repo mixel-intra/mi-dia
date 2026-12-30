@@ -1032,6 +1032,7 @@ Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts
 - **Elegir.** Tocar un mensaje lo elige; con el dedo, dejar presionado también (así se elige una foto, que al tocarla se abre). Con algo elegido, en el lugar de escribir salen: dejar de elegir, cuántos son, «Poner tema», «Hacer pendiente» y eliminar. Esc deja de elegir. En la compu también se arrastran a un tema. Copiar copia el texto de lo elegido.
 - **Hacer pendiente.** Todo lo elegido es un solo pendiente en Por hacer. El primer texto es el nombre; los demás van en las notas y las fotos, archivos y notas de voz se le adjuntan. Si solo hay una foto, se llama «Foto»; una liga sola se llama como su página; un texto de más de 120 letras se corta y va completo en las notas. El aviso dice «Quedó en Por hacer» con Abrir y Deshacer. Bajo el mensaje queda en qué columna va y lleva a la ficha. El mensaje no se borra.
 - **Eliminar.** Un mensaje mío se elimina cuando sea, con Deshacer. Eliminar un tema no elimina sus mensajes: se quedan sin tema.
+- Un archivo lleva descargar y tres puntos al pasar encima, y los tres puntos también al abrirlo en grande: poner tema, hacer pendiente y eliminar.
 
 Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nuevo-tu-chat.*.spec.ts`):
 - Me escribo → solo lo leo yo y no aparece en el chat con nadie.
