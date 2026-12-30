@@ -1038,7 +1038,7 @@ Casos de prueba (`e2e/nuevo-ancho.escritorio.spec.ts`, `chats.test.ts`):
 
 ## 53. Tu chat (30 dic 2026, decisiones 262 a 267)
 
-- **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Debajo, mis temas; se abren y se cierran con la flecha y así se quedan en este equipo. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
+- **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Mis temas y su buscador siempre entran recogidos; se abren con la flecha, o solos al llegar con un mensaje arrastrado. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
 - **Escribir.** Texto, fotos, archivos, ligas y notas de voz, como en cualquier chat. Lo que mando en menos de dos minutos queda junto. Varios renglones son una lista que se palomea. Con teclado, Enter manda y Mayús+Enter baja de renglón; con el dedo, Enter baja y se manda con la flecha.
 - **Temas.** Nombre de hasta 24 letras. El campo dice «Buscar tema»: busca sin acentos y, si ninguno se llama igual, ofrece crearlo. Los que usé al último van arriba. Un mensaje tiene un tema o ninguno. Abrir un tema enseña lo suyo en dos columnas, lo último arriba, y lo que escriba ahí ya lleva ese tema.
 - **Elegir.** Tocar un mensaje lo elige; con el dedo, dejar presionado también (así se elige una foto, que al tocarla se abre). Con algo elegido, en el lugar de escribir salen: dejar de elegir, cuántos son, «Poner tema», «Hacer pendiente» y eliminar. Esc deja de elegir. En la compu también se arrastran a un tema. Copiar copia el texto de lo elegido.
@@ -1052,6 +1052,7 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Tres elegidos con una foto → un pendiente con esa foto; elimino el pendiente → el mensaje conserva la suya.
 - «jardin» encuentra «Jardín»; «ca» encuentra «Casa» y ofrece crear «ca».
 - Elimino un tema y deshago → vuelve con sus mensajes.
+- Dejo mis temas abiertos y recargo → entran recogidos y sin el buscador.
 
 
 

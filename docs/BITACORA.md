@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Mis temas entran recogidos
+**Hecho:** en «Tú», los temas y su buscador siempre entran recogidos (`TuChat.tsx`); se abren con la flecha o al llegar con un mensaje arrastrado.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 275.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida.
+
+---
+
 ## 2026-12-30 · Calendario con juntas de ejemplo
 **Hecho:** página de calendario (día, semana y mes), apartar tiempo desde un pendiente y lo que viene junto al título, en compu y teléfono (`Calendario.tsx`, `Apartar.tsx`, `useApartados.ts`, `calendario.ts`, `*_apartar_tiempo.sql`).
 **Falta de esta fase:** conectar las cuentas (Mixel) y verlo en un iPhone de verdad.

@@ -6,10 +6,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { archivosDelChat, type Movimiento } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
-import { CLAVES_NUEVO } from "@/lib/tablero/nuevo";
 import { columna } from "@/lib/tablero/tipos";
 import { enColumnas, enNotas, enUnRenglon, hallarTemas, LARGO_DE_TEMA, limpiarTema, listaDe, temaEnComun, type Nota, type Tema } from "@/lib/tablero/tu-chat";
-import { useGuardado, useMedio } from "../tablero/useGuardado";
+import { useMedio } from "../tablero/useGuardado";
 import { ArchivoEnMensaje, ConLigas, LigaEnMensaje } from "./Adjuntos";
 import { Cara, Claude, Icono } from "./iconos";
 import { Menu, type Opcion } from "./Menu";
@@ -26,10 +25,10 @@ const NOTAS = "application/x-mi-dia-notas";
 /** El primer renglón soy yo; al abrirlo salen mis temas. */
 export function Tuyo() {
   const { chat, yo, nombre, miFoto, pila, ir, tuyo } = useMundo();
-  const [guardado, guardar] = useGuardado(CLAVES_NUEVO.temas);
+  // Siempre entra recogido: el buscador y los temas salen solo si los abro.
+  const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState("");
   const [encima, setEncima] = useState<string | null>(null);
-  const abierto = guardado !== "0";
   const cima = pila.at(-1);
   const notas = chat.filter((m) => m.otro === yo);
   const ultima = notas.at(-1);
@@ -39,7 +38,8 @@ export function Tuyo() {
     ir({ k: "tema", id: t.id });
   };
   return (
-    <div className="n-tuyo">
+    // Con un mensaje en la mano se abre solo, para poder soltarlo en un tema.
+    <div className="n-tuyo" onDragEnter={(e) => e.dataTransfer.types.includes(NOTAS) && setAbierto(true)}>
       <div className={`n-tu${pila.some((p) => p.k === "chat" && p.id === yo) ? " on" : ""}`}>
         <button type="button" className="n-cv" onClick={() => ir({ k: "chat", id: yo })}>
           <Cara nombre={nombre(yo)} foto={miFoto} />
@@ -50,7 +50,7 @@ export function Tuyo() {
             </span>
           </span>
         </button>
-        <button type="button" className="n-x n-dobla" aria-label={abierto ? "Cerrar mis temas" : "Ver mis temas"} aria-expanded={abierto} onClick={() => guardar(abierto ? "0" : "1")}>
+        <button type="button" className="n-x n-dobla" aria-label={abierto ? "Cerrar mis temas" : "Ver mis temas"} aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
           <Icono i="adelante" />
         </button>
       </div>

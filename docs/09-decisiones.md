@@ -303,6 +303,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 272 | **(30 dic) El calendario se publica con juntas de ejemplo, marcadas, antes de conectar cuentas.** No cuentan para avisos ni choques. | Lo pidió Eyder, para que se vea y la conexión avance. Si contaran, el tablero avisaría de juntas que no existen. |
 | 273 | **(30 dic) La semana es un tablero: cada día una columna y cada junta una tarjeta.** No hay cuadrícula de horas. | Eyder la eligió entre varias muestras: se lee igual que Mi día y los ratos libres se dicen con palabras. |
 | 274 | **(30 dic) Apartar tiempo se guarda en Mi día (`focus_blocks`), no en un calendario de fuera.** | Todavía no hay conexión ni permiso para escribir en ellos. Cuando lo haya, se manda de aquí. |
+| 275 | **(30 dic) En «Tú», los temas y su buscador siempre entran recogidos.** Ya no se recuerda si se dejaron abiertos. | Lo pidió Eyder: a Lou le salió abierto al entrar y el buscador parecía un error. |
 
 ## Referencias que se consultaron
 

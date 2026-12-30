@@ -14,6 +14,7 @@ async function abrirMio(page: Page) {
   await page.locator(".n-tres").click();
   await lista(page).locator(".n-cv").click();
   await expect(nota(page, "Preguntar precio de la terraza")).toBeVisible();
+  await lista(page).getByRole("button", { name: "Ver mis temas" }).click();
 }
 
 test("me escribo; varios renglones son una lista que se palomea", async ({ page }) => {
@@ -126,8 +127,18 @@ test("busco un tema en la lista, lo abro, le cambio el nombre y lo elimino sin p
 
 test("arrastro un mensaje a un tema", async ({ page }) => {
   await abrirMio(page);
+  // Aunque estén recogidos: se abren al llegar con el mensaje.
+  await lista(page).getByRole("button", { name: "Cerrar mis temas" }).click();
   const ventas = lista(page).locator(".n-tm", { hasText: "Ventas" });
-  await nota(page, "Preguntar precio").locator(".n-g").dragTo(ventas);
+  await nota(page, "Preguntar precio").locator(".n-g").hover();
+  await page.mouse.down();
+  await lista(page).locator(".n-cv").hover();
+  await lista(page).locator(".n-cv").hover({ position: { x: 60, y: 20 } });
+  await expect(ventas).toBeVisible();
+  await page.waitForTimeout(500);
+  await ventas.hover();
+  await ventas.hover({ position: { x: 40, y: 10 } });
+  await page.mouse.up();
   await expect(aviso(page)).toContainText("En Ventas");
   await expect(ventas).toContainText("1");
 });
@@ -157,12 +168,13 @@ test("los tres puntos de una foto, en el chat y en grande", async ({ page }) => 
   await expect(foto).toHaveCount(0);
 });
 
-test("los temas se recogen y así se quedan", async ({ page }) => {
+test("mis temas siempre entran recogidos, aunque los haya dejado abiertos", async ({ page }) => {
   await abrirMio(page);
-  await lista(page).getByRole("button", { name: "Cerrar mis temas" }).click();
+  await expect(lista(page).getByPlaceholder("Buscar tema")).toBeVisible();
   await page.reload();
   await page.locator(".n-tres").click();
   await expect(lista(page).getByRole("button", { name: "Ver mis temas" })).toHaveAttribute("aria-expanded", "false");
+  await expect(lista(page).getByPlaceholder("Buscar tema")).toBeHidden();
 });
 
 test("con Chats cerrado, mis temas no se asoman", async ({ page }) => {
