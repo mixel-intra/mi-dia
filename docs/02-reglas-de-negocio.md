@@ -1013,12 +1013,12 @@ Casos de prueba (`e2e/nuevo-visor.escritorio.spec.ts`):
 
 - **Pregunta sin contestar.** Si alguien me escribe algo que termina en signo de interrogación, al leerlo el punto azul se queda solo en contorno. Sigue así aunque después me escriba algo más, hasta que le conteste con un mensaje o con una reacción a su pregunta. Cuenta aunque la pregunta termine con un emoji.
 - Se apaga en **Configuración > Chat**, «Recordarme lo que me preguntan». Es de este equipo, no de la cuenta. De fábrica, prendido.
-- **Menú.** Tablero, Equipo y Chats van arriba. Debajo de una raya con flecha van Buscar y el modo claro u oscuro; la flecha los recoge y así se quedan en este equipo. En teléfono no cambia nada.
-- **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales que suben y se abren. En el inicio, uno cada 2 o 3 segundos; dentro del tablero, más tenues y más espaciados. Con el modo claro no se dibujan sobre el tablero. Se apagan con «Animaciones de fondo» y con movimiento reducido.
+- **Menú.** Tablero, Equipo y Chats van arriba. Debajo de una raya con flecha va Buscar; la flecha lo recoge y así se queda en este equipo. El modo claro u oscuro sigue abajo, arriba de mi foto. En teléfono no cambia nada.
+- **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. En el inicio salen cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero, más tenues y más espaciados. Con el modo claro no se dibujan sobre el tablero. Se apagan con «Animaciones de fondo» y con movimiento reducido.
 
 Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts`):
 - «¿Te sirve?» leída y sin contestar → contorno. Contesto «Sí» o reacciono → se quita.
 - «¿Va? Yo digo que sí» no cuenta: no termina en pregunta.
 - Lo que pregunto yo no me queda pendiente a mí.
-- Recojo el menú y recargo → sigue recogido.
+- Recojo el menú y recargo → sigue recogido, y la luna sigue a la vista.
 - Con movimiento reducido no hay fuegos.

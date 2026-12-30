@@ -12,6 +12,8 @@ test("lo de abajo de la raya se recoge y así se queda", async ({ page }) => {
   const mas = riel.getByRole("button", { name: "Mostrar más" });
   await expect(mas).toHaveAttribute("aria-expanded", "false");
   await expect(riel.getByRole("button", { name: "Buscar" })).toHaveCount(0);
+  // La luna o el sol no se recoge: vive abajo, junto a mi foto.
+  await expect(riel.getByRole("button", { name: /^Modo (claro|oscuro)$/ })).toBeVisible();
   await expect.poll(async () => (await riel.locator(".n-otros").boundingBox())!.height).toBeLessThan(2);
   await page.reload();
   await mas.click();

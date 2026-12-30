@@ -287,7 +287,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 256 | **(29 dic) Dos detalles escondidos: el pixelito duerme con Hoy en ceros y «gracias» suelta brillitos.** Se descartaron «Hecho con amor», «Ya es tarde» y el aniversario. | Eyder los eligió. Salen por algo que hiciste, nunca piden nada. |
 | 257 | **(29 dic) En un archivo del chat salen dos iconos: descargar y tres puntos.** Lo demás va en los tres puntos. Word y Excel se descargan al tocarlos. | Eyder pidió descargar sin abrir. Con expandir y las tres acciones de siempre eran cinco y sintió que eran muchos; expandir sobraba, porque tocar el archivo ya lo abre. |
 | 258 | **(30 dic) Una pregunta leída y sin contestar deja el contorno azul en el chat.** Se quita al contestar, con mensaje o reacción. Se puede apagar en Configuración > Chat, por equipo. | Lo pidió Eyder: leer un mensaje no es lo mismo que contestarlo. Se reconoce por el signo de interrogación al final, sin leer ni interpretar nada más. |
-| 259 | **(30 dic) El menú tiene una raya; lo de abajo se recoge.** Abajo van Buscar y el modo claro u oscuro. | Idea de Eyder, vista en WhatsApp. Empieza abierto para que nadie pierda la lupa. |
+| 259 | **(30 dic) El menú tiene una raya; lo de abajo se recoge.** Abajo va Buscar. El modo claro u oscuro se queda abajo, arriba de mi foto. | Idea de Eyder, vista en WhatsApp; la luna la pidió donde estaba. Empieza abierto para que nadie pierda la lupa. |
 | 260 | **(30 dic) Fondo «Año nuevo» con fuegos artificiales dibujados sobre una foto.** La foto se generó con Higgsfield. | Eyder pidió una ciudad de noche con fuegos. Dibujarlos en vez de poner un video pesa menos y nunca se repite igual. |
 
 ## Referencias que se consultaron

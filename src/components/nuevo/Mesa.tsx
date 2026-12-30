@@ -172,11 +172,11 @@ export function Mesa({ tablero, ...p }: Props) {
                   <button type="button" className="n-cuatro" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={p.alBuscar}>
                     <Icono i="lupa" />
                   </button>
-                  <button type="button" className="n-luz" aria-label={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} title={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} onClick={a.alTema}>
-                    <Icono i={a.tema === "claro" ? "sol" : "luna"} />
-                  </button>
                 </div>
               </div>
+              <button type="button" className="n-luz" aria-label={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} title={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} onClick={a.alTema}>
+                <Icono i={a.tema === "claro" ? "sol" : "luna"} />
+              </button>
             </>
           )}
           <MenuYo yo={p.yo} apariencia={a} alInicio={p.alInicio} alConfigurar={p.alConfigurar} />
