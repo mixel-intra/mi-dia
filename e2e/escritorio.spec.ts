@@ -1,26 +1,22 @@
-// El tablero en escritorio (1280 px): casos de docs/02, secciones 1 y 2, en el navegador.
+// Mover, palomear, deshacer y archivar en escritorio (1280 px): docs/02, secciones 1 y 2.
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { abrirTablero, alFinalDe, arrastrarConRaton, aviso, columna, ficha, tableroCompleto, titulos } from "./ayudas";
 
 test.beforeEach(async ({ page }) => {
-  await abrirTablero(page);
+  await abrirTablero(page, "?nuevo");
 });
 
-test("cinco columnas fijas con su conteo", async ({ page }) => {
-  await expect(page.locator(".column:not(.is-hidden) .col-head h2")).toHaveText(["Recibidos", "Por hacer", "Hoy", "En revisión", "Hecho"]);
+test("cinco columnas con su conteo; vacías, Recibidos no sale", async ({ page }) => {
+  const nombres = page.locator(".column h2");
+  await expect(nombres).toHaveText(["Recibidos", "Por hacer", "Hoy", "En revisión", "Hecho"]);
   await expect(columna(page, "todo").locator(".count")).toHaveText("4");
   await expect(columna(page, "done").locator(".count")).toHaveText("3");
-  await expect(columna(page, "inbox").locator(".col-add")).toHaveCount(0); // Recibidos no tiene «+»
-  await expect(page.locator(".eyebrow .fecha-larga")).toHaveText("martes, 1 de diciembre");
-  await expect(ficha(page, "Onboarding de cliente nuevo").locator(".due")).toHaveText("Venció ayer");
-});
+  await expect(ficha(page, "Onboarding de cliente nuevo")).toContainText("Era para ayer");
 
-test("Recibidos vacío se oculta", async ({ page }) => {
-  await abrirTablero(page, "?vacio");
-  await expect(columna(page, "inbox")).toBeHidden();
-  await expect(columna(page, "todo").locator(".empty")).toHaveText("Sin pendientes.");
-  await expect(columna(page, "done").locator(".empty")).toHaveText("Lo que termines aparece aquí.");
+  await abrirTablero(page, "?nuevo&vacio");
+  await expect(nombres).toHaveText(["Por hacer", "Hoy", "En revisión", "Hecho"]);
+  await expect(page.locator(".card")).toHaveCount(0);
 });
 
 test("palomita en Hoy → Hecho arriba; otra vez → regresa a Hoy; Deshacer deja todo igual", async ({ page }) => {
@@ -91,7 +87,13 @@ test("Esc cancela el arrastre", async ({ page }) => {
   expect(await tableroCompleto(page)).toEqual(antes);
 });
 
-test("teclado: Mayús + flechas mueve; Mayús + ← en Por hacer no hace nada; Enter abre", async ({ page }) => {
+test("el aviso se va solo a los 5 segundos", async ({ page }) => {
+  await ficha(page, "Contrato de iguala").getByRole("button", { name: "Marcar como hecho" }).click();
+  await expect(aviso(page)).toBeVisible();
+  await expect(aviso(page)).toHaveCount(0, { timeout: 7000 });
+});
+
+test("con el teclado: Mayús + flechas mueve y lo anuncia; Mayús + ← en Por hacer no hace nada", async ({ page }) => {
   const antes = await tableroCompleto(page);
   const f = ficha(page, "Definir oferta de enero");
   await f.focus();
@@ -100,150 +102,83 @@ test("teclado: Mayús + flechas mueve; Mayús + ← en Por hacer no hace nada; E
 
   await page.keyboard.press("Shift+ArrowRight");
   expect(await titulos(page, "doing")).toContain("Definir oferta de enero: garantía y bonos");
-  await expect(ficha(page, "Definir oferta de enero")).toBeFocused();
+  await expect(f).toBeFocused();
   await expect(page.locator(".sr-only[aria-live=assertive]")).toContainText("Definir oferta de enero: garantía y bonos: Hoy, posición 2 de 5");
-
   await page.keyboard.press("Shift+ArrowUp");
   expect((await titulos(page, "doing"))[0]).toBe("Definir oferta de enero: garantía y bonos");
+});
 
+test("con el avance en 100 pasa a Hecho; Deshacer la regresa a Hoy", async ({ page }) => {
+  const f = ficha(page, "Flujo de WhatsApp");
+  await f.click();
+  await page.locator(".n-panel").getByRole("button", { name: /^Más detalles/ }).click();
+  await page.locator(".n-panel").getByLabel("Avance", { exact: true }).focus();
+  await page.keyboard.press("End");
+  await expect(columna(page, "done")).toContainText("Flujo de WhatsApp");
+  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
+  await expect(columna(page, "doing")).toContainText("Flujo de WhatsApp");
+});
+
+test("la caja de Hecho archiva todo menos lo de hoy, con Deshacer; si no hay nada, lo dice", async ({ page }) => {
+  const antes = await titulos(page, "done");
+  expect(antes).toHaveLength(3);
+  const caja = columna(page, "done").getByRole("button", { name: "Archivar lo hecho" });
+  await caja.click();
+  await expect.poll(() => titulos(page, "done")).toEqual(["Conciliar pagos de noviembre"]);
+  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
+  await expect.poll(() => titulos(page, "done")).toEqual(antes);
+  await caja.click();
+  await expect.poll(() => titulos(page, "done")).toHaveLength(1);
+  await caja.click();
+  await expect(aviso(page)).toContainText("Nada que archivar");
+});
+
+test("lo que cierro y pide visto bueno queda en espera y no se archiva", async ({ page }) => {
+  await abrirTablero(page, "?nuevo&espera");
+  const f = ficha(page, "Aprobar el presupuesto de pauta");
+  await f.getByRole("button", { name: "Marcar como hecho" }).click();
+  await expect(columna(page, "done")).toContainText("Aprobar el presupuesto de pauta");
+  await expect(f).toContainText("lo está revisando");
+  await columna(page, "done").getByRole("button", { name: "Archivar lo hecho" }).click();
+  await expect(aviso(page)).toContainText("Se archivaron 2");
+  await expect(f).toBeVisible();
+});
+
+test("una recibida que urge deja de urgir al moverla", async ({ page }) => {
+  const f = ficha(page, "Aprobar el presupuesto de pauta");
+  await expect(f.locator(".n-meta")).toContainText("De Diego");
+  await expect(f.locator(".n-meta")).toContainText("Urge");
+  await f.focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect(columna(page, "todo")).toContainText("Aprobar el presupuesto de pauta");
+  await expect(f.locator(".n-meta")).not.toContainText("Urge");
+  await expect(f.locator(".n-meta")).toContainText("De Diego");
+});
+
+test("con un filtro puesto, lo que creo lleva esa etiqueta y queda a la vista", async ({ page }) => {
+  await page.locator(".n-filtrar").click();
+  await page.locator(".n-pop [role^=menuitem]", { hasText: "Finanzas" }).click();
+  await page.keyboard.press("n");
+  await page.keyboard.type("Pagar la luz");
   await page.keyboard.press("Enter");
-  await expect(page.locator("dialog.hoja")).toBeVisible();
-  await expect(page.locator("dialog.hoja .kicker")).toHaveText("Hoy");
+  await expect(ficha(page, "Pagar la luz")).toContainText("Finanzas");
 });
 
-test("«+» en Hoy: Enter guarda arriba, vacío no crea, Esc cancela, salir del campo guarda", async ({ page }) => {
-  await columna(page, "doing").getByRole("button", { name: "Nuevo pendiente en Hoy" }).click();
-  const campo = columna(page, "doing").locator(".composer textarea");
-  await expect(campo).toBeFocused();
-  await campo.fill("Llamar   al banco");
-  await campo.press("Enter");
-  expect((await titulos(page, "doing"))[0]).toBe("Llamar al banco");
-  await expect(columna(page, "doing").locator(".count")).toHaveText("5");
+/** ¿El lienzo del confeti tiene algo pintado? */
+const hayConfeti = (page: Page) =>
+  page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>("canvas.confeti");
+    return Boolean(c?.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0));
+  });
 
-  await campo.press("Enter"); // vacío: nada
-  await expect(columna(page, "doing").locator(".count")).toHaveText("5");
-
-  await campo.fill("Se cancela");
-  await campo.press("Escape");
-  await expect(columna(page, "doing").locator(".composer")).toHaveCount(0);
-  expect(await titulos(page, "doing")).not.toContain("Se cancela");
-
-  await columna(page, "review").getByRole("button", { name: "Nuevo pendiente en En revisión" }).click();
-  await columna(page, "review").locator(".composer textarea").fill("Guardar al salir");
-  await page.locator(".top h1").click();
-  await expect(columna(page, "review").locator(".composer")).toHaveCount(0);
-  expect((await titulos(page, "review"))[0]).toBe("Guardar al salir");
-});
-
-test("«Nuevo» crea con detalle; Deshacer lo quita", async ({ page }) => {
-  await page.getByRole("button", { name: "Nuevo pendiente", exact: true }).click();
-  const hoja = page.locator("dialog.hoja");
-  await expect(hoja.getByRole("button", { name: "Agregar" })).toBeVisible();
-  await expect(hoja.getByRole("button", { name: "Cancelar" })).toBeVisible();
-  // Paquete 1, punto 3: título, «Para» y «Más detalles» cerrado; por defecto va a Por hacer.
-  await expect(hoja.locator(".kicker")).toHaveText("Nuevo en Por hacer");
-  await expect(hoja.getByLabel("Para")).toHaveValue("");
-  await expect(hoja.getByLabel("Notas")).toBeHidden();
-
-  await hoja.getByLabel("Título").fill("Preparar la junta del lunes");
-  await hoja.locator(".kicker").click();
-  await hoja.locator(".col-pick label", { hasText: "Hoy" }).click();
-  await expect(hoja.locator(".kicker")).toHaveText("Nuevo en Hoy");
-  await hoja.locator("summary", { hasText: "Más detalles" }).click();
-  await hoja.getByLabel("Notas").fill("Llevar números de noviembre");
-  await hoja.locator("#fTagIn").fill("ventas");
-  await hoja.locator("#fTagIn").press("Enter");
-  await expect(hoja.locator("#fTagIn")).toHaveValue("Ventas");
-  await hoja.getByRole("button", { name: "Agregar" }).click();
-
-  await expect(hoja).toHaveCount(0);
-  expect((await titulos(page, "doing"))[0]).toBe("Preparar la junta del lunes");
-  const nueva = ficha(page, "Preparar la junta del lunes");
-  await expect(nueva.locator(".tag")).toHaveText("Ventas");
-  await expect(aviso(page)).toContainText("Agregado a Hoy");
-  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
-  await expect(ficha(page, "Preparar la junta del lunes")).toHaveCount(0);
-});
-
-test("«Nuevo»: sin título no se crea; Esc pregunta antes de perder lo escrito (decisión 112); N abre la hoja", async ({ page }) => {
-  await page.keyboard.press("n");
-  const hoja = page.locator("dialog.hoja");
-  await expect(hoja).toBeVisible();
-  await hoja.getByRole("button", { name: "Agregar" }).click();
-  await expect(hoja).toHaveCount(0);
-  await expect(columna(page, "todo").locator(".count")).toHaveText("4");
-
-  // Vacía: Esc solo la cierra.
-  await page.keyboard.press("n");
-  await expect(hoja).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(hoja).toHaveCount(0);
-
-  // Con algo escrito: Esc o clic fuera preguntan; «Seguir editando» regresa con lo escrito.
-  await page.keyboard.press("n");
-  await hoja.getByLabel("Título").fill("No va");
-  await page.keyboard.press("Escape");
-  const pregunta = hoja.getByRole("alertdialog", { name: "¿Agregar este pendiente?" });
-  await expect(pregunta).toBeVisible();
-  await expect(pregunta.getByRole("button", { name: "Agregar" })).toBeFocused();
-  await pregunta.getByRole("button", { name: "Seguir editando" }).click();
-  await expect(hoja.getByLabel("Título")).toHaveValue("No va");
-  await page.mouse.click(10, 790); // fuera de la hoja
-  await expect(pregunta).toBeVisible();
-  await page.mouse.click(10, 790); // con la pregunta a la vista, clic fuera no hace nada
-  await expect(pregunta).toBeVisible();
-  await pregunta.getByRole("button", { name: "Descartar" }).click();
-  await expect(hoja).toHaveCount(0);
-  await expect(ficha(page, "No va")).toHaveCount(0);
-
-  // Con alguien en «Para», la pregunta dice a quién y «Enviar» la envía.
-  await page.keyboard.press("n");
-  await hoja.getByLabel("Título").fill("Cotizar el salón");
-  await hoja.getByLabel("Para").selectOption({ label: "Ana Ríos" });
-  await page.mouse.click(10, 790);
-  await hoja.getByRole("alertdialog", { name: "¿Enviar a Ana Ríos?" }).getByRole("button", { name: "Enviar" }).click();
-  await expect(hoja).toHaveCount(0);
-  await expect(aviso(page)).toContainText("Enviado a Ana Ríos");
-  await expect(ficha(page, "Cotizar el salón")).toHaveCount(0);
-});
-
-test("hoja de la ficha: vista limpia, Más detalles, cambiar título y columna desde su nombre", async ({ page }) => {
-  await ficha(page, "Cotizar licencias de CRM").click();
-  const hoja = page.locator("dialog.hoja");
-  await expect(hoja.locator(".kicker")).toHaveText("Por hacer");
-  await expect(hoja.locator(".kicker")).toBeFocused(); // sin palomita en escritorio, el foco va al nombre de la columna
-  await expect(hoja.getByLabel("Notas")).toBeHidden(); // «Más detalles» cerrado
-  await hoja.locator("summary", { hasText: "Más detalles" }).click();
-  await expect(hoja.getByLabel("Notas")).toBeVisible();
-  await expect(hoja.getByRole("button", { name: "Eliminar pendiente" })).toBeVisible();
-
-  await hoja.getByLabel("Título").fill("Cotizar licencias de CRM y de correo");
-  await hoja.locator(".kicker").click();
-  await hoja.locator(".col-pick label", { hasText: "Revisión" }).click();
-  await expect(hoja.locator(".kicker")).toHaveText("En revisión");
-  await page.keyboard.press("Escape"); // en escritorio ya no hay palomita (decisión 187)
-  await expect(hoja).toHaveCount(0);
-  expect((await titulos(page, "review"))[0]).toBe("Cotizar licencias de CRM y de correo");
-  await expect(aviso(page)).toContainText("Movido a En revisión");
-
-  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
-  expect(await titulos(page, "todo")).toContain("Cotizar licencias de CRM para 2027");
-});
-
-test("eliminar y Deshacer", async ({ page }) => {
-  const antes = await tableroCompleto(page);
-  await ficha(page, "Agendar sesión de fotos").click();
-  const hoja = page.locator("dialog.hoja");
-  await hoja.locator("summary").click();
-  await hoja.getByRole("button", { name: "Eliminar pendiente" }).click();
-  await expect(ficha(page, "Agendar sesión de fotos")).toHaveCount(0);
-  await expect(aviso(page)).toContainText("Pendiente eliminado");
-  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
-  await expect.poll(() => tableroCompleto(page)).toEqual(antes);
-});
-
-test("el aviso se va solo a los 5 segundos", async ({ page }) => {
+test("la palomita suelta confeti; con movimiento reducido, no", async ({ page }) => {
   await ficha(page, "Contrato de iguala").getByRole("button", { name: "Marcar como hecho" }).click();
-  await expect(aviso(page)).toBeVisible();
-  await expect(aviso(page)).toHaveCount(0, { timeout: 7000 });
+  await expect.poll(() => hayConfeti(page)).toBe(true);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await abrirTablero(page, "?nuevo");
+  await ficha(page, "Contrato de iguala").getByRole("button", { name: "Marcar como hecho" }).click();
+  await expect(aviso(page)).toContainText("Marcado como hecho");
+  await page.waitForTimeout(300);
+  expect(await hayConfeti(page)).toBe(false);
 });

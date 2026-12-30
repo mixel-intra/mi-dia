@@ -1,18 +1,16 @@
-// El tablero en teléfono (390 px, pantalla táctil): una columna a la vez, el título dice cuál
-// y deja cambiarla (paquete 2, punto 5), y arrastre manteniendo presionado.
+// Arrastrar con el dedo en teléfono (390 px): se levanta al mantener presionado (docs/02, sección 2).
 
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTablero, columna, ficha, titulos } from "./ayudas";
+import { abrirTablero, ficha, titulos } from "./ayudas";
 
 test.beforeEach(async ({ page }) => {
-  await abrirTablero(page);
+  await abrirTablero(page, "?nuevo");
 });
 
-/** En teléfono el título es la columna: se toca y se elige otra de la lista (paquete 2, punto 5). */
+/** Los puntitos llevan a cada columna. */
 async function irA(page: Page, nombre: string) {
-  await page.locator(".col-switch").click();
-  await page.locator(".col-menu button", { hasText: nombre }).click();
-  await expect(page.locator(".col-switch span").first()).toHaveText(nombre);
+  await page.getByRole("button", { name: `Ir a ${nombre}` }).tap();
+  await expect(page.getByRole("button", { name: `Ir a ${nombre}` })).toHaveAttribute("aria-current", "true");
   await page.waitForTimeout(600);
 }
 
@@ -31,30 +29,6 @@ async function tocar(page: Page) {
     },
   };
 }
-
-test("una columna a la vez; el título dice cuál y la cambia", async ({ page }) => {
-  await expect(page.locator("nav.segments")).toHaveCount(0);
-  const titulo = page.locator(".col-switch");
-  await expect(titulo).toBeVisible();
-  await expect(titulo).toHaveText("Recibidos2");
-  await expect(page.locator(".eyebrow")).toContainText("Mi día · mar 1 de dic");
-  await expect(page.locator(".top-actions > .btn-primary")).toBeHidden(); // «Nuevo» ahora es el «+» flotante
-  await expect(page.locator("button.fab")).toBeVisible();
-
-  await titulo.click();
-  await expect(page.locator(".col-menu button")).toHaveText(["Recibidos2", "Por hacer4", "Hoy4", "En revisión2", "Hecho3", "Enviados1/6"]);
-  await page.locator(".col-menu button", { hasText: "Hoy" }).click();
-  await expect(titulo).toHaveText("Hoy4");
-  // El desplazamiento es suave (≈ 500 ms) y el título cambia a medio camino: se mide al llegar.
-  await expect
-    .poll(async () => {
-      const hoy = (await columna(page, "doing").boundingBox())!;
-      return hoy.x + hoy.width;
-    })
-    .toBeLessThan(390);
-  expect((await columna(page, "doing").boundingBox())!.x).toBeGreaterThan(0);
-  await expect(page.locator(".foot .hint")).toBeHidden();
-});
 
 test("mantener presionado y arrastrar con el dedo reacomoda la ficha", async ({ page }) => {
   await irA(page, "Por hacer");
@@ -94,17 +68,6 @@ test("deslizar rápido con el dedo no levanta la ficha", async ({ page }) => {
   await page.waitForTimeout(300);
   await expect(page.locator(".ghost")).toHaveCount(0);
   expect(await titulos(page, "todo")).toEqual(antes);
-});
-
-test("la hoja sale desde abajo", async ({ page }) => {
-  await irA(page, "Por hacer");
-  await ficha(page, "Armar caso de éxito").click();
-  const hoja = page.locator("dialog.hoja");
-  await expect(hoja.locator(".grabber")).toBeVisible();
-  await page.waitForTimeout(400);
-  const caja = (await hoja.boundingBox())!;
-  expect(Math.round(caja.y + caja.height)).toBeGreaterThanOrEqual(843);
-  expect(caja.width).toBe(390);
 });
 
 test("con el dedo en el borde, el tablero se recorre y la ficha cambia de columna", async ({ page }) => {

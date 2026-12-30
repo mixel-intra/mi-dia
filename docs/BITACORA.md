@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Pruebas solo del diseño vigente
+**Hecho:** se quitaron las pruebas de navegador del diseño anterior y lo que sigue vivo se reescribió contra el nuevo (`escritorio`, `teclado`, `telefono`, `voz`, `sin-conexion`, `enviadas` y `configuracion` en `e2e/`). De 333 pasan a ser 124; en una Mac, de 3 minutos a 1.2.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 271.
+**Dudas para Mixel o Eyder:** cuándo se retira `/?antes`, que ya no tiene pruebas de navegador.
+**Siguiente paso:** publicar cuando Mixel lo pida.
+
+---
+
 ## 2026-12-30 · Cumpleaños y aniversarios
 **Hecho:** la sorpresa llega al tablero, se abre a pantalla completa y deja un recuerdo hasta que acabe el día (`Sorpresa.tsx`, `pixeles.ts`, `sorpresas.ts`), en compu y teléfono. Las fechas están en el secreto `FECHAS_DEL_EQUIPO`.
 **Falta de esta fase:** verlo en un iPhone de verdad y oír la música ahí.
