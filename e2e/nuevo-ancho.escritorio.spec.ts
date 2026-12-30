@@ -1,7 +1,9 @@
-// En un monitor grande el tablero usa todo el ancho (docs/02, sección 52).
+// En un monitor grande el tablero usa el ancho, con aire a los lados (docs/02, sección 52).
 import { expect, test, type Page } from "@playwright/test";
 import { abrirTablero, ficha } from "./ayudas";
 
+/** El aire a cada lado de la ventana: 28 px y, desde 1540, crece sin pasar del 5 %. */
+const aire = (ancho: number) => Math.round(Math.max(28, Math.min((ancho - 1400) * 0.2, ancho * 0.05)));
 const COLUMNAS = ["inbox", "todo", "doing", "review", "done"];
 const caja = async (page: Page, sel: string) => (await page.locator(sel).boundingBox())!;
 const orillas = async (page: Page, sel: string) => {
@@ -23,12 +25,12 @@ for (const [ancho, alto] of [
   [1920, 1080],
   [3008, 1692],
 ]) {
-  test(`a ${ancho} px la ventana llega a las orillas y las cinco columnas siguen a la vista`, async ({ page }) => {
+  test(`a ${ancho} px la ventana deja aire a los lados y las cinco columnas siguen a la vista`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     await abrirTablero(page, "?nuevo");
-    await expect.poll(() => orillas(page, ".n-win")).toEqual({ izq: 28, der: ancho - 28 });
-    // 28 de margen, 68 del menú y 26 de aire; a la derecha, 26 y 28.
-    const [izq, der] = [28 + 68 + 26, ancho - 28 - 26];
+    await expect.poll(() => orillas(page, ".n-win")).toEqual({ izq: aire(ancho), der: ancho - aire(ancho) });
+    // El aire, 68 del menú y 26 de margen; a la derecha, 26 y el aire.
+    const [izq, der] = [aire(ancho) + 68 + 26, ancho - aire(ancho) - 26];
     await llenan(page, izq, der);
 
     await page.getByRole("button", { name: /^Chats/ }).click();
@@ -42,11 +44,30 @@ for (const [ancho, alto] of [
   });
 }
 
+for (const [ancho, lado] of [
+  [1440, 28],
+  [1800, 80],
+  [3008, 150],
+]) {
+  test(`a ${ancho} px quedan ${lado} px libres a cada lado y la foto se ve pareja a través de la ventana`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 1000 });
+    await abrirTablero(page, "?nuevo");
+    await expect.poll(() => orillas(page, ".n-win")).toEqual({ izq: lado, der: ancho - lado });
+    // La copia desenfocada empieza donde la foto: su esquina más su desplazamiento dan lo mismo.
+    const foto = await page.evaluate(() => {
+      const x = (sel: string) => parseFloat(getComputedStyle(document.querySelector(sel)!).backgroundPositionX);
+      const win = document.querySelector(".n-win")!.getBoundingClientRect().left;
+      return { fondo: x(".n-foto"), ventana: win - 90 + x(".n-vid") };
+    });
+    expect(foto.ventana).toBeCloseTo(foto.fondo, 0);
+  });
+}
+
 test("con Chats y una ficha abiertos, si no caben las cinco, la ficha abierta queda a la vista", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await abrirTablero(page, "?nuevo");
   await page.getByRole("button", { name: /^Chats/ }).click();
-  await llenan(page, 28 + 68 + 26 + 284, 1920 - 28 - 26);
+  await llenan(page, aire(1920) + 68 + 26 + 284, 1920 - aire(1920) - 26);
   const ultima = page.locator("#col-done .card").first();
   const titulo = (await ultima.locator(".title").textContent())!;
   await ultima.click();
@@ -57,13 +78,14 @@ test("en Equipo, la última persona sigue a la vista con Chats o un chat abierto
   await page.setViewportSize({ width: 3008, height: 1692 });
   await abrirTablero(page, "?nuevo&muchos");
   await page.getByRole("button", { name: /^Equipo/ }).click();
+  const der = 3008 - aire(3008) - 26;
   const ultima = () => orillas(page, ".n-equipo > .n-persona >> nth=-1").then((c) => c.der);
   // Llena la mesa: a lo mucho sobran los píxeles del redondeo.
-  await expect.poll(ultima).toBeGreaterThan(2954 - 8);
+  await expect.poll(ultima).toBeGreaterThan(der - 8);
   await page.getByRole("button", { name: /^Chats/ }).click();
-  await expect.poll(ultima).toBeLessThanOrEqual(2954);
-  await expect.poll(ultima).toBeGreaterThan(2954 - 8);
+  await expect.poll(ultima).toBeLessThanOrEqual(der);
+  await expect.poll(ultima).toBeGreaterThan(der - 8);
   await page.locator(".n-equipo .n-hd").first().click();
   await expect(page.locator(".n-panel")).toBeVisible();
-  await expect.poll(ultima).toBeLessThanOrEqual(2954 - 448);
+  await expect.poll(ultima).toBeLessThanOrEqual(der - 448);
 });

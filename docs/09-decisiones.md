@@ -300,6 +300,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 269 | **(30 dic) Cumpleaños y aniversario son una sorpresa de pixeles que se abre, solo para quien cumple.** Un pastel o un edificio con un piso por año; luego se quedan en la orilla de la ventana hasta que acabe el día. | Eyder eligió la muestra. Llegan al encabezado sin tapar nada y no piden nada; la música solo suena al picar. |
 | 270 | **(30 dic) Las fechas del equipo van en un secreto de GitHub, no en el código ni en una migración.** | El repositorio es público y son datos personales. A cada pantalla llegan solo las suyas. |
 | 271 | **(30 dic) `pnpm e2e` revisa solo el diseño vigente.** Se quitan las pruebas del anterior (`/?antes`), que ya nadie usa, y lo que sigue vivo pasa al nuevo: arrastrar, teclado, sin conexión, notas de voz, lo enviado, etiquetas y archivo. `/?antes` se queda sin pruebas de navegador. | Eran 241 de 333 y dos tercios del tiempo de cada revisión. Al cambiar un diseño, sus pruebas se van con él. | M |
+| 272 | **(30 dic) La ventana deja aire a los lados: 28 px hasta 1540 de pantalla y de ahí crece, sin pasar del 5 %.** Corrige la 261, que la llevaba a 28 px de la orilla en cualquier pantalla. | Lo pidió Mixel al verlo en su laptop de 1800 px: «se pasó un poquito». Crece con la pantalla para que se note igual en la laptop y en el monitor de 3008, y no quita lugar en pantallas chicas, donde las cinco columnas apenas caben. |
 
 ## Referencias que se consultaron
 

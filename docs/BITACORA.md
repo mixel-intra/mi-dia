@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Aire a los lados
+**Hecho:** la ventana deja más aire a los lados desde 1540 px de pantalla (`--n-l` en `nuevo.css`), con sus pruebas en `e2e/nuevo-ancho.escritorio.spec.ts`.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 272.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Mixel lo pida.
+
+---
+
 ## 2026-12-30 · Pruebas solo del diseño vigente
 **Hecho:** se quitaron las pruebas de navegador del diseño anterior y lo que sigue vivo se reescribió contra el nuevo (`escritorio`, `teclado`, `telefono`, `voz`, `sin-conexion`, `enviadas` y `configuracion` en `e2e/`). De 333 pasan a ser 124; en una Mac, de 3 minutos a 1.2.
 **Falta de esta fase:** nada.
