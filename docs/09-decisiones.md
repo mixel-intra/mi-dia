@@ -289,6 +289,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 258 | **(30 dic) Una pregunta leída y sin contestar deja el contorno azul en el chat.** Se quita al contestar, con mensaje o reacción. Se puede apagar en Configuración > Chat, por equipo. | Lo pidió Eyder: leer un mensaje no es lo mismo que contestarlo. Se reconoce por el signo de interrogación al final, sin leer ni interpretar nada más. |
 | 259 | **(30 dic) El menú tiene una raya; lo de abajo se recoge.** Abajo va Buscar. El modo claro u oscuro se queda abajo, arriba de mi foto. | Idea de Eyder, vista en WhatsApp; la luna la pidió donde estaba. Empieza abierto para que nadie pierda la lupa. |
 | 260 | **(30 dic) Fondo «Año nuevo» con fuegos artificiales dibujados sobre una foto.** La foto se generó con Higgsfield. | Eyder pidió una ciudad de noche con fuegos. Dibujarlos en vez de poner un video pesa menos y nunca se repite igual. |
+| 261 | **(30 dic) La ventana y las columnas usan todo el ancho del monitor.** Se quitan el tope de 1560 px de la ventana y el de 420 px de las columnas; desde 1850 px, al abrir Chats o una ficha las columnas se angostan en vez de salirse. | Lo pidió Mixel: en un monitor de 3008 px sobraba casi media pantalla y, con Chats abierto, las columnas quedaban cortadas. El tope era del diseño anterior y se había quedado; además corría la foto del vidrio respecto a la de atrás. |
 
 ## Referencias que se consultaron
 
