@@ -3,14 +3,20 @@
 // La columna de Chats: una persona, un renglón. Se abre junto al menú y el tablero se recorre.
 
 import { useState } from "react";
-import { buscarMensajes, cuandoCorto, llano, personasPorReciente, ultimaLinea } from "@/lib/tablero/chats";
+import { buscarMensajes, cuandoCorto, llano, personasPorReciente, preguntasSinContestar, ultimaLinea } from "@/lib/tablero/chats";
 import { esperaVistoBueno } from "@/lib/tablero/delegar";
+import { CLAVES_NUEVO } from "@/lib/tablero/nuevo";
+import { useGuardado } from "../tablero/useGuardado";
 import { Cara, Icono } from "./iconos";
 import { primero, useMundo } from "./mundo";
+
+const NINGUNA: ReadonlySet<string> = new Set();
 
 export function ListaChats({ abierta, alCerrar }: { abierta: boolean; alCerrar: () => void }) {
   const { personas, chat, enviados, nombre, yo, zona, hoy, pila, ir, irAMensaje, recien } = useMundo();
   const [texto, setTexto] = useState("");
+  const [recordar] = useGuardado(CLAVES_NUEVO.preguntas);
+  const preguntas = recordar === "0" ? NINGUNA : preguntasSinContestar(chat, yo);
   const q = llano(texto);
   const gente = personasPorReciente(personas, chat).filter((x) => llano(x.persona.name).includes(q));
   const mensajes = buscarMensajes(chat, texto);
@@ -55,7 +61,7 @@ export function ListaChats({ abierta, alCerrar }: { abierta: boolean; alCerrar: 
                 <span className={`n-lin${sinLeer ? " v" : ""}`}>
                   <span className="tx">{ultimo ? ultimaLinea(ultimo, yo, p.name) : "Escribirle"}</span>
                   {revisar ? <i className="n-punto a" role="img" aria-label="Por revisar" /> : null}
-                  {sinLeer ? <i className="n-punto" role="img" aria-label="Sin leer" /> : null}
+                  {sinLeer ? <i className="n-punto" role="img" aria-label="Sin leer" /> : preguntas.has(p.id) ? <i className="n-punto hueco" role="img" aria-label="Te preguntó algo" title="Te preguntó algo" /> : null}
                 </span>
               </span>
             </button>

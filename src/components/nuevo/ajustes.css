@@ -36,7 +36,7 @@ html[data-nuevo="claro"] .n-aj-seg [aria-checked="true"] { background: #fff; box
 .n-aj-int .n-rango::-moz-range-track { height: 8px; border-radius: 4px; background: var(--pista); }
 .n-aj-int .n-rango::-moz-range-progress { background: none; }
 
-.n-aj-not .n-anima { min-height: 44px; padding: 0; font-size: 15px; }
+:is(.n-aj-not, .n-aj-chat) .n-anima { min-height: 44px; padding: 0; font-size: 15px; }
 .settings .n-sw { padding: 0; border: 0; background: color-mix(in srgb, var(--n-ink) 20%, transparent); cursor: pointer; }
 .settings .n-sw[aria-checked="true"] { background: var(--n-azul); }
 .n-aj-not .n-hora { padding: 0; }

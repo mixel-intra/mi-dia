@@ -2138,11 +2138,12 @@ export function Tablero({
   // Esc sin nada abierto regresa al inicio (decisión 184). Se mira antes que nadie (captura):
   // si el mismo Esc va a cerrar una hoja, un menú o una lista, aquí todavía se ven abiertos.
   // En concentración, Esc sale de ella; a media arrastrada, la cancela.
+  // La flecha del menú (.n-menos) no cuenta: está desplegada casi siempre y no tapa nada.
   useEffect(() => {
     const alTeclear = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || enHomeRef.current || arrastrando()) return;
       if (document.documentElement.classList.contains("focus")) return;
-      if (document.querySelector('dialog[open], .menu-wrap .menu, .campana-wrap .menu, [role="menu"], [role="listbox"], .app [aria-expanded="true"]')) return;
+      if (document.querySelector('dialog[open], .menu-wrap .menu, .campana-wrap .menu, [role="menu"], [role="listbox"], .app [aria-expanded="true"]:not(.n-menos)')) return;
       if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
       e.preventDefault();
       if (chatsAbiertosRef.current) return setChatsAbiertos(false);
