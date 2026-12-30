@@ -44,6 +44,60 @@ test("cinco fotos seguidas van juntas; se recorren con flechas, tira y teclado",
   await expect(panel(page).locator(".n-mos")).toBeVisible();
 });
 
+test("al pasar encima de un archivo hay dos iconos: descargar sin abrir y los tres puntos con lo demás", async ({ page }) => {
+  await chatCon(page, /Ana Ríos/);
+  await panel(page).getByLabel("Archivos para enviar").setInputFiles(pdf());
+  await panel(page).getByRole("button", { name: "Enviar", exact: true }).click();
+  const m = panel(page).locator(".n-g", { hasText: "Brief hotel.pdf" });
+  const bajar = m.getByRole("link", { name: "Descargar Brief hotel.pdf" });
+  await page.mouse.move(5, 5);
+  await expect(bajar).toHaveCSS("opacity", "0");
+  await m.locator(".n-pieza").hover();
+  await expect(bajar).toHaveCSS("opacity", "1");
+  await expect(m.locator(".n-acs button")).toHaveCount(1);
+  await axe(page, "con descargar a la vista");
+  const [baja] = await Promise.all([page.waitForEvent("download"), bajar.click()]);
+  expect(baja.suggestedFilename()).toBe("Brief hotel.pdf");
+  await expect(visor(page)).toHaveCount(0);
+
+  const word = panel(page).locator(".n-g", { hasText: "Textos de la página.docx" });
+  const [otra] = await Promise.all([page.waitForEvent("download"), word.locator(".n-doc").click()]);
+  expect(otra.suggestedFilename()).toBe("Textos de la página.docx");
+  await expect(visor(page)).toHaveCount(0);
+  // Lo demás sigue ahí: reaccionar, responder y destacar.
+  await word.getByRole("button", { name: "Más del mensaje" }).click();
+  await expect(page.getByRole("group", { name: "Reaccionar" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Responder" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Destacar" }).click();
+  await expect(word.getByRole("button", { name: "Quitar de destacados" })).toBeVisible();
+});
+
+test("abierto en grande se reacciona, se destaca y se responde", async ({ page }) => {
+  await chatCon(page, /Ana Ríos/);
+  await panel(page).getByRole("button", { name: "Ver foto nieve.jpg" }).click();
+  const v = visor(page);
+  await page.waitForTimeout(600);
+  await v.getByRole("button", { name: "Reaccionar" }).click();
+  await v.getByRole("group", { name: "Reaccionar" }).getByRole("button", { name: "Me encanta" }).click();
+  await expect(v.getByRole("button", { name: "Reaccionar" })).toContainText("❤️");
+  // Esc cierra primero las reacciones.
+  await v.getByRole("button", { name: "Reaccionar" }).click();
+  await page.keyboard.press("Escape");
+  await expect(v.getByRole("group", { name: "Reaccionar" })).toHaveCount(0);
+  await expect(v).toBeVisible();
+  await v.getByRole("button", { name: "Destacar" }).click();
+  await expect(v.getByRole("button", { name: "Quitar de destacados" })).toHaveAttribute("aria-pressed", "true");
+  await axe(page, "visor con acciones");
+  // Cada foto lleva lo suyo.
+  await page.keyboard.press("ArrowRight");
+  await expect(v.getByRole("button", { name: "Destacar" })).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("ArrowLeft");
+  await v.getByRole("button", { name: "Responder" }).click();
+  await expect(v).toHaveCount(0);
+  await expect(panel(page).locator(".n-cita")).toContainText("Respondes a Ana");
+  await expect(panel(page).getByLabel("Tu respuesta")).toBeFocused();
+});
+
 test("un clic acerca la foto, otro la regresa; afuera se cierra", async ({ page }) => {
   await chatCon(page, /Ana Ríos/);
   await panel(page).getByRole("button", { name: "Ver foto nieve.jpg" }).click();

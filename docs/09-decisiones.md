@@ -285,6 +285,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 254 | **(29 dic) El estado dura lo que elijas y empieza en Hoy.** No se borra al vencer: deja de enseñarse. | Eyder lo pidió. Un estado viejo dice algo falso; por eso lo normal es que se quite solo. |
 | 255 | **(29 dic) El horario de notificaciones se muda a Configuración.** En el menú queda solo prender y apagar. | Eyder lo pidió: se ajusta una vez y estorbaba en el menú. |
 | 256 | **(29 dic) Dos detalles escondidos: el pixelito duerme con Hoy en ceros y «gracias» suelta brillitos.** Se descartaron «Hecho con amor», «Ya es tarde» y el aniversario. | Eyder los eligió. Salen por algo que hiciste, nunca piden nada. |
+| 257 | **(29 dic) En un archivo del chat salen dos iconos: descargar y tres puntos.** Lo demás va en los tres puntos. Word y Excel se descargan al tocarlos. | Eyder pidió descargar sin abrir. Con expandir y las tres acciones de siempre eran cinco y sintió que eran muchos; expandir sobraba, porque tocar el archivo ya lo abre. |
 
 ## Referencias que se consultaron
 

@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-29 · Descargar desde el chat
+**Hecho:** al pasar encima de un archivo, descargar y tres puntos con lo demás (`ConDescarga` en `Adjuntos.tsx`). Además, el buscador de Configuración > Archivo medía 230 px de alto; ya es de un renglón.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 257.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida.
+
+---
+
 ## 2026-12-29 · Configuración, globos de color y dos detalles
 **Hecho:** Configuración con Chat (color e intensidad de los globos), Notificaciones (el horario se mudó del menú) y Perfil con estado que dura lo que elijas. El pixelito duerme cuando Hoy queda en ceros y «gracias» suelta brillitos.
 **Falta de esta fase:** verlo en un iPhone de verdad.

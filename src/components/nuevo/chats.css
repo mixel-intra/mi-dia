@@ -307,8 +307,18 @@ dialog.n-buscar { overflow: hidden; }
 @keyframes n-gira { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
 .n-img .n-anillo { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; color: #fff; }
 
+/* Descargar, al pasar encima. Con el dedo no sale: tocar el archivo lo abre y ahí se descarga. */
+.n-pieza { position: relative; display: block; width: fit-content; max-width: 100%; }
+.n-baja { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: rgba(12, 14, 18, 0.74); color: #fff; opacity: 0; transition: opacity 0.16s, background 0.16s; }
+.n-pieza:is(:hover, :focus-within) .n-baja { opacity: 1; }
+.n-baja:hover { background: #0c0e12; }
+.n-baja:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.n-baja svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* Sin vista previa no hay dónde ponerlo sin tapar el nombre: la placa del tipo se vuelve descargar. */
+.n-pieza:has(> a.n-doc) .n-baja { top: 50%; left: 11px; right: auto; width: 36px; height: 36px; margin-top: -18px; border-radius: 10px; background: #2b2f38; }
+@media (hover: none) { .n-baja { display: none; } }
 .n-doc { display: block; width: 260px; max-width: 100%; border-radius: 15px; overflow: hidden; background: color-mix(in srgb, var(--n-ink) 7%, transparent); transition: background 0.2s; }
-button.n-doc:hover, .n-liga:hover { background: color-mix(in srgb, var(--n-ink) 11%, transparent); }
+a.n-doc:hover, button.n-doc:hover, .n-liga:hover { background: color-mix(in srgb, var(--n-ink) 11%, transparent); }
 .n-pag { display: block; width: 100%; height: 132px; object-fit: cover; object-position: top; background: #fff; transition: opacity 0.4s; }
 .n-doc.sube .n-pag { opacity: calc(0.35 + var(--av) * 0.65); }
 .n-arc { display: flex; align-items: center; gap: 10px; padding: 9px 11px; }

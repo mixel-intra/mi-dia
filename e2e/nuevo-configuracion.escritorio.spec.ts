@@ -110,3 +110,17 @@ test("escribo el estado y cierro con Esc: se guarda", async ({ page }) => {
   await configurar(page);
   await expect(ajustes(page).getByLabel("Estado", { exact: true })).toHaveValue("En juntas");
 });
+
+test("el buscador del Archivo es de un renglón y encuentra", async ({ page }) => {
+  await page.goto("/prueba?nuevo&tablero");
+  await page.getByRole("button", { name: "Archivar lo hecho" }).click();
+  await configurar(page, "Archivo");
+  const campo = ajustes(page).getByLabel("Buscar en el archivo");
+  expect((await ajustes(page).locator(".arch-search").boundingBox())!.height).toBeLessThan(50);
+  const filas = ajustes(page).locator(".arch-list li");
+  const todas = await filas.count();
+  expect(todas).toBeGreaterThan(1);
+  await campo.fill((await filas.first().locator("b").innerText()).slice(0, 14));
+  await expect.poll(() => filas.count()).toBeLessThan(todas);
+  await axe(page);
+});

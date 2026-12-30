@@ -26,13 +26,17 @@
 .n-varr, .n-vtira, .n-fle { z-index: 2; opacity: 0; transition: opacity 0.26s; }
 .n-visor.ya:not(.solo) :is(.n-varr, .n-vtira) { opacity: 1; }
 .n-visor.solo :is(.n-varr, .n-vtira, .n-fle) { visibility: hidden; opacity: 0; transition: opacity 0.26s, visibility 0s 0.26s; }
-.n-varr { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 0; pointer-events: none; }
-.n-varr > div { flex: 1; min-width: 0; text-align: center; line-height: 1.3; }
+.n-varr { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 0; pointer-events: none; }
+.n-vacs { display: flex; justify-self: end; }
+.n-varr > div { min-width: 0; text-align: center; line-height: 1.3; }
 .n-varr b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .n-varr small { font-size: 13px; color: var(--n-ink2); }
-.n-varr > .n-x { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; pointer-events: auto; }
-.n-varr > .n-x:hover { background: rgba(255, 255, 255, 0.12); }
-.n-varr .n-x svg, .n-fle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.n-varr .n-x { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; pointer-events: auto; }
+.n-vacs .n-x[aria-pressed="true"] svg { fill: currentColor; }
+.n-vacs .n-x > span { font-size: 20px; line-height: 1; }
+.n-vacs .n-claude { width: 21px; height: 14px; margin: 0; stroke: none; display: block; }
+.n-varr .n-x:hover { background: rgba(255, 255, 255, 0.12); }
+.n-varr .n-x > svg, .n-fle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .n-win .n-fle { position: absolute; top: calc(50% - 48px); width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(40, 44, 52, 0.72); color: #fff; cursor: pointer; }
 .n-fle.a { left: 18px; }
 .n-fle.b { right: 18px; }
@@ -60,6 +64,11 @@
 .n-mos .n-g:hover .n-fav { display: grid; color: #fff; }
 .n-win .n-mos .n-g > .n-rea { top: auto; bottom: 5px; left: 5px; right: auto; background: rgba(12, 14, 18, 0.74); color: #fff; }
 .n-mos .n-g.reac { margin-bottom: 0; }
+/* En la cuadrícula, descargar y los tres puntos van juntos. */
+.n-mos .n-pieza { width: 100%; height: 100%; }
+.n-mos .n-baja { top: 3px; right: 34px; width: 28px; height: 28px; border-radius: 50%; }
+.n-mos .n-baja svg { width: 15px; height: 15px; }
+.n-mos .n-g:hover .n-baja { opacity: 1; }
 
 /* ── Perfil ── */
 .n-win .n-phc .n-quien > button { display: flex; align-items: center; gap: 10px; max-width: 100%; min-height: 44px; padding: 3px 14px 3px 5px; border: 0; border-radius: 23px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.2s; }
@@ -167,4 +176,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.n-visor, .n-aura, .n-globo, .n-rea, .n-cars, .n-retrato) :is(*, *::before, *::after), .n-visor *, .n-aura, .n-rea { animation: none !important; transition-duration: 0.01ms !important; }
+}
+/* En el teléfono el título se queda con lo que dejan los botones. */
+@media (max-width: 700px) {
+  .n-varr { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px; padding-inline: 8px; }
+  .n-vacs .n-x { width: 42px; }
 }

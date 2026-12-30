@@ -53,7 +53,7 @@ test("varios a la vez: el PDF con su primera página y la hoja con su tipo, en o
   await expect(panel(page).locator(".n-bandeja li:not(.carga)")).toHaveCount(2);
   await expect(panel(page).locator(".n-bandeja img")).toHaveCount(1);
   await panel(page).getByRole("button", { name: "Enviar", exact: true }).click();
-  const docs = panel(page).locator("button.n-doc");
+  const docs = panel(page).locator(".n-pieza > .n-doc");
   await expect(docs).toHaveCount(2);
   await expect(docs.first()).toContainText("Brief hotel.pdf");
   await expect(docs.first().locator("img.n-pag")).toBeVisible();

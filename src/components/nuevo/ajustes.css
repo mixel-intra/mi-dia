@@ -12,7 +12,9 @@ html[data-nuevo="claro"] .pinta-yo .n-g.yo { background: var(--g-yo); }
 html[data-nuevo] dialog.settings { background: var(--n-panel); color: var(--n-ink); }
 html[data-nuevo] .set-nav button[aria-current] { background: color-mix(in srgb, var(--n-ink) 11%, transparent); }
 html[data-nuevo] .set-nav button[aria-current] .set-ic { color: inherit; }
-.pane:is(.n-aj-chat, .n-aj-not) { max-width: none; font-size: 15px; }
+.pane:is(.n-aj-chat, .n-aj-not) { font-size: 15px; }
+html[data-nuevo] .settings .pane:not(.n-aj-per) { max-width: none; }
+html[data-nuevo] .arch-search { height: 42px; border-radius: 14px; background: color-mix(in srgb, var(--n-ink) 6%, transparent); box-shadow: none; }
 html[data-nuevo] :is(.set-face, .pf-face) { background-color: color-mix(in srgb, var(--n-ink) 9%, var(--n-panel)); }
 .n-aj-seg { display: flex; gap: 3px; padding: 3px; border-radius: 15px; background: color-mix(in srgb, var(--n-ink) 6%, transparent); }
 .n-aj-seg button { flex: 1 0 auto; min-height: 38px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--n-ink2); font: inherit; font-size: 14.5px; white-space: nowrap; cursor: pointer; transition: background 0.25s, color 0.25s; }

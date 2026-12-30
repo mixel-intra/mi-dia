@@ -5,8 +5,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as Punta } from "react";
 import { esFoto, esPdf, extension, paraBajar, pesoCorto, type Archivo } from "@/lib/tablero/adjuntos";
-import { cuandoLargo } from "@/lib/tablero/chats";
+import { cuandoLargo, type Movimiento } from "@/lib/tablero/chats";
 import { movimientoReducido } from "../tablero/useFlip";
+import { AccionesEnGrande } from "./AccionesEnGrande";
 import { Icono } from "./iconos";
 import { useMundo } from "./mundo";
 import { abrirPdf, type PdfAbierto } from "./preparar";
@@ -44,9 +45,9 @@ function Foto({ a }: { a: Archivo }) {
   );
 }
 
-function Bajar({ a, children, ...resto }: { a: Archivo; children: React.ReactNode; className: string; "aria-label"?: string; title?: string }) {
+export function Bajar({ a, children, ...resto }: { a: Archivo } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
   return (
-    <a href={paraBajar(a.url)} download={a.nombre} {...resto}>
+    <a href={paraBajar(a.url)} download={a.nombre} draggable={false} {...resto}>
       {children}
     </a>
   );
@@ -138,8 +139,17 @@ interface Gesto {
   tocado: Element | null;
 }
 
-/** `lista`: lo que se puede recorrer, con `a` entre ellos. */
-export function Visor({ a, lista: todas, alCerrar }: { a: Archivo; lista: readonly Archivo[]; alCerrar: () => void }) {
+interface PropsVisor {
+  a: Archivo;
+  /** Lo que se puede recorrer, con `a` entre ellos. */
+  lista: readonly Archivo[];
+  /** El mensaje que lo trae: con él salen reaccionar, responder y destacar junto a descargar. */
+  mensajeDe?: (a: Archivo) => Movimiento | undefined;
+  alResponder?: (m: Movimiento) => void;
+  alCerrar: () => void;
+}
+
+export function Visor({ a, lista: todas, mensajeDe, alResponder, alCerrar }: PropsVisor) {
   const { yo, nombre, zona, hoy } = useMundo();
   // Lo que llegue mientras se mira no mueve lo que se está viendo.
   const [lista] = useState(() => (todas.some((x) => x.id === a.id) ? [...todas] : [a]));
@@ -153,7 +163,9 @@ export function Visor({ a, lista: todas, alCerrar }: { a: Archivo; lista: readon
   const gesto = useRef<Gesto | null>(null);
   const toque = useRef({ t: 0, reloj: 0 });
   const yendose = useRef(false);
+  const luego = useRef<(() => void) | null>(null);
   const actual = lista[k];
+  const mensaje = mensajeDe?.(actual);
   const vivo = useRef({ k, alCerrar });
   useEffect(() => {
     vivo.current = { k, alCerrar };
@@ -403,7 +415,10 @@ export function Visor({ a, lista: todas, alCerrar }: { a: Archivo; lista: readon
       ref={caja}
       className={`n-visor${ya ? " ya" : ""}${solo ? " solo" : ""}`}
       aria-label="Fotos y archivos"
-      onClose={alCerrar}
+      onClose={() => {
+        alCerrar();
+        luego.current?.();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         cerrar();
@@ -427,9 +442,21 @@ export function Visor({ a, lista: todas, alCerrar }: { a: Archivo; lista: readon
           <b>{esFoto(actual) && quien ? quien : actual.nombre}</b>
           {actual.at ? <small>{cuandoLargo(actual.at, zona, hoy)}</small> : null}
         </div>
-        <Bajar a={actual} className="n-x" aria-label={`Descargar ${actual.nombre}`} title="Descargar">
-          <Icono i="descarga" />
-        </Bajar>
+        <span className="n-vacs">
+          {mensaje ? (
+            <AccionesEnGrande
+              key={mensaje.id}
+              m={mensaje}
+              alResponder={() => {
+                luego.current = () => alResponder?.(mensaje);
+                cerrar();
+              }}
+            />
+          ) : null}
+          <Bajar a={actual} className="n-x" aria-label={`Descargar ${actual.nombre}`} title="Descargar">
+            <Icono i="descarga" />
+          </Bajar>
+        </span>
       </div>
       {varios ? (
         <>
