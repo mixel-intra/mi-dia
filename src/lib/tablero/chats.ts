@@ -370,14 +370,16 @@ export function ordenDelEquipo(personas: readonly Persona[], enviados: readonly 
 
 /**
  * Cuántas personas caben con su columna y de qué ancho. `ancho`: el de la mesa, sin márgenes. Si no
- * caben todas, las demás van en «Más personas» (190 px).
+ * caben todas, las demás van en «Más personas» (190 px). En un monitor grande la columna crece hasta
+ * un quinto de la mesa, como las de Mi día.
  */
 export function repartoDelEquipo(total: number, ancho: number, telefono: boolean): { visibles: number; columna: number } {
   const caben = (w: number) => Math.max(1, Math.min(5, Math.floor(w / 264)));
   const visibles = Math.min(total, telefono ? 5 : total <= caben(ancho + 16) ? total : caben(ancho - 190));
   const resto = visibles < total;
   const libre = (ancho - (resto ? 206 : 0) - 16 * (visibles - 1)) / Math.max(1, visibles);
-  return { visibles, columna: Math.floor(Math.max(248, Math.min(resto ? 400 : 320, libre))) };
+  const tope = Math.max(resto ? 400 : 320, (ancho - 16 * 4) / 5);
+  return { visibles, columna: Math.floor(Math.max(248, Math.min(tope, libre))) };
 }
 
 /** Trae a alguien de «Más personas» al último lugar a la vista. */

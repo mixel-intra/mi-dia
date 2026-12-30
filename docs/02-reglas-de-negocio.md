@@ -1024,6 +1024,18 @@ Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts
 - Recojo el menú y recargo → sigue recogido, y la luna sigue a la vista.
 - Con movimiento reducido no hay fuegos.
 
+## 52. Todo el ancho en monitores grandes (30 dic 2026, decisión 261)
+
+- La ventana llega siempre a 28 px de cada orilla, sin tope de ancho. En teléfono sigue ocupando toda la pantalla.
+- Las cinco columnas se reparten todo el ancho. Desde 1850 px, al abrir Chats o una ficha se angostan y siguen las cinco a la vista. Con los dos abiertos caben desde 2140 px; entre 1850 y 2140, el tablero se recorre hasta la ficha abierta.
+- Con menos de 1850 px, al abrir Chats o una ficha las columnas conservan su ancho y el tablero se recorre, como antes.
+- En Equipo, cada persona puede medir hasta un quinto de la mesa, igual que una columna de Mi día.
+
+Casos de prueba (`e2e/nuevo-ancho.escritorio.spec.ts`, `chats.test.ts`):
+- A 1920 y a 3008 px → la ventana va de orilla a orilla y no queda hueco después de Hecho.
+- Abro Chats o una ficha → las cinco columnas siguen completas.
+- Con dos personas en Equipo → sus columnas no se estiran a media pantalla.
+
 ## 53. Tu chat (30 dic 2026, decisiones 262 a 267)
 
 - **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Debajo, mis temas; se abren y se cierran con la flecha y así se quedan en este equipo. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.

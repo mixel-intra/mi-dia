@@ -24,6 +24,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Todo el ancho en monitores grandes
+**Hecho:** la ventana va de orilla a orilla y las columnas de Mi día y de Equipo se reparten el ancho (`nuevo.css`, `chats.css`, `repartoDelEquipo`). Medido en Chrome a 1280, 1440, 1728, 1920 y 3008 px, con y sin Chats y ficha (`e2e/nuevo-ancho.escritorio.spec.ts`).
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 261.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Mixel lo pida.
+
+---
+
 ## 2026-12-30 · Preguntas sin contestar, menú que se recoge y «Año nuevo»
 **Hecho:** contorno azul en el chat mientras no contesto una pregunta (`preguntasSinContestar` en `chats.ts`), menú con raya y flecha (`.n-menos` y `.n-otros` en `Mesa.tsx`) y fondo con fuegos artificiales (`Fuegos.tsx`; la foto se generó con Higgsfield).
 **Falta de esta fase:** verlo en un iPhone de verdad.
@@ -483,6 +492,9 @@ Después: la racha cuenta solo los días cerrados (decisión 149).
 **Dudas para Mixel o Eyder:** C-P1 y C-P2 en `10`. No se pudo probar contra Supabase real.
 
 **Siguiente paso:** esperar el visto bueno de Eyder al bloque 1; no publicar ni empezar el bloque 2 (Repetir) antes. La rama `cambio/cuadrante` (Fase 10, commit local) y los PR 19 y 20 siguen sin publicar y no son la base.
+
+---
+
 ## 2026-12-04 · Pantalla en blanco al abrir Mi día en el iPhone
 
 **Hecho:**
