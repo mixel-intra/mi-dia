@@ -26,6 +26,7 @@ export const FONDOS: readonly FondoNuevo[] = [
   { id: "tarde", nombre: "Atardecer", deDia: true, alto: 1333, tono: "#1a1412" },
   { id: "ciudad", nombre: "Ciudad", deDia: true, alto: 1243, tono: "#16151a" },
   { id: "nieve", nombre: "Nieve", deDia: true, alto: 1333, tono: "#111823" },
+  { id: "fuegos", nombre: "Año nuevo", deDia: false, alto: 1125, tono: "#0c1018" },
 ];
 
 export function fondoDe(id: string | null): FondoNuevo {
@@ -64,7 +65,7 @@ export function vidrio(ver: number, claro: boolean): Record<string, string> {
 }
 
 /** Dónde se guarda, en este equipo. */
-export const CLAVES_NUEVO = { fondo: "mi-dia:n-fondo", tema: "mi-dia:n-tema", ver: "mi-dia:n-ver", anima: "mi-dia:n-anima" } as const;
+export const CLAVES_NUEVO = { fondo: "mi-dia:n-fondo", tema: "mi-dia:n-tema", ver: "mi-dia:n-ver", anima: "mi-dia:n-anima", menos: "mi-dia:n-menos", preguntas: "mi-dia:n-preguntas" } as const;
 
 /** Antes de pintar: la paleta elegida y la foto en camino, para que nada parpadee al abrir. */
 export function scriptDelNuevo(): string {

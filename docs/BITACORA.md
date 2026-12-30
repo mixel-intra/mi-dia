@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Preguntas sin contestar, menú que se recoge y «Año nuevo»
+**Hecho:** contorno azul en el chat mientras no contesto una pregunta (`preguntasSinContestar` en `chats.ts`), menú con raya y flecha (`.n-menos` y `.n-otros` en `Mesa.tsx`) y fondo con fuegos artificiales (`Fuegos.tsx`; la foto se generó con Higgsfield).
+**Falta de esta fase:** verlo en un iPhone de verdad.
+**Decisiones tomadas:** 258 a 260.
+**Dudas para Mixel o Eyder:** calendario, chat para uno mismo y cumpleaños están como propuesta, sin construir (`10`, B18 a B20).
+**Siguiente paso:** construir lo que Eyder elija.
+
+---
+
 ## 2026-12-29 · Descargar desde el chat
 **Hecho:** al pasar encima de un archivo, descargar y tres puntos con lo demás (`ConDescarga` en `Adjuntos.tsx`). Además, el buscador de Configuración > Archivo medía 230 px de alto; ya es de un renglón.
 **Falta de esta fase:** nada.

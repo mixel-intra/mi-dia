@@ -7,10 +7,10 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type Keyboar
 import type { FiltroEquipo } from "@/lib/tablero/chats";
 import type { Conversacion } from "@/lib/tablero/delegar";
 import { quienAprueba } from "@/lib/tablero/delegar";
-import { etiquetaFiltrada, FONDOS, type Tema } from "@/lib/tablero/nuevo";
+import { CLAVES_NUEVO, etiquetaFiltrada, FONDOS, type Tema } from "@/lib/tablero/nuevo";
 import type { Columna, Etiqueta, Ficha, Filtros } from "@/lib/tablero/tipos";
 import type { EstadoArrastre } from "../tablero/useArrastre";
-import { useEnNavegador, useMedio } from "../tablero/useGuardado";
+import { useEnNavegador, useGuardado, useMedio } from "../tablero/useGuardado";
 import { movimientoReducido } from "../tablero/useFlip";
 import type { Notificaciones } from "../tablero/useNotificaciones";
 import { Pastilla } from "./Equipo";
@@ -104,6 +104,7 @@ export function Mesa({ tablero, ...p }: Props) {
   if (vista === "equipo" && !volvio) setVolvio(true);
   const telefono = useMedio("(max-width: 700px)");
   const abajo = useMenuDeAbajo(telefono);
+  const [menos, setMenos] = useGuardado(CLAVES_NUEVO.menos);
   useTeclado(telefono);
   const riel = useRef<HTMLElement>(null);
   const filtro = {
@@ -162,13 +163,22 @@ export function Mesa({ tablero, ...p }: Props) {
               {p.avisos.n ? <i className={`n-punto${p.avisos.urge ? " r" : ""}`} /> : null}
             </button>
           ) : (
-            <button type="button" className="n-cuatro" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={p.alBuscar}>
-              <Icono i="lupa" />
-            </button>
+            <>
+              <button type="button" className="n-menos" aria-label={menos ? "Mostrar más" : "Mostrar menos"} title={menos ? "Mostrar más" : "Mostrar menos"} aria-expanded={!menos} aria-controls="n-otros" onClick={() => setMenos(menos ? "" : "1")}>
+                <Icono i="abajo" />
+              </button>
+              <div className="n-otros" id="n-otros" inert={Boolean(menos)}>
+                <div>
+                  <button type="button" className="n-cuatro" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={p.alBuscar}>
+                    <Icono i="lupa" />
+                  </button>
+                  <button type="button" className="n-luz" aria-label={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} title={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} onClick={a.alTema}>
+                    <Icono i={a.tema === "claro" ? "sol" : "luna"} />
+                  </button>
+                </div>
+              </div>
+            </>
           )}
-          <button type="button" className="n-luz" aria-label={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} title={a.tema === "claro" ? "Modo oscuro" : "Modo claro"} onClick={a.alTema}>
-            <Icono i={a.tema === "claro" ? "sol" : "luna"} />
-          </button>
           <MenuYo yo={p.yo} apariencia={a} alInicio={p.alInicio} alConfigurar={p.alConfigurar} />
         </nav>
 

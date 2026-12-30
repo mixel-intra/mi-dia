@@ -30,6 +30,9 @@ A1–A6 (stack, cuentas, tiempo real, aparte o módulo, web o móvil, orden de l
 | B13 | ¿Queda una sola entrada a Enviados? | Hay dos: el botón del encabezado y el anillo. |
 | B14 | `06` y el prototipo no coinciden en: color del anillo Hoy (06: azul; prototipo: verde), brillo continuo de la racha de 5 (07: nada parpadea), puntitos de la racha en el teléfono (06: sí; prototipo: no), punto de etiqueta (9 vs 7 px), radio de campo (16 vs 14 px), anillo (50 vs 52 px) y reloj (96×54 vs 100×56). ¿Se corrige `06` o la app? | Hoy la app es igual al prototipo (decisión 111). |
 | B17 | **Clientes (6 dic, tarde).** Catálogo que solo crea el administrador (Eyder) y que todos ven; opcional en la ficha. ¿Dónde va y quién administra? | Sin construir. Propuesta de Claude: campo «Cliente» en «Más detalles», junto a «Mi etiqueta» (no sale mientras el catálogo esté vacío); en la tarjeta, el nombre en gris junto a la fecha; viaja con la ficha al enviarla; el administrador lleva la lista en Configuración › Clientes (solo él ve esa sección); se filtra donde ya se filtra por etiqueta. Administrador: una marca en `users`, puesta por migración. |
+| B18 | **Calendario (30 dic).** Diario, semanal y mensual, con trabajo y personal por colores. ¿Cinta o Reloj? | Sin construir. Propuesta de Claude: Cinta. La conexión con los calendarios la hace Mixel después. |
+| B19 | **Chat para uno mismo (30 dic).** Mandar primero y elegir tema después. ¿Va así? | Sin construir. Propuesta de Claude: los temas son las etiquetas que ya existen. |
+| B20 | **Cumpleaños y aniversario en intra (30 dic).** ¿«Te lo traen» o «Sorpresa»? Faltan las fechas de cada persona. | Sin construir. Propuesta de Claude: «Te lo traen». |
 
 ## C. Supuestos que hizo Claude y nadie ha confirmado
 

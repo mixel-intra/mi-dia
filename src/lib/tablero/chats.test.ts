@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   archivosDelChat, buscarMensajes, citaDe, conReaccion, deADos, fotosJuntas, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat, porTemas,
   personasPorReciente, repartoDelEquipo, textoDeEvento, traerAlFrente, ultimaLinea, type Movimiento, type OpcionesEquipo,
-  puedoCambiar, seEdita, ultimoVisto,
+  preguntaAlgo, preguntasSinContestar, puedoCambiar, seEdita, ultimoVisto,
 } from "./chats";
 import { enviosDePrueba, PERSONAS_DE_PRUEBA } from "./datos-de-prueba";
 
@@ -222,5 +222,31 @@ describe("48 · Reacciones", () => {
     expect(con.reacciones).toEqual({ ana: "👍", yo: "claude" });
     expect(conReaccion(con, "yo", null).reacciones).toEqual({ ana: "👍" });
     expect(conReaccion(m, "ana", null).reacciones).toBeUndefined();
+  });
+});
+
+describe("preguntas sin contestar", () => {
+  const quienes = (...lista: Movimiento[]) => [...preguntasSinContestar(lista, yo)];
+
+  it("reconoce una pregunta por cómo termina", () => {
+    for (const si of ["¿Va?", "me lo mandas? ", "¿Ya quedó? 🙏", "¿Seguro??", "(¿lo ves?)"]) expect(preguntaAlgo(si), si).toBe(true);
+    for (const no of ["¿Va? Yo digo que sí", "Va", "", "¿Qué tal? 10"]) expect(preguntaAlgo(no), no).toBe(false);
+  });
+
+  it("queda pendiente aunque ya la haya leído, y también si después escribió algo más", () => {
+    expect(quienes(mov({ at: a("09:00"), texto: "¿Te sirve?" }))).toEqual(["ana"]);
+    expect(quienes(mov({ at: a("09:00"), texto: "¿Te sirve?" }), mov({ at: a("09:01"), texto: "Es para hoy" }))).toEqual(["ana"]);
+  });
+
+  it("contestar la quita: con un mensaje mío o con una reacción a la pregunta", () => {
+    const pregunta = mov({ at: a("09:00"), texto: "¿Te sirve?" });
+    expect(quienes(pregunta, mov({ at: a("09:05"), autor: yo, texto: "Sí" }))).toEqual([]);
+    expect(quienes(mov({ at: a("08:00"), autor: yo, texto: "Hola" }), pregunta)).toEqual(["ana"]);
+    expect(quienes({ ...pregunta, reacciones: { [yo]: "👍" } })).toEqual([]);
+    expect(quienes(pregunta, mov({ at: a("09:05"), otro: "luis", autor: yo, texto: "Sí" }))).toEqual(["ana"]);
+  });
+
+  it("lo que pregunto yo no me queda pendiente a mí", () => {
+    expect(quienes(mov({ at: a("09:00"), autor: yo, texto: "¿Te sirve?" }))).toEqual([]);
   });
 });

@@ -9,6 +9,8 @@
 }
 .n-win h3.n-titulo { color: inherit; font-family: var(--font-body); overflow-wrap: anywhere; }
 .n-punto.a { background: var(--n-ambar); }
+/* Leído, pero me preguntó algo y no he contestado. */
+.n-punto.hueco { background: none; box-shadow: inset 0 0 0 2px var(--n-azul); width: 10px; height: 10px; }
 .n-win .a { color: var(--n-ambar); }
 .n-win :is(i, .n-num).a { color: inherit; }
 .n-win .n-num.a { color: #201300; }

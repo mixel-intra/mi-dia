@@ -167,6 +167,25 @@ export function personasPorReciente(personas: readonly Persona[], chat: readonly
     .sort((a, b) => (b.ultimo ? t(b.ultimo) : 0) - (a.ultimo ? t(a.ultimo) : 0) || a.persona.name.localeCompare(b.persona.name, "es"));
 }
 
+/** ¿Termina en pregunta? Cuenta aunque después lleve un emoji, comillas o un punto suelto. */
+export function preguntaAlgo(texto: string): boolean {
+  return /\?[^\p{L}\p{N}?]*$/u.test(texto);
+}
+
+/**
+ * Con quién tengo una pregunta sin contestar (docs/02, sección 51): su pregunta es más nueva que lo
+ * último que le escribí. Una reacción mía a esa pregunta también contesta.
+ */
+export function preguntasSinContestar(chat: readonly Movimiento[], yo: string): Set<string> {
+  const contestado = new Map<string, number>();
+  for (const m of chat) if (m.tipo === "mensaje" && m.autor === yo) contestado.set(m.otro, Math.max(contestado.get(m.otro) ?? 0, t(m)));
+  return new Set(
+    chat
+      .filter((m) => m.tipo === "mensaje" && m.autor !== yo && m.voz === null && !m.reacciones?.[yo] && t(m) > (contestado.get(m.otro) ?? 0) && preguntaAlgo(m.texto))
+      .map((m) => m.otro),
+  );
+}
+
 /** Para buscar sin acentos ni mayúsculas. */
 export function llano(s: string): string {
   return s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");

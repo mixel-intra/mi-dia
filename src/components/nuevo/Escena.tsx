@@ -1,10 +1,11 @@
 "use client";
 
 // La foto de fondo, el vidrio y los detalles que se mueven (docs/02, sección 34): nieve en
-// «Nieve»; estrellas y dos navecitas en «Planeta»; luz y polvo en «Atardecer». Son discretos a
+// «Nieve»; estrellas y dos navecitas en «Planeta»; luz y polvo en «Atardecer»; fuegos artificiales en «Año nuevo». Son discretos a
 // propósito: se descubren solos. Se apagan en el menú y con «reducir movimiento».
 
 import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { Fuegos } from "./Fuegos";
 import { fondoDe, vidrio, type FondoNuevo, type Tema } from "@/lib/tablero/nuevo";
 
 /** Al azar pero siempre igual: el servidor y el navegador pintan lo mismo. */
@@ -94,10 +95,12 @@ export const Detalles = memo(function Detalles({ fondo, dentro = false }: { fond
       a.startTime = 0;
     });
   }, [fondo]);
-  if (fondo !== "nieve" && fondo !== "planeta" && fondo !== "tarde") return null;
+  if (fondo !== "nieve" && fondo !== "planeta" && fondo !== "tarde" && fondo !== "fuegos") return null;
   return (
     <div className={`n-detalles n-de-${fondo}${dentro ? " dentro" : ""}`} aria-hidden="true" ref={caja}>
-      {fondo === "nieve" ? (
+      {fondo === "fuegos" ? (
+        <Fuegos dentro={dentro} />
+      ) : fondo === "nieve" ? (
         COPOS.map((e, i) => <i key={i} className="n-copo" style={e} />)
       ) : (
         <div className="n-cuadro">

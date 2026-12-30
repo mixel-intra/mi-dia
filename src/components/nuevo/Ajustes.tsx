@@ -5,6 +5,8 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { DURACIONES, MAX_ESTADO, MAX_PUESTO, preguntaDelDia, type Perfil } from "@/lib/tablero/configuracion";
 import { COLORES_GLOBO, conColor, escribirGlobos, leerGlobos, pintaDe, vestirGlobos, type Lado } from "@/lib/tablero/globos";
+import { CLAVES_NUEVO } from "@/lib/tablero/nuevo";
+import { useGuardado } from "../tablero/useGuardado";
 import type { Notificaciones } from "../tablero/useNotificaciones";
 import { Horario } from "./AjusteNotificaciones";
 
@@ -86,6 +88,7 @@ const MUESTRA: [Lado, string][] = [
 
 export function AjusteChat({ perfil, alPerfil, tema }: DePerfil & { tema: Tema }) {
   const [lado, setLado] = useState<Lado>("yo");
+  const [recordar, setRecordar] = useGuardado(CLAVES_NUEVO.preguntas);
   // Mientras se mueve la barra se ve aquí; se guarda al soltar.
   const [globos, setGlobos] = useState(() => leerGlobos(perfil.bubbles));
   const id = useId();
@@ -141,6 +144,13 @@ export function AjusteChat({ perfil, alPerfil, tema }: DePerfil & { tema: Tema }
           onBlur={() => guardar()}
         />
       </label>
+      <div className="n-anima">
+        <span>
+          <span id="n-aj-preguntas">Recordarme lo que me preguntan</span>
+          <small>Un circulito en el chat hasta que contestes</small>
+        </span>
+        <button type="button" className="n-sw" role="switch" aria-checked={recordar !== "0"} aria-labelledby="n-aj-preguntas" onClick={() => setRecordar(recordar === "0" ? "1" : "0")} />
+      </div>
     </div>
   );
 }
