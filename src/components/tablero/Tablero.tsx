@@ -158,7 +158,7 @@ import "../nuevo/tu-chat.css";
 import "../nuevo/visor.css";
 import "../nuevo/ajustes.css";
 import { Crear } from "../nuevo/Crear";
-import { useEscena } from "../nuevo/Escena";
+import { estiloFoto, useEscena } from "../nuevo/Escena";
 import { Inicio } from "../nuevo/Inicio";
 import { Mesa } from "../nuevo/Mesa";
 import { Panel, type ControlPanel } from "../nuevo/Panel";
@@ -166,6 +166,8 @@ import { Buscar } from "../nuevo/Buscar";
 import { Equipo } from "../nuevo/Equipo";
 import { ListaChats } from "../nuevo/ListaChats";
 import { TuChat } from "../nuevo/TuChat";
+import { Fiesta, Recuerdo, useSorpresa, Visita } from "../nuevo/Sorpresa";
+import type { MisFechas } from "@/lib/tablero/sorpresas";
 import { useTuChat, type Guardando } from "./useTuChat";
 import { limpiarNota, pendienteDeNotas, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
 import { DarCaras } from "../nuevo/iconos";
@@ -298,6 +300,8 @@ export interface PropsTablero {
   bienvenida?: boolean;
   /** La mitad pública de la llave de las notificaciones; sin ella no se ofrecen. */
   llaveNotificaciones?: string | null;
+  /** Mi cumpleaños y el día que entré (docs/02, sección 55). */
+  misFechas?: MisFechas | null;
   /** Deja ver «Empezar mi día» en el pie y en el menú. Oculto mientras se pule (decisión 183); en `/prueba`, con `?empezar`. */
   empezar?: boolean;
   /** El diseño nuevo (docs/02, sección 34). El anterior sigue en `?antes` mientras se asienta. */
@@ -352,6 +356,7 @@ export function Tablero({
   empezar: conEmpezar = false,
   nuevo = false,
   llaveNotificaciones = null,
+  misFechas = null,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   // Configuración, archivo y buscador (paquete 1, puntos 12 y 13).
@@ -2294,6 +2299,8 @@ export function Tablero({
 
   // ── El diseño nuevo: lo mismo, pintado de otra forma ──
   const fondoNuevo = fondoDe(nFondo);
+  const sorpresa = useSorpresa(nuevo ? misFechas : null, hoy, primerNombre);
+  const [abriendo, setAbriendo] = useState(false);
   const temaNuevo = temaDe(nTema);
   const animado = nAnima !== "0";
   const nochePlena = minutos !== null && cieloA(minutos).noche;
@@ -2956,6 +2963,8 @@ export function Tablero({
             avisos={{ n: avisosNuevos.length, urge: avisosNuevos.some((a) => a.tipo === "nudge") }}
             archivadas={archivo.length}
             enCeros={hoyEnCeros(fichas, hoy)}
+            visita={<Visita e={sorpresa} alAbrir={() => setAbriendo(true)} />}
+            recuerdo={<Recuerdo e={sorpresa} alAbrir={() => setAbriendo(true)} />}
             oculta={enHome}
             vista={vistaNueva}
             equipo={<Equipo etiqueta={etiquetaFiltrada(filtros)} filtro={filtroEquipo} traer={traer} />}
@@ -3003,6 +3012,16 @@ export function Tablero({
               fondo={fondoNuevo.id}
               anima={animado}
               alEntrar={entrarNuevo}
+            />
+          ) : null}
+          {abriendo ? (
+            <Fiesta
+              e={sorpresa}
+              foto={estiloFoto(fondoNuevo, nochePlena)}
+              alCerrar={() => {
+                setAbriendo(false);
+                sorpresa.poner("queda");
+              }}
             />
           ) : null}
           {hoja?.tipo === "crear" && valoresHoja ? (

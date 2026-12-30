@@ -1,0 +1,120 @@
+/* Cumpleaños y aniversario (docs/02, sección 55): todo de pixeles. */
+.n-pix { stroke: none; shape-rendering: crispEdges; display: block; overflow: visible; }
+
+:where(.n-llegan, .n-recuerdo button, .n-obra, .n-pastel, .n-repite, .n-cierra) { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.n-obra:focus:not(:focus-visible), .n-pastel:focus:not(:focus-visible) { outline: none; }
+
+/* La visita, en el encabezado del tablero. */
+.n-esc > header:has(.n-visita) { position: relative; }
+.n-visita { position: absolute; left: 50%; bottom: 6px; translate: -50% 0; display: flex; align-items: flex-end; gap: 2px; animation: n-asoma 0.7s var(--n-r) both; }
+@keyframes n-asoma { from { opacity: 0; transform: translateY(24px); } }
+.n-llegan { display: flex; align-items: flex-end; gap: 6px; padding: 4px 10px 0; border-radius: 18px; text-align: left; transition: background 0.2s; }
+.n-llegan:hover { background: var(--n-ficha); }
+.n-llegan > span { flex: none; }
+.n-dicen { align-self: center; padding: 0 8px 4px 10px; }
+.n-dicen b { display: block; font-weight: 600; font-size: 16px; line-height: 1.25; white-space: nowrap; }
+.n-dicen small { font-size: 13.5px; color: var(--n-ink2); }
+.n-regalo { animation: n-brinco 2.6s infinite; transform-origin: 50% 100%; }
+@keyframes n-brinco { 0%, 78%, 100% { transform: none; } 84% { transform: translateY(-5px) rotate(-4deg); } 90% { transform: translateY(-3px) rotate(4deg); } }
+.n-visita > .n-x { margin-bottom: 8px; }
+:is(.con-panel, .con-chats) .n-visita { display: none; }
+
+/* El recuerdo, parado en la orilla de abajo. */
+.n-recuerdo { position: absolute; z-index: 5; right: 108px; bottom: 0; overflow: hidden; }
+.n-recuerdo button { display: flex; align-items: flex-end; gap: 3px; min-height: 44px; padding: 4px 6px 0; animation: n-sube 0.7s var(--n-r) both; }
+@keyframes n-sube { from { transform: translateY(60px); } }
+.n-recuerdo button:hover { filter: brightness(1.1); }
+.con-panel .n-recuerdo { display: none; }
+
+/* A pantalla completa. */
+.n-fiesta { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0a0f18; color: #fff; overflow: hidden; }
+.n-fiesta:focus { outline: none; }
+.n-fiesta[open] { animation: n-entra-f 0.5s ease-out; }
+@keyframes n-entra-f { from { opacity: 0; } }
+.n-fiesta::backdrop { background: none; }
+.n-fiesta > .n-foto { position: absolute; }
+.n-fiesta::after { content: ""; position: absolute; inset: 0; background: rgba(6, 10, 18, 0.5); }
+.n-fiesta > .n-cierra { position: absolute; z-index: 3; top: calc(18px + env(safe-area-inset-top, 0px)); right: 22px; width: 44px; height: 44px; color: #fff; }
+.n-escenario { position: absolute; inset: 0; z-index: 2; display: grid; justify-items: center; align-content: center; gap: 26px; padding: 0 18px; text-align: center; overflow: hidden; }
+.n-escenario > * { position: relative; z-index: 1; }
+.n-escenario h1 { font: 600 clamp(34px, 5.2vw, 62px) / 1.08 var(--font-display); letter-spacing: -0.03em; text-shadow: 0 2px 30px rgba(0, 0, 0, 0.4); text-wrap: balance; }
+.n-escenario p { margin-top: 8px; font-size: 17px; color: rgba(255, 255, 255, 0.86); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); }
+.n-repite { min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 15px; color: rgba(255, 255, 255, 0.86); opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s, background 0.2s; }
+.n-repite.si { opacity: 1; visibility: visible; }
+.n-repite:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* El cumpleaños. */
+.n-pastelera { width: min(92vw, 620px); height: 210px; }
+.n-pastelera > * { position: absolute; bottom: 0; }
+.n-piso { left: 8%; right: 8%; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); }
+.n-pastel { left: 50%; bottom: 5px; z-index: 2; translate: -50% 0; animation: n-baja-p 0.7s 0.2s var(--n-r) both; }
+.n-pastel:active { scale: 0.97; }
+@keyframes n-baja-p { from { opacity: 0; transform: translateY(-120px); } }
+.n-nene { left: 18%; bottom: 5px; opacity: 0; }
+.n-bicho { left: 50%; bottom: 30px; z-index: 1; margin-left: -48px; opacity: 0; }
+.n-pastelera :is(.pie1, .pie2) { animation: n-anda 0.3s steps(2) 5 both; }
+.n-pastelera .pie2 { animation-delay: 0.15s; }
+@keyframes n-anda { 50% { transform: translateY(-1px); } }
+.n-pastelera .llama { animation: n-flama 0.5s steps(2) infinite; }
+@keyframes n-flama { 50% { transform: translateY(1px); opacity: 0.75; } }
+.n-pix .humo { opacity: 0; }
+.sopla .llama { animation: none; opacity: 0; }
+.sopla .humo { animation: n-humo 1.4s steps(6); }
+@keyframes n-humo { 0% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-5px); } }
+.sopla .n-bicho { --salto: -122px; opacity: 1; animation: n-salta 1s var(--n-r) forwards; }
+@keyframes n-salta { to { transform: translateY(var(--salto)); } }
+.sopla .n-nene { opacity: 1; animation: n-entra-i 1s steps(10) both; }
+@keyframes n-entra-i { from { transform: translateX(-46vw); } }
+.n-escenario > .n-papel { position: absolute; left: 50%; top: 40%; width: 8px; height: 8px; pointer-events: none; animation: n-papel 2.4s cubic-bezier(0.15, 0.6, 0.5, 1) forwards; }
+@keyframes n-papel { 40% { transform: translate(var(--x), var(--y)); opacity: 1; } to { transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 420px)); opacity: 0; } }
+.n-escenario > .n-notita { position: absolute; top: 50%; font-size: 24px; font-style: normal; animation: n-nota-m 1.5s steps(9) forwards; }
+@keyframes n-nota-m { from { opacity: 0; } 20% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), -70px); } }
+
+/* El aniversario: la obra. */
+.n-obra { width: min(92vw, 560px); border-radius: 24px; }
+.n-obra .obra { width: 100%; height: auto; }
+.n-obra:hover:not(.puesto) .suelta .muro { fill: #fff6ea; }
+.n-obra .luz { fill: #35405a; }
+.n-obra.puesto { cursor: default; }
+.puesto .luz { fill: #ffd66b; transition: fill 0s calc(0.9s + var(--i) * 0.09s); }
+.n-obra .cuelga { animation: n-mece 2.4s ease-in-out infinite alternate; transform-origin: 45px 7px; }
+@keyframes n-mece { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+.puesto .cuelga { animation: none; }
+.puesto .cable { opacity: 0; }
+.puesto .cae { animation: n-cae 0.62s cubic-bezier(0.6, 0, 0.9, 0.4) forwards; }
+@keyframes n-cae { 82% { transform: translateY(var(--baja)); } 90% { transform: translateY(calc(var(--baja) - 1px)); } 100% { transform: translateY(var(--baja)); } }
+.puesto .tiembla { animation: n-tiembla 0.3s 0.5s steps(3); }
+@keyframes n-tiembla { 33% { transform: translateX(0.5px); } 66% { transform: translateX(-0.5px); } }
+.n-obra .grua { transition: transform 1.4s 1.2s var(--n-e), opacity 0.6s 2s; }
+.puesto .grua { transform: translateX(46px); opacity: 0; }
+.n-obra .bandera { transform: scaleY(0); transform-origin: 44px 100%; opacity: 0; }
+.puesto .bandera { opacity: 1; animation: n-iza 0.7s 2.2s steps(8) both; }
+@keyframes n-iza { from { opacity: 0; transform: translateY(8px); } 15% { opacity: 1; } to { transform: none; } }
+.n-obra .tela { animation: n-ondea 0.8s steps(2) infinite; }
+@keyframes n-ondea { 50% { transform: translateY(1px); } }
+.n-obra .quien { transition: transform 0.9s var(--n-e); }
+.arriba .quien { transform: translate(27px, var(--sube)); }
+.arriba .quien ~ .quien { transform: translate(28px, var(--sube)); }
+.arriba .quien { animation: n-brinca-o 0.46s 1.3s steps(3) 10 alternate both; }
+@keyframes n-brinca-o { to { translate: 0 -2px; } }
+.n-escenario > .n-cohete { position: absolute; z-index: 0; width: 7px; height: 7px; pointer-events: none; opacity: 0; animation: n-estalla 1.7s cubic-bezier(0.12, 0.7, 0.4, 1) forwards; }
+@keyframes n-estalla { 0% { opacity: 1; transform: none; } 55% { opacity: 1; transform: translate(var(--x), var(--y)); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.08), calc(var(--y) + 60px)); } }
+
+@media (max-width: 700px) {
+  .n-visita { position: static; order: 9; translate: none; width: 100%; padding-top: 6px; }
+  .n-visita .n-pix { zoom: 0.72; }
+  .n-llegan { flex: 1; min-width: 0; padding: 4px 0 0; }
+  .n-llegan > .n-dicen { flex: 1; min-width: 0; }
+  .n-dicen b { white-space: normal; }
+  .n-recuerdo { right: auto; left: 50%; translate: -50% 0; }
+  :is(.con-menu, .con-chats) .n-recuerdo { display: none; }
+  .n-pastelera { height: 190px; }
+  .n-pastelera .n-pix { zoom: 0.78; }
+  .n-nene { left: 5%; }
+  .n-bicho { margin-left: -37px; }
+  .sopla .n-bicho { --salto: -98px; }
+  .n-fiesta > .n-cierra { right: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .n-visita, .n-regalo, .n-recuerdo button, .n-fiesta[open], .n-pastelera *, .n-obra * { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+}

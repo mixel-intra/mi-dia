@@ -53,6 +53,9 @@ interface Props {
   archivadas: number;
   /** Hoy ya no tiene nada y hoy se cerró al menos una. */
   enCeros: boolean;
+  /** Cumpleaños o aniversario: quien llega al encabezado y lo que queda. */
+  visita?: ReactNode;
+  recuerdo?: ReactNode;
   /** Está el inicio encima. */
   oculta: boolean;
   /** Qué se ve en medio. */
@@ -193,6 +196,7 @@ export function Mesa({ tablero, ...p }: Props) {
               </button>
             ) : null}
             <PastillasFiltro {...filtro} />
+            {vista === "dia" ? p.visita : null}
             {telefono ? (
               <Puntos vista={vista} />
             ) : (
@@ -209,6 +213,7 @@ export function Mesa({ tablero, ...p }: Props) {
           </main>
           {vista === "equipo" ? p.equipo : null}
         </div>
+        {p.recuerdo}
         {p.panel}
         <button type="button" className="n-fab" aria-label="Nuevo pendiente" title="Nuevo pendiente" onClick={p.alCrear}>
           <Icono i="mas" />

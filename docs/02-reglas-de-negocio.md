@@ -1052,3 +1052,18 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Tres elegidos con una foto → un pendiente con esa foto; elimino el pendiente → el mensaje conserva la suya.
 - «jardin» encuentra «Jardín»; «ca» encuentra «Casa» y ofrece crear «ca».
 - Elimino un tema y deshago → vuelve con sus mensajes.
+
+## 55. Cumpleaños y aniversario (30 dic 2026, decisiones 269 y 270)
+
+- El día de tu cumpleaños, o el día que entraste a intra, un personaje de pixeles y el pixelito de Claude llegan al encabezado del tablero con un regalo. Solo lo ve quien cumple.
+- Al abrirlo sale a pantalla completa. **Cumpleaños:** se apaga la vela del pastel. **Aniversario:** se pone un piso; el edificio tiene uno por año. La música suena solo al picar.
+- Al cerrar, se quedan parados en la orilla de la ventana hasta que acabe el día. Al picarlos: «Verlo otra vez» o «Quitar». Se recuerda en cada equipo.
+- Si ese día no abriste Mi día, te espera hasta tres días. El cumpleaños lo dice: «Fue el sábado, pero te guardamos pastel».
+- El día que entras no es aniversario; el primero es al año.
+- Con movimiento reducido no hay confeti ni cohetes.
+- Las fechas no están en el código, porque el repositorio es público: van en el secreto `FECHAS_DEL_EQUIPO` (`docs/despliegue.md`). A cada pantalla solo llegan las de su dueño.
+
+Casos de prueba (`sorpresas.test.ts`, `e2e/nuevo-sorpresas.*.spec.ts`):
+- Entró un 10 de junio → al año, el 10 de junio dice «1 año en intra»; el 13 todavía, el 14 ya no.
+- La abro y recargo → queda el recuerdo. La quito y recargo → nada.
+- El secreto falta o viene mal → no hay sorpresas y el tablero abre igual.
