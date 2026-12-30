@@ -304,7 +304,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 273 | **(30 dic) La semana es un tablero: cada día una columna y cada junta una tarjeta.** No hay cuadrícula de horas. | Eyder la eligió entre varias muestras: se lee igual que Mi día y los ratos libres se dicen con palabras. |
 | 274 | **(30 dic) Apartar tiempo se guarda en Mi día (`focus_blocks`), no en un calendario de fuera.** | Todavía no hay conexión ni permiso para escribir en ellos. Cuando lo haya, se manda de aquí. |
 | 275 | **(30 dic) En «Tú», los temas y su buscador siempre entran recogidos.** Ya no se recuerda si se dejaron abiertos. | Lo pidió Eyder: a Lou le salió abierto al entrar y el buscador parecía un error. |
-| 276 | **(30 dic) La ventana deja aire a los lados: 28 px hasta 1540 de pantalla y de ahí crece, sin pasar del 5 %.** Corrige la 261, que la llevaba a 28 px de la orilla en cualquier pantalla. | Lo pidió Mixel al verlo en su laptop de 1800 px: «se pasó un poquito». Crece con la pantalla para que se note igual en la laptop y en el monitor de 3008, y no quita lugar en pantallas chicas, donde las cinco columnas apenas caben. | M |
+| 276 | **(30 dic) La ventana deja aire a los lados: 28 px hasta 1500 de pantalla, 112 a 1800 y 209 a 3008.** Corrige la 261, que la llevaba a 28 px de la orilla en cualquier pantalla. | Lo pidió Mixel al verlo en su laptop de 1800 px: «se pasó un poquito»; probó con 80 a 1800 y pidió más. Crece con la pantalla para que se note igual en la laptop y en el monitor de 3008, y no quita lugar en pantallas chicas, donde las cinco columnas apenas caben. | M |
 
 ## Referencias que se consultaron
 

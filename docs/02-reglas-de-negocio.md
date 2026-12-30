@@ -1026,13 +1026,13 @@ Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts
 
 ## 52. El ancho en monitores grandes (30 dic 2026, decisiones 261 y 276)
 
-- La ventana no tiene tope de ancho. A cada lado quedan 28 px hasta 1540 px de pantalla; de ahí el aire crece poco a poco, sin pasar del 5 %: 80 px a 1800, 96 a 1920 y 150 a 3008. Arriba y abajo siempre son 28. En teléfono sigue ocupando toda la pantalla.
-- Las cinco columnas se reparten todo el ancho de la ventana. Desde 1900 px, al abrir Chats o una ficha se angostan y siguen las cinco a la vista. Con los dos abiertos caben desde 2215 px; entre 1900 y 2215, el tablero se recorre hasta la ficha abierta.
-- Con menos de 1900 px, al abrir Chats o una ficha las columnas conservan su ancho y el tablero se recorre, como antes.
+- La ventana no tiene tope de ancho. A cada lado quedan 28 px hasta 1500 px de pantalla; de ahí el aire crece, y desde 1800 más despacio: 112 px a 1800, 122 a 1920 y 209 a 3008. Arriba y abajo siempre son 28. En teléfono sigue ocupando toda la pantalla.
+- Las cinco columnas se reparten todo el ancho de la ventana. Desde 1915 px, al abrir Chats o una ficha se angostan y siguen las cinco a la vista. Con los dos abiertos caben desde 2255 px; entre 1915 y 2255, el tablero se recorre hasta la ficha abierta.
+- Con menos de 1915 px, al abrir Chats o una ficha las columnas conservan su ancho y el tablero se recorre, como antes.
 - En Equipo, cada persona puede medir hasta un quinto de la mesa, igual que una columna de Mi día.
 
 Casos de prueba (`e2e/nuevo-ancho.escritorio.spec.ts`, `chats.test.ts`):
-- A 1440, 1800 y 3008 px → quedan 28, 80 y 150 px a cada lado, y la foto se ve pareja a través de la ventana.
+- A 1440, 1800 y 3008 px → quedan 28, 112 y 209 px a cada lado, y la foto se ve pareja a través de la ventana.
 - A 1920 y a 3008 px → no queda hueco después de Hecho.
 - Abro Chats o una ficha → las cinco columnas siguen completas.
 - Con dos personas en Equipo → sus columnas no se estiran a media pantalla.

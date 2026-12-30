@@ -2,8 +2,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { abrirTablero, ficha } from "./ayudas";
 
-/** El aire a cada lado de la ventana: 28 px y, desde 1540, crece sin pasar del 5 %. */
-const aire = (ancho: number) => Math.round(Math.max(28, Math.min((ancho - 1400) * 0.2, ancho * 0.05)));
+/** El aire a cada lado de la ventana: 28 px y, desde 1500, crece; más despacio desde 1800. */
+const aire = (ancho: number) => Math.round(Math.max(28, Math.min((ancho - 1400) * 0.28, ancho * 0.08 - 32)));
 const COLUMNAS = ["inbox", "todo", "doing", "review", "done"];
 const caja = async (page: Page, sel: string) => (await page.locator(sel).boundingBox())!;
 const orillas = async (page: Page, sel: string) => {
@@ -46,8 +46,8 @@ for (const [ancho, alto] of [
 
 for (const [ancho, lado] of [
   [1440, 28],
-  [1800, 80],
-  [3008, 150],
+  [1800, 112],
+  [3008, 209],
 ]) {
   test(`a ${ancho} px quedan ${lado} px libres a cada lado y la foto se ve pareja a través de la ventana`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 1000 });

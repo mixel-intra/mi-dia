@@ -16,7 +16,7 @@ Formato de cada entrada:
 ---
 
 ## 2026-12-30 · Aire a los lados
-**Hecho:** la ventana deja más aire a los lados desde 1540 px de pantalla (`--n-l` en `nuevo.css`), con sus pruebas en `e2e/nuevo-ancho.escritorio.spec.ts`.
+**Hecho:** la ventana deja más aire a los lados desde 1500 px de pantalla (`--n-l` en `nuevo.css`), con sus pruebas en `e2e/nuevo-ancho.escritorio.spec.ts`.
 **Falta de esta fase:** nada.
 **Decisiones tomadas:** 276.
 **Dudas para Mixel o Eyder:** ninguna.
