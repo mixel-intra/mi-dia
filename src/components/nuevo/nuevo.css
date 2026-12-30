@@ -72,9 +72,10 @@ html[data-nuevo] body::before { display: none; }
 .n-win .z { color: var(--n-ink); }
 
 /* ── Ventana ── */
+/* De orilla a orilla: el tope de 1560 px de `.app` es del diseño anterior. */
 .n-foto { position: fixed; inset: 0; background: #1b2226 no-repeat var(--n-fx, 50%) var(--n-fy, 40%) / var(--n-fw, cover) var(--n-fh, auto); transition: background-image 0.6s; }
 .n-win {
-  position: fixed; inset: 28px; z-index: 1; height: auto; padding: 0; border-radius: 26px; overflow: hidden; overflow: clip; display: grid; grid-template: minmax(0, 1fr) / 68px minmax(0, 1fr);
+  position: fixed; inset: 28px; z-index: 1; height: auto; max-width: none; padding: 0; border-radius: 26px; overflow: hidden; overflow: clip; display: grid; grid-template: minmax(0, 1fr) / 68px minmax(0, 1fr);
   box-shadow: inset 0 0 0 1px var(--n-edge), 0 40px 100px rgba(8, 12, 18, 0.4); animation: n-llega 0.62s var(--n-e);
 }
 .n-win.oculta { opacity: 0; animation: none; }
@@ -141,7 +142,7 @@ html[data-nuevo="claro"] :is(.n-esc h1, .n-ct) { text-shadow: 0 0 12px rgba(255,
 .con-panel .n-tablero { padding-right: 474px; scroll-padding-right: 474px; }
 .con-chats .n-tablero { padding-right: 310px; scroll-padding-right: 310px; }
 .con-panel.con-chats .n-tablero { padding-right: 760px; scroll-padding-right: 760px; }
-.column.n-col { all: unset; position: relative; flex: 1 0 232px; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; max-width: 420px; }
+.column.n-col { all: unset; position: relative; flex: 1 0 232px; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; }
 .con-panel .column.n-col, .con-chats .column.n-col { flex: none; width: max(232px, calc((100vw - 252px) / 5)); }
 .column.n-col::before { content: ""; position: absolute; inset: 34px -6px -4px; border-radius: 22px; background: var(--n-ficha); opacity: 0; transform: scale(0.98); transition: opacity 0.2s, transform 0.35s var(--n-e); pointer-events: none; }
 .column.n-col.is-target::before { opacity: 0.7; transform: none; }
@@ -420,6 +421,16 @@ html[data-foto-noche] .n-de-tarde { opacity: 0.45; }
 html[data-nuevo] .toast { top: 40px; bottom: auto; transform: translate(-50%, -24px) scale(0.96); background: #25272f; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--n-sh2); }
 html[data-nuevo] .toast.show { transform: translate(-50%, 0); }
 
+/* ── Más ancho: al abrir Chats o una ficha las cinco columnas siguen a la vista, se angostan en vez de salirse ── */
+@media (min-width: 1850px) {
+  .n-tablero { transition: padding-right 0.5s var(--n-e); }
+  .con-panel .column.n-col, .con-chats .column.n-col { flex: 1 0 232px; width: auto; }
+}
+/* Con los dos abiertos aquí no caben: el lugar cambia de una vez, para poder traer a la vista la ficha abierta. */
+@media (min-width: 1850px) and (max-width: 2139px) {
+  .con-panel.con-chats .n-tablero { transition: none; }
+}
+
 /* ── Menos ancho ── */
 @media (max-width: 1080px) {
   .con-panel > .n-fab { opacity: 0; visibility: hidden; }
@@ -462,7 +473,7 @@ html[data-nuevo] .toast.show { transform: translate(-50%, 0); }
   .n-esc h1 { font-size: 25px; }
   .n-tablero, .con-panel .n-tablero, .con-chats .n-tablero, .con-panel.con-chats .n-tablero { padding: 0 18px; gap: 12px; scroll-snap-type: x mandatory; scroll-padding: 18px; }
   .n-tablero.is-dragging { scroll-snap-type: none; }
-  .column.n-col, .con-panel .column.n-col, .con-chats .column.n-col { flex: none; width: 84vw; max-width: none; scroll-snap-align: start; }
+  .column.n-col, .con-panel .column.n-col, .con-chats .column.n-col { flex: none; width: 84vw; scroll-snap-align: start; }
   .n-panel, .n-panel.grande { width: 100%; border-radius: 0; z-index: 8; }
   .n-teclado .n-panel { top: var(--n-tec-y); bottom: auto; height: var(--n-tec-h); }
   .n-gran { display: none !important; }

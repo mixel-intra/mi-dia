@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Todo el ancho en monitores grandes
+**Hecho:** la ventana va de orilla a orilla y las columnas de Mi día y de Equipo se reparten el ancho (`nuevo.css`, `chats.css`, `repartoDelEquipo`). Medido en Chrome a 1280, 1440, 1728, 1920 y 3008 px, con y sin Chats y ficha (`e2e/nuevo-ancho.escritorio.spec.ts`).
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 261.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Mixel lo pida.
+
+---
+
 ## 2026-12-30 · Preguntas sin contestar, menú que se recoge y «Año nuevo»
 **Hecho:** contorno azul en el chat mientras no contesto una pregunta (`preguntasSinContestar` en `chats.ts`), menú con raya y flecha (`.n-menos` y `.n-otros` en `Mesa.tsx`) y fondo con fuegos artificiales (`Fuegos.tsx`; la foto se generó con Higgsfield).
 **Falta de esta fase:** verlo en un iPhone de verdad.

@@ -143,6 +143,15 @@ describe("Equipo", () => {
     expect(repartoDelEquipo(1, 200, false)).toEqual({ visibles: 1, columna: 248 });
   });
 
+  it("en un monitor grande las columnas llenan la mesa", () => {
+    // 5 columnas de 553 y 4 espacios de 16 = 2829 de 2832.
+    expect(repartoDelEquipo(5, 2832, false)).toEqual({ visibles: 5, columna: 553 });
+    // Con dos personas, del ancho de una columna de Mi día: no se estiran a media pantalla.
+    expect(repartoDelEquipo(2, 2832, false).columna).toBe(553);
+    // 5 de 512, 5 espacios y «Más personas» de 190 = 2830.
+    expect(repartoDelEquipo(9, 2832, false)).toEqual({ visibles: 5, columna: 512 });
+  });
+
   it("traer a alguien lo cambia por el último a la vista", () => {
     expect(traerAlFrente(["a", "b", "c", "d"], "d", 2)).toEqual(["a", "d", "c", "b"]);
     expect(traerAlFrente(["a", "b"], "a", 1)).toEqual(["a", "b"]);
