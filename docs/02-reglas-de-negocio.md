@@ -1053,6 +1053,34 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - «jardin» encuentra «Jardín»; «ca» encuentra «Casa» y ofrece crear «ca».
 - Elimino un tema y deshago → vuelve con sus mensajes.
 
+
+
+## 54. Calendario y apartar tiempo (30 dic 2026, decisiones 271 a 273)
+
+**Calendario**
+- Se entra desde el menú, debajo de Mi día. Se ve por día, semana (así abre) o mes. La semana empieza en lunes.
+- Cada cosa es una tarjeta con el color de su calendario. La que sigue va llena; lo que ya pasó, apagado; una raya marca la hora. Los ratos libres de una hora o más se dicen con palabras.
+- Picar un día lo abre. Al ver el día, en grande dice qué sigue y en cuánto.
+- **Las juntas son de ejemplo hasta que se conecte el calendario de cada quien** (`10`, B18). Lo dice la palabra «Ejemplo» junto al título y el pie. No cuentan para «lo que viene» ni para los choques.
+- «Trabajo» y «Personal» se ocultan con un toque; se recuerda en cada equipo.
+
+**Apartar tiempo**
+- En los detalles de un pendiente sin terminar, «Apartar tiempo» propone una hora: el primer rato libre entre 9:00 y 20:00 de hoy; si no hay, de mañana.
+- Se arrastra para moverlo y de la orilla para alargarlo, de 15 en 15 minutos, entre 8:00 y 21:00, con 30 minutos de mínimo. Con teclado, flechas; con Mayúsculas, alargan. Se puede hoy, mañana o pasado mañana.
+- Si choca con otra cosa lo dice y ofrece la siguiente hora libre; se puede apartar igual.
+- Uno por pendiente. Sale en el calendario con orilla, y picarlo abre el pendiente. Solo lo ve su dueño.
+- Al terminar el pendiente, el rato que faltaba deja de salir.
+
+**Lo que viene**
+- Desde una hora antes, junto al título del tablero: cuánto falta, qué es y una raya que se llena. En los últimos 5 minutos, cuánto falta va en azul. Picarlo abre el calendario.
+- «Entrar» a la junta 5 minutos antes llega con la conexión, porque necesita su liga.
+
+Casos de prueba (`calendario.test.ts`, `apartar-tiempo.test.ts`, `e2e/nuevo-calendario.*.spec.ts`):
+- Son las 11:20 y no tengo nada → propone de 11:30 a 12:30.
+- Aparté de 11:30 a 12:30 y muevo otro encima → «Choca con…» y ofrece las 12:30.
+- Faltan 61 minutos → no sale lo que viene; faltan 60 → sale.
+- Aparto para un pendiente ajeno → la base no lo deja.
+
 ## 55. Cumpleaños y aniversario (30 dic 2026, decisiones 269 y 270)
 
 - El día de tu cumpleaños, o el día que entraste a intra, un personaje de pixeles y el pixelito de Claude llegan al encabezado del tablero con un regalo. Solo lo ve quien cumple.

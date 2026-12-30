@@ -3,6 +3,7 @@
 // La ficha, a un lado del tablero. No hay «Guardar»: cada cosa se guarda al cambiarla o al salir
 // del campo. Arriba lo de todos los días (en qué va); los detalles se abren si hacen falta.
 
+import { ApartarTiempo } from "./Apartar";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { enEspera } from "@/lib/tablero/delegar";
 import { momento } from "@/lib/tablero/fechas";
@@ -190,6 +191,7 @@ export function PanelFicha(p: Props) {
               {fecha ? <span className={fecha.vencida ? "r" : undefined}>{fecha.texto}</span> : "Sin fecha"}
             </BotonMenu>
           </Dato>
+          {hecha ? null : <ApartarTiempo key={ficha.id} fichaId={ficha.id} />}
           {remitente && ficha.pideOk && !hecha ? (
             <Dato nombre="Al terminar">
               <span className="n-val">{primero(remitente)} lo revisa</span>

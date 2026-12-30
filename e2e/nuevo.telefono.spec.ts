@@ -80,7 +80,7 @@ test("el menú de abajo está recogido: se abre al tocarlo o al subir y se recog
   await expect(menu).toBeVisible();
   await expect(barra.first()).toBeHidden();
   await menu.tap();
-  await expect(page.locator(".n-riel button:visible")).toHaveCount(5);
+  await expect(page.locator(".n-riel button:visible")).toHaveCount(6);
   await page.locator(".n-esc h1").tap();
   await expect(menu).toBeVisible();
 

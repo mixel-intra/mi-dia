@@ -6,6 +6,7 @@
 
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Aviso } from "./avisos";
+import type { Bloque } from "./calendario";
 import type { DatosDePersona, Movimiento, VistoHasta } from "./chats";
 import type { CambiosEnviada, Conversacion, Enviado, Mensaje, MensajeNuevo, NotaDeVoz } from "./delegar";
 import type { Horario } from "@/lib/notificaciones/horario";
@@ -144,6 +145,20 @@ export async function editarMensaje(idMensaje: string, texto: string): Promise<v
 
 export async function eliminarMensaje(idMensaje: string): Promise<void> {
   return nucleo.eliminarMensaje(await sesion(), idMensaje);
+}
+
+// ── Apartar tiempo (docs/02, sección 54) ──
+
+export async function cargarApartados(): Promise<Bloque[]> {
+  return nucleo.cargarApartados(await sesion());
+}
+
+export async function apartar(b: Bloque): Promise<void> {
+  return nucleo.apartar(await sesion(), b);
+}
+
+export async function quitarApartado(idFicha: string): Promise<void> {
+  return nucleo.quitarApartado(await sesion(), idFicha);
 }
 
 // ── Tu chat (docs/02, sección 53) ──
