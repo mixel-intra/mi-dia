@@ -69,7 +69,7 @@ export function vidrio(ver: number, claro: boolean): Record<string, string> {
 
 /** Dónde se guarda, en este equipo. */
 // La clave del fondo se estrenó con «Año nuevo»: lo elegido antes ya no cuenta y a todos les sale una vez.
-export const CLAVES_NUEVO = { fondo: "mi-dia:n-fondo-27", tema: "mi-dia:n-tema", ver: "mi-dia:n-ver", anima: "mi-dia:n-anima", menos: "mi-dia:n-menos", preguntas: "mi-dia:n-preguntas", temas: "mi-dia:n-temas" } as const;
+export const CLAVES_NUEVO = { fondo: "mi-dia:n-fondo-27", tema: "mi-dia:n-tema", ver: "mi-dia:n-ver", anima: "mi-dia:n-anima", menos: "mi-dia:n-menos", preguntas: "mi-dia:n-preguntas", temas: "mi-dia:n-temas", sorpresa: "mi-dia:n-sorpresa" } as const;
 
 /** Antes de pintar: la paleta elegida y la foto en camino, para que nada parpadee al abrir. */
 export function scriptDelNuevo(): string {

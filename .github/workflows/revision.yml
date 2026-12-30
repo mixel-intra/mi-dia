@@ -93,9 +93,12 @@ jobs:
         env:
           # Firma las notificaciones (docs/despliegue.md). Sin ella se publica igual, sin notificaciones.
           LLAVE_NOTIFICACIONES: ${{ secrets.LLAVE_NOTIFICACIONES }}
+          # Cumpleaños y aniversarios. Sin ella se publica igual, sin sorpresas.
+          FECHAS_DEL_EQUIPO: ${{ secrets.FECHAS_DEL_EQUIPO }}
         run: |
           extra=()
-          if [ -n "$LLAVE_NOTIFICACIONES" ]; then extra=(--env "LLAVE_NOTIFICACIONES=$LLAVE_NOTIFICACIONES"); fi
+          if [ -n "$LLAVE_NOTIFICACIONES" ]; then extra+=(--env "LLAVE_NOTIFICACIONES=$LLAVE_NOTIFICACIONES"); fi
+          if [ -n "$FECHAS_DEL_EQUIPO" ]; then extra+=(--env "FECHAS_DEL_EQUIPO=$FECHAS_DEL_EQUIPO"); fi
           url=$(pnpm dlx vercel@50 deploy --prebuilt --prod "${extra[@]}" --token="$VERCEL_TOKEN")
           echo "Publicado: $url"
           echo "### Publicado en Vercel" >> "$GITHUB_STEP_SUMMARY"

@@ -11,6 +11,7 @@ import { CAMPOS_FICHA, CAMPOS_REPETICION, filaAFicha, filaARepeticion, type Fila
 import { archivarHechas, cargarArchivo, crearRepetidas, miPerfil } from "@/lib/tablero/nucleo";
 import { PERFIL_INICIAL } from "@/lib/tablero/configuracion";
 import { scriptDelNuevo } from "@/lib/tablero/nuevo";
+import { leerFechas } from "@/lib/tablero/sorpresas";
 import { esVista, type Etiqueta, type Persona } from "@/lib/tablero/tipos";
 import { minutosDelDia, ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 
@@ -88,6 +89,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
         hoyInicial={hoy}
         bienvenida
         nuevo={nuevo}
+        misFechas={leerFechas(process.env.FECHAS_DEL_EQUIPO, sesion.data?.claims?.email)}
         llaveNotificaciones={llaves()?.publica ?? null}
       />
     </>

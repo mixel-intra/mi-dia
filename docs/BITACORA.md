@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Cumpleaños y aniversarios
+**Hecho:** la sorpresa llega al tablero, se abre a pantalla completa y deja un recuerdo hasta que acabe el día (`Sorpresa.tsx`, `pixeles.ts`, `sorpresas.ts`), en compu y teléfono. Las fechas están en el secreto `FECHAS_DEL_EQUIPO`.
+**Falta de esta fase:** verlo en un iPhone de verdad y oír la música ahí.
+**Decisiones tomadas:** 269 y 270.
+**Dudas para Mixel o Eyder:** confirmar el cumpleaños de Joss (`10`, B20).
+**Siguiente paso:** el calendario con juntas de ejemplo.
+
+---
+
 ## 2026-12-30 · Tu chat
 **Hecho:** chat para uno mismo con temas, listas, elegir varios, hacer pendiente y mural por tema, en compu y teléfono (`TuChat.tsx`, `useTuChat.ts`, `tu-chat.ts`, `*_tu_chat.sql`).
 **Falta de esta fase:** verlo en un iPhone de verdad.
