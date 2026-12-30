@@ -1,6 +1,6 @@
 "use client";
 
-// Tu chat (docs/02, sección 52): lo que me mando a mí y sus temas. Se toca un mensaje para elegirlo;
+// Tu chat (docs/02, sección 53): lo que me mando a mí y sus temas. Se toca un mensaje para elegirlo;
 // con algo elegido, el lugar de escribir dice qué se puede hacer con eso.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";

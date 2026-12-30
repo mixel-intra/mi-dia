@@ -333,7 +333,7 @@ export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
   ];
 }
 
-// ── Tu chat (docs/02, sección 52) ──
+// ── Tu chat (docs/02, sección 53) ──
 
 /** Lo que me he mandado a mí. Si falla, el chat con los demás se lee igual. */
 async function cargarNotas({ supabase, uid }: Sesion): Promise<Movimiento[]> {

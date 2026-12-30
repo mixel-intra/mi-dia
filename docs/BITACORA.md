@@ -18,7 +18,7 @@ Formato de cada entrada:
 ## 2026-12-30 · Tu chat
 **Hecho:** chat para uno mismo con temas, listas, elegir varios, hacer pendiente y mural por tema, en compu y teléfono (`TuChat.tsx`, `useTuChat.ts`, `tu-chat.ts`, `*_tu_chat.sql`).
 **Falta de esta fase:** verlo en un iPhone de verdad.
-**Decisiones tomadas:** 261 a 266.
+**Decisiones tomadas:** 262 a 267.
 **Dudas para Mixel o Eyder:** el calendario espera la conexión de Mixel y las sorpresas esperan los datos de cada persona (`10`, B18 y B20).
 **Siguiente paso:** lo que se destrabe primero de esas dos.
 

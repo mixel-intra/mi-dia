@@ -1,4 +1,4 @@
-/* Tu chat (docs/02, sección 52). Portado de la muestra que aprobó Eyder. */
+/* Tu chat (docs/02, sección 53). Portado de la muestra que aprobó Eyder. */
 :where(.n-tm, .n-elige, .n-hz, .n-ya, .n-quita, .n-pal button) { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; box-shadow: none; touch-action: manipulation; cursor: pointer; }
 :where(.n-tm, .n-elige, .n-hz, .n-ya, .n-pal, .n-busca, .n-tuq) svg { width: 18px; height: 18px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 

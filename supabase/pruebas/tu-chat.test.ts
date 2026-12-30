@@ -1,4 +1,4 @@
-// Tu chat (docs/02, sección 52) contra 20261230200000_tu_chat.sql.
+// Tu chat (docs/02, sección 53) contra 20261230200000_tu_chat.sql.
 import type { PGlite } from "@electric-sql/pglite";
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";

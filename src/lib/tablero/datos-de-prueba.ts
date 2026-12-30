@@ -428,7 +428,7 @@ export function directosDePrueba(hoy: string): Movimiento[] {
   ];
 }
 
-/** Mi chat de ejemplo (docs/02 §52). */
+/** Mi chat de ejemplo (docs/02 §53). */
 export const TEMAS_DE_PRUEBA: Tema[] = ["Casa", "Ideas", "Compras", "Ventas"].map((nombre) => ({ id: `tema-${nombre.toLowerCase()}`, nombre }));
 
 export function notasDePrueba(hoy: string): Movimiento[] {

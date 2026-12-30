@@ -1,4 +1,4 @@
--- Tu chat (docs/02, sección 52; decisiones 261 a 266).
+-- Tu chat (docs/02, sección 53; decisiones 262 a 267).
 --
 -- Lo que me mando a mí vive en `comments` como cualquier mensaje directo, de mí para mí: así trae
 -- fotos, archivos, ligas y notas de voz, y llega al momento a mis otros equipos. Los temas son una

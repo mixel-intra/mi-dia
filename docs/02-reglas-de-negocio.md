@@ -1015,7 +1015,7 @@ Casos de prueba (`e2e/nuevo-visor.escritorio.spec.ts`):
 - Se apaga en **Configuración > Chat**, «Recordarme lo que me preguntan». Es de este equipo, no de la cuenta. De fábrica, prendido.
 - **Menú.** Tablero, Equipo y Chats van arriba. Debajo de una raya con flecha va Buscar; la flecha lo recoge y así se queda en este equipo. El modo claro u oscuro sigue abajo, arriba de mi foto. En teléfono no cambia nada.
 - **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. En el inicio salen cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero, más tenues y más espaciados. Con el modo claro no se dibujan sobre el tablero. Se apagan con «Animaciones de fondo» y con movimiento reducido.
-- «Año nuevo» es el fondo de fábrica. Al publicarse les sale a todos una vez, aunque tuvieran otro; lo que elijan después se queda (decisión 267).
+- «Año nuevo» es el fondo de fábrica. Al publicarse les sale a todos una vez, aunque tuvieran otro; lo que elijan después se queda (decisión 268).
 
 Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts`):
 - «¿Te sirve?» leída y sin contestar → contorno. Contesto «Sí» o reacciono → se quita.
@@ -1024,7 +1024,7 @@ Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts
 - Recojo el menú y recargo → sigue recogido, y la luna sigue a la vista.
 - Con movimiento reducido no hay fuegos.
 
-## 52. Tu chat (30 dic 2026, decisiones 261 a 266)
+## 53. Tu chat (30 dic 2026, decisiones 262 a 267)
 
 - **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Debajo, mis temas; se abren y se cierran con la flecha y así se quedan en este equipo. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
 - **Escribir.** Texto, fotos, archivos, ligas y notas de voz, como en cualquier chat. Lo que mando en menos de dos minutos queda junto. Varios renglones son una lista que se palomea. Con teclado, Enter manda y Mayús+Enter baja de renglón; con el dedo, Enter baja y se manda con la flecha.

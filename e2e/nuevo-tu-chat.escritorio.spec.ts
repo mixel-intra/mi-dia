@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { abrirTablero, aviso, ficha, titulos } from "./ayudas";
 
-// Tu chat (docs/02, sección 52).
+// Tu chat (docs/02, sección 53).
 
 const pagina = (page: Page) => page.locator(".n-pg:not([inert])");
 const nota = (page: Page, texto: string) => pagina(page).locator(".n-nota", { hasText: texto });

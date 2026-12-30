@@ -35,7 +35,7 @@ export interface Mundo {
   personas: Persona[];
   nombre: (id: string) => string;
   miFoto: string | null;
-  /** Mi chat (docs/02, sección 52): sus mensajes van en `chat`, con `otro` igual a mí. */
+  /** Mi chat (docs/02, sección 53): sus mensajes van en `chat`, con `otro` igual a mí. */
   tuyo: TuChatMundo;
   etiquetas: Etiqueta[];
   porId: Map<string, Etiqueta>;

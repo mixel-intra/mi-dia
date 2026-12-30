@@ -146,7 +146,7 @@ export async function eliminarMensaje(idMensaje: string): Promise<void> {
   return nucleo.eliminarMensaje(await sesion(), idMensaje);
 }
 
-// ── Tu chat (docs/02, sección 52) ──
+// ── Tu chat (docs/02, sección 53) ──
 
 export async function cargarTemas(): Promise<Tema[]> {
   return nucleo.cargarTemas(await sesion());

@@ -3,7 +3,7 @@ import { MOVIMIENTO_VACIO, type Movimiento } from "./chats";
 import { repositorioDelegarEnMemoria } from "./repositorio-delegar";
 import { enColumnas, enNotas, hallarTemas, limpiarNota, limpiarTema, listaDe, pendienteDeNotas, temaEnComun, temasPorUso, type Tema } from "./tu-chat";
 
-// docs/02, sección 52.
+// docs/02, sección 53.
 let n = 0;
 const nota = (texto: string, extra: Partial<Movimiento> = {}): Movimiento => ({ ...MOVIMIENTO_VACIO, id: `n${++n}`, tipo: "mensaje", otro: "yo", autor: "yo", at: "2026-12-30T16:00:00Z", texto, ...extra });
 const foto = (extra: Partial<Movimiento> = {}) => nota("Foto", { archivo: { id: "a", nombre: "luz.jpg", mime: "image/jpeg", bytes: 1, ancho: 1, alto: 1, url: "", chica: null }, ...extra });

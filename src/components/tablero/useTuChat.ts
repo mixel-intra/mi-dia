@@ -1,6 +1,6 @@
 "use client";
 
-// Lo que se puede hacer en mi chat (docs/02, sección 52). Se ve al instante y se guarda en fila:
+// Lo que se puede hacer en mi chat (docs/02, sección 53). Se ve al instante y se guarda en fila:
 // mientras hay algo sin guardar, lo que llegue de la base no lo pisa (`Guardando`).
 
 import { useMemo, type Dispatch, type SetStateAction } from "react";

@@ -2565,7 +2565,7 @@ export function Tablero({
     if (marcaAbierta) recogerNotificaciones(marcaAbierta);
   }, [marcaAbierta]);
 
-  // ── Tu chat (docs/02, sección 52) ──
+  // ── Tu chat (docs/02, sección 53) ──
   const eliminarNotas = (ids: readonly string[]) => {
     const clave = ids.join();
     const poner = (fuera: boolean) =>

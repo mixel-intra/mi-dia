@@ -29,7 +29,7 @@ export const FONDOS: readonly FondoNuevo[] = [
   { id: "fuegos", nombre: "Año nuevo", deDia: false, alto: 1125, tono: "#0c1018" },
 ];
 
-/** El de quien no ha elegido. En enero hay que regresarlo a «montana» (decisión 267). */
+/** El de quien no ha elegido. En enero hay que regresarlo a «montana» (decisión 268). */
 const DE_FABRICA = "fuegos";
 
 export function fondoDe(id: string | null): FondoNuevo {

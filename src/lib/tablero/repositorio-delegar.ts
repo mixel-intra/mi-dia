@@ -50,7 +50,7 @@ export interface RepositorioDelegar {
   pedirOk(id: string, a?: string): Promise<void>;
   /** Todo mi chat, con todas las personas (docs/02 §35). */
   chat(): Promise<Movimiento[]>;
-  // Tu chat (docs/02 §52): los mensajes van en chat(), con `otro` igual a mí.
+  // Tu chat (docs/02 §53): los mensajes van en chat(), con `otro` igual a mí.
   temas(): Promise<Tema[]>;
   crearTema(t: Tema): Promise<void>;
   renombrarTema(id: string, nombre: string): Promise<void>;

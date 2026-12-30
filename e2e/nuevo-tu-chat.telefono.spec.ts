@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { abrirTablero, aviso } from "./ayudas";
 
-// Tu chat en teléfono (docs/02, sección 52).
+// Tu chat en teléfono (docs/02, sección 53).
 
 const pagina = (page: Page) => page.locator(".n-pg:not([inert])");
 const nota = (page: Page, texto: string) => pagina(page).locator(".n-nota", { hasText: texto });

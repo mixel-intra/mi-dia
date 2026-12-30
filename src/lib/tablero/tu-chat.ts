@@ -1,4 +1,4 @@
-// Tu chat (docs/02, sección 52): lo que me mando a mí y sus temas. Funciones puras: cómo queda lo
+// Tu chat (docs/02, sección 53): lo que me mando a mí y sus temas. Funciones puras: cómo queda lo
 // escrito, qué temas salen al buscar, qué va junto y qué pendiente sale de unos mensajes.
 
 import { diaDe, llano, type Movimiento } from "./chats";
