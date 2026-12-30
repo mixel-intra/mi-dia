@@ -165,6 +165,13 @@ test("los temas se recogen y así se quedan", async ({ page }) => {
   await expect(lista(page).getByRole("button", { name: "Ver mis temas" })).toHaveAttribute("aria-expanded", "false");
 });
 
+test("con Chats cerrado, mis temas no se asoman", async ({ page }) => {
+  await abrirMio(page);
+  await expect(page.locator(".n-tms small").first()).toBeVisible();
+  await page.locator(".n-tres").click();
+  await expect(page.locator(".n-tms small").first()).toBeHidden();
+});
+
 for (const tema of ["oscuro", "claro"]) {
   test(`accesibilidad de mi chat, lo elegido, los temas y el mural (${tema})`, async ({ page }) => {
     test.setTimeout(90_000);
