@@ -1,4 +1,4 @@
--- Apartar tiempo para un pendiente (docs/02, sección 54; decisiones 271 a 273).
+-- Apartar tiempo para un pendiente (docs/02, sección 54; decisiones 272 a 274).
 --
 -- Un rato por pendiente y por persona. El día y los minutos son los de su reloj, como las demás
 -- fechas. Todavía no va a ningún calendario de fuera: eso llega con la conexión.

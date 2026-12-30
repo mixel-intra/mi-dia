@@ -382,7 +382,7 @@ Viene de `REQUERIMIENTOS-paquete-1.md` y `prototipo-paquete-1.html` (puntos 15, 
 
 **Sin prioridad (punto 15).** Fuera de la ficha, la tarjeta, el filtro, las sugerencias de «Empezar mi día» y el conector de Claude. El dato se queda en la base, sin uso.
 
-Casos de prueba (en `e2e/paquete-1.escritorio.spec.ts`, `etiquetas.test.ts` y `supabase/pruebas/mi-etiqueta.test.ts`):
+Casos de prueba (en `e2e/configuracion.escritorio.spec.ts`, `etiquetas.test.ts` y `supabase/pruebas/mi-etiqueta.test.ts`):
 - Abrir cualquier ficha: no se ve Estado, ni prioridad, ni notas hasta tocar «Más detalles».
 - Tocar «Más detalles»: se despliega con animación; con «reducir movimiento», sin ella.
 - Tocar el nombre de la columna, elegir «Hoy»: el encabezado dice «Hoy», el selector se esconde y al dar «Listo» la ficha está en Hoy.
@@ -419,7 +419,7 @@ Con regla, debajo va la frase completa: «Se crea sola en Hoy: cada 2 semanas, l
 
 **Textos de la regla.** «Cada día» · «De lunes a viernes» · «Cada 3 días» · «Cada 3 días hábiles» · «Cada sábado» · «Cada lunes y jueves» · «Cada 2 semanas, lunes y sábado» (lunes a viernes cada semana: «De lunes a viernes») · «Cada mes, el día 5» · «Cada mes, el primer sábado» · «Cada 2 meses, el último día hábil».
 
-Casos de prueba (`repetir.test.ts`, `supabase/pruebas/repetir.test.ts`, `e2e/paquete-1-repetir.escritorio.spec.ts`):
+Casos de prueba (`repetir.test.ts`, `supabase/pruebas/repetir.test.ts`, `e2e/configuracion.escritorio.spec.ts`):
 - Ficha con Entrega deseada el sábado 5 de diciembre de 2026: «Cada semana, el sábado», «Cada mes, el día 5», «Cada mes, el primer sábado».
 - Personalizado, cada 2 semanas, L y S: «Se crea sola en Hoy: cada 2 semanas, lunes y sábado.»
 - Personalizado, cada 2 meses, «El último día hábil»: «…cada 2 meses, el último día hábil. Próxima: 31 dic.»
@@ -444,7 +444,7 @@ Viene de los puntos 7 a 10 de `REQUERIMIENTOS-paquete-1.md`. Reglas puras en `sr
   - **Regresarlo**: vuelve arriba de la columna Hoy de la otra persona con el comentario «Te lo regreso: todavía le falta.». Aviso «Regresó a Hoy de Ana» con «Deshacer». El visto bueno sigue pedido: al cerrarla otra vez se pregunta de nuevo.
 - Solo responde quien la envió, solo si lo pidió, solo con la ficha en Hecho y una sola vez. Si la otra persona la reabre antes de la respuesta, el aviso se va. Retirar apaga el visto bueno.
 
-Casos de prueba: los de arriba, en `delegar.test.ts`, `avisos.test.ts`, `supabase/pruebas/enviados-y-tarjetas.test.ts` y `e2e/paquete-1-enviados.*.spec.ts`.
+Casos de prueba: los de arriba, en `delegar.test.ts`, `avisos.test.ts`, `supabase/pruebas/enviados-y-tarjetas.test.ts` y `e2e/enviadas.escritorio.spec.ts`.
 
 ### Eliminar una enviada (punto 8)
 
@@ -486,7 +486,7 @@ Puntos 12 y 13 de `REQUERIMIENTOS-paquete-1.md`. Reglas puras en `src/lib/tabler
 
 **Atajos.** N nuevo pendiente · F buscar · E cambia de vista (Expandida y Compacta) · Mayús + flechas mueve la ficha · Esc cierra. No hay tecla Q. La línea de ayuda: «Teclado: N nuevo · F buscar · E cambia de vista · Mayús + flechas mueve.»
 
-**Casos de prueba** (`configuracion.test.ts`, `supabase/pruebas/configuracion-y-archivo.test.ts`, `e2e/paquete-1-config.escritorio.spec.ts`, `e2e/estatus-y-filtros.telefono.spec.ts`):
+**Casos de prueba** (`configuracion.test.ts`, `supabase/pruebas/configuracion-y-archivo.test.ts`, `e2e/configuracion.escritorio.spec.ts`):
 - Con 7 días, una ficha hecha hace 7 días se archiva al abrir y una de hace 6 no; con «Nunca», ninguna.
 - La caja de Hecho con una ficha de hoy, una de ayer y una del viernes: se archivan 2 y queda la de hoy; «Deshacer» regresa las 2; otra vez con solo la de hoy: «Nada que archivar…».
 - No puedo archivar una ficha ajena ni una que no está en Hecho; mover una archivada fuera de Hecho la saca del archivo.
@@ -514,7 +514,7 @@ Punto 14 de `REQUERIMIENTOS-paquete-1.md`. Sustituye lo que decían las seccione
 
 **Plan cumplido antes de las 17:00.** El botón del pie dice «Plan cumplido · adelantar algo» (con el sol) y abre el diálogo de empezar el día para agregar más: título «Plan cumplido», «Terminaste antes de las 5. Si quieres adelantar, elige qué más entra hoy; si no, déjalo así.», nada nuevo premarcado, botón «Agregar a mi día» y «Ahora no». Al agregar: lo elegido de Recibidos o Por hacer entra a Hoy, lo de Hoy que se desmarque regresa a Por hacer y sale del plan, y lo que ya se cerró se queda en la cuenta. Con el plan otra vez abierto, el reloj vuelve a quedar solo. A las 17:00 el botón vuelve a «Cerrar mi día».
 
-**Casos de prueba** (`dia.test.ts`, `supabase/pruebas/el-dia.test.ts`, `e2e/paquete-1-cierre.escritorio.spec.ts`):
+**Casos de prueba** (`dia.test.ts`, `supabase/pruebas/el-dia.test.ts`):
 - Plan de 4 con una hecha, una con avance de hoy y una que hoy pasó a En revisión → 3 de 4. Una En revisión desde ayer no cuenta.
 - 4 de 4 → «Día redondo…»; 3 de 5 → «Buen día: 3 de 5…»; 2 de 5 → «Día a medias: 2 de 5…»; 0 de 3 → «Hoy no salió nada…».
 - Racha 2 → sin línea; 3 → «Te faltan 2 días…»; 4 → «Te falta 1 día…»; 5 → «…ya estás en rojo…»; 7 → «…estás en llamas.»
@@ -545,7 +545,7 @@ Viene de `CAMBIOS-paquete-2.md` (fuera del repo, en `../mi-dia-paquete-2/`), que
 
 **La ficha.** En escritorio entra como panel lateral derecho; en teléfono sigue siendo hoja inferior. Bajo el título, tres datos que se tocan para cambiarlos: «Entrega» (en rojo si venció), «Etiqueta» (con su icono si tiene, punto si no) y «Para» («Mí» o la persona; en una recibida, «De» y quién la mandó). Abajo, «Marcar como hecho» (no en una ficha nueva ni en una ya hecha): la pasa a Hecho con las reglas de siempre y cierra.
 
-**Casos de prueba** (`bienvenida.test.ts`, `delegar.test.ts`, `e2e/paquete-2.*.spec.ts`):
+**Casos de prueba** (`bienvenida.test.ts`, `delegar.test.ts`):
 - 5:59 → noche; 6:00 → mañana; 12:00 → tarde; 19:00 → noche.
 - Lunes sin nada guardado → silla; martes → nube; miércoles → ramas; jueves → silla. El mismo día, la misma. «Cambiar el fondo» el lunes → nube por hoy, y el martes sigue ramas.
 - Lo guardado ilegible cuenta como nunca abierto. Solo la silla tiene corte vertical.
@@ -575,7 +575,7 @@ Salió de la revisión de Eyder ya con el paquete 2 publicado (decisiones 163 a 
 
 **Buscar en teléfono** (decisión 171). Una lupa flota abajo a la izquierda, frente al «+», y abre el mismo buscador de escritorio a pantalla completa: busca en mi tablero, en lo enviado y en el archivo, y «Cancelar» lo cierra. En el menú, «Buscar y filtrar» pasa a llamarse «Filtrar». En concentración la lupa no se ve, igual que el «+».
 
-**Casos de prueba** (`dia.test.ts`, `delegar.test.ts`, `e2e/pulido.*.spec.ts`, `e2e/paquete-1-config.escritorio.spec.ts`):
+**Casos de prueba** (`dia.test.ts`, `delegar.test.ts`):
 - Plan de 5 con 3 cerradas y racha de 4 → anillo al 60 %, «3 de 5 hoy», «Racha de 4 días». Sin plan y 1 hecha → «1 hecho hoy»; 9 hechas → anillo lleno, no más.
 - Enviada hace 3 días y ya en Hoy → «Hoy · enviado hace 3 días». «Sin acomodar» se pinta del mismo gris que las demás.
 - Crear en escritorio → al centro; Esc con texto → pregunta de menos de media pantalla, centrada. Abrir una ficha → pegada a la derecha.
@@ -1055,7 +1055,7 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 
 
 
-## 54. Calendario y apartar tiempo (30 dic 2026, decisiones 271 a 273)
+## 54. Calendario y apartar tiempo (30 dic 2026, decisiones 272 a 274)
 
 **Calendario**
 - Se entra desde el menú, debajo de Mi día. Se ve por día, semana (así abre) o mes. La semana empieza en lunes.
