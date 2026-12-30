@@ -18,9 +18,36 @@ Formato de cada entrada:
 ## 2026-12-30 · Aire a los lados
 **Hecho:** la ventana deja más aire a los lados desde 1540 px de pantalla (`--n-l` en `nuevo.css`), con sus pruebas en `e2e/nuevo-ancho.escritorio.spec.ts`.
 **Falta de esta fase:** nada.
-**Decisiones tomadas:** 272.
+**Decisiones tomadas:** 276.
 **Dudas para Mixel o Eyder:** ninguna.
 **Siguiente paso:** publicar cuando Mixel lo pida.
+
+---
+
+## 2026-12-30 · La campana y lo que viene no se mueven
+**Hecho:** al abrir Chats, lo que viene se queda a la vista y la campana en su lugar (`calendario.css`). Al abrir una ficha tampoco se mueven.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** ninguna nueva.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** la conexión de calendarios.
+
+---
+
+## 2026-12-30 · Mis temas entran recogidos
+**Hecho:** en «Tú», los temas y su buscador siempre entran recogidos (`TuChat.tsx`); se abren con la flecha o al llegar con un mensaje arrastrado.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 275.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicar cuando Eyder lo pida.
+
+---
+
+## 2026-12-30 · Calendario con juntas de ejemplo
+**Hecho:** página de calendario (día, semana y mes), apartar tiempo desde un pendiente y lo que viene junto al título, en compu y teléfono (`Calendario.tsx`, `Apartar.tsx`, `useApartados.ts`, `calendario.ts`, `*_apartar_tiempo.sql`).
+**Falta de esta fase:** conectar las cuentas (Mixel) y verlo en un iPhone de verdad.
+**Decisiones tomadas:** 272 a 274.
+**Dudas para Mixel o Eyder:** qué calendarios se conectan y con qué permiso (`10`, B18).
+**Siguiente paso:** la conexión; las juntas de verdad entran donde hoy está `juntasDeEjemplo`.
 
 ---
 

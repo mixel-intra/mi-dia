@@ -1024,7 +1024,7 @@ Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts
 - Recojo el menú y recargo → sigue recogido, y la luna sigue a la vista.
 - Con movimiento reducido no hay fuegos.
 
-## 52. El ancho en monitores grandes (30 dic 2026, decisiones 261 y 272)
+## 52. El ancho en monitores grandes (30 dic 2026, decisiones 261 y 276)
 
 - La ventana no tiene tope de ancho. A cada lado quedan 28 px hasta 1540 px de pantalla; de ahí el aire crece poco a poco, sin pasar del 5 %: 80 px a 1800, 96 a 1920 y 150 a 3008. Arriba y abajo siempre son 28. En teléfono sigue ocupando toda la pantalla.
 - Las cinco columnas se reparten todo el ancho de la ventana. Desde 1900 px, al abrir Chats o una ficha se angostan y siguen las cinco a la vista. Con los dos abiertos caben desde 2215 px; entre 1900 y 2215, el tablero se recorre hasta la ficha abierta.
@@ -1039,7 +1039,7 @@ Casos de prueba (`e2e/nuevo-ancho.escritorio.spec.ts`, `chats.test.ts`):
 
 ## 53. Tu chat (30 dic 2026, decisiones 262 a 267)
 
-- **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Debajo, mis temas; se abren y se cierran con la flecha y así se quedan en este equipo. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
+- **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Mis temas y su buscador siempre entran recogidos; se abren con la flecha, o solos al llegar con un mensaje arrastrado. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
 - **Escribir.** Texto, fotos, archivos, ligas y notas de voz, como en cualquier chat. Lo que mando en menos de dos minutos queda junto. Varios renglones son una lista que se palomea. Con teclado, Enter manda y Mayús+Enter baja de renglón; con el dedo, Enter baja y se manda con la flecha.
 - **Temas.** Nombre de hasta 24 letras. El campo dice «Buscar tema»: busca sin acentos y, si ninguno se llama igual, ofrece crearlo. Los que usé al último van arriba. Un mensaje tiene un tema o ninguno. Abrir un tema enseña lo suyo en dos columnas, lo último arriba, y lo que escriba ahí ya lleva ese tema.
 - **Elegir.** Tocar un mensaje lo elige; con el dedo, dejar presionado también (así se elige una foto, que al tocarla se abre). Con algo elegido, en el lugar de escribir salen: dejar de elegir, cuántos son, «Poner tema», «Hacer pendiente» y eliminar. Esc deja de elegir. En la compu también se arrastran a un tema. Copiar copia el texto de lo elegido.
@@ -1053,6 +1053,35 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Tres elegidos con una foto → un pendiente con esa foto; elimino el pendiente → el mensaje conserva la suya.
 - «jardin» encuentra «Jardín»; «ca» encuentra «Casa» y ofrece crear «ca».
 - Elimino un tema y deshago → vuelve con sus mensajes.
+- Dejo mis temas abiertos y recargo → entran recogidos y sin el buscador.
+
+
+
+## 54. Calendario y apartar tiempo (30 dic 2026, decisiones 272 a 274)
+
+**Calendario**
+- Se entra desde el menú, debajo de Mi día. Se ve por día, semana (así abre) o mes. La semana empieza en lunes.
+- Cada cosa es una tarjeta con el color de su calendario. La que sigue va llena; lo que ya pasó, apagado; una raya marca la hora. Los ratos libres de una hora o más se dicen con palabras.
+- Picar un día lo abre. Al ver el día, en grande dice qué sigue y en cuánto.
+- **Las juntas son de ejemplo hasta que se conecte el calendario de cada quien** (`10`, B18). Lo dice la palabra «Ejemplo» junto al título y el pie. No cuentan para «lo que viene» ni para los choques.
+- «Trabajo» y «Personal» se ocultan con un toque; se recuerda en cada equipo.
+
+**Apartar tiempo**
+- En los detalles de un pendiente sin terminar, «Apartar tiempo» propone una hora: el primer rato libre entre 9:00 y 20:00 de hoy; si no hay, de mañana.
+- Se arrastra para moverlo y de la orilla para alargarlo, de 15 en 15 minutos, entre 8:00 y 21:00, con 30 minutos de mínimo. Con teclado, flechas; con Mayúsculas, alargan. Se puede hoy, mañana o pasado mañana.
+- Si choca con otra cosa lo dice y ofrece la siguiente hora libre; se puede apartar igual.
+- Uno por pendiente. Sale en el calendario con orilla, y picarlo abre el pendiente. Solo lo ve su dueño.
+- Al terminar el pendiente, el rato que faltaba deja de salir.
+
+**Lo que viene**
+- Desde una hora antes, junto al título del tablero: cuánto falta, qué es y una raya que se llena. En los últimos 5 minutos, cuánto falta va en azul. Picarlo abre el calendario. Al abrir Chats se queda en su lugar, y la campana también.
+- «Entrar» a la junta 5 minutos antes llega con la conexión, porque necesita su liga.
+
+Casos de prueba (`calendario.test.ts`, `apartar-tiempo.test.ts`, `e2e/nuevo-calendario.*.spec.ts`):
+- Son las 11:20 y no tengo nada → propone de 11:30 a 12:30.
+- Aparté de 11:30 a 12:30 y muevo otro encima → «Choca con…» y ofrece las 12:30.
+- Faltan 61 minutos → no sale lo que viene; faltan 60 → sale.
+- Aparto para un pendiente ajeno → la base no lo deja.
 
 ## 55. Cumpleaños y aniversario (30 dic 2026, decisiones 269 y 270)
 
