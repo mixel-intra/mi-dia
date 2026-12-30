@@ -50,7 +50,7 @@ test("grabar y mandar: la nota queda en la conversación con su duración, cuent
 
   const nota = fila.locator(".msg.mine.msg-voz");
   await expect(nota).toHaveCount(1);
-  await expect(nota.locator(".voz-t")).toHaveText(/^0:0[12]$/);
+  await expect(nota.locator(".voz-t")).toHaveText(/^0:0[1-5]$/); // en GitHub, que va más lento, la grabación sale de 3 s
   await expect(fila.locator(".chat-bar")).toContainText("Conversación con Ana · 3");
   await expect(fila.getByPlaceholder("Escríbele a Ana…")).toBeVisible();
 
