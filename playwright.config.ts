@@ -8,7 +8,7 @@ const PUERTO = Number(process.env.PUERTO_E2E ?? 3000);
 
 export default defineConfig({
   testDir: "e2e",
-  // Solo se prueba el diseño vigente, con ?nuevo (decisión 268). Las capturas se toman aparte (`pnpm capturas`).
+  // Solo se prueba el diseño vigente, con ?nuevo (decisión 271). Las capturas se toman aparte (`pnpm capturas`).
   testIgnore: process.env.CAPTURAS ? [] : ["**/*capturas.spec.ts"],
   outputDir: "test-results",
   fullyParallel: true,

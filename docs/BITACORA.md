@@ -18,9 +18,27 @@ Formato de cada entrada:
 ## 2026-12-30 · Pruebas solo del diseño vigente
 **Hecho:** se quitaron las pruebas de navegador del diseño anterior y lo que sigue vivo se reescribió contra el nuevo (`escritorio`, `teclado`, `telefono`, `voz`, `sin-conexion`, `enviadas` y `configuracion` en `e2e/`). De 333 pasan a ser 124; en una Mac, de 3 minutos a 1.2.
 **Falta de esta fase:** nada.
-**Decisiones tomadas:** 268.
+**Decisiones tomadas:** 271.
 **Dudas para Mixel o Eyder:** cuándo se retira `/?antes`, que ya no tiene pruebas de navegador.
 **Siguiente paso:** publicar cuando Mixel lo pida.
+
+---
+
+## 2026-12-30 · Cumpleaños y aniversarios
+**Hecho:** la sorpresa llega al tablero, se abre a pantalla completa y deja un recuerdo hasta que acabe el día (`Sorpresa.tsx`, `pixeles.ts`, `sorpresas.ts`), en compu y teléfono. Las fechas están en el secreto `FECHAS_DEL_EQUIPO`.
+**Falta de esta fase:** verlo en un iPhone de verdad y oír la música ahí.
+**Decisiones tomadas:** 269 y 270.
+**Dudas para Mixel o Eyder:** confirmar el cumpleaños de Joss (`10`, B20).
+**Siguiente paso:** el calendario con juntas de ejemplo.
+
+---
+
+## 2026-12-30 · Tu chat
+**Hecho:** chat para uno mismo con temas, listas, elegir varios, hacer pendiente y mural por tema, en compu y teléfono (`TuChat.tsx`, `useTuChat.ts`, `tu-chat.ts`, `*_tu_chat.sql`).
+**Falta de esta fase:** verlo en un iPhone de verdad.
+**Decisiones tomadas:** 262 a 267.
+**Dudas para Mixel o Eyder:** el calendario espera la conexión de Mixel y las sorpresas esperan los datos de cada persona (`10`, B18 y B20).
+**Siguiente paso:** lo que se destrabe primero de esas dos.
 
 ---
 
@@ -492,6 +510,9 @@ Después: la racha cuenta solo los días cerrados (decisión 149).
 **Dudas para Mixel o Eyder:** C-P1 y C-P2 en `10`. No se pudo probar contra Supabase real.
 
 **Siguiente paso:** esperar el visto bueno de Eyder al bloque 1; no publicar ni empezar el bloque 2 (Repetir) antes. La rama `cambio/cuadrante` (Fase 10, commit local) y los PR 19 y 20 siguen sin publicar y no son la base.
+
+---
+
 ## 2026-12-04 · Pantalla en blanco al abrir Mi día en el iPhone
 
 **Hecho:**

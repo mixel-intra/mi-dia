@@ -21,7 +21,8 @@ test("el mío se apaga a los 5 minutos sin moverme y vuelve al moverme", async (
   await page.goto("/prueba?nuevo&tablero");
   const mio = page.locator(".n-riel .n-viva");
   await expect(mio).toHaveClass(/si/);
-  await page.clock.runFor(6 * 60_000);
+  // De un salto: cuadro por cuadro habría que pintar 6 minutos de fuegos artificiales y en GitHub no alcanza.
+  await page.clock.fastForward(6 * 60_000);
   await expect(mio).not.toHaveClass(/si/);
   await page.mouse.move(300, 300);
   await expect(mio).toHaveClass(/si/);

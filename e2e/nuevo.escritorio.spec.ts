@@ -271,7 +271,7 @@ test("Configuración no habla de lo que ya no está", async ({ page }) => {
 
 test("con movimiento reducido no hay animaciones de fondo", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.addInitScript(() => localStorage.setItem("mi-dia:n-fondo", "nieve"));
+  await page.addInitScript(() => localStorage.setItem("mi-dia:n-fondo-27", "nieve"));
   await abrirTablero(page, "?nuevo");
   await expect(page.locator(".n-detalles")).toBeHidden();
 });
@@ -351,7 +351,7 @@ test("un chat por persona: leer, escribir, responder y destacar", async ({ page 
   await campo.fill("Sí, mándamela");
   await campo.press("Enter");
   await expect(p.locator(".n-g.yo", { hasText: "Sí, mándamela" })).toHaveCount(1);
-  await expect(lista.locator(".n-cv").first()).toContainText("Tú: Sí, mándamela");
+  await expect(lista.getByRole("button", { name: /Ana Ríos/ })).toContainText("Tú: Sí, mándamela");
 
   // Responder a algo de una ficha se queda en esa ficha.
   const suyo = p.locator(".n-g", { hasText: "Hoy queda" }).first();

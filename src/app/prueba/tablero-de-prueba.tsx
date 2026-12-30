@@ -1,5 +1,7 @@
 "use client";
 
+import { sumarDias } from "@/lib/tiempo/tiempo";
+import type { MisFechas } from "@/lib/tablero/sorpresas";
 import { useState } from "react";
 import { Tablero } from "@/components/tablero/Tablero";
 import {
@@ -9,6 +11,8 @@ import {
   avisosDePrueba,
   diaDePrueba,
   directosDePrueba,
+  notasDePrueba,
+  TEMAS_DE_PRUEBA,
   fotosDePrueba,
   GENTE_DE_PRUEBA,
   enviosDePrueba,
@@ -41,6 +45,15 @@ const LLAVE_DE_PRUEBA = "BCHbVhI7yOU6Ia46T8W0G03nHRLbi6zGhTSpBVjW1Lkvz1HnUISMoFm
 // ?fotos: Ana me mandó cinco fotos y un Word (docs/02 §47).
 // ?nuevo / ?antes: el diseño nuevo (docs/02 §34) sale al abrir a mano, desde su inicio (?tablero lo
 // salta); las pruebas de siempre ven el publicado y las suyas lo piden con ?nuevo.
+/** `?sorpresa=cumple` o `?sorpresa=aniversario` (con `&anos=3`); `&nina`, y `&tarde` para dos días después. */
+function fechasDePrueba(p: URLSearchParams, hoy: string): MisFechas | null {
+  const cual = p.get("sorpresa");
+  if (!cual) return null;
+  const dia = sumarDias(hoy, p.has("tarde") ? -2 : 0);
+  const nina = p.has("nina");
+  return cual === "cumple" ? { cumple: dia.slice(5), nina } : { entro: `${Number(dia.slice(0, 4)) - Number(p.get("anos") ?? 1)}${dia.slice(4)}`, nina };
+}
+
 export default function TableroDePrueba() {
   const [inicio] = useState(() => {
     const hoy = relojDe(ZONA_DEL_EQUIPO).hoy;
@@ -70,12 +83,14 @@ export default function TableroDePrueba() {
       historial: vacio ? {} : historialDePrueba(hoy),
       envios: vacio ? [] : [...enviosDePrueba(hoy, parametros.has("visto")), ...(pedida ? [pedida.envio] : []), ...(parametros.has("muchos") ? masEnvios(hoy) : [])],
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
-      directos: vacio ? [] : [...directosDePrueba(hoy), ...(parametros.has("fotos") ? fotosDePrueba(hoy) : [])],
+      directos: vacio ? [] : [...directosDePrueba(hoy), ...notasDePrueba(hoy), ...(parametros.has("fotos") ? fotosDePrueba(hoy) : [])],
+      temas: vacio ? [] : TEMAS_DE_PRUEBA,
       personas: parametros.has("muchos") ? [...PERSONAS_DE_PRUEBA, ...MAS_PERSONAS] : PERSONAS_DE_PRUEBA,
       avisos: vacio ? [] : [...(pedida ? [pedida.aviso] : []), ...avisosDePrueba(hoy, parametros.has("visto"))],
       dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
       home: parametros.has("home") || (nuevo && !navigator.webdriver && !parametros.has("tablero")),
       empezar: parametros.has("empezar"),
+      fechas: fechasDePrueba(parametros, hoy),
     };
   });
   return (
@@ -93,6 +108,7 @@ export default function TableroDePrueba() {
       recibidasIniciales={inicio.recibidas}
       directosIniciales={inicio.directos}
       genteInicial={GENTE_DE_PRUEBA}
+      temasIniciales={inicio.temas}
       avisosIniciales={inicio.avisos}
       diaInicial={inicio.dia}
       zona={ZONA_DEL_EQUIPO}
@@ -100,6 +116,7 @@ export default function TableroDePrueba() {
       bienvenida={inicio.home}
       empezar={inicio.empezar}
       nuevo={inicio.nuevo}
+      misFechas={inicio.fechas}
       llaveNotificaciones={LLAVE_DE_PRUEBA}
     />
   );

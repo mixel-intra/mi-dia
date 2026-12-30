@@ -64,7 +64,7 @@ pnpm dev           # http://localhost:3000 (usa la base real de Supabase, ver .e
 pnpm test          # pruebas unitarias (Vitest, src/**/*.test.ts)
 pnpm db:probar     # migraciones en un Postgres vacío en memoria (PGlite) + pruebas de permisos, cuentas y «hoy» (supabase/pruebas/)
 pnpm revisar       # lint + tipos + pruebas + migraciones + build: correr antes de cada PR
-pnpm e2e           # el tablero en Chrome (Playwright, e2e/) contra /prueba, con accesibilidad (axe) y teclado; también corre en cada PR. Solo el diseño vigente: cada prueba abre con ?nuevo (decisión 268)
+pnpm e2e           # el tablero en Chrome (Playwright, e2e/) contra /prueba, con accesibilidad (axe) y teclado; también corre en cada PR. Solo el diseño vigente: cada prueba abre con ?nuevo (decisión 271)
 pnpm capturas      # capturas del tablero y del prototipo a 1280 y 390 px en docs/capturas/fase-2/
 pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
 ```
@@ -102,6 +102,8 @@ pnpm db:nueva <nombre>   # crea supabase/migrations/<fecha>_<nombre>.sql
 - Descargar desde el chat (29 dic, decisión 257; `docs/02` §50): `ConDescarga` en `src/components/nuevo/Adjuntos.tsx`, solo con ratón; un archivo lleva sus demás acciones en los tres puntos, y en grande van junto a descargar (`AccionesEnGrande.tsx`).
 - Preguntas, menú y «Año nuevo» (30 dic, decisiones 258 a 260; `docs/02` §51): `preguntasSinContestar` en `chats.ts`, `.n-menos` y `.n-otros` en `Mesa.tsx`, y los fuegos artificiales en `Fuegos.tsx`.
 - Todo el ancho (30 dic, decisión 261; `docs/02` §52): `.n-win` quita el tope de `.app`; el reparto en monitores grandes está en «Más ancho» de `nuevo.css` y `chats.css`, y en `repartoDelEquipo`.
+- Tu chat (30 dic, decisiones 262 a 267; `docs/02` §53): son `comments` de mí para mí (en `chat`, `otro === yo`), con `topic_id`, `became` y `checked`, y la tabla `topics` (`*_tu_chat.sql`, `mis_notas()`); reglas en `tu-chat.ts`, lo que se puede hacer en `useTuChat.ts` (en fila: lo que se lee mientras se guarda no pisa) y la interfaz en `TuChat.tsx` y `tu-chat.css`.
+- Cumpleaños y aniversarios (30 dic, decisiones 269 y 270; `docs/02` §55): reglas en `sorpresas.ts`, dibujos en `pixeles.ts`, interfaz en `Sorpresa.tsx` y `sorpresa.css`. Las fechas van en el secreto `FECHAS_DEL_EQUIPO`, nunca en el código. `/prueba?nuevo&sorpresa=cumple` o `=aniversario` (`&anos=3`, `&nina`, `&tarde`).
 - `/prueba` (solo en desarrollo; 404 en producción) es el tablero con los datos de ejemplo del prototipo en memoria: para probar sin tocar la base y para `pnpm e2e`. Con `?vacio`, sin fichas. Con `?dia=nuevo` el día está sin abrir; `?dia=empezado` y `?dia=cerrado` traen el plan de hoy (sin `?dia`, ya se abrió hoy y no estorba a las demás pruebas).
 - Conector de Claude (MCP, decisión 115): `src/app/api/mcp` y `src/lib/mcp/` (herramientas sobre el mismo núcleo que la página: `src/lib/tablero/nucleo.ts` y `nucleo-delegar.ts`), permiso en `src/app/oauth/`. Cómo se conecta y cómo agregar herramientas: `docs/conector-claude.md`. Cualquier operación nueva del tablero va en el núcleo, para que la página y Claude la compartan.
 - `.env` está en el repo y solo lleva valores públicos (URL y llave pública de Supabase). Un secreto nunca va ahí: va en `.env.local` (ignorado) o en los secretos del repo en GitHub.

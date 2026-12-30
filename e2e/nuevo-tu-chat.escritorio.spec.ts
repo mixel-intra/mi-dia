@@ -1,0 +1,195 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { abrirTablero, aviso, ficha, titulos } from "./ayudas";
+
+// Tu chat (docs/02, sección 53).
+
+const pagina = (page: Page) => page.locator(".n-pg:not([inert])");
+const nota = (page: Page, texto: string) => pagina(page).locator(".n-nota", { hasText: texto });
+const elegir = (page: Page, texto: string) => nota(page, texto).locator(".n-g").click();
+const lista = (page: Page) => page.locator(".n-tuyo");
+
+async function abrirMio(page: Page) {
+  await abrirTablero(page, "?nuevo");
+  await page.locator(".n-tres").click();
+  await lista(page).locator(".n-cv").click();
+  await expect(nota(page, "Preguntar precio de la terraza")).toBeVisible();
+}
+
+test("me escribo; varios renglones son una lista que se palomea", async ({ page }) => {
+  await abrirMio(page);
+  const campo = pagina(page).getByRole("textbox", { name: "Mándate algo" });
+  await campo.fill("Llamar a la notaría");
+  await campo.press("Enter");
+  await expect(nota(page, "Llamar a la notaría")).toBeVisible();
+  await expect(lista(page).locator(".n-cv")).toContainText("Llamar a la notaría");
+  await campo.pressSequentially("Pan");
+  await campo.press("Shift+Enter");
+  await campo.pressSequentially("Leche");
+  await campo.press("Enter");
+  const pan = nota(page, "Leche").getByRole("checkbox", { name: "Pan" });
+  await pan.click();
+  await expect(pan).toBeChecked();
+  // Palomear no elige el mensaje.
+  await expect(pagina(page).getByRole("toolbar", { name: "Lo elegido" })).toHaveCount(0);
+});
+
+test("elijo varios, les pongo tema y se puede deshacer; Esc deja de elegir sin cerrar", async ({ page }) => {
+  await abrirMio(page);
+  const barra = pagina(page).getByRole("toolbar", { name: "Lo elegido" });
+  await elegir(page, "Vista para la portada");
+  await elegir(page, "Preguntar precio");
+  await expect(barra).toContainText("2 mensajes");
+  await barra.getByRole("button", { name: "Poner tema" }).click();
+  const buscar = page.locator(".n-pop.temas").getByRole("textbox", { name: "Buscar o crear tema" });
+  await expect(buscar).toBeFocused();
+  // Esc cierra la lista y no pierde lo elegido.
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".n-pop")).toHaveCount(0);
+  await expect(barra).toContainText("2 mensajes");
+  await barra.getByRole("button", { name: "Poner tema" }).click();
+  await buscar.fill("Hotel");
+  await expect(page.locator(".n-pop.temas")).toContainText("Crear tema «Hotel»");
+  await buscar.press("Enter");
+  await expect(aviso(page)).toContainText("2 en Hotel");
+  await expect(lista(page).locator(".n-tm", { hasText: "Hotel" })).toContainText("2");
+  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
+  await expect(lista(page).locator(".n-tm", { hasText: "Hotel" }).locator("small")).toHaveText("");
+  await elegir(page, "Vista para la portada");
+  await expect(barra).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(barra).toHaveCount(0);
+  await expect(nota(page, "Vista para la portada")).toBeVisible();
+});
+
+test("lo elegido se vuelve un solo pendiente con su foto, y se deshace", async ({ page }) => {
+  await abrirMio(page);
+  await nota(page, "Vista para la portada").locator("xpath=preceding-sibling::*[1]").locator(".n-elige").click();
+  await elegir(page, "Vista para la portada");
+  await elegir(page, "Preguntar precio");
+  await pagina(page).getByRole("button", { name: "Hacer un pendiente" }).click();
+  await expect(aviso(page)).toContainText("Quedó en Por hacer");
+  await expect(ficha(page, "Vista para la portada del hotel")).toHaveCount(1);
+  await expect(pagina(page).locator(".n-ya")).toHaveCount(1);
+  await aviso(page).getByRole("button", { name: "Abrir" }).click();
+  await expect(pagina(page)).toContainText("ciudad.jpg");
+  await pagina(page).getByRole("button", { name: /Más detalles/ }).click();
+  await expect(pagina(page).getByRole("textbox", { name: /notas/i })).toHaveValue("Preguntar precio de la terraza");
+});
+
+test("deshacer el pendiente lo quita del tablero y del mensaje", async ({ page }) => {
+  await abrirMio(page);
+  await elegir(page, "Preguntar precio");
+  await pagina(page).getByRole("button", { name: "Hacer pendiente" }).click();
+  await expect(pagina(page).locator(".n-ya")).toHaveText("En Por hacer");
+  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
+  await expect(pagina(page).locator(".n-ya")).toHaveCount(0);
+  expect(await titulos(page, "todo")).not.toContain("Preguntar precio de la terraza");
+});
+
+test("eliminar varios se puede deshacer", async ({ page }) => {
+  await abrirMio(page);
+  await elegir(page, "Vista para la portada");
+  await elegir(page, "Preguntar precio");
+  await pagina(page).getByRole("toolbar").getByRole("button", { name: "Eliminar" }).click();
+  await expect(nota(page, "Preguntar precio")).toHaveCount(0);
+  await expect(aviso(page)).toContainText("2 mensajes eliminados");
+  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
+  await expect(nota(page, "Preguntar precio")).toBeVisible();
+});
+
+test("busco un tema en la lista, lo abro, le cambio el nombre y lo elimino sin perder mensajes", async ({ page }) => {
+  await abrirMio(page);
+  const buscar = lista(page).getByRole("textbox", { name: "Buscar o crear tema" });
+  await buscar.fill("cas");
+  await expect(lista(page).locator(".n-tm")).toHaveText([/Casa/, /Crear tema «cas»/]);
+  await buscar.press("Enter");
+  await expect(nota(page, "El plomero viene el viernes")).toBeVisible();
+  await expect(nota(page, "Preguntar precio")).toHaveCount(0);
+  const campo = pagina(page).getByRole("textbox", { name: "Mándate algo de Casa" });
+  await campo.fill("Cambiar la chapa");
+  await campo.press("Enter");
+  await expect(lista(page).locator(".n-tm", { hasText: "Casa" })).toContainText("4");
+  await pagina(page).getByRole("button", { name: "Más del tema" }).click();
+  await page.getByRole("menuitem", { name: "Cambiar nombre" }).click();
+  const nombre = pagina(page).getByRole("textbox", { name: "Nombre del tema" });
+  await nombre.fill("Mi casa");
+  await nombre.press("Enter");
+  await expect(lista(page).locator(".n-tm", { hasText: "Mi casa" })).toBeVisible();
+  await pagina(page).getByRole("button", { name: "Más del tema" }).click();
+  await page.getByRole("menuitem", { name: "Eliminar tema" }).click();
+  await expect(lista(page).locator(".n-tm", { hasText: "Mi casa" })).toHaveCount(0);
+  await expect(nota(page, "Cambiar la chapa")).toBeVisible();
+  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
+  await expect(lista(page).locator(".n-tm", { hasText: "Mi casa" })).toContainText("4");
+});
+
+test("arrastro un mensaje a un tema", async ({ page }) => {
+  await abrirMio(page);
+  const ventas = lista(page).locator(".n-tm", { hasText: "Ventas" });
+  await nota(page, "Preguntar precio").locator(".n-g").dragTo(ventas);
+  await expect(aviso(page)).toContainText("En Ventas");
+  await expect(ventas).toContainText("1");
+});
+
+test("lo que busco en Chats también sale de lo mío y me lleva ahí", async ({ page }) => {
+  await abrirMio(page);
+  await page.locator(".n-chats").getByRole("textbox", { name: /^Buscar/ }).first().fill("plomero");
+  const r = page.locator(".n-chats").getByRole("button", { name: /plomero/ });
+  await expect(r).toContainText("Tú");
+  await r.click();
+  await expect(nota(page, "El plomero viene")).toBeInViewport();
+});
+
+test("los tres puntos de una foto, en el chat y en grande", async ({ page }) => {
+  await abrirMio(page);
+  const foto = pagina(page).locator(".n-g", { has: page.getByRole("button", { name: "Ver foto tarde.jpg" }) });
+  await foto.hover();
+  await foto.getByRole("button", { name: "Más de tarde.jpg" }).click();
+  await page.getByRole("menuitem", { name: "Poner tema" }).click();
+  await page.locator(".n-pop.temas").getByText("Compras", { exact: true }).click();
+  await expect(aviso(page)).toContainText("En Compras");
+  await foto.getByRole("button", { name: "Ver foto tarde.jpg" }).click();
+  const v = page.getByRole("dialog", { name: "Fotos y archivos" });
+  await v.getByRole("button", { name: "Más opciones" }).click();
+  await page.getByRole("menuitem", { name: "Eliminar" }).click();
+  await expect(v).toHaveCount(0);
+  await expect(foto).toHaveCount(0);
+});
+
+test("los temas se recogen y así se quedan", async ({ page }) => {
+  await abrirMio(page);
+  await lista(page).getByRole("button", { name: "Cerrar mis temas" }).click();
+  await page.reload();
+  await page.locator(".n-tres").click();
+  await expect(lista(page).getByRole("button", { name: "Ver mis temas" })).toHaveAttribute("aria-expanded", "false");
+});
+
+test("con Chats cerrado, mis temas no se asoman", async ({ page }) => {
+  await abrirMio(page);
+  await expect(page.locator(".n-tms small").first()).toBeVisible();
+  await page.locator(".n-tres").click();
+  await expect(page.locator(".n-tms small").first()).toBeHidden();
+});
+
+for (const tema of ["oscuro", "claro"]) {
+  test(`accesibilidad de mi chat, lo elegido, los temas y el mural (${tema})`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await abrirMio(page);
+    if (tema === "claro") await page.getByRole("button", { name: "Modo claro" }).click();
+    const revisar = async (donde: string) => {
+      await page.waitForTimeout(700);
+      const { violations } = await new AxeBuilder({ page }).include(donde).analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    };
+    await elegir(page, "Vista para la portada");
+    await revisar(".n-panel");
+    await revisar(".n-chats");
+    await pagina(page).getByRole("button", { name: "Poner tema" }).click();
+    await revisar(".n-pop");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await lista(page).locator(".n-tm", { hasText: "Compras" }).click();
+    await revisar(".n-panel");
+  });
+}

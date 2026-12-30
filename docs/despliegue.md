@@ -31,9 +31,20 @@ No hace falta ninguna variable de entorno en el panel de Vercel: la URL y la lla
 | `VERCEL_ORG_ID` | Id de la cuenta en Vercel (sale de `.vercel/project.json` al ligar el proyecto) | Claude |
 | `VERCEL_PROJECT_ID` | Id del proyecto en Vercel (mismo archivo) | Claude |
 | `LLAVE_NOTIFICACIONES` | Firma las notificaciones: 32 bytes al azar en base64url. La Action se la pasa al servidor. Si se cambia, cada equipo se vuelve a registrar solo al abrir Mi día. | Eyder, con el comando de abajo |
+| `FECHAS_DEL_EQUIPO` | Cumpleaños y día de entrada de cada quien, por correo: un JSON en base64. Sin él no hay sorpresas. | Claude, con lo que Eyder le pasa |
 
 ```bash
 openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | gh secret set LLAVE_NOTIFICACIONES --repo mixel-intra/mi-dia
+```
+
+Para agregar o corregir una fecha se vuelve a poner el secreto completo, porque GitHub no deja leerlo. `nina` elige el personaje; el año del cumpleaños no se guarda. Con el JSON en un archivo fuera del repo, y luego se vuelve a publicar:
+
+```json
+{ "alguien@intralabs.ai": { "cumple": "MM-DD", "entro": "AAAA-MM-DD", "nina": true } }
+```
+
+```bash
+base64 < fechas.json | tr -d '\n' | gh secret set FECHAS_DEL_EQUIPO --repo mixel-intra/mi-dia
 ```
 
 Si faltan los de Vercel, la Action no falla: avisa que no publicó. Si falta `LLAVE_NOTIFICACIONES`, publica y el interruptor de notificaciones no sale.

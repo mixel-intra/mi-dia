@@ -154,16 +154,22 @@ import "./paquete2.css";
 import "./pulido.css";
 import "../nuevo/nuevo.css";
 import "../nuevo/chats.css";
+import "../nuevo/tu-chat.css";
 import "../nuevo/visor.css";
 import "../nuevo/ajustes.css";
 import { Crear } from "../nuevo/Crear";
-import { useEscena } from "../nuevo/Escena";
+import { estiloFoto, useEscena } from "../nuevo/Escena";
 import { Inicio } from "../nuevo/Inicio";
 import { Mesa } from "../nuevo/Mesa";
 import { Panel, type ControlPanel } from "../nuevo/Panel";
 import { Buscar } from "../nuevo/Buscar";
 import { Equipo } from "../nuevo/Equipo";
 import { ListaChats } from "../nuevo/ListaChats";
+import { TuChat } from "../nuevo/TuChat";
+import { Fiesta, Recuerdo, useSorpresa, Visita } from "../nuevo/Sorpresa";
+import type { MisFechas } from "@/lib/tablero/sorpresas";
+import { useTuChat, type Guardando } from "./useTuChat";
+import { limpiarNota, pendienteDeNotas, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
 import { DarCaras } from "../nuevo/iconos";
 import { recogerNotificaciones, useNotificaciones } from "./useNotificaciones";
 import { useNumerito } from "./useNumerito";
@@ -279,6 +285,7 @@ export interface PropsTablero {
   directosIniciales?: Movimiento[];
   /** En /prueba: cómo se presenta cada quien. */
   genteInicial?: Record<string, DatosDePersona>;
+  temasIniciales?: TemaMio[];
   /** Mis avisos, nuevos y ya leídos, traídos en el servidor (Fase 5). En memoria van al repositorio. */
   avisosIniciales?: AvisoCampana[];
   /** El plan de hoy, el último día cerrado y los días con actividad (Fase 6). */
@@ -293,6 +300,8 @@ export interface PropsTablero {
   bienvenida?: boolean;
   /** La mitad pública de la llave de las notificaciones; sin ella no se ofrecen. */
   llaveNotificaciones?: string | null;
+  /** Mi cumpleaños y el día que entré (docs/02, sección 55). */
+  misFechas?: MisFechas | null;
   /** Deja ver «Empezar mi día» en el pie y en el menú. Oculto mientras se pule (decisión 183); en `/prueba`, con `?empezar`. */
   empezar?: boolean;
   /** El diseño nuevo (docs/02, sección 34). El anterior sigue en `?antes` mientras se asienta. */
@@ -337,6 +346,7 @@ export function Tablero({
   recibidasIniciales,
   directosIniciales,
   genteInicial,
+  temasIniciales,
   avisosIniciales,
   diaInicial,
   enviadosIniciales,
@@ -346,6 +356,7 @@ export function Tablero({
   empezar: conEmpezar = false,
   nuevo = false,
   llaveNotificaciones = null,
+  misFechas = null,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   // Configuración, archivo y buscador (paquete 1, puntos 12 y 13).
@@ -472,7 +483,7 @@ export function Tablero({
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
     modo === "base"
       ? repositorioDelegarServidor
-      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [], directosIniciales, genteInicial)),
+      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [], directosIniciales, genteInicial, temasIniciales)),
   );
   const [conversaciones, setConversaciones] = useState<Record<string, Conversacion>>(conversacionesIniciales ?? {});
   const [panelEnviados, setPanelEnviados] = useState<{
@@ -512,6 +523,8 @@ export function Tablero({
   // ── Un chat por persona (docs/02, sección 35) ──
   const [chat, setChat] = useState<Movimiento[] | null>(null);
   const [vistos, setVistos] = useState<VistoHasta[]>([]);
+  const [temas, setTemas] = useState<TemaMio[]>([]);
+  const guardandoNotas = useRef<Guardando>({ fila: Promise.resolve(), v: 0 });
   /** Los que acabo de eliminar: ya no se ven aunque el aviso todavía deje deshacer. */
   const [quitados, setQuitados] = useState<ReadonlySet<string>>(new Set());
   /** Lo que acabo de escribir y todavía no confirma la base. */
@@ -535,13 +548,28 @@ export function Tablero({
           l.otra = false;
           const llegaron = l.llegaron.splice(0);
           try {
-            setChat(await repoDelegar.chat());
+            const g = guardandoNotas.current;
+            const v = g.v;
+            await g.fila;
+            const leido = await repoDelegar.chat();
+            // Cambié algo de mi chat mientras se leía: esto ya es viejo, se lee otra vez.
+            if (g.v !== v) {
+              l.llegaron.push(...llegaron);
+              l.otra = true;
+              continue;
+            }
+            setChat(leido);
           } catch {
             // sin conexión: se queda lo que había
           }
           if (llegaron.length) setEnCamino((x) => x.filter((m) => !llegaron.includes(m.id)));
         } while (l.otra);
         setVistos(await repoDelegar.vistos());
+        const v = guardandoNotas.current.v;
+        await guardandoNotas.current.fila;
+        const suyos = await repoDelegar.temas();
+        if (guardandoNotas.current.v === v) setTemas(suyos);
+        else l.otra = true;
       } catch {
         // sin conexión: se quedan los que había
       } finally {
@@ -660,12 +688,12 @@ export function Tablero({
   const paginaVieja = useRef(false);
 
   const mostrarAviso = useCallback(
-    (texto: string, boton?: DatosAviso["boton"]) => {
+    (texto: string, boton?: DatosAviso["boton"], abrir?: () => void) => {
       // Con la página vieja, el único aviso es el de la recarga (no «Revisa tu conexión»).
       if (paginaVieja.current) return;
       confirmarBorrado();
       clearTimeout(timerAviso.current);
-      setAviso({ n: Date.now(), texto, boton });
+      setAviso({ n: Date.now(), texto, boton, abrir });
       setAvisoVisible(true);
       timerAviso.current = window.setTimeout(() => setAvisoVisible(false), DURACION_AVISO);
     },
@@ -2138,12 +2166,13 @@ export function Tablero({
   // Esc sin nada abierto regresa al inicio (decisión 184). Se mira antes que nadie (captura):
   // si el mismo Esc va a cerrar una hoja, un menú o una lista, aquí todavía se ven abiertos.
   // En concentración, Esc sale de ella; a media arrastrada, la cancela.
-  // La flecha del menú (.n-menos) no cuenta: está desplegada casi siempre y no tapa nada.
+  // La flecha del menú (.n-menos) y la de mis temas (.n-dobla) no cuentan: están desplegadas casi
+  // siempre y no tapan nada.
   useEffect(() => {
     const alTeclear = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || enHomeRef.current || arrastrando()) return;
       if (document.documentElement.classList.contains("focus")) return;
-      if (document.querySelector('dialog[open], .menu-wrap .menu, .campana-wrap .menu, [role="menu"], [role="listbox"], .app [aria-expanded="true"]:not(.n-menos)')) return;
+      if (document.querySelector('dialog[open], .menu-wrap .menu, .campana-wrap .menu, [role="menu"], [role="listbox"], .app [aria-expanded="true"]:not(.n-menos, .n-dobla)')) return;
       if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
       e.preventDefault();
       if (chatsAbiertosRef.current) return setChatsAbiertos(false);
@@ -2177,12 +2206,12 @@ export function Tablero({
       else {
         setCompositor(null);
         const cima = pilaRef.current.at(-1);
-        setHoja({ tipo: "crear", col: "todo", para: cima?.k === "chat" ? cima.id : undefined });
+        setHoja({ tipo: "crear", col: "todo", para: cima?.k === "chat" && cima.id !== yo ? cima.id : undefined });
       }
     };
     document.addEventListener("keydown", alTeclear);
     return () => document.removeEventListener("keydown", alTeclear);
-  }, [arrastrando, nuevo]);
+  }, [arrastrando, nuevo, yo]);
 
   // Después de pintar: foco en la ficha que se movió y pulso único al cambiar de estado.
   useLayoutEffect(() => {
@@ -2270,6 +2299,8 @@ export function Tablero({
 
   // ── El diseño nuevo: lo mismo, pintado de otra forma ──
   const fondoNuevo = fondoDe(nFondo);
+  const sorpresa = useSorpresa(nuevo ? misFechas : null, hoy, primerNombre);
+  const [abriendo, setAbriendo] = useState(false);
   const temaNuevo = temaDe(nTema);
   const animado = nAnima !== "0";
   const nochePlena = minutos !== null && cieloA(minutos).noche;
@@ -2355,7 +2386,7 @@ export function Tablero({
   }, [nuevo, chat, kAbierta, idCima, repoDelegar, recargarConversaciones]);
   // «Visto»: que la otra persona lea no llega en tiempo real; se pregunta mientras lo estoy viendo.
   const enPlatica = chatAhora.filter((m) => m.tipo === "mensaje" && (kAbierta === "chat" ? m.otro : m.fichaId) === idCima);
-  const sinVer = nuevo && Boolean(idCima) && enPlatica.at(-1)?.autor === yo && ultimoVisto(enPlatica, yo, vistos) !== enPlatica.at(-1)?.id;
+  const sinVer = nuevo && Boolean(idCima) && idCima !== yo && enPlatica.at(-1)?.autor === yo && ultimoVisto(enPlatica, yo, vistos) !== enPlatica.at(-1)?.id;
   useEffect(() => {
     if (!sinVer) return;
     const t = window.setInterval(() => {
@@ -2433,7 +2464,7 @@ export function Tablero({
     const local = a ? { url: URL.createObjectURL(a.blob), chica: a.mini ? URL.createObjectURL(a.mini) : null } : null;
     setEnCamino((l) => [
       ...l,
-      { ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro, autor: yo, fichaId, titulo, texto: m.nota ? TEXTO_DE_VOZ : m.texto || (a ? textoDeArchivo(a) : ""), at: new Date().toISOString(), respondeA: m.respondeA ?? null, voz: m.nota?.segundos ?? null,
+      { ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro, autor: yo, fichaId, titulo, texto: m.nota ? TEXTO_DE_VOZ : (otro === yo ? limpiarNota(m.texto ?? "") : m.texto) || (a ? textoDeArchivo(a) : ""), at: new Date().toISOString(), respondeA: m.respondeA ?? null, voz: m.nota?.segundos ?? null, ...(m.tema ? { tema: m.tema } : {}),
         ...(a && local ? { archivo: { id, nombre: a.nombre, mime: a.mime, bytes: a.blob.size, ancho: a.ancho, alto: a.alto, ...local, avance: 0 } } : {}) },
     ]);
     try {
@@ -2442,7 +2473,7 @@ export function Tablero({
         m.liga?.then(async (l) => l && { url: l.url, titulo: l.titulo, descripcion: l.descripcion, miniatura: l.mini ? await repoDelegar.subir(l.mini, l.mini.type).catch(() => null) : null }),
       ]);
       await m.tras;
-      const llego = await repoDelegar.escribirle(otro, { texto: m.texto, nota: m.nota, respondeA: m.respondeA, fichaId, ...(archivo ? { archivo } : {}), ...(liga ? { liga } : {}) });
+      const llego = await repoDelegar.escribirle(otro, { texto: m.texto, nota: m.nota, respondeA: m.respondeA, fichaId, tema: m.tema, ...(archivo ? { archivo } : {}), ...(liga ? { liga } : {}) });
       if (local) setLocales((l) => new Map(l).set(llego.id, local));
       void recargarChat(id);
       return true;
@@ -2541,8 +2572,114 @@ export function Tablero({
     if (marcaAbierta) recogerNotificaciones(marcaAbierta);
   }, [marcaAbierta]);
 
+  // ── Tu chat (docs/02, sección 53) ──
+  const eliminarNotas = (ids: readonly string[]) => {
+    const clave = ids.join();
+    const poner = (fuera: boolean) =>
+      setQuitados((antes) => {
+        const s = new Set(antes);
+        for (const id of ids) if (fuera) s.add(id);
+        else s.delete(id);
+        return s;
+      });
+    const conArchivo = chatAhora.some((m) => ids.includes(m.id) && (m.archivo || m.liga));
+    mostrarAviso(ids.length === 1 ? "Mensaje eliminado" : `${ids.length} mensajes eliminados`, {
+      etiqueta: "Deshacer",
+      alHacer: () => {
+        if (borrado.current?.id === clave) {
+          clearTimeout(borrado.current.timer);
+          borrado.current = null;
+        }
+        poner(false);
+      },
+    });
+    poner(true);
+    borrado.current = {
+      id: clave,
+      timer: window.setTimeout(confirmarBorrado, DURACION_AVISO),
+      hacer: () => {
+        repoDelegar.eliminarNotas([...ids]).then(
+          () => {
+            void recargarChat();
+            if (conArchivo) repoDelegar.limpiarArchivos().catch(() => undefined);
+          },
+          () => {
+            poner(false);
+            mostrarAviso("No se pudo eliminar. Revisa tu conexión.");
+          },
+        );
+      },
+    };
+  };
+  const notasAPendiente = (ids: readonly string[]) => {
+    const suyas = chatAhora.filter((m) => ids.includes(m.id));
+    const id = nuevoId();
+    const r = crear(fichasRef.current, { id, col: "todo", ...pendienteDeNotas(suyas) }, reloj());
+    if (!r) return;
+    const poner = (pendiente: string | null) => setChat((l) => l && l.map((m) => (ids.includes(m.id) ? { ...m, pendiente } : m)));
+    prepararFlip(280, true);
+    pulso.current = id;
+    ponerFichas(r.fichas);
+    poner(id);
+    guardar([id], () => repo.current!.crear(r.despues[0]));
+    const g = guardandoNotas.current;
+    g.v += 1;
+    // Cuando la ficha ya existe: las fotos y archivos van con ella.
+    g.fila = Promise.all([g.fila, cola.current])
+      .then(() => (fichasRef.current.some((f) => f.id === id) ? repoDelegar.notasAPendiente([...ids], id) : undefined))
+      .then(() => setArchivosNuevos((n) => n + 1))
+      .catch(() => {
+        mostrarAviso("El pendiente quedó, pero no se pudieron adjuntar sus archivos.");
+        void recargarChat();
+      });
+    const voces = suyas.filter((m) => m.voz !== null);
+    if (voces.length)
+      void Promise.all(
+        voces.map(async (m): Promise<ArchivoListo> => {
+          const { mime, audio } = await repoDelegar.audioDeVoz(m.id);
+          return { blob: new Blob([Uint8Array.from(atob(audio), (c) => c.charCodeAt(0))], { type: mime }), mini: null, nombre: `Nota de voz.${{ "audio/mp4": "m4a", "audio/ogg": "ogg" }[mime] ?? "webm"}`, mime, ancho: null, alto: null };
+        }),
+      ).then(
+        (archivos) => adjuntarNueva(id, archivos),
+        () => mostrarAviso("El pendiente quedó, pero no se pudo adjuntar la nota de voz."),
+      );
+    mostrarAviso(
+      "Quedó en Por hacer",
+      {
+        etiqueta: "Deshacer",
+        alHacer: () => {
+          poner(null);
+          deshacerUltima(r);
+        },
+      },
+      () => abrirFicha(id, true),
+    );
+  };
+  const tuyo = useTuChat({
+    yo,
+    repo: repoDelegar,
+    chat: chatAhora,
+    temas,
+    setChat,
+    setTemas,
+    enFila: (operacion) => {
+      const g = guardandoNotas.current;
+      g.v += 1;
+      g.fila = g.fila.then(operacion).catch(() => {
+        mostrarAviso("No se pudo guardar. Revisa tu conexión.");
+        void recargarChat();
+      });
+    },
+    nuevoId,
+    avisar: mostrarAviso,
+    eliminar: eliminarNotas,
+    hacerPendiente: notasAPendiente,
+  });
+
   const mundo: Mundo = {
     yo,
+    miFoto: perfil.photo,
+    tuyo,
     globos: vestirGlobos(perfil.bubbles, temaNuevo),
     zona,
     hoy,
@@ -2699,6 +2836,11 @@ export function Tablero({
   };
   const paginaDe = (p: Pagina | undefined): { nombre: string; desde: string; que: ReactNode } | null => {
     if (!p) return null;
+    if (p.k === "chat" && p.id === yo) return { nombre: "Tu chat", desde: "Tu chat", que: <TuChat /> };
+    if (p.k === "tema") {
+      const t = temas.find((x) => x.id === p.id);
+      return t ? { nombre: `Tema ${t.nombre}`, desde: t.nombre, que: <TuChat tema={t} /> } : null;
+    }
     if (p.k === "chat") return { nombre: `Chat con ${nombre(p.id)}`, desde: primerNombreDe(p.id), que: <PanelChat otro={p.id} /> };
     if (p.k === "lista") return { nombre: `Pendientes con ${primerNombreDe(p.id)}`, desde: "Pendientes", que: <PanelPendientes otro={p.id} /> };
     if (p.k === "destacados") return { nombre: "Destacados", desde: "Destacados", que: <PanelDestacados otro={p.id} /> };
@@ -2821,6 +2963,8 @@ export function Tablero({
             avisos={{ n: avisosNuevos.length, urge: avisosNuevos.some((a) => a.tipo === "nudge") }}
             archivadas={archivo.length}
             enCeros={hoyEnCeros(fichas, hoy)}
+            visita={<Visita e={sorpresa} alAbrir={() => setAbriendo(true)} />}
+            recuerdo={<Recuerdo e={sorpresa} alAbrir={() => setAbriendo(true)} />}
             oculta={enHome}
             vista={vistaNueva}
             equipo={<Equipo etiqueta={etiquetaFiltrada(filtros)} filtro={filtroEquipo} traer={traer} />}
@@ -2839,7 +2983,7 @@ export function Tablero({
             atrasadas={fichas.filter((f) => coincideFecha(f, "late", contexto)).length}
             alAtrasadas={(si) => cambiarFiltros(filtroAtrasados(si, filtros))}
             alCrear={() =>
-              setHoja({ tipo: "crear", col: colActual === "doing" && window.innerWidth <= 700 && vistaNueva === "dia" ? "doing" : "todo", para: cima?.k === "chat" ? cima.id : undefined })
+              setHoja({ tipo: "crear", col: colActual === "doing" && window.innerWidth <= 700 && vistaNueva === "dia" ? "doing" : "todo", para: cima?.k === "chat" && cima.id !== yo ? cima.id : undefined })
             }
             alInicio={() => {
               ponerPila([]);
@@ -2868,6 +3012,16 @@ export function Tablero({
               fondo={fondoNuevo.id}
               anima={animado}
               alEntrar={entrarNuevo}
+            />
+          ) : null}
+          {abriendo ? (
+            <Fiesta
+              e={sorpresa}
+              foto={estiloFoto(fondoNuevo, nochePlena)}
+              alCerrar={() => {
+                setAbriendo(false);
+                sorpresa.poner("queda");
+              }}
             />
           ) : null}
           {hoja?.tipo === "crear" && valoresHoja ? (
