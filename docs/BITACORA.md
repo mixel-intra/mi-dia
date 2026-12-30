@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · La campana y lo que viene no se mueven
+**Hecho:** al abrir Chats, lo que viene se queda a la vista y la campana en su lugar (`calendario.css`). Al abrir una ficha tampoco se mueven.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** ninguna nueva.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** la conexión de calendarios.
+
+---
+
 ## 2026-12-30 · Mis temas entran recogidos
 **Hecho:** en «Tú», los temas y su buscador siempre entran recogidos (`TuChat.tsx`); se abren con la flecha o al llegar con un mensaje arrastrado.
 **Falta de esta fase:** nada.

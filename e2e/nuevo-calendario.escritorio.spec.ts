@@ -13,6 +13,8 @@ const reparos = async (page: Page, donde: string) => {
 };
 
 test("semana, día y mes; las juntas dicen que son de ejemplo y se ocultan por calendario", async ({ page }) => {
+  // Dos revisiones de axe de la ventana completa: con la máquina ocupada no caben en 30 s.
+  test.setTimeout(60_000);
   await abrir(page);
   await alCalendario(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta semana");
@@ -83,3 +85,32 @@ test("si choca con lo que ya aparté lo dice y ofrece otra hora; lo terminado de
   await ficha(page).getByRole("button", { name: "Marcar como hecho" }).click();
   await expect(page.locator(".n-viene")).toHaveCount(0);
 });
+
+for (const ancho of [1100, 1280, 1920]) {
+  test(`al abrir Chats o una ficha no se mueven ni la campana ni lo que viene (${ancho} px)`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await abrir(page);
+    await ficha(page).click();
+    const panel = page.locator(".n-panel");
+    await panel.getByRole("button", { name: "Apartar tiempo" }).click();
+    await panel.getByRole("button", { name: "Apartar", exact: true }).click();
+    await panel.getByRole("button", { name: "Cerrar", exact: true }).click();
+    const viene = page.locator(".n-viene");
+    const campana = page.locator(".n-campana");
+    await expect(viene).toBeVisible();
+    const lugares = async () => {
+      await page.waitForTimeout(700);
+      return [(await viene.boundingBox())!.x, (await campana.boundingBox())!.x].map(Math.round);
+    };
+    const antes = await lugares();
+    await page.locator(".n-tres").click();
+    expect(await lugares()).toEqual(antes);
+    await expect(viene).toBeVisible();
+    // Tampoco se encima con el título ni con el filtro.
+    const filtro = (await page.locator(".n-esc > header > button").first().boundingBox())!;
+    expect(antes[0]).toBeGreaterThanOrEqual(filtro.x + filtro.width);
+    await page.locator(".n-tres").click();
+    await ficha(page).click();
+    expect(await lugares()).toEqual(antes);
+  });
+}

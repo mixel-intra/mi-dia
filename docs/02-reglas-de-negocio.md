@@ -1073,7 +1073,7 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Al terminar el pendiente, el rato que faltaba deja de salir.
 
 **Lo que viene**
-- Desde una hora antes, junto al título del tablero: cuánto falta, qué es y una raya que se llena. En los últimos 5 minutos, cuánto falta va en azul. Picarlo abre el calendario.
+- Desde una hora antes, junto al título del tablero: cuánto falta, qué es y una raya que se llena. En los últimos 5 minutos, cuánto falta va en azul. Picarlo abre el calendario. Al abrir Chats se queda en su lugar, y la campana también.
 - «Entrar» a la junta 5 minutos antes llega con la conexión, porque necesita su liga.
 
 Casos de prueba (`calendario.test.ts`, `apartar-tiempo.test.ts`, `e2e/nuevo-calendario.*.spec.ts`):
