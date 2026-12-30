@@ -56,8 +56,17 @@ test("el recordatorio de preguntas se apaga en Configuración > Chat", async ({ 
   expect(await page.evaluate(() => localStorage.getItem("mi-dia:n-preguntas"))).toBe("0");
 });
 
+test("a todos les sale «Año nuevo» una vez, aunque ya tuvieran otro; lo que elijan después se queda", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mi-dia:n-fondo", "nieve"));
+  await abrirTablero(page, "?nuevo");
+  await expect(page.locator("html")).toHaveAttribute("data-foto", "fuegos");
+  await page.locator(".n-yo").click();
+  await page.locator(".n-fondos").getByRole("button", { name: "Nieve" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-foto", "nieve");
+});
+
 test("«Año nuevo» lanza fuegos, y con movimiento reducido no", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("mi-dia:n-fondo", "fuegos"));
   const pintado = () =>
     page.locator(".n-win canvas.n-fuegos").evaluate((c: HTMLCanvasElement) => c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0));
   await page.emulateMedia({ reducedMotion: "no-preference" });

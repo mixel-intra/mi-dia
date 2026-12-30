@@ -29,8 +29,11 @@ export const FONDOS: readonly FondoNuevo[] = [
   { id: "fuegos", nombre: "Año nuevo", deDia: false, alto: 1125, tono: "#0c1018" },
 ];
 
+/** El de quien no ha elegido. En enero hay que regresarlo a «montana» (decisión 268). */
+const DE_FABRICA = "fuegos";
+
 export function fondoDe(id: string | null): FondoNuevo {
-  return FONDOS.find((f) => f.id === id) ?? FONDOS[0];
+  return FONDOS.find((f) => f.id === (id ?? DE_FABRICA)) ?? fondoDe(DE_FABRICA);
 }
 
 export type Tema = "oscuro" | "claro";
@@ -65,12 +68,13 @@ export function vidrio(ver: number, claro: boolean): Record<string, string> {
 }
 
 /** Dónde se guarda, en este equipo. */
-export const CLAVES_NUEVO = { fondo: "mi-dia:n-fondo", tema: "mi-dia:n-tema", ver: "mi-dia:n-ver", anima: "mi-dia:n-anima", menos: "mi-dia:n-menos", preguntas: "mi-dia:n-preguntas" } as const;
+// La clave del fondo se estrenó con «Año nuevo»: lo elegido antes ya no cuenta y a todos les sale una vez.
+export const CLAVES_NUEVO = { fondo: "mi-dia:n-fondo-27", tema: "mi-dia:n-tema", ver: "mi-dia:n-ver", anima: "mi-dia:n-anima", menos: "mi-dia:n-menos", preguntas: "mi-dia:n-preguntas", temas: "mi-dia:n-temas" } as const;
 
 /** Antes de pintar: la paleta elegida y la foto en camino, para que nada parpadee al abrir. */
 export function scriptDelNuevo(): string {
   const ids = JSON.stringify(FONDOS.map((f) => f.id));
-  return `(function(){var r=document.documentElement,t=null,f=null;try{t=localStorage.getItem("${CLAVES_NUEVO.tema}");f=localStorage.getItem("${CLAVES_NUEVO.fondo}")}catch(e){}r.dataset.nuevo=t==="claro"?"claro":"oscuro";new Image().src="/fondos/nuevo/"+(${ids}.indexOf(f)<0?"${FONDOS[0].id}":f)+".jpg"})()`;
+  return `(function(){var r=document.documentElement,t=null,f=null;try{t=localStorage.getItem("${CLAVES_NUEVO.tema}");f=localStorage.getItem("${CLAVES_NUEVO.fondo}")}catch(e){}r.dataset.nuevo=t==="claro"?"claro":"oscuro";new Image().src="/fondos/nuevo/"+(${ids}.indexOf(f)<0?"${DE_FABRICA}":f)+".jpg"})()`;
 }
 
 // ── Lo que dice la tarjeta y la ficha ──

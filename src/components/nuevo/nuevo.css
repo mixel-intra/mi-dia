@@ -263,7 +263,7 @@ html[data-nuevo="claro"] .n-panel { box-shadow: 0 0 0 1px rgba(20, 26, 40, 0.08)
 .n-ple { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.42s var(--n-e); }
 .n-ple.si { grid-template-rows: 1fr; }
 .n-ple > div { overflow: hidden; visibility: hidden; opacity: 0; transition: opacity 0.3s, visibility 0s 0.42s; }
-.n-ple.si > div { visibility: visible; opacity: 1; transition: opacity 0.4s 0.05s; }
+.n-ple.si > div { visibility: inherit; opacity: 1; transition: opacity 0.4s 0.05s; }
 .n-da { padding: 0 24px 18px; }
 .n-dato { display: flex; align-items: center; min-height: 42px; font-size: 14.5px; }
 .n-dato > span:first-child { width: 104px; flex: none; color: var(--n-ink2); }

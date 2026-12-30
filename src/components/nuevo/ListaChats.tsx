@@ -4,16 +4,18 @@
 
 import { useState } from "react";
 import { buscarMensajes, cuandoCorto, llano, personasPorReciente, preguntasSinContestar, ultimaLinea } from "@/lib/tablero/chats";
+import { enUnRenglon } from "@/lib/tablero/tu-chat";
 import { esperaVistoBueno } from "@/lib/tablero/delegar";
 import { CLAVES_NUEVO } from "@/lib/tablero/nuevo";
 import { useGuardado } from "../tablero/useGuardado";
 import { Cara, Icono } from "./iconos";
 import { primero, useMundo } from "./mundo";
+import { Tuyo } from "./TuChat";
 
 const NINGUNA: ReadonlySet<string> = new Set();
 
 export function ListaChats({ abierta, alCerrar }: { abierta: boolean; alCerrar: () => void }) {
-  const { personas, chat, enviados, nombre, yo, zona, hoy, pila, ir, irAMensaje, recien } = useMundo();
+  const { personas, chat, enviados, nombre, yo, zona, hoy, pila, ir, irAMensaje, recien, miFoto } = useMundo();
   const [texto, setTexto] = useState("");
   const [recordar] = useGuardado(CLAVES_NUEVO.preguntas);
   const preguntas = recordar === "0" ? NINGUNA : preguntasSinContestar(chat, yo);
@@ -47,6 +49,7 @@ export function ListaChats({ abierta, alCerrar }: { abierta: boolean; alCerrar: 
         />
       </label>
       <div className="n-sc">
+        {q ? null : <Tuyo />}
         {gente.map(({ persona: p, ultimo }) => {
           const sinLeer = chat.some((m) => m.otro === p.id && m.sinLeer);
           const revisar = enviados.some((e) => e.para === p.id && esperaVistoBueno(e) && e.id !== recien);
@@ -70,14 +73,14 @@ export function ListaChats({ abierta, alCerrar }: { abierta: boolean; alCerrar: 
         {mensajes.length ? <h3 className="n-gx">Mensajes</h3> : null}
         {mensajes.map((m) => (
           <button type="button" className="n-cv" key={m.id} onClick={() => irAMensaje(m)}>
-            <Cara nombre={nombre(m.otro)} />
+            <Cara nombre={nombre(m.otro)} foto={m.otro === yo ? miFoto : undefined} />
             <span>
               <strong>
-                {primero(nombre(m.otro))}
+                {m.otro === yo ? "Tú" : primero(nombre(m.otro))}
                 <small>{cuandoCorto(m.at, zona, hoy)}</small>
               </strong>
               <span className="n-lin">
-                <span className="tx">{ultimaLinea(m, yo, nombre(m.otro))}</span>
+                <span className="tx">{m.otro === yo ? enUnRenglon(m) : ultimaLinea(m, yo, nombre(m.otro))}</span>
               </span>
             </span>
           </button>

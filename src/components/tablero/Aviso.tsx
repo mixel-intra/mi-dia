@@ -8,6 +8,8 @@ export interface DatosAviso {
   n: number;
   texto: string;
   boton?: { etiqueta: string; alHacer: () => void };
+  /** Va antes del otro. */
+  abrir?: () => void;
 }
 
 export function Aviso({ aviso, visible, alOcultar }: { aviso: DatosAviso | null; visible: boolean; alOcultar: () => void }) {
@@ -16,6 +18,17 @@ export function Aviso({ aviso, visible, alOcultar }: { aviso: DatosAviso | null;
       {aviso ? (
         <>
           <span>{aviso.texto}</span>
+          {aviso.abrir ? (
+            <button
+              type="button"
+              onClick={() => {
+                alOcultar();
+                aviso.abrir?.();
+              }}
+            >
+              Abrir
+            </button>
+          ) : null}
           {aviso.boton ? (
             <button
               type="button"

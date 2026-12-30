@@ -10,6 +10,7 @@ import { MOVIMIENTO_VACIO, conReaccion, type DatosDePersona, type Reaccion, type
 import { contarNoLeidos, esperaVistoBueno, marcarVistos, motivoDeRegreso, TEXTO_DE_VOZ, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { relojDe } from "./fechas";
 import { turnoDe, type Hilo } from "./hilos";
+import { limpiarNota, type Tema } from "./tu-chat";
 import type { ColumnaId, Ficha } from "./tipos";
 
 export interface RepositorioDelegar {
@@ -49,6 +50,17 @@ export interface RepositorioDelegar {
   pedirOk(id: string, a?: string): Promise<void>;
   /** Todo mi chat, con todas las personas (docs/02 §35). */
   chat(): Promise<Movimiento[]>;
+  // Tu chat (docs/02 §53): los mensajes van en chat(), con `otro` igual a mí.
+  temas(): Promise<Tema[]>;
+  crearTema(t: Tema): Promise<void>;
+  renombrarTema(id: string, nombre: string): Promise<void>;
+  /** Sus mensajes se quedan, sin tema. */
+  eliminarTema(id: string): Promise<void>;
+  ponerTema(ids: string[], tema: string | null): Promise<void>;
+  palomearNota(id: string, renglones: number[]): Promise<void>;
+  /** Marca de qué pendiente son y le adjunta sus fotos y archivos. */
+  notasAPendiente(ids: string[], idFicha: string): Promise<void>;
+  eliminarNotas(ids: string[]): Promise<void>;
   /** Hasta dónde leyó cada quien lo que le escribí. */
   vistos(): Promise<VistoHasta[]>;
   /** Foto, puesto, estado y correo de mi equipo, por persona. */
@@ -112,6 +124,7 @@ export function repositorioDelegarEnMemoria(
   avisosIniciales: readonly Aviso[] = [],
   directosIniciales: readonly Movimiento[] = [],
   gente: Record<string, DatosDePersona> = {},
+  temasIniciales: readonly Tema[] = [],
 ): RepositorioDelegarEnMemoria {
   let avisos = [...avisosIniciales];
   let horario: Horario | null = null;
@@ -124,6 +137,13 @@ export function repositorioDelegarEnMemoria(
   );
   const recibidas = new Map(Object.entries(recibidasIniciales).map(([id, r]) => [id, { ...r, mensajes: [...r.mensajes] }]));
   const directos = [...directosIniciales];
+  let temas = [...temasIniciales];
+  /** Cambia mis notas; como en la base, o todas o ninguna. */
+  const cambiarNotas = (ids: readonly string[], c: Partial<Movimiento>) => {
+    const donde = ids.map((id) => directos.findIndex((m) => m.id === id && m.otro === yo));
+    if (donde.includes(-1)) throw new Error("No existe ese mensaje");
+    for (const i of donde) directos[i] = { ...directos[i], ...c };
+  };
   const chatLeido = new Map<string, string>();
   const destacados = new Set(directos.filter((m) => m.destacado).map((m) => m.id));
   const respuestas = new Map<string, string>();
@@ -422,6 +442,33 @@ export function repositorioDelegarEnMemoria(
       }
       return salida.map((m) => ({ ...m, ...(editados.has(m.id) ? { editado: true } : {}), ...(reacciones.has(m.id) ? { reacciones: reacciones.get(m.id) } : {}) }));
     },
+    async temas() {
+      return temas;
+    },
+    async crearTema(t) {
+      temas = [...temas, t];
+    },
+    async renombrarTema(id, nombre) {
+      temas = temas.map((t) => (t.id === id ? { ...t, nombre } : t));
+    },
+    async eliminarTema(id) {
+      temas = temas.filter((t) => t.id !== id);
+      cambiarNotas(directos.filter((m) => m.tema === id).map((m) => m.id), { tema: null });
+    },
+    async ponerTema(ids, tema) {
+      cambiarNotas(ids, { tema });
+    },
+    async palomearNota(id, palomeados) {
+      cambiarNotas([id], { palomeados });
+    },
+    async notasAPendiente(ids, idFicha) {
+      cambiarNotas(ids, { pendiente: idFicha });
+      const suyos = directos.filter((m) => ids.includes(m.id)).flatMap((m) => adjuntos.get(m.id)?.archivo ?? m.archivo ?? []);
+      deFichas.set(idFicha, [...(deFichas.get(idFicha) ?? []), ...suyos.map((a) => ({ ...a, id: `a-${++siguiente}` }))]);
+    },
+    async eliminarNotas(ids) {
+      for (const id of ids) directos.splice(directos.findIndex((m) => m.id === id && m.otro === yo), 1);
+    },
     async vistos() {
       // Sofía ya abrió el chat; los demás, solo lo que diga cada envío.
       return [
@@ -452,7 +499,7 @@ export function repositorioDelegarEnMemoria(
       horario = h;
     },
     async escribirle(otro, m) {
-      const texto = m.nota ? TEXTO_DE_VOZ : (m.texto ?? "").replace(/\s+/g, " ").trim() || (m.archivo ? textoDeArchivo(m.archivo) : "");
+      const texto = m.nota ? TEXTO_DE_VOZ : (otro === yo ? limpiarNota(m.texto ?? "") : (m.texto ?? "").replace(/\s+/g, " ").trim()) || (m.archivo ? textoDeArchivo(m.archivo) : "");
       if (!texto) throw new Error("Escribe algo");
       const id = `m-${++siguiente}`;
       const at = ahora();
@@ -462,7 +509,7 @@ export function repositorioDelegarEnMemoria(
         const lista = hilo(fichaId) ?? hiloNuevo(fichaId);
         if (!lista) throw new Error("No existe esa ficha");
         lista.push({ id, autor: yo, tipo: "message", texto, at, ...(m.nota ? { voz: m.nota.segundos } : {}) });
-      } else directos.push({ ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro, autor: yo, texto, at, voz: m.nota?.segundos ?? null, respondeA: m.respondeA ?? null });
+      } else directos.push({ ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro, autor: yo, texto, at, voz: m.nota?.segundos ?? null, respondeA: m.respondeA ?? null, ...(otro === yo ? { tema: m.tema ?? null } : {}) });
       const { archivo, liga } = m;
       if (archivo || liga)
         adjuntos.set(id, {

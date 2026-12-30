@@ -32,6 +32,10 @@ export interface Movimiento {
   reacciones?: Readonly<Record<string, string>>;
   /** Se corrigió después de mandarlo. */
   editado?: boolean;
+  /** De mi chat (tu-chat.ts): su tema, el pendiente que salió de aquí y los renglones palomeados. */
+  tema?: string | null;
+  pendiente?: string | null;
+  palomeados?: readonly number[];
 }
 
 /** Las reacciones (docs/02, sección 48). La base acepta estas y ninguna más. */

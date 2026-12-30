@@ -85,9 +85,8 @@ describe("35 · Un chat por persona", () => {
     await expect(escribir(eyder, david, "Mal", id)).rejects.toThrow(/No existe esa ficha/);
   });
 
-  it("no se escribe vacío, a mí ni a alguien de fuera; directo a la tabla tampoco", async () => {
+  it("no se escribe vacío ni a alguien de fuera; directo a la tabla tampoco", async () => {
     await expect(escribir(eyder, lu, "   ")).rejects.toThrow(/Escribe algo/);
-    await expect(escribir(eyder, eyder, "Hola")).rejects.toThrow(/no es de tu equipo/);
     await expect(escribir(eyder, randomUUID(), "Hola")).rejects.toThrow(/no es de tu equipo/);
     await expect(
       escribirComo(db, eyder, "insert into public.comments (to_user, author_id, body) values ($1, $2, 'x')", [lu, david]),

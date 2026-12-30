@@ -17,6 +17,7 @@ import { conNotificaciones } from "@/lib/notificaciones/mandar";
 import { leerLiga, type LigaLeida } from "@/lib/enlaces/leer-liga";
 import type { Archivo, ArchivoSubido } from "./adjuntos";
 import * as adjuntos from "./nucleo-adjuntos";
+import type { Tema } from "./tu-chat";
 import type { ColumnaId, Ficha } from "./tipos";
 
 async function sesion(): Promise<Sesion> {
@@ -143,6 +144,40 @@ export async function editarMensaje(idMensaje: string, texto: string): Promise<v
 
 export async function eliminarMensaje(idMensaje: string): Promise<void> {
   return nucleo.eliminarMensaje(await sesion(), idMensaje);
+}
+
+// ── Tu chat (docs/02, sección 53) ──
+
+export async function cargarTemas(): Promise<Tema[]> {
+  return nucleo.cargarTemas(await sesion());
+}
+
+export async function crearTema(t: Tema): Promise<void> {
+  return nucleo.crearTema(await sesion(), t);
+}
+
+export async function renombrarTema(id: string, nombre: string): Promise<void> {
+  return nucleo.renombrarTema(await sesion(), id, nombre);
+}
+
+export async function eliminarTema(id: string): Promise<void> {
+  return nucleo.eliminarTema(await sesion(), id);
+}
+
+export async function ponerTema(ids: string[], tema: string | null): Promise<void> {
+  return nucleo.ponerTema(await sesion(), ids, tema);
+}
+
+export async function palomearNota(id: string, renglones: number[]): Promise<void> {
+  return nucleo.palomearNota(await sesion(), id, renglones);
+}
+
+export async function notasAPendiente(ids: string[], idFicha: string): Promise<void> {
+  return nucleo.notasAPendiente(await sesion(), ids, idFicha);
+}
+
+export async function eliminarNotas(ids: string[]): Promise<void> {
+  return nucleo.eliminarNotas(await sesion(), ids);
 }
 
 /** Leí el chat con alguien, o solo lo de una ficha. */

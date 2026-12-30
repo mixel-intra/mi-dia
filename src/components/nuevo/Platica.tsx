@@ -3,7 +3,7 @@
 // La plática: burbujas, lo que pasó con cada ficha, notas de voz y el campo para escribir. La usan
 // el chat con una persona y la ficha (ahí, solo lo de esa ficha).
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
 import { archivosDelChat, citaDe, deADos, fotosJuntas, horaDe, partesDelChat, porTemas, puedoCambiar, seEdita, textoDeEvento, REACCIONES, ultimoVisto, type Mensajes, type Movimiento, type Reaccion } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
 import { daGracias } from "@/lib/tablero/globos";
@@ -11,6 +11,7 @@ import { duracionDeVoz } from "@/lib/tablero/delegar";
 import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
 import { movimientoReducido } from "../tablero/useFlip";
 import { AquiSueltas, ArchivoEnMensaje, Bandeja, ConLigas, LigaEnMensaje, LigaPorEnviar, useBandeja, useLiga, useSoltar } from "./Adjuntos";
+import { AreaTexto } from "./AreaTexto";
 import { Claude, Icono, type NombreIcono } from "./iconos";
 import { Menu } from "./Menu";
 import { ElegirReaccion } from "./AccionesEnGrande";
@@ -29,7 +30,7 @@ function Onda({ de, n = 26 }: { de: string; n?: number }) {
   ));
 }
 
-function Voz({ m }: { m: Movimiento }) {
+export function Voz({ m }: { m: Movimiento }) {
   const { audioDe, alError } = useMundo();
   const { estado, avance, dice, tocar } = useReproductor({ segundos: m.voz ?? 0, cargar: () => audioDe(m.id), alError });
   return (
@@ -576,6 +577,8 @@ interface PropsEscribir {
   alQuitarRespuesta?: () => void;
   /** «¿Qué le falta?»: solo texto. */
   soloTexto?: boolean;
+  /** De varios renglones (mi chat). */
+  varias?: boolean;
   /** Cada vez que cambia, el campo toma el foco. */
   foco?: number;
   /** El mensaje que se corrige; lo que se estaba escribiendo espera. */
@@ -584,10 +587,10 @@ interface PropsEscribir {
   alMandar: (m: MensajePorMandar) => Promise<boolean> | void;
 }
 
-export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto, foco = 0, corrige, alDejarDeCorregir, alMandar }: PropsEscribir) {
+export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto, varias, foco = 0, corrige, alDejarDeCorregir, alMandar }: PropsEscribir) {
   const { yo, nombre, alError } = useMundo();
   const [texto, setTexto] = useState("");
-  const campo = useRef<HTMLInputElement>(null);
+  const campo = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const puede = usePuedeGrabar();
   const grabadora = useGrabadora((nota) => void alMandar({ nota }), alError);
   const graba = grabadora.ms !== null;
@@ -648,6 +651,21 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
     if (no[0]) setTexto((x) => x || t);
   };
 
+  const comun = {
+    ref: campo,
+    value: texto,
+    placeholder,
+    "aria-label": placeholder,
+    autoComplete: "off",
+    maxLength: 2000,
+    onPaste: (e: ClipboardEvent) => {
+      const pegados = [...e.clipboardData.files];
+      // De Excel o Word llega el texto y además una imagen: gana el texto.
+      if (soloTexto || !pegados.length || e.clipboardData.getData("text/plain")) return;
+      e.preventDefault();
+      agregar(pegados);
+    },
+  };
   if (corrige && !graba) return <Corregir key={corrige.id} m={corrige} alCerrar={() => alDejarDeCorregir?.()} />;
   return (
     <>
@@ -684,7 +702,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
         {encima ? <AquiSueltas /> : null}
         <form
           ref={forma}
-          className={`n-pie${soloTexto ? "" : " con-clip"}`}
+          className={`n-pie${soloTexto ? "" : " con-clip"}${varias ? " varias" : ""}`}
           onSubmit={(e) => {
             e.preventDefault();
             void mandar();
@@ -709,15 +727,21 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
               />
             </>
           )}
-          <input ref={campo} type="text" value={texto} placeholder={placeholder} aria-label={placeholder} autoComplete="off" enterKeyHint="send" maxLength={2000} onChange={(e) => setTexto(e.target.value)}
-            onPaste={(e) => {
-              const pegados = [...e.clipboardData.files];
-              // De Excel o Word llega el texto y además una imagen: gana el texto.
-              if (soloTexto || !pegados.length || e.clipboardData.getData("text/plain")) return;
-              e.preventDefault();
-              agregar(pegados);
-            }}
-          />
+          {varias ? (
+            <AreaTexto
+              {...comun}
+              rows={1}
+              onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => {
+                // Con teclado, Enter manda y Mayús+Enter baja de renglón. Con el dedo, Enter baja y se manda con la flecha.
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !window.matchMedia("(hover: hover)").matches) return;
+                e.preventDefault();
+                forma.current?.requestSubmit();
+              }}
+            />
+          ) : (
+            <input {...comun} type="text" enterKeyHint="send" onChange={(e) => setTexto(e.target.value)} />
+          )}
           {texto.trim() || bandeja.length ? (
             <button className="n-env" aria-label="Enviar" aria-disabled={preparando || undefined}>
               <Icono i="sube" />

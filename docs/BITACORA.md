@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Tu chat
+**Hecho:** chat para uno mismo con temas, listas, elegir varios, hacer pendiente y mural por tema, en compu y teléfono (`TuChat.tsx`, `useTuChat.ts`, `tu-chat.ts`, `*_tu_chat.sql`).
+**Falta de esta fase:** verlo en un iPhone de verdad.
+**Decisiones tomadas:** 262 a 267.
+**Dudas para Mixel o Eyder:** el calendario espera la conexión de Mixel y las sorpresas esperan los datos de cada persona (`10`, B18 y B20).
+**Siguiente paso:** lo que se destrabe primero de esas dos.
+
+---
+
 ## 2026-12-30 · Todo el ancho en monitores grandes
 **Hecho:** la ventana va de orilla a orilla y las columnas de Mi día y de Equipo se reparten el ancho (`nuevo.css`, `chats.css`, `repartoDelEquipo`). Medido en Chrome a 1280, 1440, 1728, 1920 y 3008 px, con y sin Chats y ficha (`e2e/nuevo-ancho.escritorio.spec.ts`).
 **Falta de esta fase:** nada.
@@ -483,6 +492,9 @@ Después: la racha cuenta solo los días cerrados (decisión 149).
 **Dudas para Mixel o Eyder:** C-P1 y C-P2 en `10`. No se pudo probar contra Supabase real.
 
 **Siguiente paso:** esperar el visto bueno de Eyder al bloque 1; no publicar ni empezar el bloque 2 (Repetir) antes. La rama `cambio/cuadrante` (Fase 10, commit local) y los PR 19 y 20 siguen sin publicar y no son la base.
+
+---
+
 ## 2026-12-04 · Pantalla en blanco al abrir Mi día en el iPhone
 
 **Hecho:**

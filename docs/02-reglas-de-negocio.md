@@ -1015,6 +1015,7 @@ Casos de prueba (`e2e/nuevo-visor.escritorio.spec.ts`):
 - Se apaga en **Configuración > Chat**, «Recordarme lo que me preguntan». Es de este equipo, no de la cuenta. De fábrica, prendido.
 - **Menú.** Tablero, Equipo y Chats van arriba. Debajo de una raya con flecha va Buscar; la flecha lo recoge y así se queda en este equipo. El modo claro u oscuro sigue abajo, arriba de mi foto. En teléfono no cambia nada.
 - **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. En el inicio salen cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero, más tenues y más espaciados. Con el modo claro no se dibujan sobre el tablero. Se apagan con «Animaciones de fondo» y con movimiento reducido.
+- «Año nuevo» es el fondo de fábrica. Al publicarse les sale a todos una vez, aunque tuvieran otro; lo que elijan después se queda (decisión 268).
 
 Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts`):
 - «¿Te sirve?» leída y sin contestar → contorno. Contesto «Sí» o reacciono → se quita.
@@ -1034,3 +1035,20 @@ Casos de prueba (`e2e/nuevo-ancho.escritorio.spec.ts`, `chats.test.ts`):
 - A 1920 y a 3008 px → la ventana va de orilla a orilla y no queda hueco después de Hecho.
 - Abro Chats o una ficha → las cinco columnas siguen completas.
 - Con dos personas en Equipo → sus columnas no se estiran a media pantalla.
+
+## 53. Tu chat (30 dic 2026, decisiones 262 a 267)
+
+- **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Debajo, mis temas; se abren y se cierran con la flecha y así se quedan en este equipo. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
+- **Escribir.** Texto, fotos, archivos, ligas y notas de voz, como en cualquier chat. Lo que mando en menos de dos minutos queda junto. Varios renglones son una lista que se palomea. Con teclado, Enter manda y Mayús+Enter baja de renglón; con el dedo, Enter baja y se manda con la flecha.
+- **Temas.** Nombre de hasta 24 letras. El campo dice «Buscar tema»: busca sin acentos y, si ninguno se llama igual, ofrece crearlo. Los que usé al último van arriba. Un mensaje tiene un tema o ninguno. Abrir un tema enseña lo suyo en dos columnas, lo último arriba, y lo que escriba ahí ya lleva ese tema.
+- **Elegir.** Tocar un mensaje lo elige; con el dedo, dejar presionado también (así se elige una foto, que al tocarla se abre). Con algo elegido, en el lugar de escribir salen: dejar de elegir, cuántos son, «Poner tema», «Hacer pendiente» y eliminar. Esc deja de elegir. En la compu también se arrastran a un tema. Copiar copia el texto de lo elegido.
+- **Hacer pendiente.** Todo lo elegido es un solo pendiente en Por hacer. El primer texto es el nombre; los demás van en las notas y las fotos, archivos y notas de voz se le adjuntan. Si solo hay una foto, se llama «Foto»; una liga sola se llama como su página; un texto de más de 120 letras se corta y va completo en las notas. El aviso dice «Quedó en Por hacer» con Abrir y Deshacer. Bajo el mensaje queda en qué columna va y lleva a la ficha. El mensaje no se borra.
+- **Eliminar.** Un mensaje mío se elimina cuando sea, con Deshacer. Eliminar un tema no elimina sus mensajes: se quedan sin tema.
+- Un archivo lleva descargar y tres puntos al pasar encima, y los tres puntos también al abrirlo en grande: poner tema, hacer pendiente y eliminar.
+
+Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nuevo-tu-chat.*.spec.ts`):
+- Me escribo → solo lo leo yo y no aparece en el chat con nadie.
+- Pongo tema a un mensaje ajeno, o uno mío con un tema ajeno → no se puede.
+- Tres elegidos con una foto → un pendiente con esa foto; elimino el pendiente → el mensaje conserva la suya.
+- «jardin» encuentra «Jardín»; «ca» encuentra «Casa» y ofrece crear «ca».
+- Elimino un tema y deshago → vuelve con sus mensajes.
