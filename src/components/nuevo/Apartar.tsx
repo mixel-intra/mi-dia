@@ -2,11 +2,11 @@
 
 // Apartar tiempo para un pendiente (docs/02, sección 54): propone el primer rato libre y se arrastra.
 
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { ABRE, ajustar, chocaCon, CIERRA, cuandoEs, hora, hueco, primerHueco, yaPaso, type Bloque } from "@/lib/tablero/calendario";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { ABRE, ajustar, chocaCon, CIERRA, cuandoEs, hora, hueco, primerHueco, yaPaso, type Bloque, type Evento } from "@/lib/tablero/calendario";
 import { sumarDias } from "@/lib/tiempo/tiempo";
 import { movimientoReducido } from "../tablero/useFlip";
-import { useApartado } from "./Calendario";
+import { useOcupado } from "./Calendario";
 import { Icono } from "./iconos";
 import { useMundo } from "./mundo";
 
@@ -17,10 +17,10 @@ type Rato = Pick<Bloque, "dia" | "de" | "a">;
 const dice = (r: Rato, hoy: string) => `${cuandoEs(r.dia, hoy)}, ${hora(r.de)} a ${hora(r.a)}`;
 
 export function ApartarTiempo({ fichaId }: { fichaId: string }) {
-  const { bloques, hoy, ahora, apartar, quitarApartado } = useMundo();
-  const ocupado = useApartado().filter((e) => e.fichaId !== fichaId);
+  const { cal, hoy, ahora } = useMundo();
+  const ocupado = useOcupado().filter((e) => e.fichaId !== fichaId);
   const [r, setR] = useState<Rato | null>(null);
-  const puesto = bloques.find((b) => b.fichaId === fichaId && !yaPaso(b, hoy, ahora));
+  const puesto = cal.bloques.find((b) => b.fichaId === fichaId && !yaPaso(b, hoy, ahora));
   return (
     <>
       <div className="n-dato">
@@ -38,7 +38,7 @@ export function ApartarTiempo({ fichaId }: { fichaId: string }) {
           )}
         </button>
         {puesto && !r ? (
-          <button type="button" className="n-x" aria-label="Quitar el tiempo apartado" title="Quitar" onClick={() => quitarApartado(fichaId)}>
+          <button type="button" className="n-x" aria-label="Quitar el tiempo apartado" title="Quitar" onClick={() => cal.quitarApartado(fichaId)}>
             <Icono i="x" />
           </button>
         ) : null}
@@ -49,7 +49,7 @@ export function ApartarTiempo({ fichaId }: { fichaId: string }) {
           ocupado={ocupado}
           alCambiar={setR}
           alApartar={() => {
-            apartar({ fichaId, ...r });
+            cal.apartar({ fichaId, ...r });
             setR(null);
           }}
         />
@@ -58,7 +58,7 @@ export function ApartarTiempo({ fichaId }: { fichaId: string }) {
   );
 }
 
-function Tira({ r, ocupado, alCambiar, alApartar }: { r: Rato; ocupado: ReturnType<typeof useApartado>; alCambiar: (r: Rato) => void; alApartar: () => void }) {
+function Tira({ r, ocupado, alCambiar, alApartar }: { r: Rato; ocupado: Evento[]; alCambiar: (r: Rato) => void; alApartar: () => void }) {
   const { hoy, ahora } = useMundo();
   const caja = useRef<HTMLDivElement>(null);
   const [mueve, setMueve] = useState(false);
@@ -118,9 +118,9 @@ function Tira({ r, ocupado, alCambiar, alApartar }: { r: Rato; ocupado: ReturnTy
             </span>
           ))}
           {ocupado
-            .filter((e) => e.dia === r.dia)
+            .filter((e) => e.dia === r.dia && e.a > ABRE && e.de < CIERRA)
             .map((e) => (
-              <div className="n-ocupa" key={e.id} style={{ top: y(e.de) + 1, height: y(e.a) - y(e.de) - 2 }}>
+              <div className="n-ocupa" key={e.id} style={{ top: y(Math.max(ABRE, e.de)) + 1, height: y(Math.min(CIERRA, e.a)) - y(Math.max(ABRE, e.de)) - 2, "--c": e.color } as CSSProperties}>
                 {e.titulo}
               </div>
             ))}

@@ -1,7 +1,8 @@
 // Dónde se guarda lo de delegar. Igual que RepositorioTablero: la interfaz no sabe de Supabase.
 // En memoria simula a las demás personas para /prueba y las pruebas; nada sale de la página.
 
-import type { Bloque } from "./calendario";
+import type { Agenda, Bloque } from "./calendario";
+import { agendaDePrueba } from "./juntas-de-prueba";
 import type { Horario } from "@/lib/notificaciones/horario";
 import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import { textoDeArchivo, type Archivo, type ArchivoSubido, type Liga } from "./adjuntos";
@@ -67,6 +68,11 @@ export interface RepositorioDelegar {
   /** Uno por pendiente: el nuevo sustituye al anterior. */
   apartar(b: Bloque): Promise<void>;
   quitarApartado(fichaId: string): Promise<void>;
+  /** Lo de mis calendarios conectados entre dos días, y lo que aparté. */
+  agenda(desde: string, hasta: string): Promise<Agenda>;
+  desconectarCalendario(cuentaId: string): Promise<void>;
+  /** Lo que aparte de aquí en adelante se guarda en esta cuenta. */
+  guardarEnCalendario(cuentaId: string): Promise<void>;
   /** Hasta dónde leyó cada quien lo que le escribí. */
   vistos(): Promise<VistoHasta[]>;
   /** Foto, puesto, estado y correo de mi equipo, por persona. */
@@ -131,6 +137,7 @@ export function repositorioDelegarEnMemoria(
   directosIniciales: readonly Movimiento[] = [],
   gente: Record<string, DatosDePersona> = {},
   temasIniciales: readonly Tema[] = [],
+  calendario: "sin" | "conectada" | "falla" = "sin",
 ): RepositorioDelegarEnMemoria {
   let avisos = [...avisosIniciales];
   let horario: Horario | null = null;
@@ -145,6 +152,8 @@ export function repositorioDelegarEnMemoria(
   const directos = [...directosIniciales];
   let temas = [...temasIniciales];
   let apartados: Bloque[] = [];
+  const sinCuentas = new Set<string>();
+  let dondeGuarda = "c1";
   /** Cambia mis notas; como en la base, o todas o ninguna. */
   const cambiarNotas = (ids: readonly string[], c: Partial<Movimiento>) => {
     const donde = ids.map((id) => directos.findIndex((m) => m.id === id && m.otro === yo));
@@ -457,6 +466,17 @@ export function repositorioDelegarEnMemoria(
     },
     async quitarApartado(id) {
       apartados = apartados.filter((x) => x.fichaId !== id);
+    },
+    async agenda(desde, hasta) {
+      const a = agendaDePrueba(calendario, desde, hasta);
+      const cuentas = a.cuentas.filter((c) => !sinCuentas.has(c.id)).map((c) => ({ ...c, guarda: c.id === dondeGuarda }));
+      return { ...a, cuentas, ...(cuentas.length ? {} : { calendarios: [], eventos: [] }), apartados };
+    },
+    async desconectarCalendario(id) {
+      sinCuentas.add(id);
+    },
+    async guardarEnCalendario(id) {
+      dondeGuarda = id;
     },
     async temas() {
       return temas;
