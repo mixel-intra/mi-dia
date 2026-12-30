@@ -271,7 +271,7 @@ test("Configuración no habla de lo que ya no está", async ({ page }) => {
 
 test("con movimiento reducido no hay animaciones de fondo", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.addInitScript(() => localStorage.setItem("mi-dia:n-fondo", "nieve"));
+  await page.addInitScript(() => localStorage.setItem("mi-dia:n-fondo-27", "nieve"));
   await abrirTablero(page, "?nuevo");
   await expect(page.locator(".n-detalles")).toBeHidden();
 });

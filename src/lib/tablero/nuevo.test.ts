@@ -8,8 +8,8 @@ const HOY = "2026-12-01"; // martes
 describe("diseño nuevo (docs/02, sección 34)", () => {
   it("el fondo y el tema guardados: lo desconocido regresa a lo de fábrica", () => {
     expect(fondoDe("nieve").nombre).toBe("Nieve");
-    expect(fondoDe("otro").id).toBe("montana");
-    expect(fondoDe(null).id).toBe("montana");
+    expect(fondoDe("otro").id).toBe("fuegos");
+    expect(fondoDe(null).id).toBe("fuegos");
     expect(temaDe("claro")).toBe("claro");
     expect(temaDe("x")).toBe("oscuro");
     expect([null, "", "abc", "-5", "140", "73"].map(cuantoSeVe)).toEqual([50, 50, 50, 0, 100, 73]);

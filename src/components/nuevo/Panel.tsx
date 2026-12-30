@@ -122,7 +122,7 @@ export function Panel({ nombre, clave, de, nivel, desde, controlRef, alCerrar, a
     if (!movimientoReducido()) el.animate([{ transform: "translateX(102%)" }, { transform: "none" }], { duration: 460, easing: CURVA });
     const tecla = (e: KeyboardEvent) => {
       // Primero se cierra lo que esté encima: un menú, un diálogo, lo que se busca o se graba.
-      if (e.key !== "Escape" || document.querySelector(".n-pop, dialog[open], html.dragging, .n-pg:not([inert]) :is(.n-grab, .n-cita)")) return;
+      if (e.key !== "Escape" || document.querySelector(".n-pop, dialog[open], html.dragging, .n-pg:not([inert]) :is(.n-grab, .n-cita, .n-elegidos, .n-renombra)")) return;
       if (e.target instanceof HTMLInputElement && e.target.closest(".n-bus")) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -194,6 +194,26 @@ export function CabezaChat({ nombre, cara, estuvo, aqui, alAbrir, children }: { 
             {estuvo ? <small className={aqui ? "si" : undefined}>{estuvo}</small> : null}
           </span>
         </button>
+      </h2>
+      {children}
+      <EnGrande />
+    </div>
+  );
+}
+
+/** El de mi chat: el nombre abre mis temas. */
+export function CabezaTuya({ titulo, cara, editor, alTocar, children }: { titulo: string; cara: ReactNode; editor: ReactNode; alTocar: (ancla: HTMLElement) => void; children?: ReactNode }) {
+  return (
+    <div className="n-ph n-phc">
+      <Salida />
+      <h2 className={`n-quien n-tuq${cara ? "" : " sin"}${editor ? " edita" : ""}`}>
+        {editor ?? (
+          <button type="button" aria-haspopup="menu" title="Mis temas" onClick={(e) => alTocar(e.currentTarget)}>
+            {cara}
+            <span>{titulo}</span>
+            <Icono i="abajo" />
+          </button>
+        )}
       </h2>
       {children}
       <EnGrande />

@@ -9,7 +9,8 @@ import "server-only";
 
 import { conversacionDe, conversacionesRecibidas, enviadosDe, filaAMensaje } from "./conversaciones-servidor";
 import { esTipoAviso, type Aviso } from "./avisos";
-import { esReaccion, type DatosDePersona, type Movimiento, type VistoHasta } from "./chats";
+import { esReaccion, type DatosDePersona, type Movimiento, type VistoHasta, MOVIMIENTO_VACIO } from "./chats";
+import { limpiarNota, limpiarTema, type Tema } from "./tu-chat";
 import type { Hilo } from "./hilos";
 import { MAX_BYTES_DE_VOZ, MAX_SEGUNDOS_DE_VOZ, motivoDeRegreso, tipoDeVoz, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } from "./filas";
@@ -299,17 +300,18 @@ const TIPOS_DE_CHAT: readonly string[] = ["mensaje", "urge", "pide", "fin", "ok"
 
 /** Todo mi chat (public.mi_chat()): mensajes y lo que pasó con las fichas, con todas las personas. */
 export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
-  const [{ data, error }, adjuntos, marcas] = await Promise.all([
+  const [{ data, error }, mias, adjuntos, marcas] = await Promise.all([
     sesion.supabase.rpc("mi_chat"),
+    cargarNotas(sesion),
     adjuntosDelChat(sesion),
     sesion.supabase.from("comments").select("id,by_claude,edited_at,reactions").or("by_claude.is.true,edited_at.not.is.null,reactions.not.is.null").order("created_at", { ascending: false }).limit(1000).returns<{ id: string; by_claude: boolean; edited_at: string | null; reactions: Record<string, string> | null }[]>(),
   ]);
   if (marcas.error) console.error("No se pudo leer qué se escribió con Claude, se editó o tiene reacciones", marcas.error);
   const marcaDe = new Map((marcas.data ?? []).map((f) => [f.id, f]));
   falla("leer el chat", error);
-  return ((Array.isArray(data) ? data : []) as FilaChat[])
-    .filter((f) => TIPOS_DE_CHAT.includes(f.tipo))
-    .map((f) => ({
+  return [
+    ...mias.map((m) => ({ ...m, ...adjuntos.get(m.id), ...(marcaDe.get(m.id)?.by_claude ? { claude: true } : {}) })),
+    ...((Array.isArray(data) ? data : []) as FilaChat[]).filter((f) => TIPOS_DE_CHAT.includes(f.tipo)).map((f) => ({
       id: f.id,
       tipo: f.tipo as Movimiento["tipo"],
       otro: f.otro_id,
@@ -327,15 +329,92 @@ export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
       ...(marcaDe.get(f.id)?.by_claude ? { claude: true } : {}),
       ...(marcaDe.get(f.id)?.edited_at ? { editado: true } : {}),
       ...(marcaDe.get(f.id)?.reactions ? { reacciones: marcaDe.get(f.id)!.reactions! } : {}),
-    }));
+    })),
+  ];
+}
+
+// ── Tu chat (docs/02, sección 52) ──
+
+/** Lo que me he mandado a mí. Si falla, el chat con los demás se lee igual. */
+async function cargarNotas({ supabase, uid }: Sesion): Promise<Movimiento[]> {
+  const { data, error } = await supabase.rpc("mis_notas");
+  if (error) console.error("No se pudo leer mi chat", error);
+  return ((Array.isArray(data) ? data : []) as { id: string; texto: string; creado: string; segundos: number | null; tema_id: string | null; tarea_id: string | null; palomeados: number[] | null }[]).map((f) => ({
+    ...MOVIMIENTO_VACIO,
+    id: f.id,
+    tipo: "mensaje",
+    otro: uid,
+    autor: uid,
+    texto: f.texto,
+    at: f.creado,
+    voz: f.segundos,
+    tema: f.tema_id,
+    pendiente: f.tarea_id,
+    palomeados: f.palomeados ?? [],
+  }));
+}
+
+export async function cargarTemas({ supabase }: Sesion): Promise<Tema[]> {
+  const { data, error } = await supabase.from("topics").select("id,name").order("created_at").returns<{ id: string; name: string }[]>();
+  falla("leer tus temas", error);
+  return (data ?? []).map((f) => ({ id: f.id, nombre: f.name }));
+}
+
+const validarNombre = (nombre: unknown): string => {
+  const limpio = typeof nombre === "string" ? limpiarTema(nombre) : "";
+  if (!limpio) throw new Error("Dato inválido: tema");
+  return limpio;
+};
+const validarNotas = (ids: unknown): string[] => {
+  if (!Array.isArray(ids) || !ids.length || ids.length > 200) throw new Error("Dato inválido: mensajes");
+  return ids.map(validarId);
+};
+
+export async function crearTema({ supabase }: Sesion, t: Tema): Promise<void> {
+  const { error } = await supabase.from("topics").insert({ id: validarId(t?.id), name: validarNombre(t?.nombre) });
+  falla("crear el tema", error);
+}
+
+export async function renombrarTema({ supabase }: Sesion, id: string, nombre: string): Promise<void> {
+  const { error } = await supabase.from("topics").update({ name: validarNombre(nombre) }).eq("id", validarId(id));
+  falla("cambiar el nombre", error);
+}
+
+/** Sus mensajes se quedan, sin tema. */
+export async function eliminarTema({ supabase }: Sesion, id: string): Promise<void> {
+  const { error } = await supabase.from("topics").delete().eq("id", validarId(id));
+  falla("eliminar el tema", error);
+}
+
+export async function ponerTema({ supabase }: Sesion, ids: string[], tema: string | null): Promise<void> {
+  const { error } = await supabase.rpc("poner_tema", { p_mensajes: validarNotas(ids), p_tema: tema === null ? null : validarId(tema) });
+  falla("poner el tema", error);
+}
+
+export async function palomearNota({ supabase }: Sesion, id: string, renglones: number[]): Promise<void> {
+  if (!Array.isArray(renglones) || renglones.length > 2000 || !renglones.every((n) => Number.isInteger(n) && n >= 0 && n < 2000)) throw new Error("Dato inválido: renglones");
+  const { error } = await supabase.rpc("palomear_nota", { p_mensaje: validarId(id), p_renglones: renglones });
+  falla("palomear la lista", error);
+}
+
+/** Esos mensajes son ahora un pendiente mío, que lleva sus fotos y archivos. */
+export async function notasAPendiente({ supabase }: Sesion, ids: string[], idFicha: string): Promise<void> {
+  const { error } = await supabase.rpc("notas_a_pendiente", { p_mensajes: validarNotas(ids), p_tarea: validarId(idFicha) });
+  falla("hacer el pendiente", error);
+}
+
+export async function eliminarNotas({ supabase }: Sesion, ids: string[]): Promise<void> {
+  const { error } = await supabase.rpc("eliminar_notas", { p_mensajes: validarNotas(ids) });
+  falla("eliminar los mensajes", error);
 }
 
 /** Escribirle a alguien del equipo. Devuelve el id y la hora que le puso la base. */
-export async function escribirle({ supabase }: Sesion, idOtro: string, m: MensajeNuevo): Promise<{ id: string; at: string }> {
+export async function escribirle(sesion: Sesion, idOtro: string, m: MensajeNuevo): Promise<{ id: string; at: string }> {
+  const { supabase, uid } = sesion;
   const nota = m?.nota ? validarNota(m.nota) : null;
   const archivo = m?.archivo ? validarArchivo(m.archivo) : null;
   const liga = m?.liga ? validarLiga(m.liga) : null;
-  const escrito = typeof m?.texto === "string" ? m.texto.replace(/\s+/g, " ").trim() : "";
+  const escrito = typeof m?.texto !== "string" ? "" : idOtro === uid ? limpiarNota(m.texto) : m.texto.replace(/\s+/g, " ").trim();
   const texto = escrito || (archivo ? textoDeArchivo(archivo) : "");
   if (!nota && (!texto || texto.length > 2000)) throw new Error("Dato inválido: mensaje");
   const comun = {
@@ -349,6 +428,8 @@ export async function escribirle({ supabase }: Sesion, idOtro: string, m: Mensaj
     : supabase.rpc("escribirle", { ...comun, ...(nota ? { p_audio: nota.audio, p_mime: nota.mime, p_segundos: nota.segundos } : {}) })
   ).single<{ id: string; created_at: string }>();
   falla("mandar el mensaje", error);
+  // Si el tema no se pudo poner, el mensaje ya está guardado: queda en Todo.
+  if (m.tema && idOtro === uid) await ponerTema(sesion, [data!.id], m.tema).catch((e) => console.error(e));
   return { id: data!.id, at: data!.created_at };
 }
 

@@ -27,10 +27,11 @@ interface Props {
   ancho?: boolean;
   /** Lleva las reacciones: toma su ancho. */
   caras?: boolean;
+  clase?: string;
   alCerrar: () => void;
 }
 
-export function Menu({ ancla, nombre, opciones, cabeza, pie, ancho, caras, alCerrar }: Props) {
+export function Menu({ ancla, nombre, opciones, cabeza, pie, ancho, caras, clase = "", alCerrar }: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const cerrar = useRef(alCerrar);
   useEffect(() => {
@@ -82,7 +83,10 @@ export function Menu({ ancla, nombre, opciones, cabeza, pie, ancho, caras, alCer
       const i = l.indexOf(document.activeElement as HTMLElement);
       l[(i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length].focus();
     };
-    const mover = () => cerrar.current();
+    // El teclado de Android también cambia el tamaño: si se está buscando aquí, no se cierra.
+    const mover = () => {
+      if (!(document.activeElement instanceof HTMLInputElement && caja.current?.contains(document.activeElement))) cerrar.current();
+    };
     document.addEventListener("pointerdown", fuera, true);
     window.addEventListener("keydown", tecla, true);
     window.addEventListener("resize", mover);
@@ -96,7 +100,7 @@ export function Menu({ ancla, nombre, opciones, cabeza, pie, ancho, caras, alCer
 
   // Dentro de un diálogo modal, el menú tiene que vivir en él: lo de afuera no recibe clics.
   return createPortal(
-    <div ref={caja} className={`n-pop${ancho ? " an" : ""}${caras ? " caras" : ""}`}>
+    <div ref={caja} className={`n-pop${ancho ? " an" : ""}${caras ? " caras" : ""}${clase ? ` ${clase}` : ""}`}>
       {cabeza}
       <div role="menu" aria-label={nombre}>
         {opciones.map((o, i) => (

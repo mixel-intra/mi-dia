@@ -7,12 +7,13 @@ import { createContext, useContext, type CSSProperties } from "react";
 import type { Archivo, ArchivoListo, LigaLista } from "@/lib/tablero/adjuntos";
 import type { DatosDePersona, Movimiento, Reaccion, VistoHasta } from "@/lib/tablero/chats";
 import type { CambiosEnviada, Enviado, MensajeNuevo } from "@/lib/tablero/delegar";
+import type { TuChatMundo } from "../tablero/useTuChat";
 import type { Etiqueta, Ficha, Persona } from "@/lib/tablero/tipos";
 
 /** Lo que puede enseñar el panel de la derecha. */
 export interface Pagina {
-  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos" | "persona" | "archivos";
-  /** De la ficha o de la persona. */
+  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos" | "persona" | "archivos" | "tema";
+  /** De la ficha, de la persona o del tema. */
   id: string;
   /** Se tocó «Le falta»: el campo de abajo pregunta qué. */
   falta?: boolean;
@@ -33,6 +34,9 @@ export interface Mundo {
   minutos: number | null;
   personas: Persona[];
   nombre: (id: string) => string;
+  miFoto: string | null;
+  /** Mi chat (docs/02, sección 52): sus mensajes van en `chat`, con `otro` igual a mí. */
+  tuyo: TuChatMundo;
   etiquetas: Etiqueta[];
   porId: Map<string, Etiqueta>;
   /** Del más viejo al más nuevo. */

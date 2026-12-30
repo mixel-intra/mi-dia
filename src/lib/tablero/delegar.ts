@@ -145,6 +145,8 @@ export interface MensajeNuevo {
   /** Ya subidos: el archivo, o la vista previa de la liga que trae el texto. */
   archivo?: ArchivoSubido;
   liga?: LigaSubida;
+  /** Solo en mi chat. */
+  tema?: string | null;
 }
 
 /** La cerraron y falta mi respuesta: «Ana ya lo cerró. ¿Quedó bien?». */

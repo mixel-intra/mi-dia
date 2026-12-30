@@ -9,6 +9,8 @@ import {
   avisosDePrueba,
   diaDePrueba,
   directosDePrueba,
+  notasDePrueba,
+  TEMAS_DE_PRUEBA,
   fotosDePrueba,
   GENTE_DE_PRUEBA,
   enviosDePrueba,
@@ -70,7 +72,8 @@ export default function TableroDePrueba() {
       historial: vacio ? {} : historialDePrueba(hoy),
       envios: vacio ? [] : [...enviosDePrueba(hoy, parametros.has("visto")), ...(pedida ? [pedida.envio] : []), ...(parametros.has("muchos") ? masEnvios(hoy) : [])],
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
-      directos: vacio ? [] : [...directosDePrueba(hoy), ...(parametros.has("fotos") ? fotosDePrueba(hoy) : [])],
+      directos: vacio ? [] : [...directosDePrueba(hoy), ...notasDePrueba(hoy), ...(parametros.has("fotos") ? fotosDePrueba(hoy) : [])],
+      temas: vacio ? [] : TEMAS_DE_PRUEBA,
       personas: parametros.has("muchos") ? [...PERSONAS_DE_PRUEBA, ...MAS_PERSONAS] : PERSONAS_DE_PRUEBA,
       avisos: vacio ? [] : [...(pedida ? [pedida.aviso] : []), ...avisosDePrueba(hoy, parametros.has("visto"))],
       dia: vacio ? SIN_DIA : diaDePrueba(hoy, dia),
@@ -93,6 +96,7 @@ export default function TableroDePrueba() {
       recibidasIniciales={inicio.recibidas}
       directosIniciales={inicio.directos}
       genteInicial={GENTE_DE_PRUEBA}
+      temasIniciales={inicio.temas}
       avisosIniciales={inicio.avisos}
       diaInicial={inicio.dia}
       zona={ZONA_DEL_EQUIPO}

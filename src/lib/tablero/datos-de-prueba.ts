@@ -2,6 +2,7 @@
 // Son las fichas del tablero de Eyder en el prototipo (prototype/src/body.html, seed()),
 // con las fechas contadas desde «hoy», para comparar capturas contra el prototipo.
 
+import type { Tema } from "./tu-chat";
 import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
 import { textoDeArchivo, type Archivo } from "./adjuntos";
 import type { Aviso } from "./avisos";
@@ -424,6 +425,29 @@ export function directosDePrueba(hoy: string): Movimiento[] {
     de(4, "ana", YO_DE_PRUEBA, ayer, "17:32", "¿Mañana sí hay junta con el hotel?", { claude: true }),
     de(5, "ana", "ana", hoy, "07:52", "Sí, a las 10. ¿Te mando la liga?", { respondeA: "directo-4", sinLeer: true }),
     de(6, "luis", "luis", sumarDias(hoy, -5), "09:30", "Ya quedó tu acceso al sistema."),
+  ];
+}
+
+/** Mi chat de ejemplo (docs/02 §52). */
+export const TEMAS_DE_PRUEBA: Tema[] = ["Casa", "Ideas", "Compras", "Ventas"].map((nombre) => ({ id: `tema-${nombre.toLowerCase()}`, nombre }));
+
+export function notasDePrueba(hoy: string): Movimiento[] {
+  const ayer = sumarDias(hoy, -1);
+  const de = (n: number, dia: string, hora: string, texto: string, tema: string | null, extra: Partial<Movimiento> = {}): Movimiento => ({
+    ...MOVIMIENTO_VACIO, id: `nota-${n}`, tipo: "mensaje", otro: YO_DE_PRUEBA, autor: YO_DE_PRUEBA, texto, at: aLas(dia, hora), tema: tema && `tema-${tema}`, palomeados: [], ...extra,
+  });
+  const foto = (n: number, dia: string, hora: string, nombre: string, ancho: number, alto: number, tema: string | null) =>
+    de(n, dia, hora, "Foto", tema, { archivo: { id: `nota-foto-${n}`, nombre: `${nombre}.jpg`, mime: "image/jpeg", bytes: 245_000, ancho, alto, url: `/fondos/nuevo/${nombre}.jpg`, chica: `/fondos/nuevo/mini-${nombre}.jpg` } });
+  return [
+    de(1, ayer, "09:10", "El plomero viene el viernes a las 10", "casa"),
+    de(2, ayer, "09:11", "Cobra 600 la visita", "casa"),
+    foto(3, ayer, "18:40", "tarde", 1600, 1000, "ideas"),
+    de(4, ayer, "18:41", "Esta luz para la campaña de enero", "ideas"),
+    de(5, hoy, "00:05", "Focos cálidos\nCinta gris\nPilas", "compras", { palomeados: [0] }),
+    de(6, hoy, "00:15", "Recibo de luz vence el 6", "casa"),
+    foto(7, hoy, "00:20", "ciudad", 1000, 1250, null),
+    de(8, hoy, "00:20", "Vista para la portada del hotel", null),
+    de(9, hoy, "00:21", "Preguntar precio de la terraza", null),
   ];
 }
 

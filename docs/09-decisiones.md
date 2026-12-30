@@ -289,6 +289,13 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 258 | **(30 dic) Una pregunta leída y sin contestar deja el contorno azul en el chat.** Se quita al contestar, con mensaje o reacción. Se puede apagar en Configuración > Chat, por equipo. | Lo pidió Eyder: leer un mensaje no es lo mismo que contestarlo. Se reconoce por el signo de interrogación al final, sin leer ni interpretar nada más. |
 | 259 | **(30 dic) El menú tiene una raya; lo de abajo se recoge.** Abajo va Buscar. El modo claro u oscuro se queda abajo, arriba de mi foto. | Idea de Eyder, vista en WhatsApp; la luna la pidió donde estaba. Empieza abierto para que nadie pierda la lupa. |
 | 260 | **(30 dic) Fondo «Año nuevo» con fuegos artificiales dibujados sobre una foto.** La foto se generó con Higgsfield. | Eyder pidió una ciudad de noche con fuegos. Dibujarlos en vez de poner un video pesa menos y nunca se repite igual. |
+| 261 | **(30 dic) Hay un chat para uno mismo: primer renglón de Chats, con mi foto y «Tú».** Son mensajes de mí para mí en la misma tabla. | Lo pidió Eyder: mandarse cosas como en WhatsApp. En la misma tabla ya trae fotos, archivos, ligas y voz, y llega a sus otros equipos. |
+| 262 | **(30 dic) Temas propios bajo «Tú», con un solo campo para buscar y crear.** Un mensaje lleva un tema o ninguno. | Eyder probó la muestra: primero buscar y, si no existe, ofrecer crearlo. Un solo tema evita decidir de más. |
+| 263 | **(30 dic) Se toca un mensaje para elegirlo y las acciones salen en el lugar de escribir, en un renglón.** | Los menús por mensaje no se entendían (Eyder). Con algo elegido no se está escribiendo, así que ese lugar está libre y nada se mueve. |
+| 264 | **(30 dic) Todo lo elegido se vuelve un solo pendiente en Por hacer, sin preguntar nada.** El mensaje se queda y dice en qué columna va. | Eyder eligió tres cosas y esperaba un pendiente, no más pasos. Lo demás se cambia al abrirlo. |
+| 265 | **(30 dic) La foto del mensaje y la del pendiente son el mismo archivo.** Una ruta puede estar en dos filas de `attachments`; se borra del almacén cuando ya nadie la usa. | Copiarla gastaría el doble del espacio, que es de 1 GB. |
+| 266 | **(30 dic) Lo mío se elimina cuando sea, no solo en 15 minutos; eliminar un tema no elimina sus mensajes.** | El límite de 15 minutos protege a la otra persona. Aquí no hay otra persona. |
+| 267 | **(30 dic) «Año nuevo» es el fondo de fábrica y a todos les sale una vez, aunque ya hubieran elegido otro.** Después cada quien lo cambia. | Lo pidió Eyder para que todos vean los fuegos. El fondo se guarda por equipo, así que se estrenó la clave: lo elegido antes se deja de leer. Falta decidir cuándo regresa «Montaña» de fábrica. |
 
 ## Referencias que se consultaron
 
