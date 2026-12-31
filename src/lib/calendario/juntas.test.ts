@@ -44,6 +44,12 @@ describe("Las juntas de Google en Mi día", () => {
     expect(aEventos(junta({ summary: undefined }), { ...cal, soloOcupado: true }, ZONA)[0].titulo).toBe("Ocupado");
   });
 
+  it("lleva la liga para cambiarla, salvo en un calendario que solo puedo ver", () => {
+    const htmlLink = "https://www.google.com/calendar/event?eid=x";
+    expect(aEventos(junta({ htmlLink }), cal, ZONA)[0].url).toBe(htmlLink);
+    expect(aEventos(junta({ htmlLink }), { ...cal, soloVer: true }, ZONA)[0]).not.toHaveProperty("url");
+  });
+
   it("la misma junta en dos calendarios sale una vez; dos repeticiones de la misma, las dos", () => {
     const a = junta({ iCalUID: "u" });
     const b = junta({ iCalUID: "u", start: { dateTime: "2026-12-30T18:00:00Z" } });

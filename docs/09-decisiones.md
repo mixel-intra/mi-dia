@@ -304,12 +304,14 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 273 | **(30 dic) La semana es un tablero: cada día una columna y cada junta una tarjeta.** No hay cuadrícula de horas. | Eyder la eligió entre varias muestras: se lee igual que Mi día y los ratos libres se dicen con palabras. |
 | 274 | **(30 dic) Apartar tiempo se guarda en Mi día (`focus_blocks`), no en un calendario de fuera.** | Todavía no hay conexión ni permiso para escribir en ellos. Cuando lo haya, se manda de aquí. |
 | 275 | **(30 dic) En «Tú», los temas y su buscador siempre entran recogidos.** Ya no se recuerda si se dejaron abiertos. | Lo pidió Eyder: a Lou le salió abierto al entrar y el buscador parecía un error. |
+| 276 | **(30 dic) Una foto o un archivo lleva a un lado los mismos iconos que un mensaje de texto.** Cambia la 257: solo la cuadrícula de fotos se queda con descargar y los tres puntos. | Eyder buscó la estrella y el emoji en una foto y no estaban: ver unos en el texto y otros en la foto confunde más que tener tres. |
 | 277 | **(30 dic) Se conecta Google primero, con cualquier cuenta, para leer y para escribir.** Cada quien conecta la suya, o varias. Outlook e iCloud siguen después sobre la misma base. | Lo pidió Mixel. Resuelve B18 para Google. |
 | 278 | **(30 dic) Las juntas no se guardan en Mi día; se leen de Google cada vez.** Solo se guarda el permiso, cifrado con una llave que no está en la base. | Son datos personales, algunos de cuentas personales. Sin copia no hay nada que se desactualice ni que se pueda filtrar. |
 | 279 | **(30 dic) Mi día solo escribe en Google lo que se aparta.** Las juntas se ven y se abren allá, no se editan aquí. Reemplaza la 274: lo apartado vive en los dos lados y, si se movió en ambos, gana Mi día. | Mover una junta le avisa a sus invitados; eso se hace a propósito, en Google. |
 | 280 | **(30 dic) El permiso de calendario va en un proyecto de Google aparte del de entrar.** Es externo; el de entrar se queda interno. Se retiran las juntas de ejemplo (272). | Uno interno no deja conectar un Gmail personal, y abrir el de entrar tocaría el acceso de todo el equipo. |
 | 281 | **(30 dic) La privacidad de los calendarios tiene página propia, `/privacidad`, y se lee sin entrar.** | Google la exige para pasar a producción y la enlaza al pedir el permiso. El aviso de intralabs.ai no habla de Mi día. |
 | 282 | **(30 dic) En GitHub, `pnpm e2e` se reparte en cuatro máquinas a la vez.** Son las mismas pruebas; si falla una parte, no se publica. En local corre igual que siempre. | En una sola tardaban de 6 a 8 minutos y se corren dos veces: en el PR y al publicar. |
+| 283 | **(30 dic) Las juntas se leen completas en Mi día.** Picarlas abre su detalle en el panel, no otra pestaña. Cambia la 279 solo en eso: siguen sin editarse aquí. El detalle viaja con la agenda y no se guarda. | Lo pidió Mixel: salir a Google rompe que todo esté en un solo lugar. |
 
 ## Referencias que se consultaron
 
