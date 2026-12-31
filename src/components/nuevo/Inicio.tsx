@@ -3,7 +3,7 @@
 // El inicio: la foto limpia, el saludo y lo que espera. Se entra con el botón, Enter, Esc o
 // deslizando hacia arriba; cada cuenta lleva directo a su lugar.
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { entraAlSoltar } from "@/lib/tablero/bienvenida";
 import { cuentasDeInicio, type DestinoInicio } from "@/lib/tablero/nuevo";
 import { movimientoReducido } from "../tablero/useFlip";
@@ -16,12 +16,14 @@ interface Props {
   cuentas: { hoy: number; revisar: number; mensajes: number };
   fondo: string;
   anima: boolean;
+  /** El 31 de diciembre, los monitos sobre el agua (docs/02, sección 56). */
+  fin?: ReactNode;
   alEntrar: (a: DestinoInicio) => void;
 }
 
 const VELOZ = "cubic-bezier(.4,0,.7,.4)";
 
-export function Inicio({ fecha, titulo, cuentas, fondo, anima, alEntrar }: Props) {
+export function Inicio({ fecha, titulo, cuentas, fondo, anima, fin, alEntrar }: Props) {
   const caja = useRef<HTMLElement>(null);
   const yendo = useRef(false);
   const lista = cuentasDeInicio(cuentas);
@@ -42,7 +44,7 @@ export function Inicio({ fecha, titulo, cuentas, fondo, anima, alEntrar }: Props
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
       // El mismo Esc que trajo aquí no regresa al tablero.
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || document.querySelector("dialog[open]")) return;
       if (e.key !== "Escape" && !(e.key === "Enter" && !(e.target as HTMLElement).closest?.("button"))) return;
       e.preventDefault();
       vigente.current("tablero");
@@ -109,6 +111,7 @@ export function Inicio({ fecha, titulo, cuentas, fondo, anima, alEntrar }: Props
           </>
         ) : null}
       </div>
+      {titulo ? fin : null}
       <button type="button" className="n-abre" style={paso(3)} onClick={() => entrar("tablero")}>
         <Icono i="abajo" />
         <span className="n-raton">Ver mi día</span>

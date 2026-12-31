@@ -1015,7 +1015,7 @@ Casos de prueba (`e2e/nuevo-visor.escritorio.spec.ts`):
 - **Pregunta sin contestar.** Si alguien me escribe algo que termina en signo de interrogación, al leerlo el punto azul se queda solo en contorno. Sigue así aunque después me escriba algo más, hasta que le conteste con un mensaje o con una reacción a su pregunta. Cuenta aunque la pregunta termine con un emoji.
 - Se apaga en **Configuración > Chat**, «Recordarme lo que me preguntan». Es de este equipo, no de la cuenta. De fábrica, prendido.
 - **Menú.** Tablero, Equipo y Chats van arriba. Debajo de una raya con flecha va Buscar; la flecha lo recoge y así se queda en este equipo. El modo claro u oscuro sigue abajo, arriba de mi foto. En teléfono no cambia nada.
-- **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. En el inicio salen cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero, más tenues y más espaciados. Con el modo claro no se dibujan sobre el tablero. Se apagan con «Animaciones de fondo» y con movimiento reducido.
+- **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. Salen en el inicio cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero no (decisión 285). Se apagan con «Animaciones de fondo» y con movimiento reducido.
 - «Año nuevo» es el fondo de fábrica. Al publicarse les sale a todos una vez, aunque tuvieran otro; lo que elijan después se queda (decisión 268).
 
 Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts`):
@@ -1062,6 +1062,7 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 **Calendario**
 - Se entra desde el menú, debajo de Mi día. Se ve por día, semana (así abre) o mes. La semana empieza en lunes.
 - Cada cosa es una tarjeta con el color de su calendario. La que sigue va llena; lo que ya pasó, apagado; una raya marca la hora. Los ratos libres de una hora o más se dicen con palabras.
+- Al abrir Chats se hace angosto, como el tablero, y nada se sale de la ventana.
 - Picar un día lo abre. Al ver el día, en grande dice qué sigue y en cuánto.
 - Lo de todo el día va arriba y no cuenta como ocupado.
 - Cada calendario se oculta con un toque en el pie; se recuerda en cada equipo.
@@ -1118,3 +1119,18 @@ Casos de prueba (`sorpresas.test.ts`, `e2e/nuevo-sorpresas.*.spec.ts`):
 - Entró un 10 de junio → al año, el 10 de junio dice «1 año en intra»; el 13 todavía, el 14 ya no.
 - La abro y recargo → queda el recuerdo. La quito y recargo → nada.
 - El secreto falta o viene mal → no hay sorpresas y el tablero abre igual.
+
+## 56. Fin de año (31 dic 2026, decisión 285)
+
+- El 31 de diciembre, un personaje de pixeles y el pixelito de Claude esperan en el inicio con un cohete: «Prende el último cohete». Le sale a todo el equipo.
+- Si te saltas el inicio, te esperan adentro: en el encabezado en la computadora, y junto al «+» en el teléfono. No se van hasta que los piques; quien entra hasta enero los encuentra igual, hasta el día 3.
+- Al picarlos, el año que termina se vuelve cohetes y se junta como el que llega: «Mira hasta dónde llegaste. Y todo lo que lograste este año. Gracias por todo.» La música suena solo al picar.
+- Al cerrar entras al tablero, y se quedan parados sobre el año nuevo en el encabezado, también en el calendario, hasta el 3 de enero. Al picarlos se ve otra vez. Se recuerda en cada equipo.
+- Si ese día también es tu cumpleaños o aniversario, primero va ese regalo.
+- Con movimiento reducido no hay animación: sale el año nuevo con su mensaje.
+- Los fuegos del fondo «Año nuevo» solo salen en el inicio; ya no cruzan las fichas.
+
+Casos de prueba (`fin-de-ano.test.ts`, `e2e/nuevo-fin-de-ano.*.spec.ts`):
+- El 30 de diciembre no hay nada; el 31 y hasta el 3 de enero, sí; el 4 ya no.
+- Lo prendo en el inicio y cierro → estoy en el tablero, con el número arriba. Recargo → sigue.
+- Entro el 2 de enero sin haberlo visto → me espera, y dice «en 2026» en vez de «este año».

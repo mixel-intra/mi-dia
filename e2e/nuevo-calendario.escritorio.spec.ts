@@ -236,3 +236,23 @@ for (const ancho of [1100, 1280, 1920]) {
     expect(await lugares()).toEqual(antes);
   });
 }
+
+for (const ancho of [1100, 1280, 1920]) {
+  test(`al abrir Chats el calendario se hace angosto y nada se sale (${ancho} px)`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await abrirTablero(page, "?nuevo&juntas");
+    await page.getByRole("button", { name: "Calendario", exact: true }).click();
+    await page.locator(".n-tres").click();
+    for (const vista of ["Día", "Semana", "Mes"]) {
+      await page.locator(".n-zoom").getByRole("button", { name: vista, exact: true }).click();
+      await page.waitForTimeout(700);
+      const [ventana, chats] = [(await page.locator(".n-win").boundingBox())!, (await page.locator(".n-chats").boundingBox())!];
+      const orillas = await page.locator(".n-lienzo > *").evaluateAll((q) => q.map((x) => x.getBoundingClientRect()).map((r) => [r.left, r.right]));
+      expect(orillas.length).toBeGreaterThan(0);
+      for (const [izq, der] of orillas) {
+        expect(izq, vista).toBeGreaterThanOrEqual(chats.x + chats.width - 1);
+        expect(der, vista).toBeLessThanOrEqual(ventana.x + ventana.width);
+      }
+    }
+  });
+}

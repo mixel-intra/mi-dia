@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · Fin de año, y el calendario con Chats abierto
+**Hecho:** «Prende el último cohete» en el inicio o adentro, la animación con el año nuevo y los monitos sobre el número hasta el 3 de enero. Los fuegos del fondo solo salen en el inicio. El calendario ya no se sale por la derecha al abrir Chats. En `/prueba`, de madrugada, los mensajes de ejemplo «de hoy» aún no pasaban y abrir un chat trababa la página; ahora se recorren (la app real no lo tenía: ahí la hora la pone la base). Con pruebas de unidad y de navegador.
+**Falta de esta fase:** verlo en un iPhone real (solo se probó en emulación) y oír la música.
+**Decisiones tomadas:** 285.
+**Dudas para Mixel o Eyder:** cuándo quitar el fondo «Año nuevo» como el de fábrica.
+**Siguiente paso:** lo que Eyder elija de la muestra: grupos, chats fijos, no molestar y «En junta».
+
+---
+
 ## 2026-12-30 · Flechas de Chats y horas en mi chat
 **Hecho:** la flecha de Chats va en la orilla derecha en la computadora, la de mis temas apunta arriba o abajo, y mi chat dice la hora bajo cada grupo de mensajes.
 **Falta de esta fase:** nada.

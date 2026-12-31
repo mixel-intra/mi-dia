@@ -46,13 +46,30 @@ const LLAVE_DE_PRUEBA = "BCHbVhI7yOU6Ia46T8W0G03nHRLbi6zGhTSpBVjW1Lkvz1HnUISMoFm
 // ?juntas: con dos calendarios conectados (docs/02 §54); ?juntas=falla: el segundo perdió el permiso.
 // ?nuevo / ?antes: el diseño nuevo (docs/02 §34) sale al abrir a mano, desde su inicio (?tablero lo
 // salta); las pruebas de siempre ven el publicado y las suyas lo piden con ?nuevo.
-/** `?sorpresa=cumple` o `?sorpresa=aniversario` (con `&anos=3`); `&nina`, y `&tarde` para dos días después. */
+/** `?sorpresa=cumple` o `?sorpresa=aniversario` (con `&anos=3`); `&nina`, y `&tarde` para dos días después.
+ * `?sorpresa=fin` es fin de año (docs/02 §56); con `&tarde`, ya en enero. Sin él no sale, aunque hoy sea 31. */
 function fechasDePrueba(p: URLSearchParams, hoy: string): MisFechas | null {
   const cual = p.get("sorpresa");
   if (!cual) return null;
   const dia = sumarDias(hoy, p.has("tarde") ? -2 : 0);
   const nina = p.has("nina");
+  if (cual === "fin") return { nina };
   return cual === "cumple" ? { cumple: dia.slice(5), nina } : { entro: `${Number(dia.slice(0, 4)) - Number(p.get("anos") ?? 1)}${dia.slice(4)}`, nina };
+}
+
+/**
+ * Los ejemplos traen horas fijas de hoy («7:52», «10:00»). Si aún no dan esas horas, se recorren a
+ * hace un momento, en el mismo orden: un mensaje del futuro nunca quedaría leído y trabaría el chat.
+ */
+function yaPaso<T>(x: T, ahora: number): T {
+  if (typeof x === "string") {
+    const t = /^\d{4}-\d{2}-\d{2}T/.test(x) ? Date.parse(x) : NaN;
+    return (t > ahora ? new Date(ahora - Math.max(1000, 86_400 - (t - ahora) / 1000)).toISOString() : x) as T;
+  }
+  if (Array.isArray(x)) return x.map((y) => yaPaso(y, ahora)) as T;
+  if (x && typeof x === "object" && Object.getPrototypeOf(x) === Object.prototype)
+    return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, yaPaso(v, ahora)])) as T;
+  return x;
 }
 
 export default function TableroDePrueba() {
@@ -75,7 +92,7 @@ export default function TableroDePrueba() {
     const pedida = muestra && !vacio && !nuevo ? pedidaDePrueba(hoy) : null;
     const todas = base.map((f) => (espera && f.sentBy ? { ...f, pideOk: true, okAt: null } : f));
     const archivo = porArchivarSolas(todas, hoy, PERFIL_INICIAL.archiveDays);
-    return {
+    return yaPaso({
       hoy,
       nuevo,
       vista,
@@ -92,8 +109,9 @@ export default function TableroDePrueba() {
       home: parametros.has("home") || (nuevo && !navigator.webdriver && !parametros.has("tablero")),
       empezar: parametros.has("empezar"),
       fechas: fechasDePrueba(parametros, hoy),
+      fin: parametros.get("sorpresa") === "fin" ? (parametros.has("tarde") ? "2027-01-02" : "2026-12-31") : null,
       calendario: parametros.get("juntas") === "falla" ? ("falla" as const) : parametros.has("juntas") ? ("conectada" as const) : ("sin" as const),
-    };
+    }, Date.now());
   });
   return (
     <Tablero
@@ -119,6 +137,7 @@ export default function TableroDePrueba() {
       empezar={inicio.empezar}
       nuevo={inicio.nuevo}
       misFechas={inicio.fechas}
+      diaDelFin={inicio.fin}
       llaveNotificaciones={LLAVE_DE_PRUEBA}
       calendarioInicial={inicio.calendario}
     />
