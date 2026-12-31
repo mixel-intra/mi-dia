@@ -310,6 +310,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 279 | **(30 dic) Mi día solo escribe en Google lo que se aparta.** Las juntas se ven y se abren allá, no se editan aquí. Reemplaza la 274: lo apartado vive en los dos lados y, si se movió en ambos, gana Mi día. | Mover una junta le avisa a sus invitados; eso se hace a propósito, en Google. |
 | 280 | **(30 dic) El permiso de calendario va en un proyecto de Google aparte del de entrar.** Es externo; el de entrar se queda interno. Se retiran las juntas de ejemplo (272). | Uno interno no deja conectar un Gmail personal, y abrir el de entrar tocaría el acceso de todo el equipo. |
 | 281 | **(30 dic) La privacidad de los calendarios tiene página propia, `/privacidad`, y se lee sin entrar.** | Google la exige para pasar a producción y la enlaza al pedir el permiso. El aviso de intralabs.ai no habla de Mi día. |
+| 283 | **(30 dic) Las juntas se leen completas en Mi día.** Picarlas abre su detalle en el panel, no otra pestaña. Cambia la 279 solo en eso: siguen sin editarse aquí. El detalle viaja con la agenda y no se guarda. | Lo pidió Mixel: salir a Google rompe que todo esté en un solo lugar. |
 | 284 | **(30 dic) En la compu, la flecha de Chats va en la orilla derecha de la columna; la de mis temas apunta arriba o abajo, nunca de lado.** Cambia la 220 solo ahí. | Eyder: las dos de lado competían, y la de mis temas parecía que abría otra columna. |
 
 ## Referencias que se consultaron

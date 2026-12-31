@@ -9,7 +9,7 @@ export default function Privacidad() {
       <p>Mi día es el tablero de pendientes del equipo de intra. Aquí está lo que hace con tu calendario cuando conectas una cuenta de Google.</p>
 
       <h2>Lo que ve</h2>
-      <p>Tu lista de calendarios y sus eventos. De cada uno usa el título, el horario, la liga de videollamada y si aceptaste, para mostrarte tus juntas y avisarte si algo choca. Solo tú las ves.</p>
+      <p>Tu lista de calendarios y sus eventos. De cada uno usa lo que trae: título, horario, lugar, descripción, invitados y sus respuestas, archivos, avisos y videollamada, para mostrarte tus juntas completas y avisarte si algo choca. Solo tú las ves.</p>
 
       <h2>Lo que cambia</h2>
       <p>Solo los eventos que crea cuando apartas tiempo para un pendiente. Llevan el título del pendiente y se guardan como privados. Tus demás eventos no los edita ni los borra.</p>

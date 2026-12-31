@@ -24,6 +24,23 @@ test("se llega por el menú de abajo, nada se sale y el día se abre con un toqu
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mañana");
 });
 
+test("el detalle de una junta ocupa la pantalla y nada se sale", async ({ page }) => {
+  await abrirTablero(page, "?nuevo&juntas", new Date("2026-12-30T11:20:00-06:00"));
+  await page.locator(".n-abremenu").tap();
+  await page.getByRole("button", { name: "Calendario", exact: true }).tap();
+  await page.getByRole("button", { name: "12:00 Junta con cliente" }).tap();
+  const panel = page.locator(".n-panel");
+  await expect(panel.getByRole("heading", { name: "Junta con cliente" })).toBeVisible();
+  await page.waitForTimeout(600);
+  const ancho = page.viewportSize()!.width;
+  expect(await panel.evaluate((p, w) => [...p.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > w + 1).length, ancho)).toBe(0);
+  const { violations } = await new AxeBuilder({ page }).include(".n-panel").analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0].target.join(" ")}`)).toEqual([]);
+  await panel.getByRole("button", { name: "Regresar" }).tap();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta semana");
+});
+
 test("con «Entrar» a un lado, el encabezado sigue en un renglón", async ({ page }) => {
   await abrirTablero(page, "?nuevo&juntas", new Date("2026-12-30T11:56:00-06:00"));
   await expect(page.getByRole("link", { name: "Entrar a Junta con cliente" })).toBeVisible();
