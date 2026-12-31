@@ -1185,3 +1185,16 @@ En la base (`supabase/pruebas/grupos.test.ts` y `nucleo-grupos.test.ts`):
 Casos de prueba (`globos.test.ts`, `e2e/nuevo-grupos.escritorio.spec.ts`):
 - «Feliz año 🎆» → fuegos. «🎉» → nada.
 - Llega con el chat cerrado y lo abro → salen. Me salgo y vuelvo → ya no.
+
+## 59. Quitar a alguien del equipo (31 dic 2026, decisión 311)
+
+- Se borra todo lo suyo y no se puede deshacer: su tablero, las fichas que envió y las que le enviaron, sus mensajes, archivos, plan, calendario y avisos. Sale de los grupos; el que se queda sin gente se borra.
+- Lo de los demás sigue igual. Si alguien esperaba su visto bueno, deja de esperarlo.
+- No hay botón: es una migración que llama a `privado.quitar_del_equipo(correo)`. Corre completa o no corre.
+- Antes se suspende su cuenta de Google: si no, al volver a entrar se le crea un tablero vacío.
+- Sus archivos ya no los puede abrir nadie, pero siguen ocupando espacio hasta que se borra su carpeta en Storage.
+
+Casos de prueba (`supabase/pruebas/quitar-del-equipo.test.ts`):
+- Se quita a alguien con fichas, chats y grupos → su id no queda en ninguna tabla.
+- Una ficha entre otras dos personas → sigue igual.
+- Un correo que no existe → no borra nada. Desde la app → no se puede.

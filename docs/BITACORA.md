@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · Quitar a alguien del equipo
+**Hecho:** `privado.quitar_del_equipo(correo)` y su primera baja (`*_quitar_del_equipo.sql`), con prueba de que no queda rastro y de que lo de los demás sigue igual.
+**Falta de esta fase:** borrar su carpeta en Storage, a mano, desde Supabase.
+**Decisiones tomadas:** 311.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicarlo cuando Eyder lo pida.
+
+---
+
 ## 2026-12-31 · Fuegos en el chat con 🎆
 **Hecho:** un mensaje con 🎆 lanza una ráfaga sobre el chat, con los fuegos de «Año nuevo» (`rafaga` en `Fuegos.tsx`, `lanzaFuegos` en `globos.ts`). Pruebas de unidad y de navegador.
 **Falta de esta fase:** quitarlo cuando Eyder lo pida.

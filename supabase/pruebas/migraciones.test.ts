@@ -38,7 +38,7 @@ describe("las migraciones aplican en un PostgreSQL vacío", () => {
       const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from public.${tabla}`);
       if (rows[0].n > 0) conFilas[tabla] = rows[0].n;
     }
-    expect(conFilas).toEqual({ workspaces: 1, users: 6, tags: 5 });
+    expect(conFilas).toEqual({ workspaces: 1, users: 5, tags: 5 });
     const { rows: etiquetas } = await db.query<{ name: string; color: string }>("select name, color from public.tags");
     expect(Object.fromEntries(etiquetas.map((e) => [e.name, e.color]))).toEqual({
       Ventas: "#0a84ff",
@@ -49,7 +49,7 @@ describe("las migraciones aplican en un PostgreSQL vacío", () => {
     });
     const { rows: personas } = await db.query<{ email: string }>("select email from public.users order by email");
     expect(personas.map((p) => p.email)).toEqual(
-      ["david", "eyder", "joss", "larry", "lou", "mixel"].map((n) => `${n}@intralabs.ai`),
+      ["eyder", "joss", "larry", "lou", "mixel"].map((n) => `${n}@intralabs.ai`),
     );
   });
 
