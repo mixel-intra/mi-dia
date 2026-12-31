@@ -7,7 +7,7 @@ import { createContext, useContext, type CSSProperties } from "react";
 import type { Archivo, ArchivoListo, LigaLista } from "@/lib/tablero/adjuntos";
 import type { DatosDePersona, Movimiento, Reaccion, VistoHasta } from "@/lib/tablero/chats";
 import type { CambiosEnviada, Enviado, MensajeNuevo } from "@/lib/tablero/delegar";
-import type { Bloque } from "@/lib/tablero/calendario";
+import type { CalendarioMundo } from "../tablero/useCalendario";
 import type { TuChatMundo } from "../tablero/useTuChat";
 import type { Etiqueta, Ficha, Persona } from "@/lib/tablero/tipos";
 
@@ -35,10 +35,8 @@ export interface Mundo {
   minutos: number | null;
   /** El minuto del día; 0 mientras se sabe. */
   ahora: number;
-  /** El tiempo que aparté (docs/02, sección 54). */
-  bloques: readonly Bloque[];
-  apartar: (b: Bloque) => void;
-  quitarApartado: (fichaId: string) => void;
+  /** Mis calendarios y el tiempo que aparté (docs/02, sección 54). */
+  cal: CalendarioMundo;
   personas: Persona[];
   nombre: (id: string) => string;
   miFoto: string | null;

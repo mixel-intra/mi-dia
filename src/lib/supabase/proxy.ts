@@ -8,7 +8,8 @@ import { leerConfigSupabase } from "./config";
 // propio token y responde 401 si falta; sus datos públicos están en /.well-known/.
 // El manifest de la app lo pide el navegador sin cookies (los íconos .png ya no pasan por aquí),
 // y /sw.js, el que recibe las notificaciones, lo actualiza aunque la sesión haya vencido.
-const RUTAS_PUBLICAS = ["/login", "/no-autorizado", "/api/salud", "/api/mcp", "/manifest.webmanifest", "/sw.js"];
+// /privacidad la enlaza Google en su pantalla de permiso.
+const RUTAS_PUBLICAS = ["/login", "/no-autorizado", "/privacidad", "/api/salud", "/api/mcp", "/manifest.webmanifest", "/sw.js"];
 
 // El tablero con datos de ejemplo (src/app/prueba) y las ilustraciones de los rituales
 // (src/app/prueba/escenas): solo en desarrollo, para las pruebas con Playwright. En producción

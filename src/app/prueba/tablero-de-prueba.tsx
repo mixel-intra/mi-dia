@@ -43,6 +43,7 @@ const LLAVE_DE_PRUEBA = "BCHbVhI7yOU6Ia46T8W0G03nHRLbi6zGhTSpBVjW1Lkvz1HnUISMoFm
 // ?home: abre con el home de bienvenida, como la app real (paquete 2). Sin él, entra directo al tablero.
 // ?muchos: más gente y más pendientes, para ver Equipo cuando no caben todas (docs/02 §35).
 // ?fotos: Ana me mandó cinco fotos y un Word (docs/02 §47).
+// ?juntas: con dos calendarios conectados (docs/02 §54); ?juntas=falla: el segundo perdió el permiso.
 // ?nuevo / ?antes: el diseño nuevo (docs/02 §34) sale al abrir a mano, desde su inicio (?tablero lo
 // salta); las pruebas de siempre ven el publicado y las suyas lo piden con ?nuevo.
 /** `?sorpresa=cumple` o `?sorpresa=aniversario` (con `&anos=3`); `&nina`, y `&tarde` para dos días después. */
@@ -91,6 +92,7 @@ export default function TableroDePrueba() {
       home: parametros.has("home") || (nuevo && !navigator.webdriver && !parametros.has("tablero")),
       empezar: parametros.has("empezar"),
       fechas: fechasDePrueba(parametros, hoy),
+      calendario: parametros.get("juntas") === "falla" ? ("falla" as const) : parametros.has("juntas") ? ("conectada" as const) : ("sin" as const),
     };
   });
   return (
@@ -118,6 +120,7 @@ export default function TableroDePrueba() {
       nuevo={inicio.nuevo}
       misFechas={inicio.fechas}
       llaveNotificaciones={LLAVE_DE_PRUEBA}
+      calendarioInicial={inicio.calendario}
     />
   );
 }

@@ -32,6 +32,7 @@ No hace falta ninguna variable de entorno en el panel de Vercel: la URL y la lla
 | `VERCEL_PROJECT_ID` | Id del proyecto en Vercel (mismo archivo) | Claude |
 | `LLAVE_NOTIFICACIONES` | Firma las notificaciones: 32 bytes al azar en base64url. La Action se la pasa al servidor. Si se cambia, cada equipo se vuelve a registrar solo al abrir Mi día. | Eyder, con el comando de abajo |
 | `FECHAS_DEL_EQUIPO` | Cumpleaños y día de entrada de cada quien, por correo: un JSON en base64. Sin él no hay sorpresas. | Claude, con lo que Eyder le pasa |
+| `GOOGLE_CALENDARIO_ID` y `GOOGLE_CALENDARIO_SECRETO` | Cliente de Google para conectar calendarios (abajo). Con el secreto también se cifran los permisos guardados: si se cambia, cada quien vuelve a conectar su cuenta. Sin los dos no se ofrece conectar. | Mixel los pega |
 
 ```bash
 openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | gh secret set LLAVE_NOTIFICACIONES --repo mixel-intra/mi-dia
@@ -66,6 +67,32 @@ Solo entran cuentas de Google de intralabs.ai (decisión 66).
 3. **Supabase → Authentication → Sign In / Providers:** Google activo con ese ID y secreto; **Email apagado**. «Allow new users to sign up» sigue prendido para que alguien nuevo de intra pueda entrar la primera vez.
 4. **Supabase → Authentication → URL Configuration:** Site URL `https://midia.intralabs.ai`; Redirect URLs `https://midia.intralabs.ai/**`, `https://mi-dia-phi-silk.vercel.app/**` y `http://localhost:3000/**`. Si cambia el dominio, agrégalo aquí también.
 5. **En la app:** `/login` (botón de Google, con `hd=intralabs.ai`), `/auth/callback` (cambia el código por la sesión y revisa el dominio), `/auth/salir`, `/no-autorizado`. `src/proxy.ts` manda a `/login` a quien no tenga sesión; solo `/login`, `/no-autorizado`, `/auth/*`, `/api/salud`, el conector `/api/mcp` (revisa su propio token) y `/.well-known/*` quedan abiertas.
+
+## Google Calendar (decisiones 280 y 281, 30 dic 2026)
+
+Va en un proyecto aparte del de entrar, porque ese es interno y no deja conectar un Gmail personal (decisión 280). No toques «Mi dia» (`mi-dia-516422`).
+
+Los pasos 1 a 6 ya están hechos en «Mi dia calendarios» (`mi-dia-calendarios`); quedan aquí por si hay que repetirlos.
+
+1. **console.cloud.google.com → proyecto nuevo** «Mi dia calendarios».
+2. **APIs y servicios → Biblioteca:** habilitar **Google Calendar API**.
+3. **Google Auth Platform:** nombre «Mi día», correo de soporte y de contacto de Mixel, público **Externo**. En Información de la marca: página principal `https://midia.intralabs.ai`, política de privacidad `https://midia.intralabs.ai/privacidad` y dominio autorizado `intralabs.ai`; sin eso no deja publicar.
+4. **Acceso a los datos → agregar permisos:** `https://www.googleapis.com/auth/calendar.events` y `https://www.googleapis.com/auth/calendar.calendarlist.readonly`.
+5. **Público → Publicar app** («En producción»). En «Prueba», Google vence cada permiso a los 7 días.
+6. **Clientes → crear**, tipo Aplicación web, con dos URI de redireccionamiento: `https://midia.intralabs.ai/api/calendario/google/regreso` y `http://localhost:3000/api/calendario/google/regreso`.
+7. **Guardar los dos valores en GitHub.** Cada comando pide el valor y no lo deja en el historial:
+
+```bash
+gh secret set GOOGLE_CALENDARIO_ID --repo mixel-intra/mi-dia
+```
+
+```bash
+gh secret set GOOGLE_CALENDARIO_SECRETO --repo mixel-intra/mi-dia
+```
+
+Para probar en tu máquina, los mismos dos van en `.env.local`.
+
+Sin verificar, al conectar sale «Google no ha verificado esta app» (Configuración avanzada → Ir a Mi día) y solo pueden conectar 100 personas en total. Para quitar las dos cosas se pide la verificación en Centro de verificación: falta comprobar el dominio en Search Console, y puede tardar semanas.
 
 ## Dominio propio: midia.intralabs.ai (decisión 114, 2 dic 2026)
 

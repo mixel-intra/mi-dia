@@ -342,10 +342,10 @@ export async function cargarApartados({ supabase }: Sesion): Promise<Bloque[]> {
   return (data ?? []).map((f) => ({ fichaId: f.task_id, dia: f.day, de: f.from_min, a: f.to_min }));
 }
 
-/** Uno por pendiente: el nuevo sustituye al anterior. La RLS revisa que el pendiente sea mío. */
+/** Uno por pendiente: el nuevo sustituye al anterior y queda por mandar a Google. La RLS revisa que el pendiente sea mío. */
 export async function apartar({ supabase, uid }: Sesion, b: Bloque): Promise<void> {
   if (!esBloque(b)) throw new Error("Dato inválido: tiempo");
-  const { error } = await supabase.from("focus_blocks").upsert({ task_id: validarId(b.fichaId), user_id: uid, day: b.dia, from_min: b.de, to_min: b.a }, { onConflict: "task_id,user_id" });
+  const { error } = await supabase.from("focus_blocks").upsert({ task_id: validarId(b.fichaId), user_id: uid, day: b.dia, from_min: b.de, to_min: b.a, synced: false }, { onConflict: "task_id,user_id" });
   falla("apartar el tiempo", error);
 }
 

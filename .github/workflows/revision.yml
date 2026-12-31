@@ -95,10 +95,15 @@ jobs:
           LLAVE_NOTIFICACIONES: ${{ secrets.LLAVE_NOTIFICACIONES }}
           # Cumpleaños y aniversarios. Sin ella se publica igual, sin sorpresas.
           FECHAS_DEL_EQUIPO: ${{ secrets.FECHAS_DEL_EQUIPO }}
+          # Conectar Google Calendar (docs/despliegue.md). Sin los dos se publica igual y no se ofrece conectar.
+          GOOGLE_CALENDARIO_ID: ${{ secrets.GOOGLE_CALENDARIO_ID }}
+          GOOGLE_CALENDARIO_SECRETO: ${{ secrets.GOOGLE_CALENDARIO_SECRETO }}
         run: |
           extra=()
           if [ -n "$LLAVE_NOTIFICACIONES" ]; then extra+=(--env "LLAVE_NOTIFICACIONES=$LLAVE_NOTIFICACIONES"); fi
           if [ -n "$FECHAS_DEL_EQUIPO" ]; then extra+=(--env "FECHAS_DEL_EQUIPO=$FECHAS_DEL_EQUIPO"); fi
+          if [ -n "$GOOGLE_CALENDARIO_ID" ]; then extra+=(--env "GOOGLE_CALENDARIO_ID=$GOOGLE_CALENDARIO_ID"); fi
+          if [ -n "$GOOGLE_CALENDARIO_SECRETO" ]; then extra+=(--env "GOOGLE_CALENDARIO_SECRETO=$GOOGLE_CALENDARIO_SECRETO"); fi
           url=$(pnpm dlx vercel@50 deploy --prebuilt --prod "${extra[@]}" --token="$VERCEL_TOKEN")
           echo "Publicado: $url"
           echo "### Publicado en Vercel" >> "$GITHUB_STEP_SUMMARY"

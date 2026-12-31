@@ -12,7 +12,7 @@ html[data-nuevo="claro"] .pinta-yo .n-g.yo { background: var(--g-yo); }
 html[data-nuevo] dialog.settings { background: var(--n-panel); color: var(--n-ink); }
 html[data-nuevo] .set-nav button[aria-current] { background: color-mix(in srgb, var(--n-ink) 11%, transparent); }
 html[data-nuevo] .set-nav button[aria-current] .set-ic { color: inherit; }
-.pane:is(.n-aj-chat, .n-aj-not) { font-size: 15px; }
+.pane:is(.n-aj-chat, .n-aj-not, .n-aj-cal) { font-size: 15px; }
 html[data-nuevo] .settings .pane:not(.n-aj-per) { max-width: none; }
 html[data-nuevo] .arch-search { height: 42px; border-radius: 14px; background: color-mix(in srgb, var(--n-ink) 6%, transparent); box-shadow: none; }
 html[data-nuevo] :is(.set-face, .pf-face) { background-color: color-mix(in srgb, var(--n-ink) 9%, var(--n-panel)); }
@@ -45,6 +45,22 @@ html[data-nuevo="claro"] .n-aj-seg [aria-checked="true"] { background: #fff; box
 .n-aj-not .n-dias [aria-pressed="true"] { background: var(--n-cta); color: var(--n-ctai); }
 .n-aj-not .n-horas { gap: 12px; margin-top: 16px; }
 .n-aj-not .n-horas input { flex: none; width: 128px; height: 44px; border-radius: 14px; font-size: 16px; }
+
+.n-aj-cal { align-items: flex-start; gap: 22px; font-size: 15px; }
+.n-aj-cal ul { width: 100%; margin: 0; padding: 0; list-style: none; }
+.n-aj-cal li { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.n-aj-cal li + li { border-top: 1px solid var(--n-line); }
+.n-aj-cal li > span { flex: 1; min-width: 0; }
+.n-aj-cal b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.n-aj-cal small { display: block; font-size: 13.5px; color: var(--n-ink2); }
+.n-aj-cal small.mal { color: var(--n-ambar); }
+.n-aj-cal li button { border: 0; padding: 0; background: none; color: var(--n-ink2); font: inherit; font-size: 13.5px; text-align: left; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; cursor: pointer; }
+.n-aj-cal li .n-aj-quita { flex: none; min-height: 40px; padding: 0 14px; border-radius: 13px; font-size: 14.5px; text-decoration: none; }
+.n-aj-cal li button:hover { color: var(--n-ink); }
+.n-aj-cal li .n-aj-quita:hover { background: color-mix(in srgb, var(--n-ink) 8%, transparent); }
+.n-aj-cal button:focus-visible, .n-aj-cal a:focus-visible { outline: 2px solid var(--n-azul); outline-offset: 2px; }
+.n-aj-cal > p { margin: 0; color: var(--n-ink2); line-height: 1.5; text-wrap: pretty; }
+.n-aj-cal > .n-bt { height: 44px; padding: 0 20px; border-radius: 22px; background: var(--n-cta); color: var(--n-ctai); font-size: 15px; text-decoration: none; }
 
 .n-aj-per { align-items: center; gap: 0; margin: 0 auto; max-width: 400px; padding-top: 48px; text-align: center; }
 .n-aj-foto { position: relative; }
