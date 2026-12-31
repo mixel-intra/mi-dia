@@ -5,7 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { sitioDe } from "@/lib/tablero/adjuntos";
-import { avisaAntes, cuandoEsLaJunta, yaPaso, type Evento, type Invitado } from "@/lib/tablero/calendario";
+import { avisaAntes, cuandoEsLaJunta, queEs, yaPaso, type Evento, type Invitado } from "@/lib/tablero/calendario";
 import { ConLigas } from "./Adjuntos";
 import { Cara } from "./iconos";
 import { useMundo } from "./mundo";
@@ -32,7 +32,7 @@ export function PanelJunta({ e }: { e: Evento }) {
   const lugar = d.lugar && d.lugar !== e.liga ? d.lugar : "";
   return (
     <>
-      <CabezaPanel titulo="Junta" callado />
+      <CabezaPanel titulo={queEs(e)} callado />
       <div className="n-sc n-junta">
         <div className="n-fi">
           <h3 className="n-titulo">{e.titulo}</h3>
@@ -106,7 +106,7 @@ export function PanelJunta({ e }: { e: Evento }) {
         {e.url ? (
           <p className="n-junta-fuera">
             <a className="n-href" href={e.url} {...deFuera}>
-              Cambiarla en Google
+              {queEs(e) === "Junta" ? "Cambiarla" : "Cambiarlo"} en Google
             </a>
           </p>
         ) : null}

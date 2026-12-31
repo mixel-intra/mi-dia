@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Festivos y lo de todo el día, en el detalle
+**Hecho:** lo de todo el día o de varios días dice «Evento» en vez de «Junta», y los calendarios que solo se pueden ver (días festivos) ya no ofrecen «Cambiarla en Google». Visto antes con el calendario real de Mixel; con pruebas de unidad, de base y de navegador.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** ninguna.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** Outlook e iCloud.
+
+---
+
 ## 2026-12-30 · El detalle de una junta, en Mi día
 **Hecho:** picar una junta abre su detalle en el panel, con todo lo que Google da de ella (`detalle.ts`, `PanelJunta.tsx`). En monitores grandes el calendario le hace lugar al panel. `/privacidad` ya dice todo lo que se lee. Con pruebas de unidad y de navegador en computadora y teléfono.
 **Falta de esta fase:** verlo con juntas reales, ya publicado.

@@ -1072,7 +1072,8 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Cuentan para «lo que viene», para los choques y para proponer la hora al apartar. Las que en Google dicen «Disponible» no ocupan.
 - **Picar una junta abre su detalle en Mi día**, en el panel de la derecha (en teléfono, a pantalla completa): cuándo es, cuánto dura y si se repite, «Entrar» a la videollamada si no ha pasado, lugar, teléfono con su PIN, clave, archivos, avisos, cómo está marcada, de qué calendario es, invitados con lo que respondieron y la descripción. Solo sale lo que la junta trae.
 - La descripción se muestra como texto: conserva renglones, listas y ligas, nada más. Los invitados que son del equipo salen con su nombre y su foto, y llevan a su perfil. Caben 60; de ahí en adelante dice cuántos más.
-- Desde Mi día no se edita ni se borra. Hasta abajo, «Cambiarla en Google» la abre allá.
+- Lo de todo el día o de varios días se llama «Evento»; lo demás, «Junta».
+- Desde Mi día no se edita ni se borra. Hasta abajo, «Cambiarla en Google» la abre allá; no sale en los calendarios que solo puedo ver, como el de días festivos.
 - De un calendario que solo deja ver si está ocupado, no hay más que la hora.
 - **Lo que aparto se guarda como evento en mi calendario de Google**, privado. Con varias cuentas, elijo en cuál.
 - Si lo muevo o lo quito en un lado, cambia en el otro. Si lo moví en los dos, gana Mi día. Al terminar el pendiente se quita de Google; lo que ya pasó no se toca.

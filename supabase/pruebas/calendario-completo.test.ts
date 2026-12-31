@@ -68,7 +68,7 @@ function rest(uid: string): typeof fetch {
 
 // ── Google ──
 interface CuentaFalsa {
-  calendarios: { id: string; primary?: boolean; selected?: boolean; summary?: string; backgroundColor?: string }[];
+  calendarios: { id: string; primary?: boolean; selected?: boolean; summary?: string; backgroundColor?: string; accessRole?: string }[];
   eventos: Map<string, EventoGoogle & { cal: string }>;
   quitado?: boolean;
 }
@@ -137,17 +137,19 @@ describe("Un calendario de Google conectado, de punta a punta", () => {
 
   it("conecto y salen mis juntas de los calendarios que tengo a la vista; nadie más las ve", async () => {
     const g = cuentaGoogle("p-ana", "ana@gmail.com");
-    g.calendarios.push({ id: "equipo@group", selected: true, summary: "Equipo", backgroundColor: "#9fe1e7" }, { id: "apagado@group", summary: "Apagado" });
+    g.calendarios.push({ id: "equipo@group", selected: true, summary: "Equipo", backgroundColor: "#9fe1e7", accessRole: "reader" }, { id: "apagado@group", summary: "Apagado" });
     const a = { start: { dateTime: `${MANANA}T10:00:00-06:00` }, end: { dateTime: `${MANANA}T11:00:00-06:00` } };
-    g.eventos.set("j1", { id: "j1", cal: "ana@gmail.com", iCalUID: "u1", summary: "Junta", hangoutLink: "https://meet.google.com/x", ...a });
+    g.eventos.set("j1", { id: "j1", cal: "ana@gmail.com", iCalUID: "u1", summary: "Junta", hangoutLink: "https://meet.google.com/x", htmlLink: "https://www.google.com/calendar/event?eid=1", ...a });
     g.eventos.set("j1b", { id: "j1b", cal: "equipo@group", iCalUID: "u1", summary: "Junta", ...a });
-    g.eventos.set("j2", { id: "j2", cal: "equipo@group", iCalUID: "u2", summary: "De todos", ...a });
+    g.eventos.set("j2", { id: "j2", cal: "equipo@group", iCalUID: "u2", summary: "De todos", htmlLink: "https://www.google.com/calendar/event?eid=2", ...a });
     g.eventos.set("j3", { id: "j3", cal: "apagado@group", iCalUID: "u3", summary: "No se ve", ...a });
     await conectar(ana, C, "p-ana");
     const x = await ver(ana);
     expect(x.cuentas).toMatchObject([{ correo: "ana@gmail.com", falla: false, guarda: true }]);
     expect(x.calendarios.map((c) => c.nombre)).toEqual(["ana@gmail.com", "Equipo"]);
     expect(x.eventos.map((e) => [e.titulo, e.dia, e.de])).toEqual([["Junta", MANANA, 600], ["De todos", MANANA, 600]]);
+    // El del equipo solo lo puede ver: no ofrece cambiarla.
+    expect(x.eventos.map((e) => Boolean(e.url))).toEqual([true, false]);
     expect((await ver(lu)).cuentas).toEqual([]);
     expect(JSON.stringify(x)).not.toContain("p-ana");
   });
