@@ -175,8 +175,8 @@ import { useCalendario } from "./useCalendario";
 import type { MisFechas } from "@/lib/tablero/sorpresas";
 import { useGrupos } from "./useGrupos";
 import { useTuChat, type Guardando } from "./useTuChat";
-import { articulo, dichoOcupado, meEtiqueta, type Grupo, type Lado, type Ocupado } from "@/lib/tablero/grupos";
-import { limpiarNota, pendienteDeChat, pendienteDeNotas, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
+import { articulo, COMO_ESTA, dichoHasta, dichoOcupado, enCalma, meEtiqueta, type Grupo, type Lado, type Ocupado } from "@/lib/tablero/grupos";
+import { limpiarNota, pendienteDeNotas, pendientesDeChat, type PendienteDeChat, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
 import { DarCaras } from "../nuevo/iconos";
 import { recogerNotificaciones, useNotificaciones } from "./useNotificaciones";
 import { useNumerito } from "./useNumerito";
@@ -332,7 +332,7 @@ function Escena({ fondo, tema, ver, noche }: { fondo: string; tema: Tema; ver: n
   return null;
 }
 
-type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId; para?: string; con?: { title: string; notes: string } };
+type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId; para?: string; con?: { title: string; notes: string }; /** Las que siguen: una por persona. */ fila?: { fichas: readonly PendienteDeChat[]; i: number } };
 
 type Ritual =
   | { tipo: "empezar"; propuesta: Propuesta; saludo: string; resumen: string; adelantar?: boolean }
@@ -1661,6 +1661,12 @@ export function Tablero({
   }, [recibidasIds, recargarConversaciones]);
 
   // ── Hoja de la ficha ──
+  /** De varias personas salen varias fichas: se abre la que toca, con las demás detrás. */
+  function abrirDeFila(fila: { fichas: readonly PendienteDeChat[]; i: number }) {
+    const x = fila.fichas[fila.i];
+    setHoja(x ? { tipo: "crear", col: "todo", para: x.para, con: { title: x.title, notes: x.notes }, fila } : null);
+  }
+
   function cerrarHoja(h: Hoja, cierre: CierreHoja, archivos: readonly ArchivoListo[] = []) {
     setHoja(null);
     if (h.tipo === "crear") {
@@ -2723,12 +2729,19 @@ export function Tablero({
   const cal = useCalendario(nuevo, repoDelegar, mostrarAviso, hoy, diasVistos[0], diasVistos.at(-1)!);
   // Mi propio punto también se pone rojo: en una junta o en el rato que aparté.
   const mio = misGrupos.hay && minutos !== null ? ocupadoAhora(cal.juntas, cal.bloques, hoy, minutos) : null;
+  const calmaHasta = misGrupos.hay && minutos !== null && enCalma(misGrupos.lado, Date.now()) ? misGrupos.lado.calmaHasta : null;
+  // La junta dice más que el no molestar, y ese más que un rato apartado.
+  const mioDice =
+    mio?.que === "junta" || (mio && !calmaHasta)
+      ? `${COMO_ESTA[mio.que]} hasta ${articulo(horaDelDia(mio.hasta))}`
+      : calmaHasta
+        ? `${COMO_ESTA.calma} ${dichoHasta(calmaHasta, zona, hoy).toLowerCase()}`
+        : "";
   const carasConmigo = useMemo(() => {
-    if (!mio) return caras;
+    if (!mioDice) return caras;
     const n = nombre(yo);
-    return new Map(caras).set(n, { ...caras.get(n)!, ocupado: `${mio.que === "junta" ? "En junta" : "Concentrado"} hasta ${articulo(horaDelDia(mio.hasta))}` });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `mio` es nuevo en cada pintada
-  }, [caras, mio?.que, mio?.hasta, nombre, yo]);
+    return new Map(caras).set(n, { ...caras.get(n)!, ocupado: mioDice });
+  }, [caras, mioDice, nombre, yo]);
   const nombreDe = (id: string) => nombre(id) || (misGrupos.grupo(id)?.nombre ?? "");
   // De regreso de Google (docs/02, sección 54): se abre el calendario y se dice cómo salió.
   const alRegresarDeGoogle = useRef<(como: string) => void>(() => undefined);
@@ -2767,7 +2780,11 @@ export function Tablero({
     grupos: misGrupos,
     miMonito: perfil.monito,
     ocupado: (id) => (id === yo ? (carasConmigo.get(nombre(yo))?.ocupado ?? "") : ocupadoDe(id)),
-    hacerPendiente: (l) => setHoja({ tipo: "crear", col: "todo", con: pendienteDeChat(l, (id) => nombre(id).split(" ")[0]) }),
+    hacerPendiente: (l) => {
+      // Quien lo escribió ya sale puesto. Si ya no está en el equipo, queda para mí.
+      const fichas = pendientesDeChat(l, yo, (id) => nombre(id).split(" ")[0]).map((x) => (destinatarios.some((p) => p.id === x.para) ? x : { ...x, para: "" }));
+      abrirDeFila({ fichas, i: 0 });
+    },
     salirDelGrupo: (g) => {
       ponerPila([]);
       mostrarAviso(`Saliste de ${g.nombre}`, {
@@ -3155,12 +3172,18 @@ export function Tablero({
           ) : null}
           {hoja?.tipo === "crear" && valoresHoja ? (
             <Crear
+              key={hoja.fila?.i ?? 0}
               inicial={valoresHoja}
+              fila={hoja.fila ? { va: hoja.fila.i + 1, son: hoja.fila.fichas.length } : undefined}
               etiquetas={etiquetas}
               personas={destinatarios}
               hoy={hoy}
               alCrearEtiqueta={crearEtiqueta}
-              alGuardar={(valores, archivos) => cerrarHoja(hoja, { tipo: "guardar", valores }, archivos)}
+              alGuardar={(valores, archivos) => {
+                cerrarHoja(hoja, { tipo: "guardar", valores }, archivos);
+                if (hoja.fila) abrirDeFila({ ...hoja.fila, i: hoja.fila.i + 1 });
+              }}
+              alSaltar={() => hoja.fila && abrirDeFila({ ...hoja.fila, i: hoja.fila.i + 1 })}
               alCerrar={() => setHoja(null)}
             />
           ) : null}

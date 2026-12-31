@@ -64,9 +64,21 @@ html[data-nuevo="claro"] .n-meti { color: #fff; }
 .n-degrupo { padding: 4px 18px 24px; }
 .n-monos { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 14px 16px; min-height: 128px; padding: 34px 14px 15px; border-radius: 22px; background: linear-gradient(#1b2742, #2a3b60); overflow: hidden; }
 .n-monos::after { content: ""; position: absolute; inset: auto 0 0; height: 16px; background: #141c2d; }
-.n-monos > span { position: relative; z-index: 1; animation: n-respira 1.8s steps(2) infinite; }
-.n-monos > span:nth-child(even) { animation-delay: 0.6s; }
+.n-monos > button { position: relative; z-index: 1; animation: n-respira 1.8s steps(2) infinite; }
+.n-monos > button:nth-child(even) { animation-delay: 0.6s; }
+.n-win .n-monos > button { padding: 0; border: 0; background: none; cursor: pointer; }
+.n-win .n-monos > button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .n-monos svg { display: block; }
+/* Cómo está, con el cursor o al tocarlo. */
+.n-monos b { position: absolute; z-index: 3; left: 50%; bottom: calc(100% + 1px); padding: 3px 7px; border-radius: 3px; background: #fff; color: #1b2742; font: 600 11px/1.3 ui-monospace, monospace; white-space: nowrap; transform: translateX(-50%); opacity: 0; visibility: hidden; pointer-events: none; }
+.n-monos > button:is(.ve, :focus-visible) { z-index: 4; }
+.n-monos > button:is(.ve, :focus-visible) > b { opacity: 1; visibility: visible; }
+.n-monos > button:is(.ve, :focus-visible) > :is(em, small) { visibility: hidden; }
+@media (hover: hover) {
+  .n-monos > button:hover { z-index: 5; }
+  .n-monos > button:hover > b { opacity: 1; visibility: visible; }
+  .n-monos > button:hover > :is(em, small) { visibility: hidden; }
+}
 .n-monos .duerme { animation-duration: 3.6s; }
 .n-monos .duerme svg { filter: brightness(0.62) saturate(0.7); }
 .n-monos small { position: absolute; left: 62%; bottom: 88%; color: #c7d3ea; font: 700 13px/1 ui-monospace, monospace; animation: n-zeta 3.6s linear infinite; }
@@ -74,8 +86,8 @@ html[data-nuevo="claro"] .n-meti { color: #fff; }
 .n-monos em { position: absolute; left: calc(100% - 6px); bottom: calc(100% - 8px); width: 20px; height: 14px; border-radius: 3px; background: radial-gradient(circle, #33415e 1.4px, transparent 1.7px) 0 0 / 6px 14px content-box, #fff; padding: 0 1px; animation: n-habla 2.4s steps(1) infinite; }
 .n-monos em::after { content: ""; position: absolute; left: 3px; top: 100%; width: 4px; height: 4px; background: #fff; }
 @keyframes n-habla { 50% { opacity: 0.35; } }
-.n-monos.todos > span:not(.mesa) { animation: n-salta 0.52s ease-in-out infinite alternate; }
-.n-monos.todos > span:nth-child(even) { animation-delay: 0.26s; }
+.n-monos.todos > button:not(.mesa) { animation: n-salta 0.52s ease-in-out infinite alternate; }
+.n-monos.todos > button:nth-child(even) { animation-delay: 0.26s; }
 @keyframes n-respira { 50% { transform: translateY(1.5px); } }
 @keyframes n-salta { to { transform: translateY(-13px); } }
 @keyframes n-zeta { from { opacity: 0; transform: translate(0, 4px) scale(0.7); } 40% { opacity: 1; } to { opacity: 0; transform: translate(7px, -13px) scale(1.15); } }
@@ -135,5 +147,5 @@ html[data-nuevo="claro"] .n-meti { color: #fff; }
   .n-win .n-elegir .n-cv { min-height: 54px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .n-monos > span, .n-monos :is(small, em), .n-senal, .n-dice { animation: none !important; }
+  .n-monos > button, .n-monos :is(small, em), .n-senal, .n-dice { animation: none !important; }
 }

@@ -1146,14 +1146,15 @@ En muestra: los grupos, lo fijo, el silencio, «En junta» y el monito viven sol
 
 - **Grupos.** Se crean con «Nuevo grupo», al pie de Chats: eliges a dos personas o más y le pones nombre; sin nombre, se llama como su gente. Cada mensaje dice de quién es. No hay encuestas ni listas, ni administradores: cualquiera agrega o cambia el nombre y la foto, nadie saca a nadie y cada quien se sale. Quien entra ve los últimos 30 días.
 - **Foto del grupo:** opcional. Sin ella salen dos caras encimadas.
-- La página del grupo se abre al tocar su nombre: los monitos de cada quien, la foto, el nombre que se cambia ahí mismo, su gente y por qué está así, agregar y salir, que se puede deshacer.
-- **Los monitos:** de pie, está en Mi día; en su computadora, en junta (con un globo) o concentrado; dormido, no está.
+- La página del grupo se abre al tocar su nombre: los monitos de cada quien, la foto, el nombre que se cambia ahí mismo, su gente (con la hora, si alguien está ocupado), agregar y salir, que se puede deshacer.
+- **Los monitos:** de pie, está en Mi día; en su computadora, en junta (con un globo), ocupado o en no molestar (con audífonos); dormido, no está. Con el cursor o al tocarlo dice «Disponible», «En junta», «Ocupado», «No molestar» o «No está» (decisión 303).
 - **Etiquetar.** Con «@» sale la gente del grupo. A quien etiquetan le aparece «@» en la lista y le cuenta aunque tenga el grupo en silencio. Si lo etiquetaron con una pregunta, al leerla queda el círculo de «te preguntó algo» hasta que escriba o reaccione.
 - **Fijar y silenciar** se hacen desde la lista, en los tres puntos o dejando presionado. Lo fijo va arriba. Lo silenciado no suma al número.
 - **Lo mío.** La flecha de «Tú» trae Destacados, No molestar y mis temas. No molestar es por 1 hora, 3 horas o hasta mañana a las 8, y se quita con un clic.
 - **El punto de cada quien:** verde, está en Mi día; rojo, está en junta o en un rato que apartó; sin punto, no está. Dice hasta qué hora, nunca de qué es la junta.
 - **Hacer pendiente:** cualquier mensaje se vuelve pendiente desde sus tres puntos, para mí o para otra persona. Uno solo es responsable, y lo que pasa con él sale en el chat con esa persona, nunca en el grupo.
-- **Varios en uno** (decisión 300): «Elegir» en los tres puntos, se tocan los demás y «Hacer pendiente». El título sale del primero y la plática va en las notas, con el nombre de quien escribió. Las fotos y archivos no se copian al pendiente: solo se menciona su nombre.
+- **Seleccionar varios** (decisiones 300, 301 y 304): «Seleccionar» en los tres puntos y se tocan los demás. «Hacer pendiente» saca una ficha por cada persona que escribió, ya asignada a ella (lo mío, para mí). Se ven una por una, «1 de 3», con las demás detrás. El título sale de su primer mensaje y la plática completa va en las notas de todas. Las fotos y archivos no se copian: solo se menciona su nombre. En los tres puntos de la barra: reaccionar y destacar todo; si todo ya está destacado, se quita.
+- **Salir con algo escrito** (decisión 302): Esc o un clic fuera pregunta «¿Descartar?» en la misma ventana. Si faltan fichas, se quita «Solo esta» o «Todas». Sin cambios, cierra sin preguntar.
 - **Tu avatar** se arma en Configuración, en Perfil: cuerpo, piel, peinado, pelo, ropa y un extra (lentes, gorra, audífonos, aretes, barba o moño).
 - **El estado** se queda hoy, una semana o hasta que lo quite, y dice qué día se quita. Quien trae uno lleva tres puntitos en la foto, en todos lados: se lee con el cursor sobre los puntitos o al tocarlos.
 - En el teléfono se empieza por la columna Hoy, y en el calendario el «+» se esconde con el menú abierto.

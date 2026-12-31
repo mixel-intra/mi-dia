@@ -237,7 +237,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
       >
         <span className="sr-only">{mio ? "Tú" : primero(nombre(m.autor))}: </span>
         {seElige ? (
-          <button type="button" className="n-elige" aria-pressed={si} aria-label={`Elegir ${m.texto.slice(0, 80)}`}>
+          <button type="button" className="n-elige" aria-pressed={si} aria-label={`Seleccionar ${m.texto.slice(0, 80)}`}>
             <i>
               <Icono i="ok" />
             </i>
@@ -406,7 +406,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
             { texto: menu.m.destacado ? "Quitar de destacados" : "Destacar", icono: <Icono i="estrella" />, alElegir: () => destacar(menu.m) },
             // En la plática de una ficha ya hay pendiente.
             ...(conTitulo && !menu.m.fichaId && seEdita(menu.m) ? [{ texto: "Hacer pendiente", icono: <Icono i="pendiente" />, alElegir: () => hacerPendiente([menu.m]) }] : []),
-            ...(elige ? [{ texto: "Elegir", icono: <Icono i="ok" />, alElegir: () => { setCorrige(null); elige.alAlternar(menu.m); } }] : []),
+            ...(elige ? [{ texto: "Seleccionar", icono: <Icono i="ok" />, alElegir: () => { setCorrige(null); elige.alAlternar(menu.m); } }] : []),
             ...(puedoCambiar(menu.m, yo, new Date().getTime())
               ? [
                   ...(seEdita(menu.m) ? [{ texto: "Editar", icono: <Icono i="lapiz" />, alElegir: () => setCorrige(menu.m.id) }] : []),

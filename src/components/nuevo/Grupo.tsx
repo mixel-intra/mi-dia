@@ -5,8 +5,8 @@
 
 import { useRef, useState } from "react";
 import { archivosDelChat } from "@/lib/tablero/chats";
-import { DIAS_DE_HISTORIAL, enLista, LARGO_DE_GRUPO, nombreDelGrupo, type Grupo } from "@/lib/tablero/grupos";
-import { leerMonito } from "@/lib/tablero/monito";
+import { COMO_ESTA, DIAS_DE_HISTORIAL, enLista, LARGO_DE_GRUPO, nombreDelGrupo, type Grupo } from "@/lib/tablero/grupos";
+import { conParte, EXTRA, leerMonito, type Monito as TipoMonito } from "@/lib/tablero/monito";
 import { recortarFoto } from "../tablero/Configuracion";
 import { Cara, Icono } from "./iconos";
 import { useMundo } from "./mundo";
@@ -86,12 +86,16 @@ export function PanelElegir({ g }: { g?: Grupo }) {
   );
 }
 
+/** En no molestar trae audífonos. */
+const conSus = (m: TipoMonito, como: string) => (como === COMO_ESTA.calma ? conParte(m, EXTRA, 4) : m);
+
 export function PanelGrupo({ g }: { g: Grupo }) {
   const { yo, nombre, chat, gente, miMonito, miFoto, estaAqui, ocupado, ir, grupos, salirDelGrupo, alError } = useMundo();
   const [ancla, setAncla] = useState<HTMLElement | null>(null);
   const archivo = useRef<HTMLInputElement>(null);
-  /** Por qué su monito está así. */
-  const porque = (id: string) => (id === yo && !ocupado(id) ? "En Mi día" : ocupado(id) || (estaAqui(id) ? "En Mi día" : "No está"));
+  const [tocado, setTocado] = useState("");
+  /** Cómo está, en corto; la hora va en su renglón. */
+  const como = (id: string) => ocupado(id).split(" hasta ")[0] || (aqui(id) ? "Disponible" : "No está");
   // En junta también está despierto.
   const aqui = (id: string) => id === yo || estaAqui(id) || ocupado(id) !== "";
   const suyos = chat.filter((m) => m.otro === g.id);
@@ -111,11 +115,19 @@ export function PanelGrupo({ g }: { g: Grupo }) {
       <div className="n-sc n-degrupo">
         <div className={`n-monos${todos ? " todos" : ""}`} style={{ "--n": g.miembros.length } as React.CSSProperties}>
           {g.miembros.map((id) => (
-            <span key={id} className={!aqui(id) ? "duerme" : ocupado(id) ? "mesa" : ""} title={`${id === yo ? "Tú" : nombre(id)}: ${porque(id).toLowerCase()}`}>
+            <button
+              type="button"
+              key={id}
+              className={`${!aqui(id) ? "duerme" : ocupado(id) ? "mesa" : ""}${tocado === id ? " ve" : ""}`}
+              aria-label={`${id === yo ? "Tú" : nombre(id)}: ${como(id)}`}
+              onClick={() => setTocado((x) => (x === id ? "" : id))}
+              onBlur={() => setTocado("")}
+            >
+              <b aria-hidden="true">{como(id)}</b>
               {aqui(id) ? null : <small aria-hidden="true">z</small>}
-              {/^En junta/.test(ocupado(id)) ? <em aria-hidden="true" /> : null}
-              <Monito de={leerMonito(id === yo ? miMonito : gente[id]?.monito, id)} px={g.miembros.length > 6 ? 3 : 4} pose={!aqui(id) ? "duerme" : ocupado(id) ? "mesa" : "pie"} />
-            </span>
+              {como(id) === COMO_ESTA.junta ? <em aria-hidden="true" /> : null}
+              <Monito de={conSus(leerMonito(id === yo ? miMonito : gente[id]?.monito, id), como(id))} px={g.miembros.length > 6 ? 3 : 4} pose={!aqui(id) ? "duerme" : ocupado(id) ? "mesa" : "pie"} />
+            </button>
           ))}
         </div>
         <div className="n-gfoto">
@@ -188,7 +200,7 @@ export function PanelGrupo({ g }: { g: Grupo }) {
                 <Cara nombre={nombre(yo)} foto={miFoto} />
                 <span>
                   <strong>Tú</strong>
-                  <small className={ocupado(id) ? "j" : undefined}>{porque(id)}</small>
+                  {ocupado(id) ? <small className="j">{ocupado(id)}</small> : null}
                 </span>
               </div>
             ) : (
@@ -196,7 +208,7 @@ export function PanelGrupo({ g }: { g: Grupo }) {
                 <Cara nombre={nombre(id)} vivo />
                 <span>
                   <strong>{nombre(id)}</strong>
-                  <small className={ocupado(id) ? "j" : undefined}>{porque(id)}</small>
+                  {ocupado(id) ? <small className="j">{ocupado(id)}</small> : null}
                 </span>
               </button>
             ),

@@ -18,7 +18,7 @@ async function abrirMio(page: Page) {
 test("toco un mensaje, le pongo tema y nada se sale de la pantalla", async ({ page }) => {
   await abrirMio(page);
   await nota(page, "Preguntar precio").locator(".n-g").tap();
-  const barra = pagina(page).getByRole("toolbar", { name: "Lo elegido" });
+  const barra = pagina(page).getByRole("toolbar", { name: "Lo seleccionado" });
   await expect(barra).toBeVisible();
   await page.waitForTimeout(400);
   for (const b of await barra.getByRole("button").all()) {
@@ -26,7 +26,7 @@ test("toco un mensaje, le pongo tema y nada se sale de la pantalla", async ({ pa
     expect(c.height).toBeGreaterThanOrEqual(42);
     expect(c.x + c.width).toBeLessThanOrEqual(390);
   }
-  await barra.getByRole("button", { name: "Más de lo elegido" }).tap();
+  await barra.getByRole("button", { name: "Más de lo seleccionado" }).tap();
   await page.getByRole("menuitem", { name: "Poner tema" }).tap();
   const temas = page.locator(".n-pop.temas");
   // El teclado no sale solo: taparía los temas.
@@ -49,10 +49,10 @@ test("dejar presionada una foto da sus opciones; tocarla la abre", async ({ page
   await page.waitForTimeout(650);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect(page.getByRole("menuitem", { name: "Responder" })).toBeVisible();
-  await page.getByRole("menuitem", { name: "Elegir" }).tap();
-  await expect(pagina(page).getByRole("toolbar", { name: "Lo elegido" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Seleccionar" }).tap();
+  await expect(pagina(page).getByRole("toolbar", { name: "Lo seleccionado" })).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
-  await pagina(page).getByRole("button", { name: "Dejar de elegir" }).tap();
+  await pagina(page).getByRole("button", { name: "Dejar de seleccionar" }).tap();
   await foto.tap();
   await expect(page.locator("dialog[open]")).toBeVisible();
 });

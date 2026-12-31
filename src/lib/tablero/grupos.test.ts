@@ -83,7 +83,8 @@ describe("en junta", () => {
   });
   it("se dice sin el nombre de la junta", () => {
     expect(dichoOcupado({ que: "junta", hasta: "2026-12-31T17:30:00Z" }, "America/Mexico_City")).toBe("En junta hasta las 11:30");
-    expect(dichoOcupado({ que: "solo", hasta: "2026-12-31T07:30:00Z" }, "America/Mexico_City")).toBe("Concentrado hasta la 1:30");
+    expect(dichoOcupado({ que: "solo", hasta: "2026-12-31T07:30:00Z" }, "America/Mexico_City")).toBe("Ocupado hasta la 1:30");
+    expect(dichoOcupado({ que: "calma", hasta: "2026-12-31T17:30:00Z" }, "America/Mexico_City")).toBe("No molestar hasta las 11:30");
   });
 });
 

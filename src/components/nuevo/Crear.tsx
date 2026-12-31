@@ -2,7 +2,7 @@
 
 // «+»: qué, para quién y para cuándo. Etiqueta y repetir están a un toque.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { diaYMes } from "@/lib/tiempo/tiempo";
 import type { ArchivoListo } from "@/lib/tablero/adjuntos";
 import type { Etiqueta, Persona } from "@/lib/tablero/tipos";
@@ -20,11 +20,15 @@ interface Props {
   personas: Persona[];
   hoy: string;
   alCrearEtiqueta: (nombre: string) => Etiqueta;
+  /** Son varias, una por persona: cuál va y cuántas son. */
+  fila?: { va: number; son: number };
   alGuardar: (v: ValoresHoja, archivos: ArchivoListo[]) => void;
+  /** Pasa a la siguiente sin guardar esta. */
+  alSaltar?: () => void;
   alCerrar: () => void;
 }
 
-export function Crear({ inicial, etiquetas, personas, hoy, alCrearEtiqueta, alGuardar, alCerrar }: Props) {
+export function Crear({ inicial, etiquetas, personas, hoy, fila, alCrearEtiqueta, alGuardar, alSaltar, alCerrar }: Props) {
   const [v, setV] = useState(inicial);
   const caja = useRef<HTMLDialogElement>(null);
   const titulo = useRef<HTMLTextAreaElement>(null);
@@ -42,7 +46,15 @@ export function Crear({ inicial, etiquetas, personas, hoy, alCrearEtiqueta, alGu
   const forma = useRef<HTMLFormElement>(null);
   const encima = useSoltar(forma, true, agregar);
   const listo = Boolean(v.title.trim()) && bandeja.every((x) => x.listo);
-  const vacio = !v.title.trim() && !bandeja.length;
+  const quedan = fila ? fila.son - fila.va : 0;
+  // Lo escrito, lo adjunto o las que faltan no se tiran sin preguntar.
+  const algo = v.title.trim() !== inicial.title.trim() || v.notes.trim() !== inicial.notes.trim() || bandeja.length > 0 || quedan > 0;
+  const [pregunta, setPregunta] = useState(false);
+  const seguir = () => {
+    setPregunta(false);
+    titulo.current?.focus();
+  };
+  const salir = () => (pregunta ? seguir() : algo ? setPregunta(true) : caja.current?.close());
 
   useEffect(() => {
     const d = caja.current;
@@ -56,12 +68,25 @@ export function Crear({ inicial, etiquetas, personas, hoy, alCrearEtiqueta, alGu
   return (
     <dialog
       ref={caja}
-      className="n-crear"
+      className={`n-crear${quedan ? " varias" : ""}`}
       aria-label="Nuevo pendiente"
       onClose={(e) => e.target === caja.current && alCerrar()}
-      // Con algo escrito, un clic fuera no lo tira.
-      onClick={(e) => e.target === caja.current && vacio && caja.current?.close()}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        salir();
+      }}
+      onCancel={(e) => {
+        if (e.target !== caja.current) return;
+        e.preventDefault();
+        salir();
+      }}
+      onClick={(e) => e.target === caja.current && salir()}
     >
+      {Array.from({ length: Math.min(2, quedan) }, (_, i) => (
+        <span className="n-atras" key={i} aria-hidden="true" style={{ "--i": i + 1 } as CSSProperties} />
+      ))}
       <form
         ref={forma}
         onPaste={(e) => {
@@ -76,6 +101,11 @@ export function Crear({ inicial, etiquetas, personas, hoy, alCrearEtiqueta, alGu
           guardar();
         }}
       >
+        {fila && fila.son > 1 ? (
+          <p className="n-cuantas">
+            {fila.va} de {fila.son}
+          </p>
+        ) : null}
         <AreaTexto
           ref={titulo}
           className="n-titulo"
@@ -131,24 +161,43 @@ export function Crear({ inicial, etiquetas, personas, hoy, alCrearEtiqueta, alGu
             }}
           />
         </div>
-        <div className="n-fin">
-          {persona ? (
-            <label>
-              <button
-                type="button"
-                className="n-sw"
-                role="switch"
-                aria-checked={v.vistoBueno}
-                aria-label="Lo reviso yo al terminar"
-                onClick={() => pon({ vistoBueno: !v.vistoBueno })}
-              />
-              Lo reviso yo al terminar
-            </label>
-          ) : null}
-          <button type="submit" className="n-bt si" disabled={!listo}>
-            {persona ? `Pedírselo a ${persona.name.split(" ")[0]}` : "Agregar"}
-          </button>
-        </div>
+        {pregunta ? (
+          <div className="n-fin" role="group" aria-label="¿Descartar?">
+            <strong>¿Descartar?</strong>
+            <span>
+              <button type="button" className="n-bt" autoFocus onClick={seguir}>
+                Seguir
+              </button>
+              <button type="button" className="n-bt mal" onClick={() => (quedan ? alSaltar?.() : caja.current?.close())}>
+                {quedan ? "Solo esta" : "Descartar"}
+              </button>
+              {quedan ? (
+                <button type="button" className="n-bt mal" onClick={() => caja.current?.close()}>
+                  Todas
+                </button>
+              ) : null}
+            </span>
+          </div>
+        ) : (
+          <div className="n-fin">
+            {persona ? (
+              <label>
+                <button
+                  type="button"
+                  className="n-sw"
+                  role="switch"
+                  aria-checked={v.vistoBueno}
+                  aria-label="Lo reviso yo al terminar"
+                  onClick={() => pon({ vistoBueno: !v.vistoBueno })}
+                />
+                Lo reviso yo al terminar
+              </label>
+            ) : null}
+            <button type="submit" className="n-bt si" disabled={!listo}>
+              {persona ? `Pedírselo a ${persona.name.split(" ")[0]}` : "Agregar"}
+            </button>
+          </div>
+        )}
       </form>
     </dialog>
   );

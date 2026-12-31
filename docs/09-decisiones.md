@@ -329,6 +329,10 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 298 | **(31 dic) Los monitos dicen por qué: dormido no está, de pie está, en su computadora está en junta o concentrado.** Se configura por partes, viendo cada opción. | Eyder pidió que se entienda la razón y algo como los Memoji. |
 | 299 | **(31 dic) Un mensaje se edita en su propia burbuja, no en el campo de abajo, y todos los mensajes conservan sus renglones.** Mayús+Enter baja de renglón; en el teléfono, Enter baja y se manda con la flecha. También lo que manda Claude. | Eyder: un mensaje largo no se veía al editarlo y llegaba todo seguido. La app juntaba los renglones al guardar. |
 | 300 | **(31 dic) En los chats se eligen varios mensajes y salen como un solo pendiente, con la plática en las notas y quién dijo qué.** | Eyder quiso hacerlo con dos mensajes y no se podía. |
+| 301 | **(31 dic) De mensajes de varias personas sale una ficha por persona, ya asignada a quien escribió, con las demás apiladas detrás y toda la plática en las notas de cada una.** Cambia la 300. | Cada ficha tiene un solo responsable. |
+| 302 | **(31 dic) Salir de un pendiente nuevo con algo escrito pregunta «¿Descartar?».** Lo único obligatorio sigue siendo el título. | Eyder escribió un título, puso Esc y se perdió sin aviso. |
+| 303 | **(31 dic) El monito dice cómo está con el cursor o al tocarlo: «Disponible», «En junta», «Ocupado», «No molestar» o «No está».** En la lista solo queda la hora de quien está ocupado. «Concentrado» ahora es «Ocupado», y no molestar también se ve en la foto. | Eyder: que se entienda en el monito. |
+| 304 | **(31 dic) «Seleccionar» en vez de «Elegir», y a lo seleccionado se le puede reaccionar y destacar de una vez.** Responder y editar son de uno en uno. | Pedido de Eyder; una respuesta cita un solo mensaje. |
 
 ## Referencias que se consultaron
 

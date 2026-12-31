@@ -116,15 +116,27 @@ export function enColumnas(notas: readonly Nota[], cuantas: number): Nota[][] {
   return columnas.map((c) => c.lista);
 }
 
-/** De un chat con alguien: el título sale del primero; con varios, la plática completa va en las notas, con quién dijo qué. */
-export function pendienteDeChat(mensajes: readonly Movimiento[], nombre: (id: string) => string): { title: string; notes: string } {
-  const primera = mensajes.find((m) => m.voz === null && !(m.archivo && m.texto === textoDeArchivo(m.archivo))) ?? mensajes[0];
-  if (!primera) return { title: "", notes: "" };
-  const renglon = unEspacio(primera.texto.split("\n")[0]);
-  const largo = renglon.length > LARGO_DE_TITULO;
-  const title = largo ? `${renglon.slice(0, LARGO_DE_TITULO).replace(/\s+\S*$/, "")}…` : renglon;
-  if (mensajes.length > 1) return { title, notes: mensajes.map((m) => `${nombre(m.autor)}: ${m.texto}`).join("\n\n").slice(0, LARGO_DE_NOTAS) };
-  return { title, notes: largo || primera.texto !== renglon ? primera.texto : "" };
+export interface PendienteDeChat {
+  /** A quién le toca; vacío, a mí. */
+  para: string;
+  title: string;
+  notes: string;
+}
+
+/**
+ * De un chat: una ficha por cada quien que escribió, porque cada ficha tiene un solo responsable. El
+ * título sale de su primer mensaje; con varios, la plática completa va en las notas de todas.
+ */
+export function pendientesDeChat(mensajes: readonly Movimiento[], yo: string, nombre: (id: string) => string): PendienteDeChat[] {
+  const platica = mensajes.length > 1 ? mensajes.map((m) => `${nombre(m.autor)}: ${m.texto}`).join("\n\n").slice(0, LARGO_DE_NOTAS) : "";
+  return [...new Set(mensajes.map((m) => m.autor))].map((autor) => {
+    const suyos = mensajes.filter((m) => m.autor === autor);
+    const primera = suyos.find((m) => m.voz === null && !(m.archivo && m.texto === textoDeArchivo(m.archivo))) ?? suyos[0];
+    const renglon = unEspacio(primera.texto.split("\n")[0]);
+    const largo = renglon.length > LARGO_DE_TITULO;
+    const title = largo ? `${renglon.slice(0, LARGO_DE_TITULO).replace(/\s+\S*$/, "")}…` : renglon;
+    return { para: autor === yo ? "" : autor, title, notes: platica || (largo || primera.texto !== renglon ? primera.texto : "") };
+  });
 }
 
 /**

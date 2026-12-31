@@ -14,7 +14,7 @@ import { Cara, Claude, Icono } from "./iconos";
 import { CALMAS, dichoHasta, enCalma } from "@/lib/tablero/grupos";
 import { Menu, type Opcion } from "./Menu";
 import { useMundo } from "./mundo";
-import { ElegirReaccion } from "./AccionesEnGrande";
+import { ElegirReaccion, useVarios } from "./AccionesEnGrande";
 import { CabezaTuya } from "./Panel";
 import { Acciones, Cita, EditarAqui, Escribir, Reacciones, useAlFondo, Voz } from "./Platica";
 import { Visor } from "./Visor";
@@ -283,7 +283,7 @@ export function TuChat({ tema }: { tema?: Tema }) {
     ...(ancla ? [{ texto: m.tema ? "Cambiar tema" : "Poner tema", icono: <Icono i="etiqueta" />, alElegir: () => setMenu({ ancla, cual: "poner", ids: [m.id] }) }] : []),
     { texto: "Hacer pendiente", icono: <Icono i="pendiente" />, alElegir: () => tuyo.hacerPendiente([m.id]) },
     ...(ancla && seEdita(m) ? [{ texto: "Editar", icono: <Icono i="lapiz" />, alElegir: () => setCorrige(m.id) }] : []),
-    ...(ancla ? [{ texto: "Elegir", icono: <Icono i="ok" />, alElegir: () => setMarcados(new Set([m.id])) }] : []),
+    ...(ancla ? [{ texto: "Seleccionar", icono: <Icono i="ok" />, alElegir: () => setMarcados(new Set([m.id])) }] : []),
     { texto: "Eliminar", icono: <Icono i="basura" />, mal: true, alElegir: () => tuyo.eliminar([m.id]) },
   ];
   const lista = {
@@ -309,6 +309,7 @@ export function TuChat({ tema }: { tema?: Tema }) {
     soltar();
   };
   const n = ids.length;
+  const varios = useVarios(elegidos);
   return (
     <>
       <CabezaTuya
@@ -339,15 +340,15 @@ export function TuChat({ tema }: { tema?: Tema }) {
           />
         </div>
         {hay ? (
-          <div className="n-elegidos" role="toolbar" aria-label="Lo elegido">
-            <button type="button" className="n-x" aria-label="Dejar de elegir" title="Dejar de elegir" onClick={soltar}>
+          <div className="n-elegidos" role="toolbar" aria-label="Lo seleccionado">
+            <button type="button" className="n-x" aria-label="Dejar de seleccionar" title="Dejar de seleccionar" onClick={soltar}>
               <Icono i="x" />
             </button>
             <b role="status">
               {n}
               <span> {n === 1 ? "mensaje" : "mensajes"}</span>
             </b>
-            <button type="button" className="n-x" aria-label="Más de lo elegido" title="Más" aria-haspopup="menu" onClick={(e) => {
+            <button type="button" className="n-x" aria-label="Más de lo seleccionado" title="Más" aria-haspopup="menu" onClick={(e) => {
               const ancla = e.currentTarget;
               setMenu((x) => (x ? null : { ancla, cual: "varios" }));
             }}>
@@ -372,9 +373,21 @@ export function TuChat({ tema }: { tema?: Tema }) {
       {menu?.cual === "varios" ? (
         <Menu
           ancla={menu.ancla}
-          nombre="Lo elegido"
+          nombre="Lo seleccionado"
+          caras
           alCerrar={() => setMenu(null)}
+          cabeza={
+            <ElegirReaccion
+              puesta={varios.puesta}
+              alElegir={(r) => {
+                setMenu(null);
+                varios.reaccionar(r);
+                soltar();
+              }}
+            />
+          }
           opciones={[
+            { ...varios.destacados, icono: <Icono i="estrella" />, alElegir: () => hacer(varios.destacados.alElegir) },
             { texto: "Poner tema", icono: <Icono i="etiqueta" />, alElegir: () => setMenu({ ancla: menu.ancla, cual: "poner", ids }) },
             { texto: n > 1 ? "Hacer un pendiente" : "Hacer pendiente", icono: <Icono i="pendiente" />, alElegir: () => hacer(tuyo.hacerPendiente) },
             { texto: "Eliminar", icono: <Icono i="basura" />, mal: true, alElegir: () => hacer(tuyo.eliminar) },
@@ -609,7 +622,7 @@ function UnaNota({ x, nueva, notas, marcados, hay, corrige, alCerrar, tema, alAl
   return (
     <div className={`n-nota${x.aparte ? " aparte" : ""}${si ? " si" : ""}`} data-m={m.id} ref={caja}>
       {hay ? (
-        <button type="button" className="n-elige" aria-pressed={si} aria-label={`Elegir ${enUnRenglon(m).slice(0, 80)}`} onClick={() => alAlternar(m)}>
+        <button type="button" className="n-elige" aria-pressed={si} aria-label={`Seleccionar ${enUnRenglon(m).slice(0, 80)}`} onClick={() => alAlternar(m)}>
           <i><Icono i="ok" /></i>
         </button>
       ) : null}

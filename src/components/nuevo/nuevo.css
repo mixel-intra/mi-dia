@@ -349,6 +349,15 @@ html:not([data-nuevo="claro"]) .n-horas input { color-scheme: dark; }
 dialog.n-crear { width: min(540px, calc(100% - 32px)); max-width: none; margin: 14vh auto auto; padding: 0; border: 0; border-radius: 24px; background: var(--n-pop); box-shadow: var(--n-sh2); overflow: visible; }
 dialog.n-crear[open] { animation: n-abre 0.32s var(--n-e); }
 @keyframes n-abre { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+/* Hay más detrás: una por persona. */
+dialog.n-crear.varias { background: none; box-shadow: none; }
+.n-crear.varias form { position: relative; border-radius: 24px; background: var(--n-pop); box-shadow: 0 -1px 0 var(--n-line), var(--n-sh2); }
+.n-atras { position: absolute; inset: 0; z-index: calc(var(--i) * -1); border-radius: 24px; background: color-mix(in srgb, var(--n-ink) calc(var(--i) * 6%), var(--n-pop)); box-shadow: inset 0 0 0 1px var(--n-line); transform: translateY(calc(var(--i) * -10px)) scaleX(calc(1 - var(--i) * 0.05)); }
+.n-crear .n-cuantas { margin: 0 0 6px; font-size: 13px; color: var(--n-ink2); font-variant-numeric: tabular-nums; }
+.n-crear .n-fin .n-bt { flex: none; }
+.n-crear .n-fin[role="group"] { flex-wrap: wrap; }
+.n-crear .n-fin > span { display: flex; gap: 8px; margin-left: auto; }
+.n-crear .n-fin .n-bt.mal { color: var(--n-rojo); }
 .n-crear::backdrop { background: rgba(6, 8, 12, 0.42); }
 .n-crear form { padding: 22px 22px 18px; }
 .n-crear .n-titulo { max-height: 30vh; padding: 0 0 8px; }
@@ -483,6 +492,8 @@ html[data-nuevo] .toast.show { transform: translate(-50%, 0); }
   .n-inicio .n-nave { --a: 50%, 46%; --b: 70%, 6%; }
   .n-inicio .n-nave.b { --a: 36%, -5%; --b: 56%, 50%; }
   dialog.n-crear { margin-top: 16px; }
+  dialog.n-crear.varias { margin-top: 34px; }
+  .n-crear .n-fin .n-bt:not(.si) { padding: 0 14px; }
   /* 16 px: con menos, el iPhone acerca la pantalla al escribir. */
   :is(.n-win, .n-crear:not(.n-buscar), .n-pop) :is(input:not([type="range"]), textarea:not(.n-titulo)) { font-size: 16px; }
   html[data-nuevo] .toast { top: 14px; }

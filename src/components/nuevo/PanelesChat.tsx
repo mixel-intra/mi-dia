@@ -12,7 +12,9 @@ import { diaYMes } from "@/lib/tiempo/tiempo";
 import { useMedio } from "../tablero/useGuardado";
 import { CartaEnviada, CartaMia } from "./Carta";
 import { enLista } from "@/lib/tablero/grupos";
+import { ElegirReaccion, useVarios } from "./AccionesEnGrande";
 import { CarasDeGrupo } from "./Grupo";
+import { Menu } from "./Menu";
 import { Cara, Icono, IconoEtiqueta } from "./iconos";
 import { primero, useMundo } from "./mundo";
 import { Acordeon, CabezaPanel, CabezaChat } from "./Panel";
@@ -29,6 +31,10 @@ export function PanelChat({ otro }: { otro: string }) {
   const elegidos = lista.filter((m) => marcados.has(m.id));
   const n = elegidos.length;
   const soltar = () => setMarcados(new Set());
+  const varios = useVarios(elegidos);
+  const [mas, setMas] = useState<HTMLElement | null>(null);
+  // Una ficha por persona.
+  const deCuantos = new Set(elegidos.map((m) => m.autor)).size;
   useEffect(() => {
     if (!n) return;
     const tecla = (e: KeyboardEvent) => {
@@ -94,8 +100,8 @@ export function PanelChat({ otro }: { otro: string }) {
       />
       </div>
       {n ? (
-        <div className="n-elegidos" role="toolbar" aria-label="Lo elegido">
-          <button type="button" className="n-x" aria-label="Dejar de elegir" title="Dejar de elegir" onClick={soltar}>
+        <div className="n-elegidos" role="toolbar" aria-label="Lo seleccionado">
+          <button type="button" className="n-x" aria-label="Dejar de seleccionar" title="Dejar de seleccionar" onClick={soltar}>
             <Icono i="x" />
           </button>
           <b role="status">
@@ -110,8 +116,49 @@ export function PanelChat({ otro }: { otro: string }) {
             }}
           >
             <Icono i="pendiente" />
-            Hacer pendiente
+            {deCuantos > 1 ? `Hacer ${deCuantos} pendientes` : "Hacer pendiente"}
           </button>
+          <button
+            type="button"
+            className="n-x"
+            aria-label="Más de lo seleccionado"
+            title="Más"
+            aria-haspopup="menu"
+            onClick={(e) => {
+              const b = e.currentTarget;
+              setMas((x) => (x ? null : b));
+            }}
+          >
+            <Icono i="puntos" />
+          </button>
+          {mas ? (
+            <Menu
+              ancla={mas}
+              nombre="Lo seleccionado"
+              caras
+              alCerrar={() => setMas(null)}
+              cabeza={
+                <ElegirReaccion
+                  puesta={varios.puesta}
+                  alElegir={(r) => {
+                    setMas(null);
+                    varios.reaccionar(r);
+                    soltar();
+                  }}
+                />
+              }
+              opciones={[
+                {
+                  ...varios.destacados,
+                  icono: <Icono i="estrella" />,
+                  alElegir: () => {
+                    varios.destacados.alElegir();
+                    soltar();
+                  },
+                },
+              ]}
+            />
+          ) : null}
         </div>
       ) : null}
       </div>

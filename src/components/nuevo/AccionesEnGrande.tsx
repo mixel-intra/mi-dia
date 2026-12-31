@@ -21,6 +21,18 @@ export function ElegirReaccion({ puesta, alElegir }: { puesta?: string; alElegir
   );
 }
 
+/** Reaccionar o destacar todo lo seleccionado. Si todos ya lo tienen, se les quita. */
+export function useVarios(lista: readonly Movimiento[]) {
+  const { yo, reaccionar, destacar } = useMundo();
+  const primera = lista[0]?.reacciones?.[yo];
+  const todosDestacados = lista.length > 0 && lista.every((m) => m.destacado);
+  return {
+    puesta: primera && lista.every((m) => m.reacciones?.[yo] === primera) ? primera : undefined,
+    reaccionar: (r: Reaccion | null) => lista.forEach((m) => (m.reacciones?.[yo] ?? null) !== r && reaccionar(m, r)),
+    destacados: { texto: todosDestacados ? "Quitar de destacados" : "Destacar", alElegir: () => lista.forEach((m) => m.destacado === todosDestacados && destacar(m)) },
+  };
+}
+
 /** Con el archivo abierto hay espacio: reaccionar, responder y destacar a la vista. */
 export function AccionesEnGrande({ m, alResponder }: { m: Movimiento; alResponder: () => void }) {
   const { yo, reaccionar, destacar } = useMundo();

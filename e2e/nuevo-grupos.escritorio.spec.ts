@@ -27,7 +27,7 @@ test("creo un grupo, escribo y su página enseña a su gente", async ({ page }) 
   await page.keyboard.press("Enter");
   await expect(fila(page, "Boda")).toContainText("Tú: Hola");
   await pagina(page).locator(".n-quien button").click();
-  await expect(pagina(page).locator(".n-monos > span")).toHaveCount(3);
+  await expect(pagina(page).locator(".n-monos > button")).toHaveCount(3);
   await pagina(page).getByLabel("Nombre del grupo").fill("Boda Mérida");
   await page.keyboard.press("Enter");
   await expect(fila(page, "Boda Mérida")).toBeVisible();
@@ -35,7 +35,7 @@ test("creo un grupo, escribo y su página enseña a su gente", async ({ page }) 
   await expect(pagina(page)).toContainText("Verán los últimos 30 días");
   await page.getByRole("checkbox", { name: "Diego Lara" }).click();
   await page.getByRole("button", { name: "Agregar", exact: true }).click();
-  await expect(pagina(page).locator(".n-monos > span")).toHaveCount(4);
+  await expect(pagina(page).locator(".n-monos > button")).toHaveCount(4);
   await pagina(page).getByRole("button", { name: "Salir del grupo" }).click();
   await expect(fila(page, "Boda Mérida")).toHaveCount(0);
   await aviso(page).getByRole("button", { name: "Deshacer" }).click();
@@ -111,7 +111,6 @@ test("el grupo lleva foto si se le pone, y dice por qué cada quien está así",
   await abrir(page);
   await fila(page, "Hotel Casona").locator(".n-cv").click();
   await pagina(page).locator(".n-quien button").click();
-  await expect(pagina(page).locator(".n-integra .n-cv", { hasText: "Diego Lara" })).toContainText("No está");
   await expect(pagina(page).locator(".n-integra .n-cv", { hasText: "Luis Peña" })).toContainText(/En junta hasta las? /);
   await expect(pagina(page).locator(".n-monos .mesa")).toHaveCount(1);
   await pagina(page).getByLabel("Foto del grupo").setInputFiles("public/fondos/nuevo/mini-montana.jpg");
@@ -155,4 +154,65 @@ test("sin fallas de accesibilidad en el grupo y su página", async ({ page }) =>
   await pagina(page).locator(".n-quien button").click();
   await page.waitForTimeout(600);
   await revisar();
+});
+
+test("cada monito dice cómo está al pasar el cursor", async ({ page }) => {
+  await abrir(page);
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  await pagina(page).locator(".n-quien button").click();
+  const mono = (n: string) => pagina(page).locator(".n-monos").getByRole("button", { name: n });
+  await expect(mono("Luis Peña: En junta")).toBeVisible();
+  await expect(mono("Diego Lara: No está")).toBeVisible();
+  const dice = mono("Ana Ríos: Disponible").locator("b");
+  await expect(dice).toBeHidden();
+  await mono("Ana Ríos").hover();
+  await expect(dice).toBeVisible();
+});
+
+test("de mensajes de tres personas salen tres fichas, cada una con su responsable", async ({ page }) => {
+  await abrir(page);
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  await pagina(page).getByLabel("Escríbele al grupo").fill("Yo hablo con el hotel");
+  await page.keyboard.press("Enter");
+  const mio = pagina(page).locator(".n-g.yo", { hasText: "Yo hablo con el hotel" });
+  await mio.hover();
+  await mio.getByRole("button", { name: "Más del mensaje" }).click();
+  await page.getByRole("menuitem", { name: "Seleccionar" }).click();
+  // Uno de cada quien.
+  const circulos = pagina(page).locator(".n-elige[aria-pressed=false]");
+  const barra = pagina(page).getByRole("toolbar", { name: "Lo seleccionado" });
+  for (let i = 0, n = await circulos.count(); i < n; i++) await circulos.first().click();
+  const hacer = barra.getByRole("button", { name: /^Hacer \d pendientes$/ });
+  const cuantas = Number((await hacer.innerText()).match(/\d/)![0]);
+  expect(cuantas).toBeGreaterThanOrEqual(3);
+  await hacer.click();
+  const crear = page.getByRole("dialog", { name: "Nuevo pendiente" });
+  const quienes = new Set<string>();
+  for (let i = 1; i <= cuantas; i++) {
+    await expect(crear.locator(".n-cuantas")).toHaveText(`${i} de ${cuantas}`);
+    await expect(crear.locator(".n-atras")).toHaveCount(Math.min(2, cuantas - i));
+    quienes.add(await crear.getByRole("button", { name: "Para quién" }).innerText());
+    await crear.locator("button[type=submit]").click();
+  }
+  await expect(crear).toHaveCount(0);
+  expect(quienes.size).toBe(cuantas);
+});
+
+test("de varias fichas puedo dejar solo una", async ({ page }) => {
+  await abrir(page);
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  const uno = pagina(page).locator(".n-g:not(.yo)").last();
+  await uno.hover();
+  await uno.getByRole("button", { name: "Más del mensaje" }).click();
+  await page.getByRole("menuitem", { name: "Seleccionar" }).click();
+  const circulos = pagina(page).locator(".n-elige[aria-pressed=false]");
+  for (let i = 0, n = await circulos.count(); i < n; i++) await circulos.first().click();
+  await pagina(page).getByRole("button", { name: /^Hacer \d pendientes$/ }).click();
+  const crear = page.getByRole("dialog", { name: "Nuevo pendiente" });
+  await page.keyboard.press("Escape");
+  await crear.getByRole("button", { name: "Solo esta" }).click();
+  await expect(crear.locator(".n-cuantas")).toContainText("2 de");
+  await page.keyboard.press("Escape");
+  await crear.getByRole("button", { name: "Todas" }).click();
+  await expect(crear).toHaveCount(0);
 });

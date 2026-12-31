@@ -122,10 +122,12 @@ export const articulo = (h: string) => `${h.startsWith("1:") ? "la" : "las"} ${h
 // ── En junta ──
 
 export interface Ocupado {
-  que: "junta" | "solo";
+  que: "junta" | "solo" | "calma";
   hasta: string;
 }
-export const dichoOcupado = (o: Ocupado, zona: string) => `${o.que === "junta" ? "En junta" : "Concentrado"} hasta ${articulo(horaDe(o.hasta, zona))}`;
+/** `solo`: apartó ese rato para trabajar. `calma`: no molestar. */
+export const COMO_ESTA = { junta: "En junta", solo: "Ocupado", calma: "No molestar" } as const;
+export const dichoOcupado = (o: Ocupado, zona: string) => `${COMO_ESTA[o.que]} hasta ${articulo(horaDe(o.hasta, zona))}`;
 
 
 // ── Etiquetar con «@» ──

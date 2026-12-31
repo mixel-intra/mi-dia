@@ -8,7 +8,7 @@ const pagina = (page: Page) => page.locator(".n-pg:not([inert])");
 const nota = (page: Page, texto: string) => pagina(page).locator(".n-nota", { hasText: texto });
 const elegir = (page: Page, texto: string) => nota(page, texto).locator(".n-g").click();
 const enLaBarra = async (page: Page, que: string) => {
-  await pagina(page).getByRole("button", { name: "Más de lo elegido" }).click();
+  await pagina(page).getByRole("button", { name: "Más de lo seleccionado" }).click();
   await page.getByRole("menuitem", { name: que, exact: true }).click();
 };
 const enPuntos = async (page: Page, texto: string, que: string) => {
@@ -42,12 +42,12 @@ test("me escribo; varios renglones son una lista que se palomea", async ({ page 
   await pan.click();
   await expect(pan).toBeChecked();
   // Palomear no elige el mensaje.
-  await expect(pagina(page).getByRole("toolbar", { name: "Lo elegido" })).toHaveCount(0);
+  await expect(pagina(page).getByRole("toolbar", { name: "Lo seleccionado" })).toHaveCount(0);
 });
 
 test("elijo varios, les pongo tema y se puede deshacer; Esc deja de elegir sin cerrar", async ({ page }) => {
   await abrirMio(page);
-  const barra = pagina(page).getByRole("toolbar", { name: "Lo elegido" });
+  const barra = pagina(page).getByRole("toolbar", { name: "Lo seleccionado" });
   await elegir(page, "Vista para la portada");
   await elegir(page, "Preguntar precio");
   await expect(barra).toContainText("2 mensajes");
@@ -200,14 +200,14 @@ test("a lo mío le respondo, le pongo una reacción, lo destaco y lo edito aunqu
   await campo.press("Enter");
   await expect(nota(page, "Cinta negra").getByRole("checkbox")).toHaveCount(2);
   await expect(nota(page, "Cinta negra").getByRole("checkbox", { name: "Focos cálidos" })).toBeChecked();
-  await enPuntos(page, "Preguntar precio", "Elegir");
-  await expect(pagina(page).getByRole("toolbar", { name: "Lo elegido" })).toContainText("1 mensaje");
+  await enPuntos(page, "Preguntar precio", "Seleccionar");
+  await expect(pagina(page).getByRole("toolbar", { name: "Lo seleccionado" })).toContainText("1 mensaje");
 });
 
 test("el tema va junto a la hora y no se encima al elegir", async ({ page }) => {
   await abrirMio(page);
   await expect(nota(page, "Cinta gris").locator(".n-h")).toContainText(/^Compras · /);
-  await enPuntos(page, "Cinta gris", "Elegir");
+  await enPuntos(page, "Cinta gris", "Seleccionar");
   const circulo = (await nota(page, "Cinta gris").locator(".n-elige").boundingBox())!;
   const tema = (await nota(page, "Cinta gris").locator(".n-h").boundingBox())!;
   expect(tema.y).toBeGreaterThanOrEqual(circulo.y + circulo.height);
