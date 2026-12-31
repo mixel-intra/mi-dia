@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · La hora de 12 a 1 de la mañana en iPhone
+**Hecho:** en los chats decía «:07» en vez de «0:07»: Safari ya manda la hora con un solo cero y se lo quitábamos. Comprobado en el motor de Safari de la Mac y con prueba de unidad.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** ninguna.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** el de la entrada anterior.
+
+---
+
 ## 2026-12-30 · Aire a los lados
 **Hecho:** la ventana deja más aire a los lados desde 1500 px de pantalla (`--n-l` en `nuevo.css`), con sus pruebas en `e2e/nuevo-ancho.escritorio.spec.ts`.
 **Falta de esta fase:** nada.
