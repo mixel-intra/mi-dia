@@ -16,6 +16,8 @@ import {
   fotosDePrueba,
   gruposDePrueba,
   mensajesDeGrupos,
+  mensajesDeRobots,
+  ROBOTS_DE_PRUEBA,
   GENTE_DE_PRUEBA,
   enviosDePrueba,
   fichaEnEsperaDePrueba,
@@ -96,6 +98,7 @@ export default function TableroDePrueba() {
     const todas = base.map((f) => (espera && f.sentBy ? { ...f, pideOk: true, okAt: null } : f));
     const archivo = porArchivarSolas(todas, hoy, PERFIL_INICIAL.archiveDays);
     const conGrupos = nuevo && !vacio && (parametros.has("grupos") || !navigator.webdriver);
+    const conRobots = conGrupos && (parametros.has("robots") || !navigator.webdriver);
     return yaPaso({
       hoy,
       nuevo,
@@ -105,7 +108,7 @@ export default function TableroDePrueba() {
       historial: vacio ? {} : historialDePrueba(hoy),
       envios: vacio ? [] : [...enviosDePrueba(hoy, parametros.has("visto")), ...(pedida ? [pedida.envio] : []), ...(parametros.has("muchos") ? masEnvios(hoy) : [])],
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
-      directos: vacio ? [] : [...directosDePrueba(hoy), ...notasDePrueba(hoy), ...(parametros.has("fotos") ? fotosDePrueba(hoy) : []), ...(conGrupos ? mensajesDeGrupos(hoy) : [])],
+      directos: vacio ? [] : [...directosDePrueba(hoy), ...notasDePrueba(hoy), ...(parametros.has("fotos") ? fotosDePrueba(hoy) : []), ...(conGrupos ? mensajesDeGrupos(hoy) : []), ...(conRobots ? mensajesDeRobots(hoy) : [])],
       temas: vacio ? [] : TEMAS_DE_PRUEBA,
       personas: parametros.has("muchos") ? [...PERSONAS_DE_PRUEBA, ...MAS_PERSONAS] : PERSONAS_DE_PRUEBA,
       avisos: vacio ? [] : [...(pedida ? [pedida.aviso] : []), ...avisosDePrueba(hoy, parametros.has("visto"))],
@@ -116,6 +119,7 @@ export default function TableroDePrueba() {
       fin: parametros.get("sorpresa") === "fin" ? (parametros.has("tarde") ? "2027-01-02" : "2026-12-31") : null,
       calendario: parametros.get("juntas") === "falla" ? ("falla" as const) : parametros.has("juntas") ? ("conectada" as const) : ("sin" as const),
       conGrupos,
+      conRobots,
     }, Date.now());
   });
   const [grupos] = useState(() => (inicio.conGrupos ? gruposDePrueba(Date.now()) : null));
@@ -147,6 +151,7 @@ export default function TableroDePrueba() {
       llaveNotificaciones={LLAVE_DE_PRUEBA}
       calendarioInicial={inicio.calendario}
       gruposIniciales={grupos}
+      robotsIniciales={inicio.conRobots ? ROBOTS_DE_PRUEBA : undefined}
     />
   );
 }

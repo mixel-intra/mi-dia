@@ -183,7 +183,12 @@ test("cada monito dice cómo está al pasar el cursor", async ({ page }) => {
   const dice = mono("Ana Ríos: Disponible").locator("b");
   await expect(dice).toBeHidden();
   await mono("Ana Ríos").hover();
+  await expect(dice).toContainText("Ana");
   await expect(dice).toBeVisible();
+  // Aunque le dé clic, al irme se quita.
+  await mono("Ana Ríos").click();
+  await page.mouse.move(5, 5);
+  await expect(dice).toBeHidden();
 });
 
 test("de mensajes de tres personas salen tres fichas, cada una con su responsable", async ({ page }) => {

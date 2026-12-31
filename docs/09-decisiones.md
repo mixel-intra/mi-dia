@@ -341,6 +341,8 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 310 | **(31 dic) 🎆 en un mensaje lanza fuegos artificiales en el chat, por fin de año.** Quien no estaba los ve al abrir el chat. | Lo pidió Eyder para el grupo de intra. Se quita a mano. |
 | 311 | **(31 dic) A quien deja el equipo se le borra con todo lo suyo, por migración.** Incluye las fichas que envió y las que le enviaron. Cambia la 74: el equipo ya no son seis. | Lo eligió Eyder sobre conservar el historial. Sin botón: pasa muy poco y no se deshace. |
 | 312 | **(31 dic) El avatar pasa de seis partes a quince, en cuatro pestañas y con un dado.** Sin mascotas. | El equipo pidió más opciones. Minecraft y Stardew Valley separan cara, pelo, ropa y accesorios; con un solo «Extra» no se podía traer gorra y lentes. | E |
+| 313 | **(31 dic) Los robots los crean solo Mixel, Larry y Eyder, y no tienen topes ni reglas de formato.** Se meten a un grupo desde el grupo; a los demás no les salen. | Quien los conecta sabe cómo deben portarse. Que solo aparezcan donde alguien los metió es lo que mantiene limpios los chats. | E |
+| 314 | **(31 dic) Los robots tienen su propia familia de avatares, parecida al bichito de Claude.** | Se distinguen de una persona sin leer nada. No son idénticos al de Claude, que ya marca «Mensaje de Claude». | E |
 
 ## Referencias que se consultaron
 

@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · Robots en los grupos, la interfaz
+**Hecho:** `robots.ts`, `useRobots.ts`, `Robots.tsx`, `Bichito.tsx` y su lugar en el grupo, con pruebas de unidad y de navegador. En la foto del grupo ya sale el nombre de cada quien y el letrero no se queda pegado.
+**Falta de esta fase:** la base y `/api/robot/…`. Sin eso la app real no los ofrece.
+**Decisiones tomadas:** 313 y 314.
+**Dudas para Mixel o Eyder:** cómo manda Larry sus mensajes hoy, por webhook o con un bot.
+**Siguiente paso:** si a Eyder le gusta, la migración y la dirección.
+
+---
+
 ## 2026-12-31 · Más para el avatar
 **Hecho:** quince partes en cuatro pestañas y un dado (`monito.ts`, `TuMonito` en `Ajustes.tsx`, `*_mas_avatar.sql`). Pruebas de unidad, base y navegador; vista a 1280 y 390 px, emulado.
 **Falta de esta fase:** verlo en un iPhone de verdad.

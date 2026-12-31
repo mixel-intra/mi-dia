@@ -10,6 +10,7 @@ import type { Aviso } from "./avisos";
 import { MOVIMIENTO_VACIO, type DatosDePersona, type Movimiento } from "./chats";
 import type { EstadoDia } from "./dia";
 import type { Enviado, Mensaje } from "./delegar";
+import type { Robot } from "./robots";
 import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona } from "./tipos";
 
 export const ETIQUETAS_DE_PRUEBA: Etiqueta[] = [
@@ -516,6 +517,18 @@ export function gruposDePrueba(ahora: number): { grupos: Grupo[]; lado: Lado; oc
     // A la siguiente media hora, con al menos 15 minutos por delante.
     ocupados: { luis: { que: "junta", hasta: new Date(Math.ceil((ahora + media / 2) / media) * media).toISOString() }, sofia: { que: "calma", hasta: new Date(Math.ceil((ahora + 2 * media) / media) * media).toISOString() } },
   };
+}
+/** Uno que ya escribe en un grupo y otro recién creado, para meterlo. */
+export const ROBOTS_DE_PRUEBA: Robot[] = [
+  { id: "r-leads", nombre: "Leads", pinta: "0-0-0-1-1", de: YO_DE_PRUEBA, grupos: ["g-enero"], enlace: "https://midia.intralabs.ai/api/robot/ejemplo-leads" },
+  { id: "r-pauta", nombre: "Pauta del día", pinta: "4-4-6-0-0", de: YO_DE_PRUEBA, grupos: [], enlace: "https://midia.intralabs.ai/api/robot/ejemplo-pauta" },
+];
+export function mensajesDeRobots(hoy: string): Movimiento[] {
+  const de = (n: number, hora: string, texto: string): Movimiento => ({ ...MOVIMIENTO_VACIO, id: `robot-${n}`, tipo: "mensaje", otro: "g-enero", autor: "r-leads", texto, at: aLas(hoy, hora), sinLeer: true });
+  return [
+    de(1, "09:05", "Lead nuevo: Carla Medina\nBoda, 120 personas, 20 de febrero\nPide una llamada hoy a las 6"),
+    de(2, "09:40", "Lead nuevo: Raúl Ortega\nReunión, 30 personas, 11 de enero\nSolo quiere el precio"),
+  ];
 }
 export function mensajesDeGrupos(hoy: string): Movimiento[] {
   const ayer = sumarDias(hoy, -1);

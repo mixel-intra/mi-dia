@@ -133,7 +133,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
     setCorrige(null);
     responde(m);
   };
-  const { yo, zona, hoy, nombre, corto, grupos, globos, porRevisar, recien, vistos, irAFicha, destacar, reaccionar, borrarMensaje, hacerPendiente } = useMundo();
+  const { yo, zona, hoy, nombre, corto, grupos, robots, globos, porRevisar, recien, vistos, irAFicha, destacar, reaccionar, borrarMensaje, hacerPendiente } = useMundo();
   const visto = ultimoVisto(lista, yo, vistos);
   const caja = useRef<HTMLDivElement>(null);
   const [alLlegar] = useState(() => new Set(lista.map((m) => m.id)));
@@ -335,6 +335,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
               <p className="n-escribe" key={`de-${p.clave}`} aria-hidden="true">
                 <Cara nombre={nombre(p.mensajes[0].autor)} chica />
                 {primero(nombre(p.mensajes[0].autor))}
+                {robots.robot(p.mensajes[0].autor) ? <u>Robot</u> : null}
               </p>
             ) : null,
             deCorrido(p),

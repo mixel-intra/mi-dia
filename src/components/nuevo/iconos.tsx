@@ -4,6 +4,8 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { leerPinta } from "@/lib/tablero/robots";
+import { Bichito } from "./Bichito";
 import { DibujoEtiqueta } from "../tablero/MarcaEtiqueta";
 import type { Etiqueta } from "@/lib/tablero/tipos";
 
@@ -137,11 +139,26 @@ export function iniciales(nombre: string): string {
 }
 
 /** La foto y el tono de cada quien, por nombre. */
-const Caras = createContext<ReadonlyMap<string, { tono: number; foto?: string; aqui?: boolean; ocupado?: string; estado?: string }>>(new Map());
+export interface DeCara {
+  tono: number;
+  foto?: string;
+  aqui?: boolean;
+  ocupado?: string;
+  estado?: string;
+  /** Es un robot: su avatar. */
+  robot?: string;
+}
+const Caras = createContext<ReadonlyMap<string, DeCara>>(new Map());
 export const DarCaras = Caras.Provider;
 
 export function Cara({ nombre, foto: propia, chica, vivo, sinEstado }: { nombre: string; foto?: string | null; chica?: boolean; /** Donde su estado ya se lee. */ sinEstado?: boolean; /** Con su punto: rojo si está en junta, verde si está en Mi día. */ vivo?: boolean }) {
   const suya = useContext(Caras).get(nombre);
+  if (suya?.robot !== undefined)
+    return (
+      <span className={`n-cara r${chica ? " s" : ""}`} aria-hidden="true">
+        <Bichito de={leerPinta(suya.robot, nombre)} />
+      </span>
+    );
   const foto = propia ?? suya?.foto;
   const cara = (
     <span className={`n-cara${chica ? " s" : ""}${suya && !foto ? " t" : ""}`} aria-hidden="true" style={(foto ? { backgroundImage: `url("${foto}")` } : suya ? { "--tono": suya.tono } : undefined) as CSSProperties}>
