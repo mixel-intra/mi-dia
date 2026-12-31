@@ -5,9 +5,10 @@ import { ALTO, ANCHO, CABEZA, cuadros, type Monito as Partes, type Pose } from "
 
 export function Monito({ de, px, pose, cabeza }: { de: Partes; px: number; pose?: Pose; /** Solo de los hombros para arriba. */ cabeza?: boolean }) {
   const alto = cabeza ? CABEZA + 1 : ALTO;
+  const lista = cuadros(de, pose);
   return (
     <svg className="n-pix" viewBox={`0 0 ${ANCHO} ${alto}`} width={ANCHO * px} height={alto * px} aria-hidden="true" shapeRendering="crispEdges">
-      {cuadros(de, pose).map(({ x, y, c }) => (
+      {(cabeza ? lista.filter((q) => q.y < alto && q.x >= 0 && q.x < ANCHO) : lista).map(({ x, y, c }) => (
         <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" style={{ fill: c }} />
       ))}
     </svg>

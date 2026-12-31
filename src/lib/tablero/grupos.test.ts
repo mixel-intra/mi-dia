@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ocupadoAhora, ratosOcupados, type Bloque, type Evento } from "./calendario";
 import { MOVIMIENTO_VACIO, partesDelChat, type Movimiento } from "./chats";
 import { arrobas, dichoHasta, dichoOcupado, enCalma, enLista, hastaCuando, lineaDeGrupo, meEtiqueta, nombreDelGrupo, partirArrobas, renglones, SIN_LADO, textoDeHecho } from "./grupos";
-import { ALTO, ANCHO, conParte, cuadros, CUERPO, escribirMonito, EXTRA, leerMonito, PARTES } from "./monito";
+import { alAzar, ALTO, ANCHO, BARBA, conParte, cuadros, DETALLE, escribirMonito, GORRO, leerMonito, LENTES, PARTES, SALE } from "./monito";
 import type { Persona } from "./tipos";
 
 const NOMBRES: Record<string, string> = { yo: "Eyder", ana: "Ana Ríos", luis: "Luis Peña", ana2: "Ana Soto" };
@@ -95,30 +95,50 @@ describe("en junta", () => {
   });
 });
 
-describe("tu monito", () => {
-  it("sale del id si nadie lo ha cambiado, con el cuerpo de siempre y sin extras", () => {
+describe("60 · tu monito", () => {
+  const liso = leerMonito("0-0-0-0-0-0", "x");
+
+  it("sale del id si nadie lo ha cambiado, con el cuerpo de siempre y sin accesorios", () => {
     expect(leerMonito(null, "ana")).toEqual(leerMonito("", "ana"));
-    expect([leerMonito(null, "ana")[CUERPO], leerMonito(null, "luis")[EXTRA]]).toEqual([0, 0]);
-    expect(leerMonito("1-2-3-4-5-6", "ana")).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(leerMonito(null, "ana")).toHaveLength(PARTES.length);
+    expect(leerMonito(null, "ana").slice(5).every((x) => x === 0)).toBe(true);
     // Algo que ya no existe no lo rompe.
     expect(leerMonito("0-9-0-0-0-0", "ana")).toEqual(leerMonito(null, "ana"));
     expect(leerMonito("1-2-3-4", "ana")).toEqual(leerMonito(null, "ana"));
-    expect(escribirMonito(conParte([0, 0, 0, 0, 0, 0], EXTRA, 3))).toBe("0-0-0-0-0-3");
+    const mio = conParte(conParte(liso, GORRO, 6), LENTES, 2);
+    expect(leerMonito(escribirMonito(mio), "ana")).toEqual(mio);
   });
 
-  it("todas las combinaciones de cuerpo, peinado, extra y pose caben en su cuadro", () => {
-    for (let c = 0; c < PARTES[CUERPO].opciones.length; c++)
-      for (let p = 0; p < PARTES[2].opciones.length; p++)
-        for (let e = 0; e < PARTES[EXTRA].opciones.length; e++)
-          for (const pose of ["pie", "duerme", "mesa"] as const) {
-            const l = cuadros([c, 0, p, 0, 0, e], pose);
-            expect(l.every((q) => q.x >= 0 && q.x < ANCHO && q.y >= 0 && q.y < ALTO)).toBe(true);
-            expect(new Set(l.map((q) => `${q.x}-${q.y}`)).size).toBe(l.length);
-          }
+  it("el que alguien ya había armado, de seis números, se ve igual", () => {
+    const antes = (extra: number) => leerMonito(`1-2-3-4-5-${extra}`, "ana");
+    expect(antes(0)).toEqual([1, 2, 3, 4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const es = (extra: number, parte: number) => PARTES[parte].opciones[antes(extra)[parte]];
+    expect([es(1, LENTES), es(2, LENTES), es(3, GORRO), es(4, GORRO), es(5, DETALLE), es(6, BARBA), es(7, GORRO)]).toEqual(["Lentes", "Lentes de sol", "Gorra", "Audífonos", "Aretes", "Barba", "Moño"]);
+  });
+
+  it("cada opción se ve distinta de las demás de su parte, y ninguna se sale de su lugar", () => {
+    PARTES.forEach(({ nombre, opciones }, parte) => {
+      const vistas = opciones.map((_, v) => cuadros(conParte(liso, parte, v)));
+      expect(new Set(vistas.map((l) => JSON.stringify(l))).size, nombre).toBe(opciones.length);
+    });
+  });
+
+  it("todo combina: ninguna mezcla se sale, se encima ni se queda sin color", () => {
+    let r = 7;
+    const azar = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 3000; i++) {
+      const m = PARTES.map((p) => Math.floor(azar() * p.opciones.length));
+      for (const pose of ["pie", "duerme", "mesa"] as const) {
+        const l = cuadros(m, pose);
+        if (!l.every((q) => q.c && q.x >= -SALE && q.x < ANCHO + SALE && q.y >= 0 && q.y < ALTO)) throw new Error(`${escribirMonito(m)} ${pose}`);
+        if (new Set(l.map((q) => `${q.x},${q.y}`)).size !== l.length) throw new Error(`encimado ${escribirMonito(m)}`);
+      }
+      expect(leerMonito(escribirMonito(alAzar(azar)), "x")).toHaveLength(PARTES.length);
+    }
   });
 
   it("cada pose se distingue", () => {
-    const m = [0, 0, 0, 0, 0, 0];
+    const m = liso;
     expect(new Set((["pie", "duerme", "mesa"] as const).map((p) => JSON.stringify(cuadros(m, p)))).size).toBe(3);
   });
 });

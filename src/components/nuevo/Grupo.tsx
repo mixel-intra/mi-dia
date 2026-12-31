@@ -6,7 +6,7 @@
 import { useRef, useState } from "react";
 import { archivosDelChat } from "@/lib/tablero/chats";
 import { COMO_ESTA, DIAS_DE_HISTORIAL, enLista, LARGO_DE_GRUPO, nombreDelGrupo, type Grupo } from "@/lib/tablero/grupos";
-import { conParte, EXTRA, leerMonito, type Monito as TipoMonito } from "@/lib/tablero/monito";
+import { conParte, GORRO, leerMonito, type Monito as TipoMonito } from "@/lib/tablero/monito";
 import { recortarFoto } from "../tablero/Configuracion";
 import { Cara, Icono } from "./iconos";
 import { useMundo } from "./mundo";
@@ -87,7 +87,7 @@ export function PanelElegir({ g }: { g?: Grupo }) {
 }
 
 /** En no molestar trae audífonos. */
-const conSus = (m: TipoMonito, como: string) => (como === COMO_ESTA.calma ? conParte(m, EXTRA, 4) : m);
+const conSus = (m: TipoMonito, como: string) => (como === COMO_ESTA.calma ? conParte(m, GORRO, 9) : m);
 
 export function PanelGrupo({ g }: { g: Grupo }) {
   const { yo, nombre, chat, gente, miMonito, miFoto, estaAqui, ocupado, ir, grupos, salirDelGrupo, alError } = useMundo();

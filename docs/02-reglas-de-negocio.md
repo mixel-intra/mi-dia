@@ -1198,3 +1198,16 @@ Casos de prueba (`supabase/pruebas/quitar-del-equipo.test.ts`):
 - Se quita a alguien con fichas, chats y grupos → su id no queda en ninguna tabla.
 - Una ficha entre otras dos personas → sigue igual.
 - Un correo que no existe → no borra nada. Desde la app → no se puede.
+
+## 60. Más para el avatar (31 dic 2026, decisión 312)
+
+- El avatar se arma con quince partes, en cuatro pestañas: Cara, Pelo, Ropa y Accesorios. Se combinan todas a la vez: gorra, lentes y barba ya no comparten lugar.
+- El dado arma uno al azar. Los accesorios salen pocas veces, para que se entienda.
+- El monito se queda a la vista mientras se recorren las opciones. Sin mascotas.
+- Quien ya tenía el suyo lo conserva igual. Lo nuevo se agrega al final de cada lista, porque se guarda el número de cada opción.
+- En la mesa (en junta o concentrado) no se ve lo de la mano ni lo de la espalda. En no molestar, los audífonos toman el lugar de lo que traiga en la cabeza.
+
+Casos de prueba (`grupos.test.ts`, `supabase/pruebas/grupos.test.ts`, `e2e/nuevo-grupos.escritorio.spec.ts`):
+- Uno de seis números, con lentes de sol → los conserva.
+- 3,000 mezclas en sus tres poses → ninguna se sale de su lugar ni se queda sin color.
+- Elijo lentes y luego gorra → trae las dos.

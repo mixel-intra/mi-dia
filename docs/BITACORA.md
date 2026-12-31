@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · Más para el avatar
+**Hecho:** quince partes en cuatro pestañas y un dado (`monito.ts`, `TuMonito` en `Ajustes.tsx`, `*_mas_avatar.sql`). Pruebas de unidad, base y navegador; vista a 1280 y 390 px, emulado.
+**Falta de esta fase:** verlo en un iPhone de verdad.
+**Decisiones tomadas:** 312.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicarlo cuando Eyder lo pida.
+
+---
+
 ## 2026-12-31 · Quitar a alguien del equipo
 **Hecho:** `privado.quitar_del_equipo(correo)` y su primera baja (`*_quitar_del_equipo.sql`), con prueba de que no queda rastro y de que lo de los demás sigue igual.
 **Falta de esta fase:** borrar su carpeta en Storage, a mano, desde Supabase.

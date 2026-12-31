@@ -273,6 +273,7 @@ describe("57 · El avatar", () => {
     await escribirComo(db, ana, "update public.users set avatar = '1-0-3-2-4-0' where id = $1", [ana]);
     await escribirComo(db, luis, "update public.users set avatar = '9-9-9-9-9-9' where id = $1", [ana]);
     expect(await consultarComo(db, luis, "select avatar from public.users where id = $1", [ana])).toEqual([{ avatar: "1-0-3-2-4-0" }]);
+    await escribirComo(db, ana, "update public.users set avatar = '0-1-10-3-4-1-0-7-15-11-2-3-7-9-5' where id = $1", [ana]);
     await expect(escribirComo(db, ana, "update public.users set avatar = 'hola' where id = $1", [ana])).rejects.toThrow();
   });
 });

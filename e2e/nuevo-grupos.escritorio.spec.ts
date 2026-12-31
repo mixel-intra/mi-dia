@@ -147,9 +147,19 @@ test("configuro mi avatar y mi estado dice hasta cuándo", async ({ page }) => {
   await expect(page.locator(".n-aj-hasta")).toHaveText("Se quita hoy a medianoche");
   await page.getByRole("radio", { name: "Una semana" }).click();
   await expect(page.locator(".n-aj-hasta")).toHaveText(/^Se quita el \S+ \d+ de \S+$/);
-  await page.getByRole("tab", { name: "Extra" }).click();
-  await page.getByRole("radio", { name: "Lentes", exact: true }).click();
-  await expect(page.getByRole("radio", { name: "Lentes", exact: true })).toBeChecked();
+  // Lentes y gorra a la vez: antes compartían lugar.
+  const lentes = page.getByRole("radio", { name: "Lentes", exact: true });
+  await lentes.click();
+  await expect(lentes).toBeChecked();
+  await page.getByRole("tab", { name: "Accesorios" }).click();
+  await page.getByRole("radio", { name: "Gorra", exact: true }).click();
+  await page.getByRole("tab", { name: "Cara" }).click();
+  await expect(lentes).toBeChecked();
+  const antes = await page.locator(".n-aj-yo > svg").innerHTML();
+  await page.getByRole("button", { name: "Uno al azar" }).click();
+  await expect.poll(() => page.locator(".n-aj-yo > svg").innerHTML()).not.toBe(antes);
+  const { violations } = await new AxeBuilder({ page }).include(".n-aj-mono").analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
 });
 
 test("sin fallas de accesibilidad en el grupo y su página", async ({ page }) => {

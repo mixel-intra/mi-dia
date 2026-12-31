@@ -340,6 +340,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 309 | **(31 dic) «En junta» sale solo del calendario principal de cada cuenta.** Los demás se ven, pero no me ponen en rojo. | En un calendario compartido hay juntas de otras personas. |
 | 310 | **(31 dic) 🎆 en un mensaje lanza fuegos artificiales en el chat, por fin de año.** Quien no estaba los ve al abrir el chat. | Lo pidió Eyder para el grupo de intra. Se quita a mano. |
 | 311 | **(31 dic) A quien deja el equipo se le borra con todo lo suyo, por migración.** Incluye las fichas que envió y las que le enviaron. Cambia la 74: el equipo ya no son seis. | Lo eligió Eyder sobre conservar el historial. Sin botón: pasa muy poco y no se deshace. |
+| 312 | **(31 dic) El avatar pasa de seis partes a quince, en cuatro pestañas y con un dado.** Sin mascotas. | El equipo pidió más opciones. Minecraft y Stardew Valley separan cara, pelo, ropa y accesorios; con un solo «Extra» no se podía traer gorra y lentes. | E |
 
 ## Referencias que se consultaron
 
