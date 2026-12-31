@@ -20,7 +20,16 @@ Formato de cada entrada:
 **Falta de esta fase:** nada.
 **Decisiones tomadas:** 286.
 **Dudas para Mixel o Eyder:** ninguna.
-**Siguiente paso:** publicar cuando Mixel lo pida.
+**Siguiente paso:** el de la entrada de abajo.
+
+---
+
+## 2026-12-30 · Las pruebas de navegador, repartidas
+**Hecho:** en GitHub, las 174 de `pnpm e2e` corren en cuatro máquinas a la vez. Comprobado que las cuatro partes suman todas, sin repetir.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 282.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** el de la entrada de abajo.
 
 ---
 
