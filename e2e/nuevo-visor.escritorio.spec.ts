@@ -44,7 +44,7 @@ test("cinco fotos seguidas van juntas; se recorren con flechas, tira y teclado",
   await expect(panel(page).locator(".n-mos")).toBeVisible();
 });
 
-test("al pasar encima de un archivo hay dos iconos: descargar sin abrir y los tres puntos con lo demás", async ({ page }) => {
+test("al pasar encima de un archivo se descarga sin abrir y, a un lado, lleva los mismos iconos que un texto", async ({ page }) => {
   await chatCon(page, /Ana Ríos/);
   await panel(page).getByLabel("Archivos para enviar").setInputFiles(pdf());
   await panel(page).getByRole("button", { name: "Enviar", exact: true }).click();
@@ -54,7 +54,9 @@ test("al pasar encima de un archivo hay dos iconos: descargar sin abrir y los tr
   await expect(bajar).toHaveCSS("opacity", "0");
   await m.locator(".n-pieza").hover();
   await expect(bajar).toHaveCSS("opacity", "1");
-  await expect(m.locator(".n-acs button")).toHaveCount(1);
+  // A un lado, lo mismo que en un mensaje de texto.
+  await expect(m.locator(".n-acs button")).toHaveCount(3);
+  for (const b of await m.locator(".n-acs button").all()) await expect(b).toHaveCSS("opacity", "1");
   await axe(page, "con descargar a la vista");
   const [baja] = await Promise.all([page.waitForEvent("download"), bajar.click()]);
   expect(baja.suggestedFilename()).toBe("Brief hotel.pdf");
@@ -65,12 +67,34 @@ test("al pasar encima de un archivo hay dos iconos: descargar sin abrir y los tr
   expect(otra.suggestedFilename()).toBe("Textos de la página.docx");
   await expect(visor(page)).toHaveCount(0);
   // Lo demás sigue ahí: reaccionar, responder y destacar.
-  await word.getByRole("button", { name: "Más del mensaje" }).click();
+  await word.locator(".n-pieza").hover();
+  await expect(word.getByRole("button", { name: "Responder" })).toBeVisible();
+  await word.getByRole("button", { name: "Reaccionar" }).click();
   await expect(page.getByRole("group", { name: "Reaccionar" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Responder" })).toBeVisible();
-  await page.getByRole("menuitem", { name: "Destacar" }).click();
+  await page.keyboard.press("Escape");
+  await word.locator(".n-pieza").hover();
+  await word.getByRole("button", { name: "Destacar", exact: true }).click();
   await expect(word.getByRole("button", { name: "Quitar de destacados" })).toBeVisible();
 });
+
+for (const ancho of [900, 1280, 1920])
+  test(`los iconos de una foto mía caben a un lado, a ${ancho} px`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await chatCon(page, /Ana Ríos/);
+    await panel(page).getByLabel("Archivos para enviar").setInputFiles("public/fondos/suave/nube-manana.jpg");
+    await panel(page).getByRole("button", { name: "Enviar", exact: true }).click();
+    const m = panel(page).locator(".n-g.yo", { has: page.locator(".n-img") }).last();
+    await m.locator(".n-pieza").hover();
+    const caja = (await panel(page).boundingBox())!;
+    const foto = (await m.locator(".n-pieza").boundingBox())!;
+    await expect(m.locator(".n-acs button")).toHaveCount(3);
+    for (const b of await m.locator(".n-acs button").all()) {
+      await expect(b).toHaveCSS("opacity", "1");
+      const r = (await b.boundingBox())!;
+      expect(r.x).toBeGreaterThanOrEqual(caja.x);
+      expect(r.x + r.width).toBeLessThanOrEqual(foto.x + 1);
+    }
+  });
 
 test("abierto en grande se reacciona, se destaca y se responde", async ({ page }) => {
   await chatCon(page, /Ana Ríos/);

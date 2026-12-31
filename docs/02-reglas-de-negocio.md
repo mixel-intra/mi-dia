@@ -999,7 +999,7 @@ Casos de prueba (`globos.test.ts`, `configuracion.test.ts`, `estado-y-globos.tes
 
 ## 50. Descargar desde el chat (29 dic 2026, decisión 257)
 
-- Al pasar encima de un archivo salen dos iconos, no más: descargar, sin abrirlo, y tres puntos con reaccionar, responder y destacar. Tocar el archivo abre la vista previa.
+- Al pasar encima de un archivo sale descargar sobre él, sin abrirlo, y a un lado lo mismo que en un mensaje de texto: destacar, reaccionar y responder (o los tres puntos, mientras se puede cambiar). En la cuadrícula de fotos no caben: ahí van descargar y los tres puntos con todo (decisión 276). Tocar el archivo abre la vista previa.
 - Abierto en grande ya hay espacio: arriba, junto a descargar, van reaccionar, responder y destacar. Responder cierra y deja listo el campo. Desde el perfil o los archivos de una ficha solo sale descargar.
 - Lo que no se puede ver aquí (Word, Excel) se descarga al tocarlo.
 - En el teléfono no hay «pasar encima»: se toca, se abre y ahí está descargar.

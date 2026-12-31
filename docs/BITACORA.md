@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Los mismos iconos en fotos y archivos
+**Hecho:** al pasar encima de una foto o un archivo salen a un lado estrella, emoji y responder o tres puntos, como en el texto; descargar sigue encima (`Platica.tsx`).
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 276 (cambia la 257).
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** la conexión de calendarios.
+
+---
+
 ## 2026-12-30 · La campana y lo que viene no se mueven
 **Hecho:** al abrir Chats, lo que viene se queda a la vista y la campana en su lugar (`calendario.css`). Al abrir una ficha tampoco se mueven.
 **Falta de esta fase:** nada.
