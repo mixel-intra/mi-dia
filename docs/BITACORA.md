@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Flechas de Chats y horas en mi chat
+**Hecho:** la flecha de Chats va en la orilla derecha en la computadora, la de mis temas apunta arriba o abajo, y mi chat dice la hora bajo cada grupo de mensajes.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 284.
+**Dudas para Mixel o Eyder:** grupos, no molestar, «En junta» y fin de año van en una muestra aparte.
+**Siguiente paso:** lo que Eyder elija de la muestra.
+
+---
+
 ## 2026-12-30 · Festivos y lo de todo el día, en el detalle
 **Hecho:** lo de todo el día o de varios días dice «Evento» en vez de «Junta», y los calendarios que solo se pueden ver (días festivos) ya no ofrecen «Cambiarla en Google». Visto antes con el calendario real de Mixel; con pruebas de unidad, de base y de navegador.
 **Falta de esta fase:** nada.
