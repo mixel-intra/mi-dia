@@ -168,7 +168,7 @@ import { ListaChats } from "../nuevo/ListaChats";
 import { TuChat } from "../nuevo/TuChat";
 import { Fiesta, Recuerdo, useSorpresa, Visita } from "../nuevo/Sorpresa";
 import { Calendario, LoQueViene, MandoCalendario, type Vistazo } from "../nuevo/Calendario";
-import { mesDe, semanaDe, tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
+import { mesDe, queEs, semanaDe, tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
 import { useCalendario } from "./useCalendario";
 import type { MisFechas } from "@/lib/tablero/sorpresas";
 import { useTuChat, type Guardando } from "./useTuChat";
@@ -2884,7 +2884,7 @@ export function Tablero({
     if (p.k === "archivos") return { nombre: "Fotos y archivos", desde: "Fotos y archivos", que: <PanelArchivos otro={p.id} /> };
     if (p.k === "junta") {
       const e = cal.juntas.find((x) => x.id === p.id);
-      return e ? { nombre: "Junta", desde: "Junta", que: <PanelJunta e={e} /> } : null;
+      return e ? { nombre: queEs(e), desde: queEs(e), que: <PanelJunta e={e} /> } : null;
     }
     if (p.k === "archivo") return { nombre: "Archivo", desde: "Archivo", que: <PanelArchivo /> };
     if (p.k === "guardada") {

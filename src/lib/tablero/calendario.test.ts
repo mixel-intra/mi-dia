@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ajustar, avisaAntes, chocaCon, cuandoEsLaJunta, deCerca, diasDe, encabeza, eventosDeBloques, falta, hueco, libres, loQueViene, mesDe, mover, primerHueco, renglones, semanaDe, seVe, tituloDe, type Evento } from "./calendario";
+import { ajustar, avisaAntes, chocaCon, cuandoEsLaJunta, deCerca, diasDe, encabeza, eventosDeBloques, falta, hueco, libres, loQueViene, mesDe, mover, primerHueco, queEs, renglones, semanaDe, seVe, tituloDe, type Evento } from "./calendario";
 
 // docs/02, sección 54. Hoy es miércoles 30 de diciembre de 2026.
 const HOY = "2026-12-30";
@@ -81,6 +81,12 @@ describe("54 · El detalle de una junta", () => {
     expect(cuandoEsLaJunta(ev(720, 810), HOY)).toEqual({ cuando: "Hoy, 12:00 a 13:30", dura: "1 h 30 min" });
     expect(cuandoEsLaJunta(ev(1320, 1440, "Cena", "2027-01-04"), HOY)).toEqual({ cuando: "Lunes 4 de enero, 22:00 a 0:00", dura: "2 h" });
     expect(cuandoEsLaJunta({ ...ev(0, 1440, "Festivo", "2026-12-31"), todo: true }, HOY)).toEqual({ cuando: "Mañana", dura: "Todo el día" });
+  });
+
+  it("lo de todo el día o de varios días es un evento, no una junta", () => {
+    expect(queEs(ev(720, 780))).toBe("Junta");
+    expect(queEs({ ...ev(0, 1440), todo: true })).toBe("Evento");
+    expect(queEs({ ...ev(1320, 1440), detalle: { dura: { del: HOY, de: 1320, al: "2026-12-31", a: 60 } } })).toBe("Evento");
   });
 
   it("si dura más de un día, dice los dos", () => {

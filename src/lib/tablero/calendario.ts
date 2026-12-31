@@ -163,6 +163,9 @@ export function falta(min: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
 }
 
+/** Lo de todo el día o de varios días (un festivo, un viaje) no es una junta. */
+export const queEs = (e: Evento) => (e.todo || e.detalle?.dura ? "Evento" : "Junta");
+
 /** De cuándo a cuándo es una junta, con todas sus letras, y cuánto dura. */
 export function cuandoEsLaJunta(e: Evento, hoy: string): { cuando: string; dura: string } {
   const largo = (dia: string) => (dia === hoy || dia === sumarDias(hoy, 1) ? cuandoEs(dia, hoy) : `${cuandoEs(dia, hoy)} de ${nombreDelMes(dia)}`);

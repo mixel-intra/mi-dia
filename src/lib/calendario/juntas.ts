@@ -94,7 +94,7 @@ function ratosDe(e: EventoGoogle, zona: string): { dia: string; de: number; a: n
 }
 
 /** Una junta de Google, un evento por cada día que toca. Lo que rechacé o ya se canceló no sale. */
-export function aEventos(e: EventoGoogle, cal: { id: string; color: string; soloOcupado?: boolean; avisos?: readonly number[] }, zona: string): Evento[] {
+export function aEventos(e: EventoGoogle, cal: { id: string; color: string; soloOcupado?: boolean; soloVer?: boolean; avisos?: readonly number[] }, zona: string): Evento[] {
   if (e.status === "cancelled" || e.eventType === "workingLocation") return [];
   if (e.attendees?.some((x) => x.self && x.responseStatus === "declined")) return [];
   const titulo = e.summary?.trim() || (cal.soloOcupado || e.visibility === "private" ? "Ocupado" : "Sin título");
@@ -112,7 +112,8 @@ export function aEventos(e: EventoGoogle, cal: { id: string; color: string; solo
     ...(r.de === 0 && r.a === 1440 ? { todo: true as const } : {}),
     ...(e.transparency === "transparent" ? { libre: true as const } : {}),
     ...(liga ? { liga } : {}),
-    ...(e.htmlLink?.startsWith("https://") ? { url: e.htmlLink } : {}),
+    // La liga es para cambiarla: en un calendario que solo puedo ver (días festivos) no lleva a nada.
+    ...(!cal.soloVer && e.htmlLink?.startsWith("https://") ? { url: e.htmlLink } : {}),
     ...(Object.keys(detalle).length ? { detalle } : {}),
   }));
 }

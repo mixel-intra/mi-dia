@@ -70,6 +70,16 @@ test("picar una junta abre su detalle en Mi día, desde la semana y desde el dí
   await expect(panel).toHaveCount(0);
 });
 
+test("lo de todo el día se llama evento, no junta", async ({ page }) => {
+  await abrir(page, "&juntas");
+  await alCalendario(page);
+  await page.getByRole("button", { name: "Todo el día Cumpleaños de Ana" }).click();
+  const panel = page.getByRole("complementary", { name: "Evento", exact: true });
+  await expect(panel.getByRole("heading", { name: "Cumpleaños de Ana" })).toBeVisible();
+  await expect(panel).toContainText("Todo el día");
+  await expect(panel.getByRole("link", { name: "Cambiarlo en Google" })).toBeVisible();
+});
+
 test("en un monitor grande, con el detalle abierto siguen a la vista los siete días y el mando", async ({ page }) => {
   await page.setViewportSize({ width: 2400, height: 1200 });
   await abrir(page, "&juntas");
