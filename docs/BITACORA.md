@@ -18,9 +18,45 @@ Formato de cada entrada:
 ## 2026-12-30 · Aire a los lados
 **Hecho:** la ventana deja más aire a los lados desde 1500 px de pantalla (`--n-l` en `nuevo.css`), con sus pruebas en `e2e/nuevo-ancho.escritorio.spec.ts`.
 **Falta de esta fase:** nada.
-**Decisiones tomadas:** 276.
+**Decisiones tomadas:** 284.
 **Dudas para Mixel o Eyder:** ninguna.
 **Siguiente paso:** publicar cuando Mixel lo pida.
+
+---
+
+## 2026-12-30 · Festivos y lo de todo el día, en el detalle
+**Hecho:** lo de todo el día o de varios días dice «Evento» en vez de «Junta», y los calendarios que solo se pueden ver (días festivos) ya no ofrecen «Cambiarla en Google». Visto antes con el calendario real de Mixel; con pruebas de unidad, de base y de navegador.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** ninguna.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** Outlook e iCloud.
+
+---
+
+## 2026-12-30 · El detalle de una junta, en Mi día
+**Hecho:** picar una junta abre su detalle en el panel, con todo lo que Google da de ella (`detalle.ts`, `PanelJunta.tsx`). En monitores grandes el calendario le hace lugar al panel. `/privacidad` ya dice todo lo que se lee. Con pruebas de unidad y de navegador en computadora y teléfono.
+**Falta de esta fase:** verlo con juntas reales, ya publicado.
+**Decisiones tomadas:** 283 (cambia la 279 en que ya no se abren en Google).
+**Dudas para Mixel o Eyder:** si «Cambiarla en Google», hasta abajo, se queda o se quita.
+**Siguiente paso:** Outlook e iCloud.
+
+---
+
+## 2026-12-30 · Los mismos iconos en fotos y archivos
+**Hecho:** al pasar encima de una foto o un archivo salen a un lado estrella, emoji y responder o tres puntos, como en el texto; descargar sigue encima (`Platica.tsx`).
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 276 (cambia la 257).
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** la conexión de calendarios.
+
+---
+
+## 2026-12-30 · Conectar Google Calendar
+**Hecho:** cada quien conecta una o varias cuentas de Google desde el calendario o en Configuración. Sus juntas salen en Mi día, cuentan para lo que viene y para los choques, y «Entrar» sale 5 minutos antes. Lo que se aparta se guarda en Google y se mantiene igual de los dos lados. Ya no hay juntas de ejemplo. Probado con un Google simulado, incluida una prueba de punta a punta contra las migraciones (`calendario-completo.test.ts`). El proyecto de Google ya está dado de alta y en producción, y `/privacidad` dice qué se hace con los calendarios.
+**Falta de esta fase:** guardar los dos secretos (`despliegue.md`) y probarlo con una cuenta real. Outlook e iCloud.
+**Decisiones tomadas:** 277 a 281.
+**Dudas para Mixel o Eyder:** cuál sigue y si se pide la verificación de Google (`10`, B18).
+**Siguiente paso:** poner los secretos, publicar y conectar una cuenta real.
 
 ---
 

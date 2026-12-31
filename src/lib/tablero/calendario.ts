@@ -18,24 +18,89 @@ export function esBloque(b: unknown): b is Bloque {
   return typeof x === "object" && x !== null && typeof x.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.dia) && !Number.isNaN(Date.parse(x.dia)) && esMinuto(x.de) && esMinuto(x.a) && x.de < x.a;
 }
 
-export type Cual = "trabajo" | "personal" | "apartado";
 export interface Evento {
   id: string;
   dia: string;
   de: number;
   a: number;
   titulo: string;
-  cual: Cual;
+  /** El color es señal: de qué calendario viene. */
+  color: string;
+  /** Su calendario. Lo apartado no lleva. */
+  cal?: string;
   /** Si es tiempo apartado, para qué pendiente. */
   fichaId?: string;
+  /** De todo el día: se ve, pero no tiene hora ni ocupa el día. */
+  todo?: true;
+  /** Marcada como «Disponible»: no choca con nada. */
+  libre?: true;
+  /** La de la videollamada. */
+  liga?: string;
+  /** Para cambiarla en su calendario. */
+  url?: string;
+  detalle?: Detalle;
+}
+export interface Invitado {
+  nombre: string;
+  correo?: string;
+  va: "si" | "no" | "talvez" | "sin";
+  yo?: true;
+  organiza?: true;
+  opcional?: true;
+  /** Lo que escribió al responder. */
+  dice?: string;
+}
+/** Lo demás que se sabe de una junta. */
+export interface Detalle {
+  lugar?: string;
+  /** La descripción, en texto. */
+  notas?: string;
+  organiza?: string;
+  invitados?: Invitado[];
+  /** Cuántos invitados más no caben en la lista. */
+  faltan?: number;
+  archivos?: { nombre: string; url: string }[];
+  /** Para entrar por teléfono. */
+  telefono?: { dice: string; marcar: string; pin?: string };
+  /** La de la videollamada. */
+  clave?: string;
+  /** Minutos antes en que avisa su calendario. */
+  avisos?: number[];
+  repite?: true;
+  privada?: true;
+  porConfirmar?: true;
+  /** Si dura más de un día, de cuándo a cuándo. */
+  dura?: { del: string; de: number; al: string; a: number };
+}
+export const COLOR_APARTADO = "#7db7ff";
+
+/** Una cuenta conectada. */
+export interface Cuenta {
+  id: string;
+  correo: string;
+  /** Su calendario dejó de dar permiso: hay que volver a conectarla. */
+  falla: boolean;
+  /** En ella se guarda lo que aparto. */
+  guarda: boolean;
+}
+/** Lo que llega de los calendarios conectados. */
+export interface Agenda {
+  /** Se pueden conectar calendarios. */
+  ofrece: boolean;
+  cuentas: Cuenta[];
+  calendarios: { id: string; nombre: string; color: string }[];
+  eventos: Evento[];
+  apartados: Bloque[];
 }
 
-/** El color de un calendario es señal: de cuál viene. */
-export const CALENDARIOS: Record<Cual, { nombre: string; color: string }> = {
-  trabajo: { nombre: "Trabajo", color: "#7db7ff" },
-  personal: { nombre: "Personal", color: "#f0a57e" },
-  apartado: { nombre: "Apartado", color: "#7db7ff" },
-};
+/** Los días que siempre se tienen a la mano: esta semana, y hasta pasado mañana. */
+export function deCerca(hoy: string): { desde: string; hasta: string } {
+  const [lunes, domingo, pasado] = [semanaDe(hoy)[0], semanaDe(hoy)[6], sumarDias(hoy, 2)];
+  return { desde: lunes, hasta: domingo > pasado ? domingo : pasado };
+}
+export function diasDe(desde: string, hasta: string): string[] {
+  return Array.from({ length: diasEntre(desde, hasta) + 1 }, (_, i) => sumarDias(desde, i));
+}
 
 export type Zoom = "dia" | "semana" | "mes";
 export const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"] as const;
@@ -98,13 +163,39 @@ export function falta(min: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
 }
 
+/** Lo de todo el día o de varios días (un festivo, un viaje) no es una junta. */
+export const queEs = (e: Evento) => (e.todo || e.detalle?.dura ? "Evento" : "Junta");
+
+/** De cuándo a cuándo es una junta, con todas sus letras, y cuánto dura. */
+export function cuandoEsLaJunta(e: Evento, hoy: string): { cuando: string; dura: string } {
+  const largo = (dia: string) => (dia === hoy || dia === sumarDias(hoy, 1) ? cuandoEs(dia, hoy) : `${cuandoEs(dia, hoy)} de ${nombreDelMes(dia)}`);
+  const bajo = (dia: string) => largo(dia).toLowerCase();
+  const x = e.detalle?.dura;
+  if (x) {
+    const dias = diasEntre(x.del, x.al) + 1;
+    if (e.todo && x.de === 0 && x.a === 1440) return { cuando: `${largo(x.del)} a ${bajo(x.al)}`, dura: `${dias} días` };
+    const min = (dias - 1) * 1440 + x.a - x.de;
+    // Si acaba a medianoche, ya es otro día.
+    const [al, a] = x.a === 1440 ? [sumarDias(x.al, 1), 0] : [x.al, x.a];
+    return { cuando: `${largo(x.del)}, ${hora(x.de)}, a ${bajo(al)}, ${hora(a)}`, dura: min % 1440 ? falta(min) : `${min / 1440} ${min === 1440 ? "día" : "días"}` };
+  }
+  if (e.todo) return { cuando: largo(e.dia), dura: "Todo el día" };
+  return { cuando: `${largo(e.dia)}, ${hora(e.de)} a ${hora(e.a % 1440)}`, dura: falta(e.a - e.de) };
+}
+
+export function avisaAntes(min: number): string {
+  if (!min) return "Al empezar";
+  return min % 1440 ? `${falta(min)} antes` : `${min / 1440} ${min === 1440 ? "día" : "días"} antes`;
+}
+
 export const yaPaso = (e: { dia: string; a: number }, hoy: string, ahora: number) => e.dia < hoy || (e.dia === hoy && e.a <= ahora);
 
-/** Lo de un día, en orden, con sus ratos libres (de una hora o más, y solo de aquí en adelante) y la raya de ahora. */
+/** Lo de un día, en orden: arriba lo de todo el día, y luego cada cosa con sus ratos libres (de una hora o más, y solo de aquí en adelante) y la raya de ahora. */
 export type Renglon = { evento: Evento } | { libre: string } | { ahora: number };
 export function renglones(eventos: readonly Evento[], dia: string, hoy: string, ahora: number): Renglon[] {
-  const lista = eventos.filter((e) => e.dia === dia).sort((x, y) => x.de - y.de || x.a - y.a);
-  const r: Renglon[] = [];
+  const suyos = eventos.filter((e) => e.dia === dia);
+  const lista = suyos.filter((e) => !e.todo).sort((x, y) => x.de - y.de || x.a - y.a);
+  const r: Renglon[] = suyos.filter((e) => e.todo).map((evento) => ({ evento }));
   let fin = dia === hoy ? ahora : (lista[0]?.de ?? 0);
   let puesta = dia !== hoy;
   for (const e of lista) {
@@ -129,18 +220,27 @@ export function encabeza(eventos: readonly Evento[], dia: string, hoy: string, a
     const s = queSigue(eventos, hoy, ahora);
     return s ? { arriba: `En ${falta(s.de - ahora)}`, grande: s.titulo } : { arriba: nombreDelDia(hoy), grande: "Ya no tienes nada" };
   }
-  const l = eventos.filter((e) => e.dia === dia).sort((x, y) => x.de - y.de);
+  const l = eventos.filter((e) => e.dia === dia && !e.todo).sort((x, y) => x.de - y.de);
   if (!l.length) return { arriba: nombreDelDia(dia), grande: "Día libre" };
   return { arriba: dia < hoy ? "Ya pasó" : `Empiezas a las ${hora(l[0].de)}`, grande: l.length === 1 ? l[0].titulo : `${l.length} cosas` };
 }
 
 // ── Lo que viene ──
 
-/** Desde una hora antes: cuánto falta y qué tan llena va la raya (vacía a la hora, llena al empezar). */
-export function loQueViene(eventos: readonly Evento[], hoy: string, ahora: number): { evento: Evento; falta: number; lleno: number } | null {
-  const e = queSigue(eventos, hoy, ahora);
+/** Cuánto antes se puede entrar, y cuánto sigue a la mano ya que empezó. */
+const ENTRA = 5;
+const TARDE = 10;
+/**
+ * Desde una hora antes: cuánto falta y qué tan llena va la raya (vacía a la hora, llena al empezar).
+ * Con videollamada, `entrar` desde 5 minutos antes y hasta 10 después de empezar, por si voy tarde.
+ */
+export function loQueViene(eventos: readonly Evento[], hoy: string, ahora: number): { evento: Evento; falta: number; lleno: number; entrar?: string } | null {
+  const sigue = queSigue(eventos, hoy, ahora);
+  const empezo = eventos.filter((x) => x.dia === hoy && x.liga && !x.todo && x.de <= ahora && ahora < Math.min(x.a, x.de + TARDE)).sort((x, y) => y.de - x.de)[0];
+  const e = empezo && !(sigue && sigue.de - ahora <= ENTRA) ? empezo : sigue;
   if (!e || e.de - ahora > 60) return null;
-  return { evento: e, falta: e.de - ahora, lleno: Math.max(6, Math.round(100 - ((e.de - ahora) / 60) * 100)) };
+  const falta = Math.max(0, e.de - ahora);
+  return { evento: e, falta, lleno: Math.max(6, Math.round(100 - (falta / 60) * 100)), ...(e.liga && falta <= ENTRA ? { entrar: e.liga } : {}) };
 }
 
 // ── Apartar tiempo ──
@@ -177,28 +277,6 @@ export function ajustar(r: Rato, cambio: number, largo: boolean): Rato {
 export function eventosDeBloques(bloques: readonly Bloque[], titulo: (fichaId: string) => string | undefined): Evento[] {
   return bloques.flatMap((b) => {
     const t = titulo(b.fichaId);
-    return t ? [{ id: `b-${b.fichaId}`, dia: b.dia, de: b.de, a: b.a, titulo: t, cual: "apartado" as const, fichaId: b.fichaId }] : [];
-  });
-}
-
-// ── Juntas de ejemplo ──
-// Hasta que se conecte el calendario de cada quien (docs/10, B18). Siempre van marcadas como ejemplo,
-// no cuentan para «lo que viene» ni para los choques.
-
-const E = (de: number, a: number, titulo: string, cual: Cual) => ({ de: de * 60, a: a * 60, titulo, cual });
-const SEMANA = [
-  [E(9, 10, "Junta semanal", "trabajo"), E(12, 13.5, "Revisión de propuesta", "trabajo"), E(18, 19, "Gimnasio", "personal")],
-  [E(10, 11.5, "Plan del mes", "trabajo"), E(16, 17, "Entrevista", "trabajo")],
-  [E(8, 9, "Desayuno", "personal"), E(10, 11, "Avance de proyecto", "trabajo"), E(12, 13, "Junta con cliente", "trabajo"), E(16, 17.5, "Cierre de mes", "trabajo")],
-  [E(9, 10, "Pagos", "trabajo"), E(13, 14, "Comida de equipo", "trabajo"), E(20, 22, "Cena", "personal")],
-  [E(11, 12, "Junta de equipo", "trabajo"), E(17, 18, "Llamada", "personal")],
-  [E(9, 11, "Bici", "personal"), E(14, 16.5, "Comida familiar", "personal")],
-  [E(18, 19.5, "Cine", "personal")],
-] as const;
-
-export function juntasDeEjemplo(dias: readonly string[]): Evento[] {
-  return dias.flatMap((dia) => {
-    const semana = Math.floor(diasEntre("2024-01-01", dia) / 7);
-    return SEMANA[diaDeSemana(dia)].map((e, k) => ({ ...e, id: `ej-${dia}-${k}`, dia })).filter((_, k) => (semana + diaDeSemana(dia) + k * 2) % 5 !== 0);
+    return t ? [{ id: `b-${b.fichaId}`, dia: b.dia, de: b.de, a: b.a, titulo: t, color: COLOR_APARTADO, fichaId: b.fichaId }] : [];
   });
 }

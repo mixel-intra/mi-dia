@@ -1,14 +1,17 @@
 "use client";
 
-// Las secciones de Configuración del diseño nuevo (docs/02, sección 49): Perfil, Chat y Notificaciones.
+// Las secciones de Configuración del diseño nuevo (docs/02, sección 49): Perfil, Chat, Notificaciones y
+// Calendario.
 
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { DURACIONES, MAX_ESTADO, MAX_PUESTO, preguntaDelDia, type Perfil } from "@/lib/tablero/configuracion";
 import { COLORES_GLOBO, conColor, escribirGlobos, leerGlobos, pintaDe, vestirGlobos, type Lado } from "@/lib/tablero/globos";
 import { CLAVES_NUEVO } from "@/lib/tablero/nuevo";
 import { useGuardado } from "../tablero/useGuardado";
+import type { CalendarioMundo } from "../tablero/useCalendario";
 import type { Notificaciones } from "../tablero/useNotificaciones";
 import { Horario } from "./AjusteNotificaciones";
+import { CONECTAR_GOOGLE } from "./Calendario";
 
 type Tema = "claro" | "oscuro";
 type DePerfil = { perfil: Perfil; alPerfil: (c: Partial<Perfil>) => void };
@@ -167,6 +170,42 @@ export function AjusteAvisos({ estado, alternar, horario, ponerHorario }: Notifi
         {nota ? null : <button type="button" className="n-sw" role="switch" aria-checked={estado === "si"} aria-labelledby="n-aj-recibir" onClick={alternar} />}
       </div>
       {estado === "si" && horario !== undefined ? <Horario horario={horario} poner={ponerHorario} /> : null}
+    </div>
+  );
+}
+
+export function AjusteCalendario({ conexion, desconectar, guardarEn }: CalendarioMundo) {
+  const cuentas = conexion?.cuentas ?? [];
+  return (
+    <div className="pane n-aj-cal">
+      {cuentas.length ? (
+        <ul>
+          {cuentas.map((c) => (
+            <li key={c.id}>
+              <span>
+                <b>{c.correo}</b>
+                {c.falla ? (
+                  <small className="mal">Google ya no la deja ver. Vuelve a conectarla.</small>
+                ) : cuentas.length === 1 || c.guarda ? (
+                  <small>Aquí se guarda lo que apartas</small>
+                ) : (
+                  <button type="button" onClick={() => guardarEn(c.id)}>
+                    Guardar aquí lo que aparto
+                  </button>
+                )}
+              </span>
+              <button type="button" className="n-aj-quita" aria-label={`Quitar ${c.correo}`} onClick={() => desconectar(c.id)}>
+                Quitar
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Tus juntas salen en Mi día, y lo que apartas se guarda en tu calendario. Solo tú las ves.</p>
+      )}
+      <a className="n-bt" href={CONECTAR_GOOGLE}>
+        {cuentas.some((c) => c.falla) ? "Volver a conectar" : cuentas.length ? "Conectar otra cuenta" : "Conectar Google"}
+      </a>
     </div>
   );
 }

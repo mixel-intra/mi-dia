@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ajustar, chocaCon, encabeza, eventosDeBloques, falta, hueco, juntasDeEjemplo, libres, loQueViene, mesDe, mover, primerHueco, renglones, semanaDe, seVe, tituloDe, type Evento } from "./calendario";
+import { ajustar, avisaAntes, chocaCon, cuandoEsLaJunta, deCerca, diasDe, encabeza, eventosDeBloques, falta, hueco, libres, loQueViene, mesDe, mover, primerHueco, queEs, renglones, semanaDe, seVe, tituloDe, type Evento } from "./calendario";
 
 // docs/02, sección 54. Hoy es miércoles 30 de diciembre de 2026.
 const HOY = "2026-12-30";
-const ev = (de: number, a: number, titulo = "Junta", dia = HOY): Evento => ({ id: `${dia}-${de}`, dia, de, a, titulo, cual: "trabajo" });
+const ev = (de: number, a: number, titulo = "Junta", dia = HOY): Evento => ({ id: `${dia}-${de}`, dia, de, a, titulo, color: "#7db7ff" });
 
 describe("53 · Calendario", () => {
   it("la semana empieza en lunes y el mes trae semanas completas", () => {
@@ -52,6 +52,53 @@ describe("53 · Calendario", () => {
     expect(loQueViene(l, HOY, 690)).toMatchObject({ falta: 30, lleno: 50 });
     expect(loQueViene(l, HOY, 720)).toBeNull();
   });
+
+  it("con videollamada se puede entrar desde 5 minutos antes y hasta 10 después de empezar", () => {
+    const l = [{ ...ev(720, 780), liga: "https://meet.google.com/a" }, ev(735, 800, "Otra")];
+    expect(loQueViene(l, HOY, 714)?.entrar).toBeUndefined();
+    expect(loQueViene(l, HOY, 715)).toMatchObject({ falta: 5, entrar: "https://meet.google.com/a" });
+    expect(loQueViene(l, HOY, 729)).toMatchObject({ falta: 0, lleno: 100, entrar: "https://meet.google.com/a" });
+    // La que ya casi empieza le gana a la que ya empezó.
+    expect(loQueViene(l, HOY, 730)).toMatchObject({ falta: 5, evento: { titulo: "Otra" } });
+  });
+
+  it("lo de todo el día va arriba y no cuenta como ocupado", () => {
+    const l = [ev(720, 780), { ...ev(0, 1440, "Festivo"), todo: true as const }];
+    expect(renglones(l, HOY, HOY, 680).map((r) => ("evento" in r ? r.evento.titulo : "libre" in r ? r.libre : "ahora"))).toEqual(["Festivo", "ahora", "Junta"]);
+    expect(encabeza(l.map((e) => ({ ...e, dia: "2026-12-31" })), "2026-12-31", HOY, 680)).toEqual({ arriba: "Empiezas a las 12:00", grande: "Junta" });
+    expect(loQueViene([l[1]], HOY, 0)).toBeNull();
+  });
+
+  it("siempre se tienen a la mano esta semana y hasta pasado mañana", () => {
+    expect(deCerca(HOY)).toEqual({ desde: "2026-12-28", hasta: "2027-01-03" });
+    expect(deCerca("2027-01-03")).toEqual({ desde: "2026-12-28", hasta: "2027-01-05" });
+    expect(diasDe("2026-12-30", "2027-01-01")).toEqual(["2026-12-30", "2026-12-31", "2027-01-01"]);
+  });
+});
+
+describe("54 · El detalle de una junta", () => {
+  it("dice de cuándo a cuándo es y cuánto dura", () => {
+    expect(cuandoEsLaJunta(ev(720, 810), HOY)).toEqual({ cuando: "Hoy, 12:00 a 13:30", dura: "1 h 30 min" });
+    expect(cuandoEsLaJunta(ev(1320, 1440, "Cena", "2027-01-04"), HOY)).toEqual({ cuando: "Lunes 4 de enero, 22:00 a 0:00", dura: "2 h" });
+    expect(cuandoEsLaJunta({ ...ev(0, 1440, "Festivo", "2026-12-31"), todo: true }, HOY)).toEqual({ cuando: "Mañana", dura: "Todo el día" });
+  });
+
+  it("lo de todo el día o de varios días es un evento, no una junta", () => {
+    expect(queEs(ev(720, 780))).toBe("Junta");
+    expect(queEs({ ...ev(0, 1440), todo: true })).toBe("Evento");
+    expect(queEs({ ...ev(1320, 1440), detalle: { dura: { del: HOY, de: 1320, al: "2026-12-31", a: 60 } } })).toBe("Evento");
+  });
+
+  it("si dura más de un día, dice los dos", () => {
+    const viaje = (de: number, a: number, al = "2027-01-02") => ({ ...ev(0, 1440), detalle: { dura: { del: HOY, de, al, a } } });
+    expect(cuandoEsLaJunta({ ...viaje(0, 1440), todo: true }, HOY)).toEqual({ cuando: "Hoy a sábado 2 de enero", dura: "4 días" });
+    expect(cuandoEsLaJunta(viaje(1320, 60, "2026-12-31"), HOY)).toEqual({ cuando: "Hoy, 22:00, a mañana, 1:00", dura: "3 h" });
+    expect(cuandoEsLaJunta(viaje(600, 1440), HOY)).toEqual({ cuando: "Hoy, 10:00, a domingo 3 de enero, 0:00", dura: "86 h" });
+  });
+
+  it("los avisos se leen", () => {
+    expect([0, 10, 60, 90, 1440, 2880].map(avisaAntes)).toEqual(["Al empezar", "10 min antes", "1 h antes", "1 h 30 min antes", "1 día antes", "2 días antes"]);
+  });
 });
 
 describe("53 · Apartar tiempo", () => {
@@ -77,12 +124,6 @@ describe("53 · Apartar tiempo", () => {
 
   it("lo apartado se llama como su pendiente; si ya no está, no sale", () => {
     const b = { fichaId: "f", dia: HOY, de: 600, a: 660 };
-    expect(eventosDeBloques([b, { ...b, fichaId: "x" }], (id) => (id === "f" ? "Propuesta" : undefined))).toMatchObject([{ titulo: "Propuesta", cual: "apartado" }]);
-  });
-
-  it("los ejemplos son siempre los mismos y no se repiten", () => {
-    const l = juntasDeEjemplo(mesDe(HOY));
-    expect(l).toEqual(juntasDeEjemplo(mesDe(HOY)));
-    expect(new Set(l.map((e) => e.id)).size).toBe(l.length);
+    expect(eventosDeBloques([b, { ...b, fichaId: "x" }], (id) => (id === "f" ? "Propuesta" : undefined))).toMatchObject([{ titulo: "Propuesta", fichaId: "f" }]);
   });
 });

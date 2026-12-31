@@ -195,7 +195,8 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
     window.addEventListener("pointercancel", fin);
   };
 
-  const burbuja = (m: Movimiento) => {
+  /** `junta`: va en la cuadrícula de fotos, donde solo caben descargar y los tres puntos. */
+  const burbuja = (m: Movimiento, junta = false) => {
     const mio = m.autor === yo;
     const cita = citaDe(m, lista);
     const nueva = !alLlegar.has(m.id) && (!mio || m.id.startsWith("tmp-"));
@@ -240,9 +241,9 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
         ) : null}
         {enCamino ? null : (
           <span className="n-acs" onClick={(e) => e.stopPropagation()}>
-            {/* Lo mío, mientras se puede cambiar: los tres puntos traen también «Responder». En un
-                archivo traen todo: ya lleva encima el de descargar. */}
-            {archivo || puedoCambiar(m, yo, new Date().getTime()) ? (
+            {/* Lo mío, mientras se puede cambiar: los tres puntos traen también «Responder». En la
+                cuadrícula de fotos traen todo. */}
+            {junta || puedoCambiar(m, yo, new Date().getTime()) ? (
               <button
                 type="button"
                 className="n-fav rsp"
@@ -251,7 +252,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
                 aria-haspopup="menu"
                 onClick={(e) => {
                   const ancla = e.currentTarget;
-                  setMenu((a) => (a ? null : { ancla, m, conEstrella: Boolean(archivo) }));
+                  setMenu((a) => (a ? null : { ancla, m, conEstrella: junta }));
                 }}
               >
                 <Icono i="puntos" />
@@ -261,7 +262,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
                 <Icono i="regresa" />
               </button>
             )}
-            {archivo ? null : <button
+            {junta ? null : <button
               type="button"
               className="n-fav rsp"
               aria-label="Reaccionar"
@@ -274,7 +275,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
             >
               <Icono i="cara" />
             </button>}
-            {archivo && !m.destacado ? null : <Estrella m={m} alTocar={() => destacar(m)} />}
+            {junta && !m.destacado ? null : <Estrella m={m} alTocar={() => destacar(m)} />}
           </span>
         )}
         {m.reacciones ? <Reacciones m={m} nueva={reaccionAntes.get(m.id) !== JSON.stringify(m.reacciones)} /> : null}
@@ -305,7 +306,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
         <div className={`n-mos${p.mio ? " yo" : ""}`} key={`fotos-${g[0].id}`} style={{ "--dos": deADos(g.length) } as CSSProperties}>
           {g.map((m, n) => (
             <div className={n < deADos(g.length) ? "dos" : ""} key={m.id}>
-              {burbuja(m)}
+              {burbuja(m, true)}
             </div>
           ))}
         </div>,

@@ -999,7 +999,7 @@ Casos de prueba (`globos.test.ts`, `configuracion.test.ts`, `estado-y-globos.tes
 
 ## 50. Descargar desde el chat (29 dic 2026, decisión 257)
 
-- Al pasar encima de un archivo salen dos iconos, no más: descargar, sin abrirlo, y tres puntos con reaccionar, responder y destacar. Tocar el archivo abre la vista previa.
+- Al pasar encima de un archivo sale descargar sobre él, sin abrirlo, y a un lado lo mismo que en un mensaje de texto: destacar, reaccionar y responder (o los tres puntos, mientras se puede cambiar). En la cuadrícula de fotos no caben: ahí van descargar y los tres puntos con todo (decisión 276). Tocar el archivo abre la vista previa.
 - Abierto en grande ya hay espacio: arriba, junto a descargar, van reaccionar, responder y destacar. Responder cierra y deja listo el campo. Desde el perfil o los archivos de una ficha solo sale descargar.
 - Lo que no se puede ver aquí (Word, Excel) se descarga al tocarlo.
 - En el teléfono no hay «pasar encima»: se toca, se abre y ahí está descargar.
@@ -1057,14 +1057,30 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 
 
 
-## 54. Calendario y apartar tiempo (30 dic 2026, decisiones 272 a 274)
+## 54. Calendario y apartar tiempo (30 dic 2026, decisiones 272 a 274, 277 a 281 y 283)
 
 **Calendario**
 - Se entra desde el menú, debajo de Mi día. Se ve por día, semana (así abre) o mes. La semana empieza en lunes.
 - Cada cosa es una tarjeta con el color de su calendario. La que sigue va llena; lo que ya pasó, apagado; una raya marca la hora. Los ratos libres de una hora o más se dicen con palabras.
 - Picar un día lo abre. Al ver el día, en grande dice qué sigue y en cuánto.
-- **Las juntas son de ejemplo hasta que se conecte el calendario de cada quien** (`10`, B18). Lo dice la palabra «Ejemplo» junto al título y el pie. No cuentan para «lo que viene» ni para los choques.
-- «Trabajo» y «Personal» se ocultan con un toque; se recuerda en cada equipo.
+- Lo de todo el día va arriba y no cuenta como ocupado.
+- Cada calendario se oculta con un toque en el pie; se recuerda en cada equipo.
+
+**Conectar mi calendario**
+- Cada quien conecta el suyo, con la cuenta de Google que quiera (la de intra, un Gmail personal o varias), desde el pie del calendario o en Configuración → Calendario. Outlook e iCloud vienen después (`10`, B18).
+- Salen las juntas de los calendarios que tiene a la vista en Google, con su color. No salen las canceladas, las que rechazó ni «desde dónde trabajo». La misma junta en dos calendarios sale una vez.
+- Las juntas se leen de Google: al abrir, al volver a la pestaña, cada 5 minutos y al apartar. No se guardan en Mi día. Nadie más las ve.
+- Cuentan para «lo que viene», para los choques y para proponer la hora al apartar. Las que en Google dicen «Disponible» no ocupan.
+- **Picar una junta abre su detalle en Mi día**, en el panel de la derecha (en teléfono, a pantalla completa): cuándo es, cuánto dura y si se repite, «Entrar» a la videollamada si no ha pasado, lugar, teléfono con su PIN, clave, archivos, avisos, cómo está marcada, de qué calendario es, invitados con lo que respondieron y la descripción. Solo sale lo que la junta trae.
+- La descripción se muestra como texto: conserva renglones, listas y ligas, nada más. Los invitados que son del equipo salen con su nombre y su foto, y llevan a su perfil. Caben 60; de ahí en adelante dice cuántos más.
+- Lo de todo el día o de varios días se llama «Evento»; lo demás, «Junta».
+- Desde Mi día no se edita ni se borra. Hasta abajo, «Cambiarla en Google» la abre allá; no sale en los calendarios que solo puedo ver, como el de días festivos.
+- De un calendario que solo deja ver si está ocupado, no hay más que la hora.
+- **Lo que aparto se guarda como evento en mi calendario de Google**, privado. Con varias cuentas, elijo en cuál.
+- Si lo muevo o lo quito en un lado, cambia en el otro. Si lo moví en los dos, gana Mi día. Al terminar el pendiente se quita de Google; lo que ya pasó no se toca.
+- Si Google deja de dar permiso a una cuenta, se dice y se ofrece volver a conectarla; las demás siguen.
+- Al quitar una cuenta se devuelve el permiso. Lo apartado se queda en Mi día y pasa a la cuenta que quede.
+- Qué se ve, qué se cambia y qué se guarda está en `/privacidad`, que se lee sin entrar. Si cambia una de las tres, cambia la página.
 
 **Apartar tiempo**
 - En los detalles de un pendiente sin terminar, «Apartar tiempo» propone una hora: el primer rato libre entre 9:00 y 20:00 de hoy; si no hay, de mañana.
@@ -1075,13 +1091,18 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 
 **Lo que viene**
 - Desde una hora antes, junto al título del tablero: cuánto falta, qué es y una raya que se llena. En los últimos 5 minutos, cuánto falta va en azul. Picarlo abre el calendario. Al abrir Chats se queda en su lugar, y la campana también.
-- «Entrar» a la junta 5 minutos antes llega con la conexión, porque necesita su liga.
+- Si la junta tiene videollamada (Meet, Zoom, Teams o Webex), «Entrar» sale 5 minutos antes y hasta 10 después de empezar.
 
-Casos de prueba (`calendario.test.ts`, `apartar-tiempo.test.ts`, `e2e/nuevo-calendario.*.spec.ts`):
+Casos de prueba (`calendario.test.ts`, `src/lib/calendario/*.test.ts`, `apartar-tiempo.test.ts`, `calendario-completo.test.ts`, `e2e/nuevo-calendario.*.spec.ts`):
 - Son las 11:20 y no tengo nada → propone de 11:30 a 12:30.
 - Aparté de 11:30 a 12:30 y muevo otro encima → «Choca con…» y ofrece las 12:30.
 - Faltan 61 minutos → no sale lo que viene; faltan 60 → sale.
 - Aparto para un pendiente ajeno → la base no lo deja.
+- Tengo junta de 12 a 13 y aparto a las 11:54 → propone de 13:00 a 14:00.
+- Pico una junta en la semana o en el día → se abre su detalle y no se abre otra pestaña.
+- La descripción trae una liga que no es de internet → queda solo el texto.
+- Muevo en Google lo que aparté → se mueve en Mi día; lo borro allá → se quita aquí.
+- Mi día abierto en dos equipos a la vez → un solo evento en Google.
 
 ## 55. Cumpleaños y aniversario (30 dic 2026, decisiones 269 y 270)
 

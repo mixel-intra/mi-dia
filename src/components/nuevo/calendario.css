@@ -3,9 +3,8 @@
 
 /* El mando, en el encabezado. */
 .n-mando { flex: 1; display: flex; align-items: center; gap: 8px; }
-.n-calen { padding: 3px 10px; border-radius: 10px; background: color-mix(in srgb, var(--n-ink) 12%, transparent); font-size: 13px; color: var(--n-ink); }
 .n-pasa { margin-left: auto; display: flex; align-items: center; }
-:where(.n-mando, .n-cal, .n-aparta) button, .n-viene { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+:where(.n-mando, .n-cal, .n-aparta, .n-viene) button { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 .n-pasa .n-hoy { min-height: 40px; padding: 0 14px; border-radius: 14px; font-size: 14.5px; font-weight: 600; }
 .n-pasa .n-hoy:hover { background: var(--n-ficha); }
 .n-zoom { display: flex; padding: 3px; gap: 2px; border-radius: 15px; background: color-mix(in srgb, var(--n-ink) 9%, transparent); }
@@ -22,13 +21,15 @@ html[data-nuevo="claro"] .n-zoom [aria-pressed="true"] { background: #fff; box-s
 .n-cal footer button:hover { background: var(--n-ficha); color: var(--n-ink); }
 .n-cal footer i { width: 11px; height: 11px; border-radius: 50%; background: var(--c); }
 .n-cal footer [aria-pressed="false"] i { background: none; box-shadow: inset 0 0 0 1.5px var(--c); }
-.n-cal footer p { padding-left: 10px; font-size: 13.5px; color: var(--n-ink2); }
+.n-cal footer button span { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-cal footer p { padding: 0 10px; font-size: 14px; color: var(--n-ink2); }
+.n-cal footer .n-bt { height: 40px; padding: 0 18px; border-radius: 20px; background: var(--n-cta); color: var(--n-ctai); text-decoration: none; }
 
 /* Un evento se ve igual en todos lados: teñido; el que sigue, lleno; lo que ya pasó, apagado. */
-.n-cal button, .n-win .n-viene { text-align: left; }
-.n-cal .n-cosa { display: block; flex: none; width: 100%; padding: 10px 13px 11px; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--c) 21%, var(--n-ficha)); transition: filter 0.2s, transform 0.3s var(--n-e); }
-.n-cal button.n-cosa:hover { filter: brightness(1.12); }
-.n-cal button.n-cosa:active { transform: scale(0.985); }
+.n-cal button, .n-win .n-viene button { text-align: left; }
+.n-cal .n-cosa { display: block; box-sizing: border-box; flex: none; width: 100%; color: inherit; text-decoration: none; padding: 10px 13px 11px; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--c) 21%, var(--n-ficha)); transition: filter 0.2s, transform 0.3s var(--n-e); }
+.n-cal :is(button, a).n-cosa:hover { filter: brightness(1.12); }
+.n-cal :is(button, a).n-cosa:active { transform: scale(0.985); }
 .n-cosa small { display: block; font-size: 13px; color: color-mix(in srgb, var(--c) 45%, var(--n-ink)); font-variant-numeric: tabular-nums; }
 html[data-nuevo="claro"] .n-cosa small { color: color-mix(in srgb, var(--c) 18%, var(--n-ink)); }
 .n-cosa b { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.28; text-wrap: pretty; overflow-wrap: anywhere; }
@@ -39,6 +40,8 @@ html[data-nuevo] .n-cosa.paso small { color: var(--n-ink2); }
 html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 /* Lo que aparté: con orilla, porque no es una junta. */
 .n-cal .n-cosa.foco:not(.sig, .paso) { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 75%, transparent); }
+/* De todo el día: una franja arriba, sin hora que comparar. */
+.n-cal .n-cosa.todo { padding: 7px 13px 8px; border-radius: 12px; }
 .n-libre { display: flex; align-items: center; flex: none; min-height: 26px; padding: 0 13px; font-size: 13px; color: var(--n-ink2); }
 .n-ahora { display: flex; align-items: center; flex: none; gap: 8px; height: 26px; padding: 0 4px 0 13px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .n-ahora::after { content: ""; flex: 1; height: 1.5px; border-radius: 1px; background: linear-gradient(90deg, var(--n-ink), transparent); }
@@ -65,6 +68,7 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 .n-listado .n-cosa small { font-size: 15px; }
 .n-listado .n-cosa b { font-size: 17px; }
 .n-listado .n-cosa em { font-style: normal; font-size: 14px; }
+.n-listado .n-cosa.todo { grid-template-columns: auto minmax(0, 1fr); padding: 9px 18px; border-radius: 16px; }
 .n-listado .n-libre { padding-left: 90px; font-size: 14px; }
 .n-listado .n-ahora { padding-left: 18px; font-size: 14px; }
 
@@ -85,17 +89,44 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 ::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
 
 /* Lo que viene, junto al título: el color va solo en la raya. */
-.n-viene { margin-left: auto; min-width: 0; display: flex; align-items: center; gap: 9px; min-height: 44px; margin-block: -4px; padding: 0 8px; border-radius: 12px; line-height: 1.3; white-space: nowrap; }
-.n-viene:hover { background: var(--n-ficha); }
+.n-viene { margin-left: auto; min-width: 0; display: flex; align-items: center; gap: 4px; margin-block: -4px; line-height: 1.3; white-space: nowrap; }
+.n-viene > button { min-width: 0; display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 8px; border-radius: 12px; }
+.n-viene > button:hover { background: var(--n-ficha); }
+.n-win .n-viene > a { flex: none; padding: 0 16px; background: var(--n-cta); color: var(--n-ctai); text-decoration: none; }
 .n-viene + :is(.n-campana, .n-lupa), .n-esc > header:has(.n-viene) :is(.n-campana, .n-lupa) { margin-left: 0; }
-.n-viene > i { position: relative; width: 2px; flex: none; align-self: stretch; margin: 6px 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--n-ink) 17%, transparent); }
-.n-viene > i::after { content: ""; position: absolute; inset: auto 0 0; height: var(--v); border-radius: 2px; background: var(--c); transition: height 0.6s var(--n-e); }
-.n-viene > span { min-width: 0; }
+.n-viene i { position: relative; width: 2px; flex: none; align-self: stretch; margin: 6px 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--n-ink) 17%, transparent); }
+.n-viene i::after { content: ""; position: absolute; inset: auto 0 0; height: var(--v); border-radius: 2px; background: var(--c); transition: height 0.6s var(--n-e); }
+.n-viene span { min-width: 0; }
 .n-viene small { display: block; font-size: 12.5px; color: var(--n-ink2); font-variant-numeric: tabular-nums; }
 .n-viene small.ya { color: var(--n-azul); font-weight: 600; }
 .n-viene b { display: block; max-width: 220px; font-size: 14.5px; font-weight: 450; overflow: hidden; text-overflow: ellipsis; }
 /* Con Chats se queda en su lugar. La ficha sí lo tapa: se esconde sin soltar su espacio, para que la campana no se mueva. */
 .con-panel .n-viene { visibility: hidden; }
+
+/* Una junta, en el panel: lo mismo que un pendiente, pero solo se lee. */
+.n-win .n-junta h3.n-titulo { margin: 0; padding-bottom: 6px; overflow-wrap: anywhere; text-wrap: pretty; }
+.n-junta .n-fi p { font-size: 15.5px; font-variant-numeric: tabular-nums; }
+.n-junta .n-fi .n-junta-dura { font-size: 14.5px; color: var(--n-ink2); }
+.n-junta-entra { display: flex; align-items: center; gap: 12px; padding-top: 14px; }
+.n-junta-entra .n-bt { height: 44px; padding: 0 24px; border-radius: 22px; font-size: 15px; text-decoration: none; }
+.n-junta small { font-size: 13.5px; color: var(--n-ink2); }
+.n-junta .n-dato { align-items: baseline; }
+.n-junta-v { flex: 1; min-width: 0; padding: 9px 0; overflow-wrap: anywhere; }
+.n-junta-v > small { display: block; }
+.n-junta-v > i { display: inline-block; width: 11px; height: 11px; margin-right: 9px; border-radius: 50%; background: var(--c); }
+.n-invitados { list-style: none; margin: 0; padding: 0 12px 12px; font-size: 14.5px; }
+.n-invitados li > * { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 14px; }
+.n-invitados button { appearance: none; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; transition: background 0.2s; }
+.n-invitados button:hover { background: var(--n-sube); }
+.n-invitados li > * > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.n-invitados b { font-weight: 500; }
+.n-invitados span small { display: block; }
+.n-invitados em { flex: none; font-style: normal; font-size: 13.5px; color: var(--n-ink2); }
+.n-win .n-junta-notas { padding: 0 24px 18px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.n-win .n-junta-fuera { padding: 14px 24px; border-top: 1px solid var(--n-line); font-size: 14.5px; color: var(--n-ink2); }
+.n-junta-fuera a { display: inline-block; padding: 8px 0; }
+.n-panel.grande :is(.n-junta-notas, .n-junta-fuera) { padding-inline: max(24px, calc(50% - 330px)); }
+.n-panel.grande .n-invitados { padding-inline: max(12px, calc(50% - 342px)); }
 
 /* Apartar tiempo, en los detalles de un pendiente. */
 .n-aparta { margin: 4px 0 10px; scroll-margin: 14px; border-radius: 20px; background: var(--n-sube); overflow: hidden; animation: n-aparece 0.3s ease-out; }
@@ -107,7 +138,7 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 .n-tira::-webkit-scrollbar { display: none; }
 .n-tira > div { position: relative; margin: 12px 12px 12px 40px; }
 .n-hr { position: absolute; left: -30px; right: 0; border-top: 1px solid var(--n-line); font-size: 12.5px; line-height: 0; color: var(--n-ink2); }
-.n-ocupa { position: absolute; left: 0; right: 0; padding: 4px 11px; border-radius: 11px; overflow: hidden; font-size: 13.5px; white-space: nowrap; text-overflow: ellipsis; background: color-mix(in srgb, var(--n-azul) 22%, var(--n-sube)); }
+.n-ocupa { position: absolute; left: 0; right: 0; padding: 4px 11px; border-radius: 11px; overflow: hidden; font-size: 13.5px; white-space: nowrap; text-overflow: ellipsis; background: color-mix(in srgb, var(--c) 22%, var(--n-sube)); }
 .n-raya { position: absolute; z-index: 1; left: -4px; right: 0; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--n-ink); pointer-events: none; }
 .n-rato { position: absolute; z-index: 2; left: 0; right: 0; padding: 4px 12px; border-radius: 12px; overflow: hidden; background: var(--n-cta); color: var(--n-ctai); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.3); transition: top 0.22s var(--n-e), height 0.22s var(--n-e), left 0.22s, background 0.2s; }
 .n-rato.mueve { cursor: grabbing; transition: left 0.22s, background 0.2s; }
@@ -119,9 +150,14 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 .n-remata > div { display: flex; gap: 8px; }
 .n-panel .n-remata .n-bt { flex: 1; justify-content: center; height: 44px; border-radius: 15px; }
 
+/* Más ancho: con el panel abierto, los siete días y el mando siguen a la vista (como el tablero, en nuevo.css). */
+@media (min-width: 1850px) {
+  .n-cal, .n-mando { transition: padding-right 0.5s var(--n-e); }
+  .con-panel .n-cal { padding-right: 448px; }
+  .con-panel .n-mando { padding-right: 408px; }
+}
 @media (max-width: 700px) {
   .n-mando { order: 3; flex-basis: 100%; padding: 6px 8px 2px 0; }
-  .n-calen { order: -1; }
   .n-pasa .n-hoy { padding: 0 8px; }
   .n-zoom button { padding: 0 10px; min-height: 38px; }
   /* Todo se desplaza junto: así cabe más. */
@@ -129,15 +165,17 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
   .n-cal::-webkit-scrollbar { display: none; }
   .n-lienzo { flex: 1 0 auto; overflow: visible; padding: 4px 10px 12px; -webkit-mask: none; mask: none; }
   .n-cal footer { padding: 0 14px calc(84px + env(safe-area-inset-bottom, 0px)); }
-  .n-cal footer p { flex-basis: 100%; padding: 2px 10px 0; }
+  .n-cal footer p { flex-basis: 100%; padding: 2px 10px 6px; }
+  .n-cal footer p + .n-bt { margin-left: 10px; }
   .n-sem { display: block; }
   .n-sem section { position: relative; min-height: 66px; padding: 10px 6px 10px 64px; }
   .n-sem .n-fecha { position: absolute; left: 0; top: 6px; width: 64px; flex-direction: column-reverse; align-items: center; gap: 0; padding: 0; }
-  .n-sem .n-cosa:not(.paso) { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: baseline; }
+  .n-sem .n-cosa:not(.paso, .todo) { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: baseline; }
   .n-win .n-nadie { padding-top: 14px; }
   .n-undia { display: block; padding: 0 4px; }
   .n-sigue { padding: 8px 4px 22px; }
   .n-listado .n-cosa { grid-template-columns: 52px minmax(0, 1fr); padding: 11px 14px; }
+  .n-listado .n-cosa.todo { grid-template-columns: auto minmax(0, 1fr); }
   .n-listado .n-cosa em { display: none; }
   .n-listado .n-libre { padding-left: 76px; }
   .n-mes { gap: 2px; grid-auto-rows: minmax(62px, 1fr); }
@@ -148,9 +186,12 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
   .n-mes em span { display: none; }
   .n-mes em i { width: 7px; height: 7px; }
   .n-viene b { max-width: 130px; }
+  /* Con «Entrar» a un lado cabe menos: la lupa no se baja de renglón. */
+  .n-viene:has(a) b { max-width: 76px; }
+  .n-viene > button { padding: 0 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .n-aparta { animation: none; }
-  .n-rato, .n-viene > i::after { transition: none; }
+  .n-rato, .n-viene i::after, .n-cal, .n-mando { transition: none; }
 }
 html[data-nuevo="claro"] :is(.n-sem, .n-mes) .hoy { background: rgba(255, 255, 255, 0.36); }

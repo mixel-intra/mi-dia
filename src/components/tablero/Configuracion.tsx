@@ -28,12 +28,13 @@ import { MAX_ETIQUETA, PALETA_ETIQUETAS } from "@/lib/tablero/etiquetas";
 import type { Etiqueta, Ficha } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { IconoBasurero, IconoCamara, IconoLupa, IconoPalomita, IconoVolver } from "./iconos";
-import { AjusteAvisos, AjusteChat, AjustePerfil } from "../nuevo/Ajustes";
+import { AjusteAvisos, AjusteCalendario, AjusteChat, AjustePerfil } from "../nuevo/Ajustes";
+import type { CalendarioMundo } from "./useCalendario";
 import type { Notificaciones } from "./useNotificaciones";
 import { DibujoEtiqueta, MarcaEtiqueta, nombreIcono } from "./MarcaEtiqueta";
 import { iniciales } from "./PanelEnviados";
 
-export type SeccionConfig = "me" | "chat" | "notif" | "labels" | "day" | "archive" | "keys";
+export type SeccionConfig = "me" | "chat" | "notif" | "cal" | "labels" | "day" | "archive" | "keys";
 
 const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
   {
@@ -55,6 +56,11 @@ const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
     id: "notif",
     nombre: "Notificaciones",
     dibujo: <path d="M4 11.200V7a4 4 0 0 1 8 0v4.200l1.200.1H2.800zM6.700 13.500c.7.600 1.900.600 2.600 0" />,
+  },
+  {
+    id: "cal",
+    nombre: "Calendario",
+    dibujo: <path d="M2.600 6.400h10.800M4 3.500h8a1.400 1.400 0 0 1 1.400 1.400v7a1.400 1.400 0 0 1-1.400 1.400H4a1.400 1.400 0 0 1-1.400-1.400v-7A1.400 1.400 0 0 1 4 3.500zM5.500 2.200v2.400M10.500 2.200v2.400" />,
   },
   {
     id: "labels",
@@ -133,6 +139,8 @@ interface Props {
   tema?: "claro" | "oscuro";
   /** Sin ellas (o si este navegador no las ofrece), no hay sección. */
   notificaciones?: Notificaciones;
+  /** Mis calendarios conectados. Si no se pueden conectar, no hay sección. */
+  calendario?: CalendarioMundo;
   /** Sección con la que se abre; sin valor: Perfil en escritorio, la lista en el teléfono. */
   seccionInicial?: SeccionConfig;
   nombre: string;
@@ -167,6 +175,7 @@ export function Configuracion({
   nuevo = false,
   tema = "claro",
   notificaciones,
+  calendario,
   seccionInicial,
   nombre,
   perfil,
@@ -234,7 +243,7 @@ export function Configuracion({
     if (cuerpo.current) cuerpo.current.scrollTop = 0;
   };
   const nombreDe = (s: (typeof SECCIONES)[number]) => (nuevo && s.id === "day" ? "Se repiten" : s.nombre);
-  const secciones = SECCIONES.filter((s) => (s.id === "chat" ? nuevo : s.id === "notif" ? nuevo && Boolean(notificaciones?.estado) : true));
+  const secciones = SECCIONES.filter((s) => (s.id === "chat" ? nuevo : s.id === "notif" ? nuevo && Boolean(notificaciones?.estado) : s.id === "cal" ? nuevo && Boolean(calendario?.conexion?.ofrece) : true));
   const actual = SECCIONES.find((s) => s.id === seccion);
   const titulo = actual ? nombreDe(actual) : "Configuración";
 
@@ -315,6 +324,7 @@ export function Configuracion({
           <div className="set-body" ref={cuerpo}>
             {seccion === "chat" ? <AjusteChat perfil={perfil} alPerfil={alPerfil} tema={tema} /> : null}
             {seccion === "notif" && notificaciones ? <AjusteAvisos {...notificaciones} /> : null}
+            {seccion === "cal" && calendario ? <AjusteCalendario {...calendario} /> : null}
             {seccion === "me" && nuevo ? <AjustePerfil nombre={nombre} perfil={perfil} alPerfil={alPerfil} hoy={hoy} foto={foto} /> : null}
             {seccion === "me" && !nuevo ? (
               <div className="pane">
