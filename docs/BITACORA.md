@@ -16,9 +16,9 @@ Formato de cada entrada:
 ---
 
 ## 2026-12-31 · Lo que Eyder pidió al ver los grupos
-**Hecho:** «Nuevo grupo» al pie, foto de grupo, avatar por partes y poses, el círculo de pregunta en grupos, la señal del estado en la foto y hasta cuándo se queda, y los tres puntos en Tu chat, con edición sin plazo (migración `*_lo_mio_como_los_demas.sql`). Con pruebas. Visto en Chrome a 1280 y 390 px; falta un iPhone real.
+**Hecho:** «Nuevo grupo» al pie, foto de grupo, avatar por partes y poses, el círculo de pregunta en grupos, la señal del estado en la foto y hasta cuándo se queda, y los tres puntos en Tu chat, con edición sin plazo (migración `*_lo_mio_como_los_demas.sql`). También: editar en la misma burbuja, renglones en todos los mensajes (y los de Claude) y elegir varios para un pendiente. Con pruebas. Visto en Chrome a 1280 y 390 px; falta un iPhone real.
 **Falta de esta fase:** la base de los grupos, como en la entrada de abajo; ahí van también los 30 días de historial y el avatar.
-**Decisiones tomadas:** 294 a 298.
+**Decisiones tomadas:** 294 a 300.
 **Dudas para Mixel o Eyder:** ninguna.
 **Siguiente paso:** con el visto bueno de Eyder, la migración de grupos.
 

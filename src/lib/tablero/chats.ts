@@ -94,6 +94,18 @@ export function puedoCambiar(m: Movimiento, yo: string, ahora: number): boolean 
 }
 
 /** Una nota de voz o un archivo sin nada escrito no tienen texto que corregir. */
+/** Un mensaje conserva sus renglones, su sangría y un renglón vacío entre párrafos. */
+export function limpiarMensaje(texto: string): string {
+  return texto
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((r) => /^[ \t]*/.exec(r)![0] + r.trim().replace(/\s+/g, " "))
+    .map((r) => r.trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export const seEdita = (m: Movimiento) => m.voz === null && !(m.archivo && m.texto === textoDeArchivo(m.archivo));
 
 const primero = (n: string) => n.split(" ")[0] ?? n;

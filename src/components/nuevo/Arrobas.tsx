@@ -26,7 +26,7 @@ export function Dicho({ texto, otro }: { texto: string; otro: string }) {
 }
 
 /** Lo que se escribe después de «@» busca a la gente del grupo. */
-export function useArrobas(de: readonly string[] | undefined, texto: string, poner: (t: string) => void, campo: RefObject<HTMLInputElement | null>) {
+export function useArrobas(de: readonly string[] | undefined, texto: string, poner: (t: string) => void, campo: RefObject<HTMLTextAreaElement | null>) {
   const { nombre } = useMundo();
   const [cursor, setCursor] = useState(0);
   const [cual, setCual] = useState(0);

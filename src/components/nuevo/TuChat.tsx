@@ -16,7 +16,7 @@ import { Menu, type Opcion } from "./Menu";
 import { useMundo } from "./mundo";
 import { ElegirReaccion } from "./AccionesEnGrande";
 import { CabezaTuya } from "./Panel";
-import { Acciones, Cita, Escribir, Reacciones, useAlFondo, Voz } from "./Platica";
+import { Acciones, Cita, EditarAqui, Escribir, Reacciones, useAlFondo, Voz } from "./Platica";
 import { Visor } from "./Visor";
 
 /** Lo que se arrastra a un tema: ids separados por comas. */
@@ -226,7 +226,7 @@ export function TuChat({ tema }: { tema?: Tema }) {
   const elegidos = notas.filter((m) => marcados.has(m.id));
   const [menu, setMenu] = useState<{ ancla: HTMLElement; cual: "ir" | "tema" | "varios" } | { ancla: HTMLElement; cual: "mas"; m: Movimiento; todo?: boolean } | { ancla: HTMLElement; cual: "caras"; m: Movimiento } | { ancla: HTMLElement; cual: "poner"; ids: string[] } | null>(null);
   const [respuesta, setRespuesta] = useState<Movimiento | null>(null);
-  const [corrige, setCorrige] = useState<Movimiento | null>(null);
+  const [corrige, setCorrige] = useState<string | null>(null);
   const [foco, setFoco] = useState(0);
   const [renombra, setRenombra] = useState(false);
   const [viendo, setViendo] = useState<Archivo | null>(null);
@@ -282,7 +282,7 @@ export function TuChat({ tema }: { tema?: Tema }) {
     { texto: m.destacado ? "Quitar de destacados" : "Destacar", icono: <Icono i="estrella" />, alElegir: () => destacar(m) },
     ...(ancla ? [{ texto: m.tema ? "Cambiar tema" : "Poner tema", icono: <Icono i="etiqueta" />, alElegir: () => setMenu({ ancla, cual: "poner", ids: [m.id] }) }] : []),
     { texto: "Hacer pendiente", icono: <Icono i="pendiente" />, alElegir: () => tuyo.hacerPendiente([m.id]) },
-    ...(ancla && seEdita(m) ? [{ texto: "Editar", icono: <Icono i="lapiz" />, alElegir: () => setCorrige(m) }] : []),
+    ...(ancla && seEdita(m) ? [{ texto: "Editar", icono: <Icono i="lapiz" />, alElegir: () => setCorrige(m.id) }] : []),
     ...(ancla ? [{ texto: "Elegir", icono: <Icono i="ok" />, alElegir: () => setMarcados(new Set([m.id])) }] : []),
     { texto: "Eliminar", icono: <Icono i="basura" />, mal: true, alElegir: () => tuyo.eliminar([m.id]) },
   ];
@@ -290,6 +290,8 @@ export function TuChat({ tema }: { tema?: Tema }) {
     notas,
     marcados,
     hay,
+    corrige,
+    alCerrar: () => setCorrige(null),
     tema,
     alAlternar: alternar,
     alSoltar: soltar,
@@ -327,11 +329,9 @@ export function TuChat({ tema }: { tema?: Tema }) {
       {tema ? <Mural {...lista} /> : <Hilo {...lista} />}
       <div className={`n-abajo${hay ? " elige" : ""}`}>
         <div inert={hay}>
-          <Escribir varias placeholder={tema ? `Mándate algo de ${tema.nombre}` : "Mándate algo"} respuesta={respuesta}
+          <Escribir placeholder={tema ? `Mándate algo de ${tema.nombre}` : "Mándate algo"} respuesta={respuesta}
             alQuitarRespuesta={() => setRespuesta(null)}
             foco={foco}
-            corrige={corrige}
-            alDejarDeCorregir={() => setCorrige(null)}
             alMandar={(m) => {
               setRespuesta(null);
               return escribir(yo, { ...m, tema: tema?.id ?? null, respondeA: m.tras ? null : (respuesta?.id ?? null) });
@@ -470,6 +470,9 @@ interface PropsLista {
   notas: Movimiento[];
   marcados: ReadonlySet<string>;
   hay: boolean;
+  /** El que se está editando, ahí mismo. */
+  corrige: string | null;
+  alCerrar: () => void;
   tema?: Tema;
   alAlternar: (m: Movimiento) => void;
   alSoltar: () => void;
@@ -527,7 +530,7 @@ function Mural(p: PropsLista) {
   );
 }
 
-function UnaNota({ x, nueva, notas, marcados, hay, tema, alAlternar, alSoltar, alVer, alResponder, alReaccionar, alMas }: PropsLista & { x: Nota; nueva?: boolean }) {
+function UnaNota({ x, nueva, notas, marcados, hay, corrige, alCerrar, tema, alAlternar, alSoltar, alVer, alResponder, alReaccionar, alMas }: PropsLista & { x: Nota; nueva?: boolean }) {
   const { tuyo, fichas, enviados, archivo: archivadas, irAFicha, irAMensaje } = useMundo();
   const { m } = x;
   const caja = useRef<HTMLDivElement>(null);
@@ -537,6 +540,7 @@ function UnaNota({ x, nueva, notas, marcados, hay, tema, alAlternar, alSoltar, a
   // En iPhone, lo que se arrastra se levanta al dejarlo presionado, y ahí eso elige.
   const raton = useMedio("(hover: hover)");
   const si = marcados.has(m.id);
+  const edita = corrige === m.id && !hay;
   const lista = listaDe(m);
   const dice = !(archivo && m.texto === textoDeArchivo(archivo));
   const suFicha = x.marca ? fichas.find((f) => f.id === m.pendiente) : undefined;
@@ -582,7 +586,8 @@ function UnaNota({ x, nueva, notas, marcados, hay, tema, alAlternar, alSoltar, a
   const suTema = !tema && x.hora && m.tema ? tuyo.temas.find((t) => t.id === m.tema)?.nombre : "";
   const pie = [m.claude ? "Mensaje de Claude" : "", suTema, tema ? "" : x.hora].filter(Boolean).join(" · ");
   let cuerpo: ReactNode;
-  if (m.voz !== null) cuerpo = <Voz m={m} />;
+  if (edita) cuerpo = <EditarAqui m={m} alCerrar={alCerrar} />;
+  else if (m.voz !== null) cuerpo = <Voz m={m} />;
   else if (lista)
     cuerpo = (
       <span className="n-pal">
@@ -609,8 +614,8 @@ function UnaNota({ x, nueva, notas, marcados, hay, tema, alAlternar, alSoltar, a
         </button>
       ) : null}
       <div
-        className={`n-g yo${archivo || liga ? " trae" : ""}${nueva ? " nueva" : ""}${m.reacciones ? " reac" : ""}`}
-        draggable={raton}
+        className={`n-g yo${archivo || liga ? " trae" : ""}${nueva ? " nueva" : ""}${edita ? " edita" : m.reacciones ? " reac" : ""}`}
+        draggable={raton && !edita}
         onDragStart={arrastra}
         onDragEnd={alSoltar}
         onPointerDown={presiona}
@@ -619,16 +624,16 @@ function UnaNota({ x, nueva, notas, marcados, hay, tema, alAlternar, alSoltar, a
         onPointerCancel={deja}
         onContextMenu={(e) => largo.current.ya && e.preventDefault()}
         onClickCapture={antes}
-        onClick={() => alAlternar(m)}
+        onClick={() => !edita && alAlternar(m)}
       >
         {cita ? <Cita cita={cita} donde={caja} alBuscar={(c) => irAMensaje(c)} /> : null}
         {archivo ? <ArchivoEnMensaje a={archivo} alVer={alVer} /> : null}
         {liga ? <LigaEnMensaje l={liga} /> : null}
         {cuerpo}
-        {hay || m.id.startsWith("tmp-") ? null : (
+        {hay || edita || m.id.startsWith("tmp-") ? null : (
           <Acciones m={m} junta={Boolean(tema)} alResponder={() => alResponder(m)} alReaccionar={(a) => alReaccionar(a, m)} alMas={(a) => alMas(a, m, Boolean(tema))} />
         )}
-        {m.reacciones ? <Reacciones m={m} nueva={reaccionAntes !== JSON.stringify(m.reacciones)} /> : null}
+        {m.reacciones && !edita ? <Reacciones m={m} nueva={reaccionAntes !== JSON.stringify(m.reacciones)} /> : null}
       </div>
       {suFicha || enOtro ? (
         <button type="button" className="n-ya" onClick={() => irAFicha(m.pendiente!, true)}>

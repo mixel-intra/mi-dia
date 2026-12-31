@@ -171,10 +171,10 @@ test("en la ficha, la plática va abierta al final; dejar presionado lo mío da 
   const p = page.locator(".n-panel");
   await p.locator(".n-aviso", { hasText: "Diego te avisó que urge" }).tap();
   await expect(p.getByRole("button", { name: /^Detalles/ })).toHaveAttribute("aria-expanded", "false");
-  const campo = p.locator(".n-pie input[type=text]");
+  const campo = p.locator(".n-pie textarea");
   await expect(campo).toBeInViewport();
   await campo.fill("Falta una firma");
-  await campo.press("Enter");
+  await p.getByRole("button", { name: "Enviar", exact: true }).tap();
   const mia = p.locator(".n-g", { hasText: "Falta una firma" });
   await expect(mia.locator(".n-acs")).toHaveCount(1);
   await expect(mia).toBeInViewport();

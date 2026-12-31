@@ -51,7 +51,7 @@ export interface Mundo {
   /** «En junta hasta las 11:30», si está en una. */
   ocupado: (persona: string) => string;
   /** Un mensaje se vuelve pendiente: abre «Nuevo pendiente» con lo que dice. */
-  hacerPendiente: (m: Movimiento) => void;
+  hacerPendiente: (mensajes: readonly Movimiento[]) => void;
   miFoto: string | null;
   /** Mi chat (docs/02, sección 53): sus mensajes van en `chat`, con `otro` igual a mí. */
   tuyo: TuChatMundo;

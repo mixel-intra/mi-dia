@@ -327,6 +327,8 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 296 | **(31 dic) Un pendiente que sale de un grupo tiene un solo responsable, y su movimiento va al chat con esa persona, nunca al grupo.** | Eyder: con varios responsables nadie responde, y los avisos ensucian el grupo. |
 | 297 | **(31 dic) El estado es una señal en la foto, en todos lados; se lee con el cursor en la señal, no en la foto.** | Opción C de tres que vio Eyder. |
 | 298 | **(31 dic) Los monitos dicen por qué: dormido no está, de pie está, en su computadora está en junta o concentrado.** Se configura por partes, viendo cada opción. | Eyder pidió que se entienda la razón y algo como los Memoji. |
+| 299 | **(31 dic) Un mensaje se edita en su propia burbuja, no en el campo de abajo, y todos los mensajes conservan sus renglones.** Mayús+Enter baja de renglón; en el teléfono, Enter baja y se manda con la flecha. También lo que manda Claude. | Eyder: un mensaje largo no se veía al editarlo y llegaba todo seguido. La app juntaba los renglones al guardar. |
+| 300 | **(31 dic) En los chats se eligen varios mensajes y salen como un solo pendiente, con la plática en las notas y quién dijo qué.** | Eyder quiso hacerlo con dos mensajes y no se podía. |
 
 ## Referencias que se consultaron
 

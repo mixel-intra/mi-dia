@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MOVIMIENTO_VACIO, type Movimiento } from "./chats";
 import { repositorioDelegarEnMemoria } from "./repositorio-delegar";
-import { enColumnas, enNotas, hallarTemas, limpiarNota, limpiarTema, listaDe, pendienteDeNotas, temaEnComun, temasPorUso, type Tema, palomeadosTras } from "./tu-chat";
+import { enColumnas, enNotas, hallarTemas, limpiarNota, limpiarTema, listaDe, pendienteDeNotas, temaEnComun, temasPorUso, type Tema, palomeadosTras, pendienteDeChat } from "./tu-chat";
 
 // docs/02, sección 53.
 let n = 0;
@@ -88,5 +88,18 @@ describe("editar una lista mía", () => {
     expect(palomeadosTras("Pan\nLeche\nCafé", "Azúcar\nPan\nCafé molido", [0, 2])).toEqual([1]);
     expect(palomeadosTras("Pan\nPan", "Pan\nPan", [0])).toEqual([0]);
     expect(palomeadosTras("Pan\nLeche", "Pan", [0])).toEqual([]);
+  });
+});
+
+describe("pendiente de un chat con alguien", () => {
+  const nombre = (id: string) => ({ yo: "Eyder", ana: "Ana" })[id] ?? id;
+  const msj = (autor: string, texto: string): Movimiento => ({ ...MOVIMIENTO_VACIO, id: texto, tipo: "mensaje", otro: "ana", autor, texto, at: "2026-12-31T16:00:00Z" });
+  it("uno corto es el título; si no cabe o trae renglones, va completo en las notas", () => {
+    expect(pendienteDeChat([msj("ana", "Manda la liga")], nombre)).toEqual({ title: "Manda la liga", notes: "" });
+    expect(pendienteDeChat([msj("ana", "Revisa esto\n\n1. Pauta")], nombre)).toEqual({ title: "Revisa esto", notes: "Revisa esto\n\n1. Pauta" });
+    expect(pendienteDeChat([msj("ana", "palabra ".repeat(40).trim())], nombre).title.length).toBeLessThanOrEqual(121);
+  });
+  it("con varios, la plática va en las notas con quién dijo qué", () => {
+    expect(pendienteDeChat([msj("ana", "¿Subes la campaña?"), msj("yo", "Va, hoy")], nombre)).toEqual({ title: "¿Subes la campaña?", notes: "Ana: ¿Subes la campaña?\n\nEyder: Va, hoy" });
   });
 });

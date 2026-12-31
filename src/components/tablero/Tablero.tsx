@@ -176,7 +176,7 @@ import type { MisFechas } from "@/lib/tablero/sorpresas";
 import { useGrupos } from "./useGrupos";
 import { useTuChat, type Guardando } from "./useTuChat";
 import { articulo, dichoOcupado, meEtiqueta, type Grupo, type Lado, type Ocupado } from "@/lib/tablero/grupos";
-import { limpiarNota, pendienteDeNotas, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
+import { limpiarNota, pendienteDeChat, pendienteDeNotas, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
 import { DarCaras } from "../nuevo/iconos";
 import { recogerNotificaciones, useNotificaciones } from "./useNotificaciones";
 import { useNumerito } from "./useNumerito";
@@ -2767,7 +2767,7 @@ export function Tablero({
     grupos: misGrupos,
     miMonito: perfil.monito,
     ocupado: (id) => (id === yo ? (carasConmigo.get(nombre(yo))?.ocupado ?? "") : ocupadoDe(id)),
-    hacerPendiente: (m) => setHoja({ tipo: "crear", col: "todo", con: pendienteDeNotas([m]) }),
+    hacerPendiente: (l) => setHoja({ tipo: "crear", col: "todo", con: pendienteDeChat(l, (id) => nombre(id).split(" ")[0]) }),
     salirDelGrupo: (g) => {
       ponerPila([]);
       mostrarAviso(`Saliste de ${g.nombre}`, {

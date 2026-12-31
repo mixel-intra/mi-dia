@@ -122,7 +122,7 @@ export function Panel({ nombre, clave, de, nivel, desde, controlRef, alCerrar, a
     if (!movimientoReducido()) el.animate([{ transform: "translateX(102%)" }, { transform: "none" }], { duration: 460, easing: CURVA });
     const tecla = (e: KeyboardEvent) => {
       // Primero se cierra lo que esté encima: un menú, un diálogo, lo que se busca o se graba.
-      if (e.key !== "Escape" || document.querySelector(".n-pop, dialog[open], html.dragging, .n-pg:not([inert]) :is(.n-grab, .n-cita, .n-elegidos, .n-renombra)")) return;
+      if (e.key !== "Escape" || document.querySelector(".n-pop, dialog[open], html.dragging, .n-pg:not([inert]) :is(.n-grab, .n-cita, .n-edita, .n-elegidos, .n-renombra)")) return;
       if (e.target instanceof HTMLInputElement && e.target.closest(".n-bus")) return;
       e.preventDefault();
       e.stopImmediatePropagation();

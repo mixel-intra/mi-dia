@@ -37,7 +37,7 @@ Luego, dentro de Claude Code, escribe `/mcp`, elige `midia` y conéctalo (abre l
 | `enviar_ficha` / `retirar_ficha` | Delegar a alguien del equipo, y retirarlo mientras siga en sus Recibidos |
 | `ver_enviados`, `comentar`, `dar_toque` | Seguimiento de lo que enviaste |
 | `preparar_archivo` / `adjuntar_archivo` | Poner un archivo (hasta 10 MB) en una ficha o en el chat de alguien |
-| `escribir_mensaje` | Escribirle a alguien en el chat, sin que sea de una ficha |
+| `escribir_mensaje` | Escribirle a alguien en el chat, sin que sea de una ficha. Respeta los renglones; sin Markdown |
 | `dar_visto_bueno` / `regresar_ficha` | «Sí, quedó» o «Regresarlo» (con motivo) a lo que enviaste pidiendo visto bueno y ya cerraron. `enviar_ficha` lo pide con `pedir_visto_bueno` |
 | `ver_avisos`, `ver_equipo` | La campana; el equipo y las etiquetas |
 | `eliminar_ficha` | Borra una ficha tuya. Claude confirma contigo antes |

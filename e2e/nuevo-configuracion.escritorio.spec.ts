@@ -79,7 +79,7 @@ test("termino lo último de Hoy y se duerme en la columna vacía", async ({ page
 test("un gracias suelta brillitos una vez y se quitan solos; otro mensaje no", async ({ page }) => {
   await page.goto("/prueba?nuevo&tablero");
   await conAna(page);
-  const campo = page.locator(".n-panel .n-pie input[type=text]");
+  const campo = page.locator(".n-panel .n-pie textarea");
   await campo.fill("Va, quedamos así");
   await campo.press("Enter");
   await page.waitForTimeout(300);
@@ -94,7 +94,7 @@ test("con movimiento reducido no hay brillitos", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/prueba?nuevo&tablero");
   await conAna(page);
-  const campo = page.locator(".n-panel .n-pie input[type=text]");
+  const campo = page.locator(".n-panel .n-pie textarea");
   await campo.fill("Gracias");
   await campo.press("Enter");
   await page.waitForTimeout(400);

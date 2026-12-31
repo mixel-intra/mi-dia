@@ -42,7 +42,7 @@ Columnas: recibidos (lo que te enviaron; solo se llena cuando alguien te envía 
 - Usa ver_tablero para saber qué hay y obtener los ids. Cada herramienta que cambia una ficha pide su id.
 - Para terminar un pendiente, muévelo a hecho con mover_ficha.
 - Lo que enviaste pidiendo tu visto bueno y ya cerraron sale en ver_enviados con «falta tu visto bueno»: se responde con dar_visto_bueno o regresar_ficha. Lo que tú cerraste y espera el visto bueno de quien te lo envió dice «en espera».
-- Para escribirle a alguien: comentar si es sobre una ficha, escribir_mensaje si no. Manda solo lo que la persona pidió decir; se ve como «Mensaje de Claude».
+- Para escribirle a alguien: comentar si es sobre una ficha, escribir_mensaje si no. Manda solo lo que la persona pidió decir; se ve como «Mensaje de Claude». Los saltos de renglón se respetan: si el mensaje trae varios puntos, uno por renglón y un renglón vacío entre párrafos. Es texto simple: sin Markdown.
 - Para mandar un archivo: si lo escribiste tú y es texto, adjuntar_archivo con contenido; si es un archivo que ya existe (PDF, Word, foto), preparar_archivo, súbelo con el comando que te da y luego adjuntar_archivo. Tope: 10 MB. Si la ficha es para alguien más, adjunta antes de enviar_ficha: así le llega completa.
 - Adjunta solo lo que la persona pidió mandar. Si no puedes subirlo, dilo; no mandes en su lugar una liga que la otra persona no pueda abrir.
 - Antes de eliminar_ficha, confirma con la persona: no se puede deshacer.
@@ -448,7 +448,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
     "comentar",
     {
       title: "Escribir en la conversación",
-      description: "Escribe en el hilo de una ficha enviada (si la enviaste tú o te la enviaron). Le aparece a la otra persona como «Mensaje de Claude».",
+      description: "Escribe en el hilo de una ficha enviada (si la enviaste tú o te la enviaron). Le aparece a la otra persona como «Mensaje de Claude». Respeta los saltos de renglón.",
       inputSchema: { id: idFicha, texto: z.string().min(1).max(2000) },
       annotations: cambia,
     },
@@ -464,7 +464,7 @@ export function crearServidorMcp(p: Puertos): McpServer {
     {
       title: "Escribirle a alguien en el chat",
       description:
-        "Manda un mensaje al chat general con alguien del equipo, sin que sea de una ficha. Si es sobre una ficha enviada, usa comentar. Le aparece como «Mensaje de Claude».",
+        "Manda un mensaje al chat general con alguien del equipo, sin que sea de una ficha. Si es sobre una ficha enviada, usa comentar. Le aparece como «Mensaje de Claude». Respeta los saltos de renglón.",
       inputSchema: { para: z.string().min(1).describe("Nombre, primer nombre o correo de la persona."), texto: z.string().trim().min(1).max(2000) },
       annotations: cambia,
     },

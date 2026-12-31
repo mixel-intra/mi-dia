@@ -11,7 +11,7 @@ async function chatCon(page: Page, quien: RegExp) {
   await abrirTablero(page, "?nuevo&fotos");
   await page.locator(".n-tres").click();
   await page.locator(".n-chats").getByRole("button", { name: quien }).click();
-  await expect(panel(page).locator('.n-pie input[type="text"]')).toBeVisible();
+  await expect(panel(page).locator('.n-pie textarea')).toBeVisible();
 }
 
 async function axe(page: Page, donde: string) {

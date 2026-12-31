@@ -10,7 +10,7 @@ import "server-only";
 import { conversacionDe, conversacionesRecibidas, enviadosDe, filaAMensaje } from "./conversaciones-servidor";
 import { esBloque, type Bloque } from "./calendario";
 import { esTipoAviso, type Aviso } from "./avisos";
-import { esReaccion, type DatosDePersona, type Movimiento, type VistoHasta, MOVIMIENTO_VACIO } from "./chats";
+import { limpiarMensaje, esReaccion, type DatosDePersona, type Movimiento, type VistoHasta, MOVIMIENTO_VACIO } from "./chats";
 import { limpiarNota, limpiarTema, type Tema } from "./tu-chat";
 import type { Hilo } from "./hilos";
 import { MAX_BYTES_DE_VOZ, MAX_SEGUNDOS_DE_VOZ, motivoDeRegreso, tipoDeVoz, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
@@ -107,7 +107,7 @@ export async function cargarConversacion({ supabase }: Sesion, idFicha: string):
 export async function comentar(sesion: Sesion, idFicha: string, textoPedido: string): Promise<Mensaje> {
   const { supabase, uid } = sesion;
   const id = validarId(idFicha);
-  const texto = typeof textoPedido === "string" ? textoPedido.replace(/\s+/g, " ").trim() : "";
+  const texto = typeof textoPedido === "string" ? limpiarMensaje(textoPedido) : "";
   if (!texto || texto.length > 2000) throw new Error("Dato inválido: mensaje");
   const { data, error } = await supabase
     .from("comments")
@@ -437,7 +437,7 @@ export async function escribirle(sesion: Sesion, idOtro: string, m: MensajeNuevo
   const nota = m?.nota ? validarNota(m.nota) : null;
   const archivo = m?.archivo ? validarArchivo(m.archivo) : null;
   const liga = m?.liga ? validarLiga(m.liga) : null;
-  const escrito = typeof m?.texto !== "string" ? "" : idOtro === uid ? limpiarNota(m.texto) : m.texto.replace(/\s+/g, " ").trim();
+  const escrito = typeof m?.texto !== "string" ? "" : idOtro === uid ? limpiarNota(m.texto) : limpiarMensaje(m.texto);
   const texto = escrito || (archivo ? textoDeArchivo(archivo) : "");
   if (!nota && (!texto || texto.length > 2000)) throw new Error("Dato inválido: mensaje");
   const comun = {
@@ -458,8 +458,7 @@ export async function escribirle(sesion: Sesion, idOtro: string, m: MensajeNuevo
 
 /** Corregir un mensaje mío, hasta 15 minutos después de mandarlo; lo que me mandé a mí, cuando sea. */
 export async function editarMensaje({ supabase }: Sesion, idMensaje: string, texto: string): Promise<void> {
-  // Una lista mía conserva sus renglones.
-  const limpio = typeof texto === "string" ? limpiarNota(texto) : "";
+  const limpio = typeof texto === "string" ? limpiarMensaje(texto) : "";
   if (!limpio || limpio.length > 2000) throw new Error("Dato inválido: mensaje");
   const { error } = await supabase.rpc("editar_mensaje", { p_mensaje: validarId(idMensaje), p_texto: limpio });
   falla("editar el mensaje", error);

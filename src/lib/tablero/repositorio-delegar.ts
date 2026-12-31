@@ -9,7 +9,7 @@ import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import { textoDeArchivo, type Archivo, type ArchivoSubido, type Liga } from "./adjuntos";
 import type { Aviso } from "./avisos";
 import type { EnvioDePrueba, RecibidaDePrueba } from "./datos-de-prueba";
-import { MOVIMIENTO_VACIO, conReaccion, type DatosDePersona, type Reaccion, type Movimiento, type VistoHasta } from "./chats";
+import { limpiarMensaje, MOVIMIENTO_VACIO, conReaccion, type DatosDePersona, type Reaccion, type Movimiento, type VistoHasta } from "./chats";
 import { contarNoLeidos, esperaVistoBueno, marcarVistos, motivoDeRegreso, TEXTO_DE_VOZ, type CambiosEnviada, type Conversacion, type Enviado, type Mensaje, type MensajeNuevo, type NotaDeVoz } from "./delegar";
 import { relojDe } from "./fechas";
 import { turnoDe, type Hilo } from "./hilos";
@@ -375,7 +375,7 @@ export function repositorioDelegarEnMemoria(
     async comentar(id, texto) {
       const lista = hilo(id) ?? hiloNuevo(id);
       if (!lista) throw new Error("Esa ficha no tiene conversación");
-      const mensaje: Mensaje = { id: `m-${++siguiente}`, autor: yo, tipo: "message", texto: texto.replace(/\s+/g, " ").trim(), at: ahora() };
+      const mensaje: Mensaje = { id: `m-${++siguiente}`, autor: yo, tipo: "message", texto: limpiarMensaje(texto), at: ahora() };
       lista.push(mensaje);
       await this.leer(id);
       return mensaje;
@@ -587,7 +587,7 @@ export function repositorioDelegarEnMemoria(
       horario = h;
     },
     async escribirle(otro, m) {
-      const texto = m.nota ? TEXTO_DE_VOZ : (otro === yo ? limpiarNota(m.texto ?? "") : (m.texto ?? "").replace(/\s+/g, " ").trim()) || (m.archivo ? textoDeArchivo(m.archivo) : "");
+      const texto = m.nota ? TEXTO_DE_VOZ : (otro === yo ? limpiarNota(m.texto ?? "") : limpiarMensaje(m.texto ?? "")) || (m.archivo ? textoDeArchivo(m.archivo) : "");
       if (!texto) throw new Error("Escribe algo");
       const id = `m-${++siguiente}`;
       const at = ahora();

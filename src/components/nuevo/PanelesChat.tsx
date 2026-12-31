@@ -3,7 +3,7 @@
 // Las páginas del panel que salen de los chats: el chat con alguien, sus pendientes contigo, los
 // mensajes destacados y el archivo.
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cuandoCorto, type Movimiento } from "@/lib/tablero/chats";
 import { enEspera, esperaVistoBueno } from "@/lib/tablero/delegar";
 import { paraCuando } from "@/lib/tablero/nuevo";
@@ -20,12 +20,26 @@ import { useCuandoEstuvo } from "./PanelPersona";
 import { Burbujas, Escribir, Estrella, useAlFondo } from "./Platica";
 
 export function PanelChat({ otro }: { otro: string }) {
-  const { yo, chat, nombre, corto, grupos, enviados, ir, pila, escribir, recien, irAMensaje } = useMundo();
+  const { yo, chat, nombre, corto, grupos, enviados, ir, pila, escribir, recien, irAMensaje, hacerPendiente } = useMundo();
   const g = grupos.grupo(otro);
   const [respuesta, setRespuesta] = useState<Movimiento | null>(null);
-  const [corrige, setCorrige] = useState<Movimiento | null>(null);
   const [foco, setFoco] = useState(0);
   const lista = useMemo(() => chat.filter((m) => m.otro === otro), [chat, otro]);
+  const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
+  const elegidos = lista.filter((m) => marcados.has(m.id));
+  const n = elegidos.length;
+  const soltar = () => setMarcados(new Set());
+  useEffect(() => {
+    if (!n) return;
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector(".n-pop, dialog[open]")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setMarcados(new Set());
+    };
+    window.addEventListener("keydown", tecla, true);
+    return () => window.removeEventListener("keydown", tecla, true);
+  }, [n]);
   const rollo = useRef<HTMLDivElement>(null);
   const estuvo = useCuandoEstuvo(g ? "" : otro);
   useAlFondo(rollo, lista.length, pila.at(-1));
@@ -48,29 +62,59 @@ export function PanelChat({ otro }: { otro: string }) {
           lista={lista}
           otro={otro}
           conTitulo
+          elige={{
+            marcados,
+            alAlternar: (m) =>
+              setMarcados((antes) => {
+                const s = new Set(antes);
+                if (!s.delete(m.id)) s.add(m.id);
+                return s;
+              }),
+          }}
           alBuscar={(m) => irAMensaje(m, true)}
           vacio={g ? "Empiecen la plática" : `Empieza la plática con ${quien}`}
-          alCorregir={setCorrige}
           alResponder={(m) => {
-            setCorrige(null);
             setRespuesta(m);
             setFoco((n) => n + 1);
           }}
         />
       </div>
+      <div className={`n-abajo${n ? " elige" : ""}`}>
+      <div inert={n > 0}>
       <Escribir
         placeholder={respuesta ? "Tu respuesta" : g ? "Escríbele al grupo" : `Escríbele a ${quien}`}
         respuesta={respuesta}
         alQuitarRespuesta={() => setRespuesta(null)}
         gente={g?.miembros.filter((id) => id !== yo)}
         foco={foco}
-        corrige={corrige}
-        alDejarDeCorregir={() => setCorrige(null)}
         alMandar={(m) => {
           setRespuesta(null);
           return escribir(otro, { ...m, respondeA: m.tras ? null : (respuesta?.id ?? null) });
         }}
       />
+      </div>
+      {n ? (
+        <div className="n-elegidos" role="toolbar" aria-label="Lo elegido">
+          <button type="button" className="n-x" aria-label="Dejar de elegir" title="Dejar de elegir" onClick={soltar}>
+            <Icono i="x" />
+          </button>
+          <b role="status">
+            {n} {n === 1 ? "mensaje" : "mensajes"}
+          </b>
+          <button
+            type="button"
+            className="n-hacer"
+            onClick={() => {
+              hacerPendiente(elegidos);
+              soltar();
+            }}
+          >
+            <Icono i="pendiente" />
+            Hacer pendiente
+          </button>
+        </div>
+      ) : null}
+      </div>
     </>
   );
 }

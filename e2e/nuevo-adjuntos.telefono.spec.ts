@@ -12,7 +12,7 @@ test("en la plática de una ficha: foto y PDF caben, y la foto se abre y se cier
   await panel.getByRole("button", { name: "Enviar", exact: true }).tap();
   await expect(panel.locator("button.n-doc")).toBeInViewport();
   // Sin teclado abierto, enviar no lo abre.
-  await expect(panel.locator('.n-pie input[type="text"]')).not.toBeFocused();
+  await expect(panel.locator('.n-pie textarea')).not.toBeFocused();
   await expect(panel.locator(".n-g.yo").first().getByRole("button", { name: /Ver foto/ })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   for (const g of await panel.locator(".n-g.trae").all()) {

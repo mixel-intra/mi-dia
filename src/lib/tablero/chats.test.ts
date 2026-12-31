@@ -3,7 +3,7 @@ import {
   archivosDelChat, buscarMensajes, citaDe, conReaccion, deADos, fotosJuntas, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat, porTemas,
   personasPorReciente, repartoDelEquipo, textoDeEvento, traerAlFrente, ultimaLinea, type Movimiento, type OpcionesEquipo,
   horaDe, preguntaAlgo, preguntasSinContestar, puedoCambiar, seEdita, ultimoVisto,
-} from "./chats";
+  limpiarMensaje } from "./chats";
 import { enviosDePrueba, PERSONAS_DE_PRUEBA } from "./datos-de-prueba";
 
 const HOY = "2026-12-28";
@@ -271,5 +271,12 @@ describe("La hora de un mensaje", () => {
       expect(horaDe("2026-12-31T06:07:00Z", ZONA)).toBe(queda);
     }
     como.mockRestore();
+  });
+});
+
+describe("lo escrito conserva su forma", () => {
+  it("renglones, sangría y un renglón vacío entre párrafos; sobran los espacios", () => {
+    expect(limpiarMensaje("  Hola,   Ana \r\n\r\n\r\n\r\nPuntos:\n\t- Uno  \n    - Dos\n\n")).toBe("Hola, Ana\n\nPuntos:\n\t- Uno\n    - Dos");
+    expect(limpiarMensaje(" \n \t ")).toBe("");
   });
 });

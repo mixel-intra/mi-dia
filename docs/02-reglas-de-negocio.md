@@ -939,6 +939,8 @@ Casos de prueba (`e2e/nuevo-adjuntos.escritorio.spec.ts`, `herramientas.test.ts`
 - Una ficha con plática lleva «Detalles» y «Movimientos» primero, recogidos, y la plática al final, abierta y con su campo abajo (así quedó con la decisión 251; unas horas estuvo arriba). Una ficha mía, sin nadie más, abre con sus detalles.
 - «Detalles» recogido dice estado, fecha, cuántos archivos trae, si hay notas y la etiqueta.
 - **Editar y eliminar** un mensaje mío, hasta 15 minutos después de mandarlo (lo que me mando a mí, cuando sea). En la computadora, en los tres puntos al pasar encima; en el teléfono, dejándolo presionado. Vale en el chat y en la ficha.
+- **Se edita ahí mismo**, en su burbuja, con «Cancelar» y «Guardar» (decisión 299). Lo que se estaba escribiendo abajo no se toca.
+- **Renglones.** Un mensaje conserva sus renglones, su sangría y hasta un renglón vacío entre párrafos, lo escriba una persona o Claude.
 - Editado, dice «Editado» abajo. No vuelve a notificar ni cuenta como nuevo.
 - Eliminado, se va para los dos con su archivo o su nota de voz, sin dejar rastro en la plática. Se puede deshacer mientras se ve el aviso. Lo que ya salió como notificación en el otro equipo no se puede recoger.
 - Una nota de voz, o un archivo sin nada escrito, se elimina pero no se edita. El porqué de «Le falta» se edita pero no se elimina.
@@ -1151,6 +1153,7 @@ En muestra: los grupos, lo fijo, el silencio, «En junta» y el monito viven sol
 - **Lo mío.** La flecha de «Tú» trae Destacados, No molestar y mis temas. No molestar es por 1 hora, 3 horas o hasta mañana a las 8, y se quita con un clic.
 - **El punto de cada quien:** verde, está en Mi día; rojo, está en junta o en un rato que apartó; sin punto, no está. Dice hasta qué hora, nunca de qué es la junta.
 - **Hacer pendiente:** cualquier mensaje se vuelve pendiente desde sus tres puntos, para mí o para otra persona. Uno solo es responsable, y lo que pasa con él sale en el chat con esa persona, nunca en el grupo.
+- **Varios en uno** (decisión 300): «Elegir» en los tres puntos, se tocan los demás y «Hacer pendiente». El título sale del primero y la plática va en las notas, con el nombre de quien escribió. Las fotos y archivos no se copian al pendiente: solo se menciona su nombre.
 - **Tu avatar** se arma en Configuración, en Perfil: cuerpo, piel, peinado, pelo, ropa y un extra (lentes, gorra, audífonos, aretes, barba o moño).
 - **El estado** se queda hoy, una semana o hasta que lo quite, y dice qué día se quita. Quien trae uno lleva tres puntitos en la foto, en todos lados: se lee con el cursor sobre los puntitos o al tocarlos.
 - En el teléfono se empieza por la columna Hoy, y en el calendario el «+» se esconde con el menú abierto.
