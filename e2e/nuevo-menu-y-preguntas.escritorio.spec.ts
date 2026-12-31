@@ -68,12 +68,14 @@ test("a todos les sale «Año nuevo» una vez, aunque ya tuvieran otro; lo que e
 
 test("«Año nuevo» lanza fuegos, y con movimiento reducido no", async ({ page }) => {
   const pintado = () =>
-    page.locator(".n-win canvas.n-fuegos").evaluate((c: HTMLCanvasElement) => c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0));
+    page.locator(".n-inicio canvas.n-fuegos").evaluate((c: HTMLCanvasElement) => c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0));
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await abrirTablero(page, "?nuevo");
+  await abrirTablero(page, "?nuevo&home");
   await expect.poll(pintado, { timeout: 8000 }).toBe(true);
+  // Sobre las fichas no: cruzaban el texto (decisión 285).
+  await expect(page.locator(".n-win canvas.n-fuegos")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
-  await expect(page.locator(".n-win")).toBeVisible();
+  await expect(page.locator(".n-inicio")).toBeVisible();
   await expect(page.locator("canvas.n-fuegos")).toBeHidden();
 });

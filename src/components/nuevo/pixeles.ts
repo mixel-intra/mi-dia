@@ -22,6 +22,11 @@ export const persona = (nina: boolean, px: number) => svg(deQuien(nina), px);
 export const claudio = (px: number) => svg(F_BICHO, px);
 export const regalo = () => svg(["...rr..rr...", "..rRrrrrRr..", "....rrrr....", "kkkkkwwkkkkk", "KKKKKwwKKKKK", ".kkkkwwkkkk.", ".kkkkwwkkkk.", ".kkkkwwkkkk.", ".kkkkwwkkkk.", ".KKKKWWKKKK."], 4);
 
+/** Fin de año: con gorrito, y el pantalón más claro para que en chico no se pierda en la noche. */
+const GORRO = ["....qq....", "...qkkq..."];
+export const festejando = (nina: boolean, px: number) => svg([...GORRO, ...deQuien(nina)], px).replaceAll(PAL.z, "#7189bd");
+export const cohete = (px: number) => svg(["...rr...", "..rrrr..", "..rwwr..", "..rrrr..", "..RrrR..", ".RR..RR.", "...qq...", "...q...."], px);
+
 /** Con gorrito y pies que caminan. */
 export const invitado = (nina: boolean) =>
   nina
@@ -77,3 +82,5 @@ export type Cancion = readonly (readonly [number, number])[];
 export const PASTELERA: Cancion = [[67, 1], [72, 1], [76, 1], [79, 2], [76, 1], [79, 3], [77, 1], [76, 1], [74, 1], [77, 2], [74, 1], [76, 3], [72, 1], [76, 1], [79, 1], [84, 2], [79, 1], [81, 2], [77, 1], [79, 1], [76, 1], [74, 1], [72, 4]];
 /** Golpes graves mientras cae el piso, y sube con cada luz. */
 export const FANFARRIA: Cancion = [[48, 1], [0, 2], [43, 2], [60, 1], [64, 1], [67, 1], [72, 2], [67, 1], [72, 1], [76, 3], [74, 1], [72, 1], [74, 1], [79, 3], [76, 1], [79, 1], [84, 5]];
+/** «Auld Lang Syne», de dominio público. */
+export const ANO_NUEVO: Cancion = [[60, 1], [65, 1.5], [65, 0.5], [65, 1], [69, 1], [67, 1.5], [65, 0.5], [67, 1], [69, 1], [65, 1.5], [65, 0.5], [69, 1], [72, 1], [74, 3], [74, 1], [72, 1.5], [69, 0.5], [69, 1], [65, 1], [67, 1.5], [65, 0.5], [67, 1], [69, 1], [65, 1.5], [62, 0.5], [62, 1], [60, 1], [65, 4]];

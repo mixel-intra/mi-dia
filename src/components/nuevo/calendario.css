@@ -150,10 +150,16 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 .n-remata > div { display: flex; gap: 8px; }
 .n-panel .n-remata .n-bt { flex: 1; justify-content: center; height: 44px; border-radius: 15px; }
 
+/* Con Chats abierto se hace angosto, como el tablero: antes se salía por la derecha. */
+@media (min-width: 1081px) {
+  .n-cal { transition: padding-right 0.5s var(--n-e); }
+  .con-chats .n-cal { padding-right: 284px; }
+}
 /* Más ancho: con el panel abierto, los siete días y el mando siguen a la vista (como el tablero, en nuevo.css). */
 @media (min-width: 1850px) {
   .n-cal, .n-mando { transition: padding-right 0.5s var(--n-e); }
   .con-panel .n-cal { padding-right: 448px; }
+  .con-panel.con-chats .n-cal { padding-right: 732px; }
   .con-panel .n-mando { padding-right: 408px; }
 }
 @media (max-width: 700px) {
