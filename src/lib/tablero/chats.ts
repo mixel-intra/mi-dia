@@ -4,12 +4,14 @@
 import { diaLocal, diasEntre, diaYMes } from "@/lib/tiempo/tiempo";
 import { esFoto, textoDeArchivo, type Archivo, type Liga } from "./adjuntos";
 import { esperaVistoBueno, type Enviado, type PendienteEnviado } from "./delegar";
+import type { HechoDeGrupo } from "./grupos";
 import type { Persona } from "./tipos";
 
 /** Un mensaje, o algo que pasó con una ficha entre los dos. */
 export interface Movimiento {
   id: string;
-  tipo: "mensaje" | "urge" | "pide" | "fin" | "ok" | "falta";
+  tipo: "mensaje" | "urge" | "pide" | "fin" | "ok" | "falta" | "grupo";
+  /** La persona o el grupo con quien es el chat. */
   otro: string;
   autor: string;
   fichaId: string | null;
@@ -36,6 +38,8 @@ export interface Movimiento {
   tema?: string | null;
   pendiente?: string | null;
   palomeados?: readonly number[];
+  /** De un grupo: lo que pasó, si no es un mensaje (grupos.ts). */
+  hecho?: HechoDeGrupo;
 }
 
 /** Las reacciones (docs/02, sección 48). La base acepta estas y ninguna más. */
@@ -66,6 +70,7 @@ export interface DatosDePersona {
   puesto: string;
   estado: string;
   correo: string;
+  monito?: string;
 }
 
 export const MOVIMIENTO_VACIO: Omit<Movimiento, "id" | "tipo" | "otro" | "autor" | "at"> = {
@@ -83,10 +88,24 @@ export const MOVIMIENTO_VACIO: Omit<Movimiento, "id" | "tipo" | "otro" | "autor"
 export const MINUTOS_PARA_CAMBIAR = 15;
 
 export function puedoCambiar(m: Movimiento, yo: string, ahora: number): boolean {
-  return m.tipo === "mensaje" && m.autor === yo && !m.id.startsWith("tmp-") && ahora - Date.parse(m.at) < MINUTOS_PARA_CAMBIAR * 60_000;
+  if (m.tipo !== "mensaje" || m.autor !== yo || m.id.startsWith("tmp-")) return false;
+  // Lo que me mando a mí nadie más lo leyó: se cambia cuando sea.
+  return m.otro === yo || ahora - Date.parse(m.at) < MINUTOS_PARA_CAMBIAR * 60_000;
 }
 
 /** Una nota de voz o un archivo sin nada escrito no tienen texto que corregir. */
+/** Un mensaje conserva sus renglones, su sangría y un renglón vacío entre párrafos. */
+export function limpiarMensaje(texto: string): string {
+  return texto
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((r) => /^[ \t]*/.exec(r)![0] + r.trim().replace(/\s+/g, " "))
+    .map((r) => r.trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export const seEdita = (m: Movimiento) => m.voz === null && !(m.archivo && m.texto === textoDeArchivo(m.archivo));
 
 const primero = (n: string) => n.split(" ")[0] ?? n;
@@ -137,7 +156,8 @@ export function ultimaLinea(m: Movimiento, yo: string, otro: string): string {
 }
 
 export function horaDe(at: string, zona: string): string {
-  return new Date(at).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: false, timeZone: zona }).replace(/^0/, "");
+  // Safari ya manda «0:07» y Chrome «00:07»: solo se quita el cero que sobra.
+  return new Date(at).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hourCycle: "h23", timeZone: zona }).replace(/^0(?=\d)/, "");
 }
 
 /** «Hoy», «Ayer», «23 dic». */
@@ -241,7 +261,7 @@ export function partesDelChat(
     const hora = cierra ? horaDe(m.at, o.zona) : null;
     const previa = partes.at(-1);
     const juntas = o.juntar !== false && m.fichaId !== null;
-    if (previa?.tipo === "mensajes" && previa.fichaId === m.fichaId && previa.mio === mio && (juntas || (soloFoto(m) && soloFoto(previa.mensajes[0])))) {
+    if (previa?.tipo === "mensajes" && previa.fichaId === m.fichaId && previa.mensajes[0].autor === m.autor && (juntas || (soloFoto(m) && soloFoto(previa.mensajes[0])))) {
       previa.mensajes.push(m);
       previa.hora = hora;
       return;

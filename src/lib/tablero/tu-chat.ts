@@ -1,6 +1,7 @@
 // Tu chat (docs/02, sección 53): lo que me mando a mí y sus temas. Funciones puras: cómo queda lo
 // escrito, qué temas salen al buscar, qué va junto y qué pendiente sale de unos mensajes.
 
+import { textoDeArchivo } from "./adjuntos";
 import { diaDe, horaDe, llano, type Movimiento } from "./chats";
 
 export interface Tema {
@@ -10,6 +11,8 @@ export interface Tema {
 export const LARGO_DE_TEMA = 24;
 /** Más de esto no es un título: se corta y completo va en las notas. */
 const LARGO_DE_TITULO = 120;
+/** Lo que caben las notas de una ficha. */
+const LARGO_DE_NOTAS = 10_000;
 const JUNTOS_MS = 2 * 60_000;
 
 const unEspacio = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -27,6 +30,20 @@ export function listaDe(m: Movimiento): string[] | null {
   if (m.voz !== null || m.archivo) return null;
   const r = m.texto.split("\n");
   return r.length > 1 ? r : null;
+}
+
+/** Al corregir una lista, sigue palomeado lo que no cambió de texto. */
+export function palomeadosTras(antes: string, despues: string, palomeados: readonly number[]): number[] {
+  const viejos = antes.split("\n");
+  const hechos = palomeados.map((i) => viejos[i]);
+  const nuevos = despues.split("\n");
+  if (nuevos.length < 2) return [];
+  return nuevos.flatMap((r, i) => {
+    const j = hechos.indexOf(r);
+    if (j < 0) return [];
+    hechos.splice(j, 1);
+    return [i];
+  });
 }
 
 /** En un renglón: para la lista de chats y para quien no ve la pantalla. */
@@ -97,6 +114,29 @@ export function enColumnas(notas: readonly Nota[], cuantas: number): Nota[][] {
     c.lista.push(x);
   }
   return columnas.map((c) => c.lista);
+}
+
+export interface PendienteDeChat {
+  /** A quién le toca; vacío, a mí. */
+  para: string;
+  title: string;
+  notes: string;
+}
+
+/**
+ * De un chat: una ficha por cada quien que escribió, porque cada ficha tiene un solo responsable. El
+ * título sale de su primer mensaje; con varios, la plática completa va en las notas de todas.
+ */
+export function pendientesDeChat(mensajes: readonly Movimiento[], yo: string, nombre: (id: string) => string): PendienteDeChat[] {
+  const platica = mensajes.length > 1 ? mensajes.map((m) => `${nombre(m.autor)}: ${m.texto}`).join("\n\n").slice(0, LARGO_DE_NOTAS) : "";
+  return [...new Set(mensajes.map((m) => m.autor))].map((autor) => {
+    const suyos = mensajes.filter((m) => m.autor === autor);
+    const primera = suyos.find((m) => m.voz === null && !(m.archivo && m.texto === textoDeArchivo(m.archivo))) ?? suyos[0];
+    const renglon = unEspacio(primera.texto.split("\n")[0]);
+    const largo = renglon.length > LARGO_DE_TITULO;
+    const title = largo ? `${renglon.slice(0, LARGO_DE_TITULO).replace(/\s+\S*$/, "")}…` : renglon;
+    return { para: autor === yo ? "" : autor, title, notes: platica || (largo || primera.texto !== renglon ? primera.texto : "") };
+  });
 }
 
 /**

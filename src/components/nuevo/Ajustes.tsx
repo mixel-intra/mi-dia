@@ -3,8 +3,10 @@
 // Las secciones de Configuración del diseño nuevo (docs/02, sección 49): Perfil, Chat, Notificaciones y
 // Calendario.
 
+import { conParte, CUERPO, escribirMonito, leerMonito, PARTES, PELO, PELOS, PIEL, PIELES, ROPA, ROPAS } from "@/lib/tablero/monito";
+import { Monito } from "./Monito";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
-import { DURACIONES, MAX_ESTADO, MAX_PUESTO, preguntaDelDia, type Perfil } from "@/lib/tablero/configuracion";
+import { cuandoSeQuita, DURACIONES, MAX_ESTADO, MAX_PUESTO, preguntaDelDia, type Perfil } from "@/lib/tablero/configuracion";
 import { COLORES_GLOBO, conColor, escribirGlobos, leerGlobos, pintaDe, vestirGlobos, type Lado } from "@/lib/tablero/globos";
 import { CLAVES_NUEVO } from "@/lib/tablero/nuevo";
 import { useGuardado } from "../tablero/useGuardado";
@@ -33,7 +35,36 @@ const alEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
   if (e.key === "Enter") e.currentTarget.blur();
 };
 
-export function AjustePerfil({ nombre, perfil, alPerfil, hoy, foto }: DePerfil & { nombre: string; hoy: string; foto: ReactNode }) {
+/** Así salgo en la página de un grupo: se elige una parte y luego cómo va. */
+function TuMonito({ id, perfil, alPerfil }: DePerfil & { id: string }) {
+  const m = leerMonito(perfil.monito, id);
+  const [parte, setParte] = useState(CUERPO);
+  const colores: Record<number, readonly string[]> = { [PIEL]: PIELES, [PELO]: PELOS, [ROPA]: ROPAS.map((r) => r[0]) };
+  const { nombre, opciones } = PARTES[parte];
+  return (
+    <section className="n-aj-mono" aria-label="Tu avatar">
+      <div className="n-aj-yo">
+        <Monito de={m} px={8} />
+      </div>
+      <div className="n-aj-partes" role="tablist" aria-label="Qué cambiar">
+        {PARTES.map((p, i) => (
+          <button key={p.nombre} type="button" role="tab" aria-selected={i === parte} onClick={() => setParte(i)}>
+            {p.nombre}
+          </button>
+        ))}
+      </div>
+      <div className={`n-aj-opc${colores[parte] ? " col" : ""}`} role="radiogroup" aria-label={nombre}>
+        {opciones.map((o, v) => (
+          <button key={o} type="button" role="radio" aria-checked={m[parte] === v} aria-label={o} title={o} onClick={() => alPerfil({ monito: escribirMonito(conParte(m, parte, v)) })}>
+            {colores[parte] ? <i style={{ background: colores[parte][v] }} /> : <Monito de={conParte(m, parte, v)} px={parte === CUERPO ? 3 : 4} cabeza={parte !== CUERPO} />}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function AjustePerfil({ nombre, perfil, alPerfil, hoy, foto, conMonito }: DePerfil & { nombre: string; hoy: string; foto: ReactNode; conMonito?: string }) {
   const [texto, setTexto] = useState(perfil.status);
   const limpio = texto.replace(/\s+/g, " ").trim();
   // Lo que se escribe por primera vez dura hoy.
@@ -74,10 +105,12 @@ export function AjustePerfil({ nombre, perfil, alPerfil, hoy, foto }: DePerfil &
       />
       <div className={`n-aj-abre${limpio ? " si" : ""}`}>
         <div>
-          <p>¿Cuánto lo dejas?</p>
+          <p>Se queda</p>
           <Tramos nombre="Cuánto dura el estado" valor={dias} opciones={DURACIONES.map((d) => ({ id: d.dias as number, texto: d.texto }))} alElegir={guardar} />
+          <p className="n-aj-hasta" aria-live="polite">{perfil.status ? cuandoSeQuita(dias, perfil.statusOn, hoy) : ""}</p>
         </div>
       </div>
+      {conMonito ? <TuMonito id={conMonito} perfil={perfil} alPerfil={alPerfil} /> : null}
     </div>
   );
 }

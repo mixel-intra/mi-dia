@@ -27,7 +27,7 @@ test("«Visto» va solo en el último mensaje leído", async ({ page }) => {
   await page.locator(".n-tres").click();
   await page.locator(".n-chats").getByRole("button", { name: /Sofía Méndez/ }).click();
   const panel = page.locator(".n-panel .n-pg:not([inert])");
-  const campo = panel.locator('.n-pie input[type="text"]');
+  const campo = panel.locator('.n-pie textarea');
   for (const texto of ["¿Vienes a la comida?", "Es el viernes"]) {
     await campo.fill(texto);
     await campo.press("Enter");

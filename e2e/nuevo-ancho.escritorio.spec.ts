@@ -54,12 +54,13 @@ for (const [ancho, lado] of [
     await abrirTablero(page, "?nuevo");
     await expect.poll(() => orillas(page, ".n-win")).toEqual({ izq: lado, der: ancho - lado });
     // La copia desenfocada empieza donde la foto: su esquina más su desplazamiento dan lo mismo.
-    const foto = await page.evaluate(() => {
+    // Se espera: la ventana puede seguir acomodándose cuando ya redondea a su lugar.
+    const desfase = () => page.evaluate(() => {
       const x = (sel: string) => parseFloat(getComputedStyle(document.querySelector(sel)!).backgroundPositionX);
       const win = document.querySelector(".n-win")!.getBoundingClientRect().left;
-      return { fondo: x(".n-foto"), ventana: win - 90 + x(".n-vid") };
+      return Math.abs(win - 90 + x(".n-vid") - x(".n-foto"));
     });
-    expect(foto.ventana).toBeCloseTo(foto.fondo, 0);
+    await expect.poll(desfase).toBeLessThan(0.5);
   });
 }
 

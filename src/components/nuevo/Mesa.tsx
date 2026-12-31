@@ -8,6 +8,7 @@ import type { FiltroEquipo } from "@/lib/tablero/chats";
 import type { Conversacion } from "@/lib/tablero/delegar";
 import { quienAprueba } from "@/lib/tablero/delegar";
 import { CLAVES_NUEVO, etiquetaFiltrada, FONDOS, type Tema, type VistaNueva } from "@/lib/tablero/nuevo";
+import { CALMAS, dichoHasta, enCalma } from "@/lib/tablero/grupos";
 import type { Columna, Etiqueta, Ficha, Filtros } from "@/lib/tablero/tipos";
 import type { EstadoArrastre } from "../tablero/useArrastre";
 import { useEnNavegador, useGuardado, useMedio } from "../tablero/useGuardado";
@@ -17,6 +18,7 @@ import { Pastilla } from "./Equipo";
 import { Detalles, estiloFoto, rutaMini } from "./Escena";
 import { Cara, Icono, Isotipo, Dormido } from "./iconos";
 import { Menu } from "./Menu";
+import { useMundo } from "./mundo";
 import { Tarjeta } from "./Tarjeta";
 import { BotonFiltro, PastillasFiltro } from "./Filtro";
 import { AjusteNotificaciones } from "./AjusteNotificaciones";
@@ -298,8 +300,12 @@ function UnaColumna({ c, lista, ...p }: Omit<Props, "tablero"> & { c: Columna; l
 }
 
 function MenuYo({ yo, apariencia: a, alInicio, alConfigurar }: { yo: Props["yo"]; apariencia: Apariencia; alInicio: () => void; alConfigurar: () => void }) {
+  const { grupos, zona, hoy } = useMundo();
   const [ancla, setAncla] = useState<HTMLElement | null>(null);
+  /** Por cuánto tiempo no molestar. */
+  const [calmas, setCalmas] = useState<HTMLElement | null>(null);
   const telefono = useMedio("(max-width: 700px)");
+  const calma = enCalma(grupos.lado, new Date().getTime()) ? grupos.lado.calmaHasta : null;
   return (
     <>
       <button
@@ -311,7 +317,8 @@ function MenuYo({ yo, apariencia: a, alInicio, alConfigurar }: { yo: Props["yo"]
         aria-expanded={ancla !== null}
         onClick={(e) => {
           const b = e.currentTarget;
-          setAncla((x) => (x ? null : b));
+          setCalmas(null);
+          setAncla(ancla || calmas ? null : b);
         }}
       >
         <Cara nombre={yo.nombre} foto={yo.foto} vivo />
@@ -349,11 +356,19 @@ function MenuYo({ yo, apariencia: a, alInicio, alConfigurar }: { yo: Props["yo"]
             </>
           }
           opciones={[
+            ...(grupos.hay
+              ? [
+                  calma
+                    ? { texto: `No molestar ${dichoHasta(calma, zona, hoy).toLowerCase()}`, puesta: true, alElegir: () => grupos.calmar(null) }
+                    : { texto: "No molestar", alElegir: () => setCalmas(ancla) },
+                ]
+              : []),
             ...(telefono ? [{ texto: a.tema === "claro" ? "Modo oscuro" : "Modo claro", alElegir: a.alTema }, { texto: "Inicio", alElegir: alInicio }] : []),
             { texto: "Configuración", alElegir: alConfigurar },
           ]}
         />
       ) : null}
+      {calmas ? <Menu ancla={calmas} nombre="No molestar" alCerrar={() => setCalmas(null)} opciones={CALMAS.map((c) => ({ texto: c.texto, alElegir: () => grupos.calmar(c.id) }))} /> : null}
     </>
   );
 }

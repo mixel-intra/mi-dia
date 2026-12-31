@@ -2,6 +2,7 @@
 // Son las fichas del tablero de Eyder en el prototipo (prototype/src/body.html, seed()),
 // con las fechas contadas desde «hoy», para comparar capturas contra el prototipo.
 
+import type { Grupo, Lado, Ocupado } from "./grupos";
 import type { Tema } from "./tu-chat";
 import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
 import { textoDeArchivo, type Archivo } from "./adjuntos";
@@ -479,7 +480,7 @@ export function masEnvios(hoy: string): EnvioDePrueba[] {
 
 /** Cómo se presenta la gente de ejemplo en su perfil (docs/02 §47). */
 export const GENTE_DE_PRUEBA: Record<string, DatosDePersona> = {
-  ana: { foto: null, puesto: "Diseño", estado: "En junta hasta las 2", correo: "ana@ejemplo.mx" },
+  ana: { foto: null, puesto: "Diseño", estado: "Comiendo, regreso a las 3", correo: "ana@ejemplo.mx" },
   diego: { foto: null, puesto: "Ventas", estado: "", correo: "diego@ejemplo.mx" },
   sofia: { foto: "/fondos/nuevo/mini-montana.jpg", puesto: "Producto", estado: "", correo: "sofia@ejemplo.mx" },
 };
@@ -499,5 +500,37 @@ export function fotosDePrueba(hoy: string): Movimiento[] {
     foto(4, "08:01", "nieve", 2000, 1333),
     foto(5, "08:01", "noche", 2000, 1322),
     { ...de(6, "08:03", { nombre: "Textos de la página.docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", url: "data:application/octet-stream,hola", chica: null }), reacciones: { ana: "👍" } },
+  ];
+}
+
+/** Dos grupos, y Luis en junta y Sofía en no molestar (docs/02 §57): sale al abrir /prueba a mano o con ?grupos. */
+export function gruposDePrueba(ahora: number): { grupos: Grupo[]; lado: Lado; ocupados: Record<string, Ocupado> } {
+  const media = 30 * 60_000;
+  return {
+    grupos: [
+      { id: "g-hotel", nombre: "Hotel Casona", miembros: ["ana", "diego", "luis", YO_DE_PRUEBA] },
+      { id: "g-enero", nombre: "Campaña enero", miembros: ["sofia", "ana", YO_DE_PRUEBA] },
+    ],
+    lado: { fijos: ["g-hotel"], callados: [], calmaHasta: null },
+    // A la siguiente media hora, con al menos 15 minutos por delante.
+    ocupados: { luis: { que: "junta", hasta: new Date(Math.ceil((ahora + media / 2) / media) * media).toISOString() }, sofia: { que: "calma", hasta: new Date(Math.ceil((ahora + 2 * media) / media) * media).toISOString() } },
+  };
+}
+export function mensajesDeGrupos(hoy: string): Movimiento[] {
+  const ayer = sumarDias(hoy, -1);
+  const de = (n: number, otro: string, autor: string, dia: string, hora: string, texto: string, extra: Partial<Movimiento> = {}): Movimiento => ({
+    ...MOVIMIENTO_VACIO, id: `grupo-${n}`, tipo: "mensaje", otro, autor, texto, at: aLas(dia, hora), ...extra,
+  });
+  return [
+    de(1, "g-hotel", "ana", ayer, "09:00", "", { tipo: "grupo", hecho: { que: "creo" } }),
+    de(2, "g-hotel", "ana", ayer, "09:02", "Les paso las fotos de la terraza al rato"),
+    de(3, "g-hotel", "diego", ayer, "09:10", "Yo armo los precios con eso"),
+    de(4, "g-hotel", YO_DE_PRUEBA, ayer, "09:14", "Va, las necesito antes de la 1"),
+    de(5, "g-hotel", "ana", hoy, "08:05", "Ya quedaron las fotos"),
+    de(6, "g-hotel", "ana", hoy, "08:05", "Son 12, escojan 4", { reacciones: { luis: "👍", diego: "👍" } }),
+    de(7, "g-hotel", "diego", hoy, "08:20", "@Eyder me faltan los precios del salón, ¿los tienes?", { sinLeer: true }),
+    de(8, "g-enero", YO_DE_PRUEBA, ayer, "11:00", "", { tipo: "grupo", hecho: { que: "creo" } }),
+    de(9, "g-enero", "sofia", ayer, "11:20", "Subí la primera versión"),
+    de(10, "g-enero", YO_DE_PRUEBA, ayer, "11:31", "Mañana la reviso"),
   ];
 }

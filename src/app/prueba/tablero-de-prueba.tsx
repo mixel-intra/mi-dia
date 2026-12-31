@@ -14,6 +14,8 @@ import {
   notasDePrueba,
   TEMAS_DE_PRUEBA,
   fotosDePrueba,
+  gruposDePrueba,
+  mensajesDeGrupos,
   GENTE_DE_PRUEBA,
   enviosDePrueba,
   fichaEnEsperaDePrueba,
@@ -43,6 +45,7 @@ const LLAVE_DE_PRUEBA = "BCHbVhI7yOU6Ia46T8W0G03nHRLbi6zGhTSpBVjW1Lkvz1HnUISMoFm
 // ?home: abre con el home de bienvenida, como la app real (paquete 2). Sin él, entra directo al tablero.
 // ?muchos: más gente y más pendientes, para ver Equipo cuando no caben todas (docs/02 §35).
 // ?fotos: Ana me mandó cinco fotos y un Word (docs/02 §47).
+// ?grupos: dos grupos, un chat fijo y Luis en junta (docs/02 §57). Sale solo al abrir a mano.
 // ?juntas: con dos calendarios conectados (docs/02 §54); ?juntas=falla: el segundo perdió el permiso.
 // ?nuevo / ?antes: el diseño nuevo (docs/02 §34) sale al abrir a mano, desde su inicio (?tablero lo
 // salta); las pruebas de siempre ven el publicado y las suyas lo piden con ?nuevo.
@@ -92,6 +95,7 @@ export default function TableroDePrueba() {
     const pedida = muestra && !vacio && !nuevo ? pedidaDePrueba(hoy) : null;
     const todas = base.map((f) => (espera && f.sentBy ? { ...f, pideOk: true, okAt: null } : f));
     const archivo = porArchivarSolas(todas, hoy, PERFIL_INICIAL.archiveDays);
+    const conGrupos = nuevo && !vacio && (parametros.has("grupos") || !navigator.webdriver);
     return yaPaso({
       hoy,
       nuevo,
@@ -101,7 +105,7 @@ export default function TableroDePrueba() {
       historial: vacio ? {} : historialDePrueba(hoy),
       envios: vacio ? [] : [...enviosDePrueba(hoy, parametros.has("visto")), ...(pedida ? [pedida.envio] : []), ...(parametros.has("muchos") ? masEnvios(hoy) : [])],
       recibidas: vacio ? {} : recibidasDePrueba(hoy),
-      directos: vacio ? [] : [...directosDePrueba(hoy), ...notasDePrueba(hoy), ...(parametros.has("fotos") ? fotosDePrueba(hoy) : [])],
+      directos: vacio ? [] : [...directosDePrueba(hoy), ...notasDePrueba(hoy), ...(parametros.has("fotos") ? fotosDePrueba(hoy) : []), ...(conGrupos ? mensajesDeGrupos(hoy) : [])],
       temas: vacio ? [] : TEMAS_DE_PRUEBA,
       personas: parametros.has("muchos") ? [...PERSONAS_DE_PRUEBA, ...MAS_PERSONAS] : PERSONAS_DE_PRUEBA,
       avisos: vacio ? [] : [...(pedida ? [pedida.aviso] : []), ...avisosDePrueba(hoy, parametros.has("visto"))],
@@ -111,8 +115,10 @@ export default function TableroDePrueba() {
       fechas: fechasDePrueba(parametros, hoy),
       fin: parametros.get("sorpresa") === "fin" ? (parametros.has("tarde") ? "2027-01-02" : "2026-12-31") : null,
       calendario: parametros.get("juntas") === "falla" ? ("falla" as const) : parametros.has("juntas") ? ("conectada" as const) : ("sin" as const),
+      conGrupos,
     }, Date.now());
   });
+  const [grupos] = useState(() => (inicio.conGrupos ? gruposDePrueba(Date.now()) : null));
   return (
     <Tablero
       modo="memoria"
@@ -140,6 +146,7 @@ export default function TableroDePrueba() {
       diaDelFin={inicio.fin}
       llaveNotificaciones={LLAVE_DE_PRUEBA}
       calendarioInicial={inicio.calendario}
+      gruposIniciales={grupos}
     />
   );
 }

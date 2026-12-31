@@ -6,7 +6,7 @@
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import type { Movimiento } from "@/lib/tablero/chats";
 import type { RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
-import { limpiarTema, temasPorUso, type Tema } from "@/lib/tablero/tu-chat";
+import { limpiarTema, palomeadosTras, temasPorUso, type Tema } from "@/lib/tablero/tu-chat";
 import type { DatosAviso } from "./Aviso";
 
 /** Los cambios de mi chat en camino. `v` sube con cada uno. */
@@ -24,6 +24,8 @@ export interface TuChatMundo {
   /** Sin tema, se lo quita. */
   ponerTema: (ids: readonly string[], tema: Tema | null) => void;
   palomear: (m: Movimiento, renglon: number) => void;
+  /** Sin límite de tiempo. */
+  corregir: (m: Movimiento, texto: string) => void;
   eliminar: (ids: readonly string[]) => void;
   /** Todos juntos son un solo pendiente en Por hacer. */
   hacerPendiente: (ids: readonly string[]) => void;
@@ -98,6 +100,15 @@ export function useTuChat({ yo, repo, chat, temas, setChat, setTemas, enFila: gu
       const palomeados = ya.includes(renglon) ? ya.filter((n) => n !== renglon) : [...ya, renglon];
       cambiar([m.id], { palomeados });
       guardar(() => repo.palomearNota(m.id, palomeados));
+    },
+    corregir: (m, texto) => {
+      const antes = m.palomeados ?? [];
+      const palomeados = palomeadosTras(m.texto, texto, antes);
+      cambiar([m.id], { texto, palomeados });
+      guardar(async () => {
+        await repo.editarMensaje(m.id, texto);
+        if (palomeados.join() !== antes.join()) await repo.palomearNota(m.id, palomeados);
+      });
     },
     eliminar,
     hacerPendiente,

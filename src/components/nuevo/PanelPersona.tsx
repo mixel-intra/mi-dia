@@ -13,17 +13,18 @@ import { primero, useMundo } from "./mundo";
 import { CabezaPanel } from "./Panel";
 import { Visor } from "./Visor";
 
-/** «En línea», «Hace 12 min» o nada, si nunca ha entrado. */
-export function useCuandoEstuvo(otro: string): { aqui: boolean; dice: string } {
-  const { estaAqui, ultimaVez, zona, hoy, minutos } = useMundo();
+/** «En junta hasta las 11:30», «En línea», «Hace 12 min» o nada, si nunca ha entrado. */
+export function useCuandoEstuvo(otro: string): { aqui: boolean; junta: boolean; dice: string } {
+  const { estaAqui, ocupado, ultimaVez, zona, hoy, minutos } = useMundo();
   const aqui = estaAqui(otro);
+  const junta = ocupado(otro);
   const [vez, setVez] = useState<{ de: string; at: string | null } | null>(null);
   const pregunta = useRef(ultimaVez);
   useEffect(() => {
     pregunta.current = ultimaVez;
   });
   useEffect(() => {
-    if (aqui) return;
+    if (aqui || !otro) return;
     let vigente = true;
     pregunta.current(otro).then(
       (at) => vigente && setVez({ de: otro, at }),
@@ -36,9 +37,10 @@ export function useCuandoEstuvo(otro: string): { aqui: boolean; dice: string } {
   return useMemo(() => {
     // `minutos` cambia cada minuto: con él avanza la cuenta.
     void minutos;
-    if (aqui) return { aqui, dice: "En línea" };
-    return { aqui, dice: vez?.de === otro && vez.at ? haceCuanto(vez.at, new Date().getTime(), zona, hoy) : "" };
-  }, [aqui, vez, otro, zona, hoy, minutos]);
+    if (junta) return { aqui, junta: true, dice: junta };
+    if (aqui) return { aqui, junta: false, dice: "En línea" };
+    return { aqui, junta: false, dice: vez?.de === otro && vez.at ? haceCuanto(vez.at, new Date().getTime(), zona, hoy) : "" };
+  }, [aqui, junta, vez, otro, zona, hoy, minutos]);
 }
 
 /** Todo lo que nos hemos mandado: en el chat y en los pendientes entre los dos. */
@@ -79,7 +81,7 @@ function Cuadro({ a, alVer }: { a: Archivo; alVer: (a: Archivo) => void }) {
 
 export function PanelPersona({ otro }: { otro: string }) {
   const { yo, nombre, gente, refrescarGente, enviados, fichas, chat, ir, volverA, pedir } = useMundo();
-  const { aqui, dice } = useCuandoEstuvo(otro);
+  const { aqui, junta, dice } = useCuandoEstuvo(otro);
   const archivos = useArchivosCon(otro);
   const [viendo, setViendo] = useState<Archivo | null>(null);
   const [saludo, setSaludo] = useState("");
@@ -129,12 +131,12 @@ export function PanelPersona({ otro }: { otro: string }) {
           ) : null}
           <button type="button" ref={cara} onClick={saludar}>
             <span className="sr-only">Saludar a {primero(quien)}</span>
-            <Cara nombre={quien} vivo />
+            <Cara nombre={quien} vivo sinEstado />
           </button>
         </div>
         <h2>{quien}</h2>
         {p?.puesto ? <p>{p.puesto}</p> : null}
-        {dice ? <p className={aqui ? "si" : "no"}>{dice}</p> : null}
+        {dice ? <p className={junta ? "j" : aqui ? "si" : "no"}>{dice}</p> : null}
         <div className="n-pacc">
           <button type="button" onClick={() => volverA({ k: "chat", id: otro })}>
             {accion("burbuja")}

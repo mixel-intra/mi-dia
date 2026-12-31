@@ -6,11 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { estadoParaMi, llano } from "@/lib/tablero/chats";
 import { enEspera } from "@/lib/tablero/delegar";
 import { columna } from "@/lib/tablero/tipos";
+import { CarasDeGrupo } from "./Grupo";
 import { Cara } from "./iconos";
 import { primero, useMundo } from "./mundo";
 
 export function Buscar({ alPersona, alFicha, alCerrar }: { alPersona: (id: string) => void; alFicha: (id: string, donde: "dia" | "equipo" | "archivo") => void; alCerrar: () => void }) {
-  const { personas, fichas, enviados, archivo, porId, nombre } = useMundo();
+  const { personas, grupos, fichas, enviados, archivo, porId, nombre } = useMundo();
   const [texto, setTexto] = useState("");
   const caja = useRef<HTMLDialogElement>(null);
   const resultados = useRef<HTMLDivElement>(null);
@@ -22,6 +23,7 @@ export function Buscar({ alPersona, alFicha, alCerrar }: { alPersona: (id: strin
   const q = llano(texto);
   const tiene = (x: { title: string; tagId?: string | null }) => llano(`${x.title} ${porId.get(x.tagId ?? "")?.name ?? ""}`).includes(q);
   const gente = q ? personas.filter((p) => llano(p.name).includes(q)) : [];
+  const deGrupo = q ? grupos.grupos.filter((g) => llano(g.nombre).includes(q)) : [];
   const tareas = q
     ? [
         ...fichas.filter(tiene).map((f) => ({ id: f.id, titulo: f.title, donde: "dia" as const, dice: `Mío · ${enEspera(f) && f.sentBy ? `${primero(nombre(f.sentBy))} lo está revisando` : columna(f.col).nombre}` })),
@@ -50,6 +52,12 @@ export function Buscar({ alPersona, alFicha, alCerrar }: { alPersona: (id: strin
             <b>{p.name}</b>
           </button>
         ))}
+        {deGrupo.map((g) => (
+          <button type="button" key={g.id} onClick={() => alPersona(g.id)}>
+            <CarasDeGrupo g={g} />
+            <b>{g.nombre}</b>
+          </button>
+        ))}
         {tareas.map((t) => (
           <button type="button" key={t.id} onClick={() => alFicha(t.id, t.donde)}>
             <span>
@@ -58,7 +66,7 @@ export function Buscar({ alPersona, alFicha, alCerrar }: { alPersona: (id: strin
             </span>
           </button>
         ))}
-        {q && !gente.length && !tareas.length ? <p className="n-nada">Nada con ese nombre</p> : null}
+        {q && !gente.length && !deGrupo.length && !tareas.length ? <p className="n-nada">Nada con ese nombre</p> : null}
       </div>
     </dialog>
   );

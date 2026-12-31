@@ -99,8 +99,7 @@ export const Detalles = memo(function Detalles({ fondo, dentro = false }: { fond
   return (
     <div className={`n-detalles n-de-${fondo}${dentro ? " dentro" : ""}`} aria-hidden="true" ref={caja}>
       {fondo === "fuegos" ? (
-        // Dentro del tablero cruzaban el texto de las fichas (decisión 285).
-        dentro ? null : <Fuegos />
+        <Fuegos dentro={dentro} />
       ) : fondo === "nieve" ? (
         COPOS.map((e, i) => <i key={i} className="n-copo" style={e} />)
       ) : (

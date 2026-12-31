@@ -157,6 +157,7 @@ import "../nuevo/chats.css";
 import "../nuevo/tu-chat.css";
 import "../nuevo/visor.css";
 import "../nuevo/ajustes.css";
+import "../nuevo/grupos.css";
 import { Crear } from "../nuevo/Crear";
 import { estiloFoto, useEscena } from "../nuevo/Escena";
 import { Inicio } from "../nuevo/Inicio";
@@ -169,11 +170,13 @@ import { TuChat } from "../nuevo/TuChat";
 import { FinDeAno, MonitosFin, useFinDeAno } from "../nuevo/FinDeAno";
 import { Fiesta, Recuerdo, useSorpresa, Visita } from "../nuevo/Sorpresa";
 import { Calendario, LoQueViene, MandoCalendario, type Vistazo } from "../nuevo/Calendario";
-import { mesDe, queEs, semanaDe, tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
+import { hora as horaDelDia, mesDe, ocupadoAhora, queEs, semanaDe, tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
 import { useCalendario } from "./useCalendario";
 import type { MisFechas } from "@/lib/tablero/sorpresas";
+import { useGrupos } from "./useGrupos";
 import { useTuChat, type Guardando } from "./useTuChat";
-import { limpiarNota, pendienteDeNotas, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
+import { articulo, COMO_ESTA, dichoHasta, dichoOcupado, enCalma, meEtiqueta, type Grupo, type Lado, type Ocupado } from "@/lib/tablero/grupos";
+import { limpiarNota, pendienteDeNotas, pendientesDeChat, type PendienteDeChat, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
 import { DarCaras } from "../nuevo/iconos";
 import { recogerNotificaciones, useNotificaciones } from "./useNotificaciones";
 import { useNumerito } from "./useNumerito";
@@ -181,6 +184,7 @@ import { useQuienEsta } from "./useQuienEsta";
 import { DarMundo, type MensajePorMandar, type Mundo, type Pagina } from "../nuevo/mundo";
 import { prepararLiga } from "../nuevo/preparar";
 import { PanelEnviada } from "../nuevo/PanelEnviada";
+import { PanelElegir, PanelGrupo } from "../nuevo/Grupo";
 import { PanelArchivo, PanelChat, PanelDestacados, PanelGuardada, PanelPendientes } from "../nuevo/PanelesChat";
 import { PanelArchivos, PanelPersona } from "../nuevo/PanelPersona";
 import { PanelJunta } from "../nuevo/PanelJunta";
@@ -293,6 +297,8 @@ export interface PropsTablero {
   temasIniciales?: TemaMio[];
   /** Solo en memoria: con qué calendarios abre. */
   calendarioInicial?: "sin" | "conectada" | "falla";
+  /** Solo en memoria: grupos y quién está en junta. Sin esto no se ofrecen (docs/02, sección 57). */
+  gruposIniciales?: { grupos: Grupo[]; lado: Lado; ocupados: Record<string, Ocupado> } | null;
   /** Mis avisos, nuevos y ya leídos, traídos en el servidor (Fase 5). En memoria van al repositorio. */
   avisosIniciales?: AvisoCampana[];
   /** El plan de hoy, el último día cerrado y los días con actividad (Fase 6). */
@@ -326,7 +332,7 @@ function Escena({ fondo, tema, ver, noche }: { fondo: string; tema: Tema; ver: n
   return null;
 }
 
-type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId; para?: string };
+type Hoja = { tipo: "editar"; id: string } | { tipo: "crear"; col: ColumnaId; para?: string; con?: { title: string; notes: string }; /** Las que siguen: una por persona. */ fila?: { fichas: readonly PendienteDeChat[]; i: number } };
 
 type Ritual =
   | { tipo: "empezar"; propuesta: Propuesta; saludo: string; resumen: string; adelantar?: boolean }
@@ -357,6 +363,7 @@ export function Tablero({
   genteInicial,
   temasIniciales,
   calendarioInicial,
+  gruposIniciales,
   avisosIniciales,
   diaInicial,
   enviadosIniciales,
@@ -496,7 +503,7 @@ export function Tablero({
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
     modo === "base"
       ? repositorioDelegarServidor
-      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [], directosIniciales, genteInicial, temasIniciales, calendarioInicial)),
+      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [], directosIniciales, genteInicial, temasIniciales, calendarioInicial, gruposIniciales)),
   );
   const [conversaciones, setConversaciones] = useState<Record<string, Conversacion>>(conversacionesIniciales ?? {});
   const [panelEnviados, setPanelEnviados] = useState<{
@@ -1113,7 +1120,8 @@ export function Tablero({
 
   /** Guarda lo que cambió de mi perfil. Si cambian los días de archivo, archiva lo que ya toca. */
   function guardarPerfil(cambios: Partial<Perfil>) {
-    setPerfil((p) => ({ ...p, ...cambios }));
+    // El día en que empieza a contar el estado lo guarda la base; aquí se enseña igual.
+    setPerfil((p) => ({ ...p, ...cambios, ...(cambios.status !== undefined ? { statusOn: reloj().hoy } : {}) }));
     cola.current = cola.current.then(async () => {
       try {
         await conReintento(() => repo.current!.perfil(cambios));
@@ -1653,6 +1661,12 @@ export function Tablero({
   }, [recibidasIds, recargarConversaciones]);
 
   // ── Hoja de la ficha ──
+  /** De varias personas salen varias fichas: se abre la que toca, con las demás detrás. */
+  function abrirDeFila(fila: { fichas: readonly PendienteDeChat[]; i: number }) {
+    const x = fila.fichas[fila.i];
+    setHoja(x ? { tipo: "crear", col: "todo", para: x.para, con: { title: x.title, notes: x.notes }, fila } : null);
+  }
+
   function cerrarHoja(h: Hoja, cierre: CierreHoja, archivos: readonly ArchivoListo[] = []) {
     setHoja(null);
     if (h.tipo === "crear") {
@@ -2219,12 +2233,12 @@ export function Tablero({
       else {
         setCompositor(null);
         const cima = pilaRef.current.at(-1);
-        setHoja({ tipo: "crear", col: "todo", para: cima?.k === "chat" && cima.id !== yo ? cima.id : undefined });
+        setHoja({ tipo: "crear", col: "todo", para: cima?.k === "chat" && cima.id !== yo && nombre(cima.id) ? cima.id : undefined });
       }
     };
     document.addEventListener("keydown", alTeclear);
     return () => document.removeEventListener("keydown", alTeclear);
-  }, [arrastrando, nuevo, yo]);
+  }, [arrastrando, nuevo, yo, nombre]);
 
   // Después de pintar: foco en la ficha que se movió y pulso único al cambiar de estado.
   useLayoutEffect(() => {
@@ -2268,7 +2282,7 @@ export function Tablero({
   const fichaAbierta = idAbierta ? fichas.find((f) => f.id === idAbierta) ?? null : null;
   const valoresHoja: ValoresHoja | null =
     hoja?.tipo === "crear"
-      ? { ...VALORES_VACIOS, col: hoja.col, ...valoresPorFiltro(filtros, hoy), ...(hoja.para ? { para: hoja.para } : {}) }
+      ? { ...VALORES_VACIOS, col: hoja.col, ...valoresPorFiltro(filtros, hoy), ...(hoja.para ? { para: hoja.para } : {}), ...hoja.con }
       : fichaAbierta
         ? {
             title: fichaAbierta.title,
@@ -2367,7 +2381,13 @@ export function Tablero({
     () => enOrden(conPendiente([...(chat ?? []).filter((m) => !quitados.has(m.id)).map((m) => (m.archivo && locales.has(m.id) ? { ...m, archivo: { ...m.archivo, ...locales.get(m.id) } } : m)), ...enCamino], pendienteEnviado, enviados.find((e) => e.id === pendienteEnviado?.id), yo, new Date().toISOString())),
     [chat, quitados, enCamino, locales, pendienteEnviado, enviados, yo],
   );
-  const sinLeer = chatAhora.filter((m) => m.sinLeer);
+  const misGrupos = useGrupos({ yo, repo: nuevo ? repoDelegar.grupos : undefined, zona, nuevoId, avisar: mostrarAviso, recargarChat });
+  // Lo silenciado no suma al número, salvo que ahí me etiqueten.
+  const paraMi = (m: Movimiento) => {
+    const g = misGrupos.grupo(m.otro);
+    return g !== null && meEtiqueta(m, g, yo, nombre);
+  };
+  const sinLeer = chatAhora.filter((m) => m.sinLeer && (!misGrupos.lado.callados.includes(m.otro) || paraMi(m)));
   /** En la tarjeta, el punto es «tiene un mensaje que no he leído». */
   const conversacionesNuevas = useMemo(() => {
     if (!chat) return conversaciones;
@@ -2512,14 +2532,27 @@ export function Tablero({
   const [gente, setGente] = useState<Record<string, DatosDePersona>>({});
   const refrescarGente = useCallback(() => void repoDelegar.gente().then(setGente, () => undefined), [repoDelegar]);
   useEffect(() => {
-    if (nuevo) refrescarGente();
+    if (!nuevo) return;
+    refrescarGente();
+    // Fotos y estados pudieron cambiar mientras no se veía.
+    const alVolver = () => document.visibilityState === "visible" && refrescarGente();
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
   }, [nuevo, refrescarGente]);
   const archivosDeFichas = useCallback((ids: string[]) => repoDelegar.archivosDeFichas(ids), [repoDelegar]);
   const { aqui, otros: enMiDia } = useQuienEsta(nuevo, repoDelegar.quienEsta);
+  const ocupadoDe = useCallback(
+    (id: string) => {
+      void minutos;
+      const o = misGrupos.ocupados[id];
+      return o && Date.parse(o.hasta) > Date.now() ? dichoOcupado(o, zona) : "";
+    },
+    [misGrupos.ocupados, zona, minutos],
+  );
   const caras = useMemo(() => {
     const tonos = tonosDe(personas.map((p) => p.id));
-    return new Map(personas.map((p) => [p.name, { tono: tonos.get(p.id)!, foto: p.id === yo ? undefined : (gente[p.id]?.foto ?? undefined), aqui: p.id === yo ? aqui : enMiDia.includes(p.id) }]));
-  }, [personas, gente, yo, aqui, enMiDia]);
+    return new Map(personas.map((p) => [p.name, { tono: tonos.get(p.id)!, foto: p.id === yo ? undefined : (gente[p.id]?.foto ?? undefined), aqui: p.id === yo ? aqui : enMiDia.includes(p.id), ocupado: p.id === yo ? undefined : ocupadoDe(p.id) || undefined, estado: (p.id === yo ? perfil.status : gente[p.id]?.estado) || undefined }]));
+  }, [personas, gente, yo, aqui, enMiDia, ocupadoDe, perfil.status]);
 
   const cerrarPanel = () => {
     if (idAbierta) enfocar.current = idAbierta;
@@ -2694,6 +2727,22 @@ export function Tablero({
   const mirando: Vistazo = vistazo ?? { z: "semana", dia: hoy };
   const diasVistos = mirando.z === "mes" ? mesDe(mirando.dia) : semanaDe(mirando.dia);
   const cal = useCalendario(nuevo, repoDelegar, mostrarAviso, hoy, diasVistos[0], diasVistos.at(-1)!);
+  // Mi propio punto también se pone rojo: en una junta o en el rato que aparté.
+  const mio = misGrupos.hay && minutos !== null ? ocupadoAhora(cal.juntas, cal.bloques, hoy, minutos) : null;
+  const calmaHasta = misGrupos.hay && minutos !== null && enCalma(misGrupos.lado, Date.now()) ? misGrupos.lado.calmaHasta : null;
+  // La junta dice más que el no molestar, y ese más que un rato apartado.
+  const mioDice =
+    mio?.que === "junta" || (mio && !calmaHasta)
+      ? `${COMO_ESTA[mio.que]} hasta ${articulo(horaDelDia(mio.hasta))}`
+      : calmaHasta
+        ? `${COMO_ESTA.calma} ${dichoHasta(calmaHasta, zona, hoy).toLowerCase()}`
+        : "";
+  const carasConmigo = useMemo(() => {
+    if (!mioDice) return caras;
+    const n = nombre(yo);
+    return new Map(caras).set(n, { ...caras.get(n)!, ocupado: mioDice });
+  }, [caras, mioDice, nombre, yo]);
+  const nombreDe = (id: string) => nombre(id) || (misGrupos.grupo(id)?.nombre ?? "");
   // De regreso de Google (docs/02, sección 54): se abre el calendario y se dice cómo salió.
   const alRegresarDeGoogle = useRef<(como: string) => void>(() => undefined);
   useEffect(() => {
@@ -2726,7 +2775,31 @@ export function Tablero({
     hoy,
     minutos,
     personas: destinatarios,
-    nombre,
+    nombre: nombreDe,
+    corto: (id) => misGrupos.grupo(id)?.nombre ?? primerNombreDe(id),
+    grupos: misGrupos,
+    miMonito: perfil.monito,
+    ocupado: (id) => (id === yo ? (carasConmigo.get(nombre(yo))?.ocupado ?? "") : ocupadoDe(id)),
+    hacerPendiente: (l) => {
+      // Quien lo escribió ya sale puesto. Si ya no está en el equipo, queda para mí.
+      const fichas = pendientesDeChat(l, yo, (id) => nombre(id).split(" ")[0]).map((x) => (destinatarios.some((p) => p.id === x.para) ? x : { ...x, para: "" }));
+      abrirDeFila({ fichas, i: 0 });
+    },
+    salirDelGrupo: (g) => {
+      ponerPila([]);
+      mostrarAviso(`Saliste de ${g.nombre}`, {
+        etiqueta: "Deshacer",
+        alHacer: () => {
+          if (borrado.current?.id === g.id) {
+            clearTimeout(borrado.current.timer);
+            borrado.current = null;
+          }
+          misGrupos.regresar(g);
+        },
+      });
+      misGrupos.quitar(g);
+      borrado.current = { id: g.id, timer: window.setTimeout(confirmarBorrado, DURACION_AVISO), hacer: () => misGrupos.confirmarSalida(g) };
+    },
     etiquetas,
     porId,
     chat: chatAhora,
@@ -2810,6 +2883,11 @@ export function Tablero({
     corregir: (m, texto) => {
       if (texto === m.texto) return;
       const poner = (c: Partial<Movimiento>) => setChat((l) => l && l.map((x) => (x.id === m.id ? { ...x, ...c } : x)));
+      if (m.otro === yo) {
+        // En la fila de mi chat: lo que se palomea mientras tanto no lo pisa.
+        tuyo.corregir(m, texto);
+        return;
+      }
       poner({ texto, editado: true });
       repoDelegar.editarMensaje(m.id, texto).then(
         () => recargarChat(),
@@ -2882,6 +2960,13 @@ export function Tablero({
       const t = temas.find((x) => x.id === p.id);
       return t ? { nombre: `Tema ${t.nombre}`, desde: t.nombre, que: <TuChat tema={t} /> } : null;
     }
+    if (p.k === "nuevo-grupo") return { nombre: "Nuevo grupo", desde: "Nuevo grupo", que: <PanelElegir /> };
+    const g = misGrupos.grupo(p.id);
+    if (g) {
+      const que = { chat: <PanelChat otro={p.id} />, grupo: <PanelGrupo g={g} />, agregar: <PanelElegir g={g} /> }[p.k as string];
+      if (que) return { nombre: g.nombre, desde: g.nombre, que };
+    }
+    if (p.k === "grupo" || p.k === "agregar" || (p.k === "chat" && !nombre(p.id))) return null;
     if (p.k === "chat") return { nombre: `Chat con ${nombre(p.id)}`, desde: primerNombreDe(p.id), que: <PanelChat otro={p.id} /> };
     if (p.k === "lista") return { nombre: `Pendientes con ${primerNombreDe(p.id)}`, desde: "Pendientes", que: <PanelPendientes otro={p.id} /> };
     if (p.k === "destacados") return { nombre: "Destacados", desde: "Destacados", que: <PanelDestacados otro={p.id} /> };
@@ -2976,7 +3061,7 @@ export function Tablero({
   return (
     <Palabras.Provider value={nuevo ? URGE : TOQUE}>
       {nuevo ? (
-        <DarCaras value={caras}>
+        <DarCaras value={carasConmigo}>
         <DarMundo value={mundo}>
           <Escena fondo={fondoNuevo.id} tema={temaNuevo} ver={cuantoSeVe(nVer)} noche={nochePlena} />
           <Mesa
@@ -3034,7 +3119,7 @@ export function Tablero({
             atrasadas={fichas.filter((f) => coincideFecha(f, "late", contexto)).length}
             alAtrasadas={(si) => cambiarFiltros(filtroAtrasados(si, filtros))}
             alCrear={() =>
-              setHoja({ tipo: "crear", col: colActual === "doing" && window.innerWidth <= 700 && vistaNueva === "dia" ? "doing" : "todo", para: cima?.k === "chat" && cima.id !== yo ? cima.id : undefined })
+              setHoja({ tipo: "crear", col: colActual === "doing" && window.innerWidth <= 700 && vistaNueva === "dia" ? "doing" : "todo", para: cima?.k === "chat" && cima.id !== yo && nombre(cima.id) ? cima.id : undefined })
             }
             alInicio={() => {
               ponerPila([]);
@@ -3087,12 +3172,18 @@ export function Tablero({
           ) : null}
           {hoja?.tipo === "crear" && valoresHoja ? (
             <Crear
+              key={hoja.fila?.i ?? 0}
               inicial={valoresHoja}
+              fila={hoja.fila ? { va: hoja.fila.i + 1, son: hoja.fila.fichas.length } : undefined}
               etiquetas={etiquetas}
               personas={destinatarios}
               hoy={hoy}
               alCrearEtiqueta={crearEtiqueta}
-              alGuardar={(valores, archivos) => cerrarHoja(hoja, { tipo: "guardar", valores }, archivos)}
+              alGuardar={(valores, archivos) => {
+                cerrarHoja(hoja, { tipo: "guardar", valores }, archivos);
+                if (hoja.fila) abrirDeFila({ ...hoja.fila, i: hoja.fila.i + 1 });
+              }}
+              alSaltar={() => hoja.fila && abrirDeFila({ ...hoja.fila, i: hoja.fila.i + 1 })}
               alCerrar={() => setHoja(null)}
             />
           ) : null}
@@ -3453,6 +3544,7 @@ export function Tablero({
           tema={temaNuevo}
           notificaciones={notificaciones}
           calendario={cal}
+          conMonito={misGrupos.hay ? yo : undefined}
           seccionInicial={config.seccion}
           nombre={nombre(yo)}
           perfil={perfil}

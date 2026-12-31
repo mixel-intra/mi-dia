@@ -5,7 +5,7 @@ import { foto, hoja, lanzar, pdf } from "./archivos-de-prueba";
 import { abrirTablero, aviso, ficha } from "./ayudas";
 
 const panel = (page: Page) => page.locator(".n-panel .n-pg:not([inert])");
-const campo = (page: Page) => panel(page).locator('.n-pie input[type="text"]');
+const campo = (page: Page) => panel(page).locator('.n-pie textarea');
 const elegir = (page: Page, ...a: Parameters<ReturnType<Page["locator"]>["setInputFiles"]>) => panel(page).getByLabel("Archivos para enviar").setInputFiles(...a);
 const ultimo = (page: Page) => panel(page).locator(".n-g.yo").last();
 
@@ -70,7 +70,7 @@ test("si pesa más de 10 MB dice por dónde mandarlo", async ({ page }) => {
 
 test("se puede pegar, soltar y quitar antes de enviar", async ({ page }) => {
   await chatConAna(page);
-  await lanzar(page, '.n-pie input[type="text"]', "paste", await foto(page, "captura.jpg", 900, 600));
+  await lanzar(page, '.n-pie textarea', "paste", await foto(page, "captura.jpg", 900, 600));
   await expect(panel(page).locator(".n-bandeja li")).toHaveCount(1);
   await lanzar(page, ".n-pg:not([inert])", "dragenter", hoja());
   await expect(panel(page).locator(".n-suelta-aqui")).toBeVisible();

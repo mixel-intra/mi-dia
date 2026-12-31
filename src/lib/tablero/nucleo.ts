@@ -122,7 +122,7 @@ interface FilaPerfil {
 
 export function filaAPerfil(f: FilaPerfil | null | undefined, hoy: string): Perfil {
   const status = estadoVigente(f?.status ?? "", f?.status_days ?? 0, f?.status_on ?? null, hoy);
-  return { role: f?.role ?? "", status, statusDays: status ? (f?.status_days ?? 0) : 0, photo: f?.photo ?? null, archiveDays: f?.archive_days ?? 7, bubbles: f?.bubbles ?? "" };
+  return { role: f?.role ?? "", status, statusDays: status ? (f?.status_days ?? 0) : 0, statusOn: status ? (f?.status_on ?? null) : null, photo: f?.photo ?? null, archiveDays: f?.archive_days ?? 7, bubbles: f?.bubbles ?? "" };
 }
 
 /** Mi puesto, estado, foto y días de archivo. */

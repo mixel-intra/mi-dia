@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   archivosDelChat, buscarMensajes, citaDe, conReaccion, deADos, fotosJuntas, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat, porTemas,
   personasPorReciente, repartoDelEquipo, textoDeEvento, traerAlFrente, ultimaLinea, type Movimiento, type OpcionesEquipo,
-  preguntaAlgo, preguntasSinContestar, puedoCambiar, seEdita, ultimoVisto,
-} from "./chats";
+  horaDe, preguntaAlgo, preguntasSinContestar, puedoCambiar, seEdita, ultimoVisto,
+  limpiarMensaje } from "./chats";
 import { enviosDePrueba, PERSONAS_DE_PRUEBA } from "./datos-de-prueba";
 
 const HOY = "2026-12-28";
@@ -257,5 +257,26 @@ describe("preguntas sin contestar", () => {
 
   it("lo que pregunto yo no me queda pendiente a mí", () => {
     expect(quienes(mov({ at: a("09:00"), autor: yo, texto: "¿Te sirve?" }))).toEqual([]);
+  });
+});
+
+describe("La hora de un mensaje", () => {
+  it("de 12 a 1 de la mañana conserva su cero, lo mande como lo mande el navegador", () => {
+    expect(horaDe("2026-12-31T06:07:00Z", ZONA)).toBe("0:07");
+    expect(horaDe("2026-12-31T15:15:00Z", ZONA)).toBe("9:15");
+    // Safari escribe «0:07»; Chrome y Node, «00:07».
+    const como = vi.spyOn(Date.prototype, "toLocaleTimeString");
+    for (const [viene, queda] of [["0:07", "0:07"], ["00:07", "0:07"], ["9:15", "9:15"], ["09:15", "9:15"], ["10:05", "10:05"]]) {
+      como.mockReturnValueOnce(viene);
+      expect(horaDe("2026-12-31T06:07:00Z", ZONA)).toBe(queda);
+    }
+    como.mockRestore();
+  });
+});
+
+describe("lo escrito conserva su forma", () => {
+  it("renglones, sangría y un renglón vacío entre párrafos; sobran los espacios", () => {
+    expect(limpiarMensaje("  Hola,   Ana \r\n\r\n\r\n\r\nPuntos:\n\t- Uno  \n    - Dos\n\n")).toBe("Hola, Ana\n\nPuntos:\n\t- Uno\n    - Dos");
+    expect(limpiarMensaje(" \n \t ")).toBe("");
   });
 });

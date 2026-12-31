@@ -36,6 +36,33 @@ const crearFicha = async (uid: string) => {
   return id;
 };
 
+describe("53 · Lo mío, con lo mismo que los demás chats", () => {
+  const editar = (uid: string, id: string, texto: string) => consultarComo(db, uid, "select public.editar_mensaje($1, $2)", [id, texto]);
+  const envejecer = (id: string) => db.query("update public.comments set created_at = now() - interval '40 days' where id = $1", [id]);
+
+  it("lo edito cuando sea, con sus renglones; lo que le mandé a alguien, no", async () => {
+    const mio = await escribir(ana, ana, "Pan\nLeche");
+    const suyo = await escribir(ana, lu, "Hola");
+    await envejecer(mio);
+    await envejecer(suyo);
+    await editar(ana, mio, "Pan\nLeche\nCafé");
+    expect((await nota(ana, mio))!.texto).toBe("Pan\nLeche\nCafé");
+    await expect(editar(ana, suyo, "Adiós")).rejects.toThrow("Ya pasaron 15 minutos");
+    await expect(editar(lu, mio, "Ajeno")).rejects.toThrow("No existe ese mensaje");
+  });
+
+  it("lo respondo, lo destaco y le pongo una reacción", async () => {
+    const id = await escribir(ana, ana, "Precio de la terraza");
+    const [r] = await consultarComo<{ id: string }>(db, ana, "select id from public.escribirle($1, $2, null, $3)", [ana, "Ya pregunté", id]);
+    await escribirComo(db, ana, "insert into public.message_stars (user_id, comment_id) values ($1, $2)", [ana, id]);
+    await consultarComo(db, ana, "select public.reaccionar($1, '👍')", [id]);
+    expect(await nota(ana, id)).toMatchObject({ destacado: true, responde_a: null });
+    expect(await nota(ana, r.id)).toMatchObject({ destacado: false, responde_a: id });
+    expect(await consultarComo(db, ana, "select reactions from public.comments where id = $1", [id])).toEqual([{ reactions: { [ana]: "👍" } }]);
+    expect(await nota(lu, id)).toBeUndefined();
+  });
+});
+
 describe("52 · Tu chat", () => {
   it("me escribo, solo lo leo yo y no aparece en el chat con nadie", async () => {
     const id = await escribir(ana, ana, "El plomero viene el viernes");

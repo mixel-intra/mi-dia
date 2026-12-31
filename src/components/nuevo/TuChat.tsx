@@ -1,10 +1,10 @@
 "use client";
 
 // Tu chat (docs/02, sección 53): lo que me mando a mí y sus temas. Se toca un mensaje para elegirlo;
-// con algo elegido, el lugar de escribir dice qué se puede hacer con eso.
+// con algo elegido, los tres puntos de abajo hacen lo mismo que los del mensaje, con todos juntos.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { archivosDelChat, type Movimiento } from "@/lib/tablero/chats";
+import { archivosDelChat, citaDe, seEdita, type Movimiento } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
 import { columna } from "@/lib/tablero/tipos";
 import { enColumnas, enNotas, enUnRenglon, hallarTemas, LARGO_DE_TEMA, limpiarTema, listaDe, temaEnComun, type Nota, type Tema } from "@/lib/tablero/tu-chat";
@@ -13,8 +13,9 @@ import { ArchivoEnMensaje, ConLigas, LigaEnMensaje } from "./Adjuntos";
 import { Cara, Claude, Icono } from "./iconos";
 import { Menu, type Opcion } from "./Menu";
 import { useMundo } from "./mundo";
+import { ElegirReaccion, useVarios } from "./AccionesEnGrande";
 import { CabezaTuya } from "./Panel";
-import { Escribir, useAlFondo, Voz } from "./Platica";
+import { Acciones, Cita, EditarAqui, Escribir, Reacciones, useAlFondo, Voz } from "./Platica";
 import { Visor } from "./Visor";
 
 /** Lo que se arrastra a un tema: ids separados por comas. */
@@ -22,13 +23,14 @@ const NOTAS = "application/x-mi-dia-notas";
 
 // ── En la lista de chats ──
 
-/** El primer renglón soy yo; al abrirlo salen mis temas. */
+/** El primer renglón soy yo; al abrirlo salen lo que destaqué y mis temas. */
 export function Tuyo() {
   const { chat, yo, nombre, miFoto, pila, ir, tuyo } = useMundo();
   // Siempre entra recogido: el buscador y los temas salen solo si los abro.
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState("");
   const [encima, setEncima] = useState<string | null>(null);
+  const destacados = chat.filter((m) => m.destacado).length;
   const cima = pila.at(-1);
   const notas = chat.filter((m) => m.otro === yo);
   const ultima = notas.at(-1);
@@ -50,12 +52,17 @@ export function Tuyo() {
             </span>
           </span>
         </button>
-        <button type="button" className="n-x n-dobla" aria-label={abierto ? "Cerrar mis temas" : "Ver mis temas"} aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        <button type="button" className="n-x n-dobla" aria-label={abierto ? "Cerrar lo mío" : "Ver lo mío"} aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
           <Icono i="abajo" />
         </button>
       </div>
       <div className={`n-ple${abierto ? " si" : ""}`} inert={!abierto}>
         <div className="n-temas">
+          <button type="button" className="n-tm" aria-current={cima?.k === "destacados" && !cima.id ? "true" : undefined} onClick={() => ir({ k: "destacados", id: "" })}>
+            <Icono i="estrella" />
+            <span>Destacados</span>
+            <small>{destacados || ""}</small>
+          </button>
           <label className="n-busca">
             <Icono i="lupa" />
             <input
@@ -191,12 +198,15 @@ function MenuTemas({ ancla, nombre, actual, todo, quitar, alElegir, alCerrar }: 
 
 /** Mi chat completo o, con `tema`, solo lo de ese tema en un mural. */
 export function TuChat({ tema }: { tema?: Tema }) {
-  const { chat, yo, nombre, miFoto, escribir, ir, tuyo } = useMundo();
+  const { chat, yo, nombre, miFoto, escribir, ir, tuyo, destacar, reaccionar } = useMundo();
   const notas = useMemo(() => chat.filter((m) => m.otro === yo && (!tema || m.tema === tema.id)), [chat, yo, tema]);
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
   // Lo que se eliminó o se fue a otro tema ya no cuenta.
   const elegidos = notas.filter((m) => marcados.has(m.id));
-  const [menu, setMenu] = useState<{ ancla: HTMLElement; cual: "ir" | "poner" | "tema" } | { ancla: HTMLElement; cual: "mas"; m: Movimiento } | null>(null);
+  const [menu, setMenu] = useState<{ ancla: HTMLElement; cual: "ir" | "tema" | "varios" } | { ancla: HTMLElement; cual: "mas"; m: Movimiento; todo?: boolean } | { ancla: HTMLElement; cual: "caras"; m: Movimiento } | { ancla: HTMLElement; cual: "poner"; ids: string[] } | null>(null);
+  const [respuesta, setRespuesta] = useState<Movimiento | null>(null);
+  const [corrige, setCorrige] = useState<string | null>(null);
+  const [foco, setFoco] = useState(0);
   const [renombra, setRenombra] = useState(false);
   const [viendo, setViendo] = useState<Archivo | null>(null);
   const ids = elegidos.map((m) => m.id);
@@ -240,20 +250,45 @@ export function TuChat({ tema }: { tema?: Tema }) {
     };
   }, [hay]);
 
-  const comun = temaEnComun(elegidos);
-  const suTema = comun ? tuyo.temas.find((t) => t.id === comun) : undefined;
-  /** Los tres puntos de un archivo: lo mismo que al elegirlo, sin elegirlo antes. */
-  const opcionesDe = (m: Movimiento, alTemas: () => void): Opcion[] => [
-    { texto: "Poner tema", icono: <Icono i="etiqueta" />, alElegir: () => {
-      setMarcados(new Set([m.id]));
-      alTemas();
-    } },
+  const responder = (m: Movimiento) => {
+    setCorrige(null);
+    setRespuesta(m);
+    setFoco((x) => x + 1);
+  };
+  /** Los tres puntos. Con `todo`, también lo que en los demás va a un lado; en grande no se elige ni se corrige. */
+  const opcionesDe = (m: Movimiento, ancla: HTMLElement | null, todo = false): Opcion[] => [
+    ...(todo ? [{ texto: "Responder", icono: <Icono i="regresa" />, alElegir: () => responder(m) }] : []),
+    { texto: m.destacado ? "Quitar de destacados" : "Destacar", icono: <Icono i="estrella" />, alElegir: () => destacar(m) },
+    ...(ancla ? [{ texto: m.tema ? "Cambiar tema" : "Poner tema", icono: <Icono i="etiqueta" />, alElegir: () => setMenu({ ancla, cual: "poner", ids: [m.id] }) }] : []),
     { texto: "Hacer pendiente", icono: <Icono i="pendiente" />, alElegir: () => tuyo.hacerPendiente([m.id]) },
+    ...(ancla && seEdita(m) ? [{ texto: "Editar", icono: <Icono i="lapiz" />, alElegir: () => setCorrige(m.id) }] : []),
+    ...(ancla ? [{ texto: "Seleccionar", icono: <Icono i="ok" />, alElegir: () => setMarcados(new Set([m.id])) }] : []),
     { texto: "Eliminar", icono: <Icono i="basura" />, mal: true, alElegir: () => tuyo.eliminar([m.id]) },
   ];
-  const alMas = (ancla: HTMLElement, m: Movimiento) => setMenu((x) => (x ? null : { ancla, cual: "mas", m }));
-  const lista = { alMas, notas, marcados, hay, tema, alAlternar: alternar, alSoltar: soltar, alVer: setViendo };
+  const lista = {
+    notas,
+    marcados,
+    hay,
+    corrige,
+    alCerrar: () => setCorrige(null),
+    tema,
+    alAlternar: alternar,
+    alSoltar: soltar,
+    alVer: setViendo,
+    alResponder: responder,
+    alReaccionar: (ancla: HTMLElement, m: Movimiento) => setMenu((x) => (x ? null : { ancla, cual: "caras", m })),
+    alMas: (ancla: HTMLElement, m: Movimiento, todo?: boolean) => setMenu((x) => (x ? null : { ancla, cual: "mas", m, todo })),
+  };
+  // A quiénes se les pone tema, y el que ya tienen.
+  const aTema = menu?.cual === "poner" ? notas.filter((m) => menu.ids.includes(m.id)) : [];
+  const comun = temaEnComun(aTema);
+  const suTema = comun ? tuyo.temas.find((t) => t.id === comun) : undefined;
+  const ponerTema = (t: Tema | null) => {
+    tuyo.ponerTema(aTema.map((m) => m.id), t);
+    soltar();
+  };
   const n = ids.length;
+  const varios = useVarios(elegidos);
   return (
     <>
       <CabezaTuya
@@ -274,30 +309,29 @@ export function TuChat({ tema }: { tema?: Tema }) {
       {tema ? <Mural {...lista} /> : <Hilo {...lista} />}
       <div className={`n-abajo${hay ? " elige" : ""}`}>
         <div inert={hay}>
-          <Escribir varias placeholder={tema ? `Mándate algo de ${tema.nombre}` : "Mándate algo"} alMandar={(m) => escribir(yo, { ...m, tema: tema?.id ?? null })} />
+          <Escribir placeholder={tema ? `Mándate algo de ${tema.nombre}` : "Mándate algo"} respuesta={respuesta}
+            alQuitarRespuesta={() => setRespuesta(null)}
+            foco={foco}
+            alMandar={(m) => {
+              setRespuesta(null);
+              return escribir(yo, { ...m, tema: tema?.id ?? null, respondeA: m.tras ? null : (respuesta?.id ?? null) });
+            }}
+          />
         </div>
         {hay ? (
-          <div className="n-elegidos" role="toolbar" aria-label="Lo elegido">
-            <button type="button" className="n-x" aria-label="Dejar de elegir" title="Dejar de elegir" onClick={soltar}>
+          <div className="n-elegidos" role="toolbar" aria-label="Lo seleccionado">
+            <button type="button" className="n-x" aria-label="Dejar de seleccionar" title="Dejar de seleccionar" onClick={soltar}>
               <Icono i="x" />
             </button>
             <b role="status">
               {n}
               <span> {n === 1 ? "mensaje" : "mensajes"}</span>
             </b>
-            <button type="button" className="n-hz" aria-label="Poner tema" aria-haspopup="menu" onClick={(e) => {
+            <button type="button" className="n-x" aria-label="Más de lo seleccionado" title="Más" aria-haspopup="menu" onClick={(e) => {
               const ancla = e.currentTarget;
-              setMenu((x) => (x ? null : { ancla, cual: "poner" }));
+              setMenu((x) => (x ? null : { ancla, cual: "varios" }));
             }}>
-              <Icono i="etiqueta" />
-              <span><i>Poner </i>tema</span>
-            </button>
-            <button type="button" className="n-hz" aria-label={n > 1 ? "Hacer un pendiente" : "Hacer pendiente"} onClick={() => hacer(tuyo.hacerPendiente)}>
-              <Icono i="pendiente" />
-              <span><i>Hacer {n > 1 ? "un " : ""}</i>pendiente</span>
-            </button>
-            <button type="button" className="n-x" aria-label="Eliminar" title="Eliminar" onClick={() => hacer(tuyo.eliminar)}>
-              <Icono i="basura" />
+              <Icono i="puntos" />
             </button>
           </div>
         ) : null}
@@ -310,13 +344,54 @@ export function TuChat({ tema }: { tema?: Tema }) {
           ancla={menu.ancla}
           nombre="Poner tema"
           actual={comun}
-          quitar={elegidos.some((m) => m.tema) ? { dice: suTema ? `Quitar de ${suTema.nombre}` : "Quitar tema", alHacer: () => hacer((l) => tuyo.ponerTema(l, null)) } : undefined}
-          alElegir={(t) => hacer((l) => tuyo.ponerTema(l, t))}
+          quitar={aTema.some((m) => m.tema) ? { dice: suTema ? `Quitar de ${suTema.nombre}` : "Quitar tema", alHacer: () => ponerTema(null) } : undefined}
+          alElegir={ponerTema}
           alCerrar={() => setMenu(null)}
         />
       ) : null}
-      {menu?.cual === "mas" ? (
-        <Menu ancla={menu.ancla} nombre="Más opciones" alCerrar={() => setMenu(null)} opciones={opcionesDe(menu.m, () => setMenu({ ancla: menu.ancla, cual: "poner" }))} />
+      {menu?.cual === "varios" ? (
+        <Menu
+          ancla={menu.ancla}
+          nombre="Lo seleccionado"
+          caras
+          alCerrar={() => setMenu(null)}
+          cabeza={
+            <ElegirReaccion
+              puesta={varios.puesta}
+              alElegir={(r) => {
+                setMenu(null);
+                varios.reaccionar(r);
+                soltar();
+              }}
+            />
+          }
+          opciones={[
+            { ...varios.destacados, icono: <Icono i="estrella" />, alElegir: () => hacer(varios.destacados.alElegir) },
+            { texto: "Poner tema", icono: <Icono i="etiqueta" />, alElegir: () => setMenu({ ancla: menu.ancla, cual: "poner", ids }) },
+            { texto: n > 1 ? "Hacer un pendiente" : "Hacer pendiente", icono: <Icono i="pendiente" />, alElegir: () => hacer(tuyo.hacerPendiente) },
+            { texto: "Eliminar", icono: <Icono i="basura" />, mal: true, alElegir: () => hacer(tuyo.eliminar) },
+          ]}
+        />
+      ) : null}
+      {menu?.cual === "mas" || menu?.cual === "caras" ? (
+        <Menu
+          ancla={menu.ancla}
+          nombre={menu.cual === "caras" ? "Reaccionar" : "Mensaje"}
+          caras={menu.cual === "caras" || menu.todo}
+          alCerrar={() => setMenu(null)}
+          cabeza={
+            menu.cual === "caras" || menu.todo ? (
+              <ElegirReaccion
+                puesta={notas.find((x) => x.id === menu.m.id)?.reacciones?.[yo]}
+                alElegir={(r) => {
+                  setMenu(null);
+                  reaccionar(menu.m, r);
+                }}
+              />
+            ) : undefined
+          }
+          opciones={menu.cual === "caras" ? [] : opcionesDe(menu.m, menu.ancla, menu.todo)}
+        />
       ) : null}
       {menu?.cual === "tema" && tema ? (
         <Menu
@@ -338,8 +413,7 @@ export function TuChat({ tema }: { tema?: Tema }) {
       ) : null}
       {viendo ? <Visor a={viendo} lista={archivosDelChat(notas)} opcionesDe={(a) => {
         const m = notas.find((x) => x.archivo?.id === a.id);
-        // Queda elegido, con «Poner tema» a la vista abajo.
-        return m && !m.id.startsWith("tmp-") ? opcionesDe(m, () => undefined) : [];
+        return m && !m.id.startsWith("tmp-") ? opcionesDe(m, null) : [];
       }} alCerrar={() => setViendo(null)} /> : null}
     </>
   );
@@ -388,11 +462,17 @@ interface PropsLista {
   notas: Movimiento[];
   marcados: ReadonlySet<string>;
   hay: boolean;
+  /** El que se está editando, ahí mismo. */
+  corrige: string | null;
+  alCerrar: () => void;
   tema?: Tema;
   alAlternar: (m: Movimiento) => void;
   alSoltar: () => void;
   alVer: (a: Archivo) => void;
-  alMas: (ancla: HTMLElement, m: Movimiento) => void;
+  alResponder: (m: Movimiento) => void;
+  alReaccionar: (ancla: HTMLElement, m: Movimiento) => void;
+  /** `todo`: en el teléfono y donde no caben a un lado, también responder y reaccionar. */
+  alMas: (ancla: HTMLElement, m: Movimiento, todo?: boolean) => void;
 }
 
 function Hilo(p: PropsLista) {
@@ -442,28 +522,34 @@ function Mural(p: PropsLista) {
   );
 }
 
-function UnaNota({ x, nueva, marcados, hay, tema, alAlternar, alSoltar, alVer, alMas }: PropsLista & { x: Nota; nueva?: boolean }) {
-  const { tuyo, fichas, enviados, archivo: archivadas, irAFicha } = useMundo();
+function UnaNota({ x, nueva, notas, marcados, hay, corrige, alCerrar, tema, alAlternar, alSoltar, alVer, alResponder, alReaccionar, alMas }: PropsLista & { x: Nota; nueva?: boolean }) {
+  const { tuyo, fichas, enviados, archivo: archivadas, irAFicha, irAMensaje } = useMundo();
   const { m } = x;
+  const caja = useRef<HTMLDivElement>(null);
+  const cita = citaDe(m, notas);
+  const [reaccionAntes] = useState(() => JSON.stringify(m.reacciones));
   const { archivo, liga } = m;
   // En iPhone, lo que se arrastra se levanta al dejarlo presionado, y ahí eso elige.
   const raton = useMedio("(hover: hover)");
   const si = marcados.has(m.id);
+  const edita = corrige === m.id && !hay;
   const lista = listaDe(m);
   const dice = !(archivo && m.texto === textoDeArchivo(archivo));
   const suFicha = x.marca ? fichas.find((f) => f.id === m.pendiente) : undefined;
   const enOtro = x.marca && !suFicha && [...enviados, ...archivadas].some((f) => f.id === m.pendiente);
 
-  // Con el dedo, dejar presionado elige: así también se elige una foto, que al tocarla se abre.
+  // Con el dedo, dejar presionado abre lo mismo que en los demás chats; tocar elige.
   const largo = useRef({ timer: 0, x: 0, y: 0, ya: false });
   const presiona = (e: PointerEvent) => {
     largo.current.ya = false;
-    if (e.pointerType === "mouse") return;
+    if (e.pointerType === "mouse" || m.id.startsWith("tmp-")) return;
+    const donde = e.currentTarget as HTMLElement;
     Object.assign(largo.current, { x: e.clientX, y: e.clientY });
     largo.current.timer = window.setTimeout(() => {
       largo.current.ya = true;
       navigator.vibrate?.(8);
-      alAlternar(m);
+      if (hay) alAlternar(m);
+      else alMas(donde, m, true);
     }, 430);
   };
   const mueve = (e: PointerEvent) => {
@@ -489,9 +575,11 @@ function UnaNota({ x, nueva, marcados, hay, tema, alAlternar, alSoltar, alVer, a
     if (!si) alSoltar();
   };
   // En un tema va lo último arriba y sin días: ahí una hora sola no dice cuándo.
-  const pie = [m.claude ? "Mensaje de Claude" : "", tema ? "" : x.hora].filter(Boolean).join(" · ");
+  const suTema = !tema && x.hora && m.tema ? tuyo.temas.find((t) => t.id === m.tema)?.nombre : "";
+  const pie = [m.claude ? "Mensaje de Claude" : "", suTema, tema ? "" : x.hora].filter(Boolean).join(" · ");
   let cuerpo: ReactNode;
-  if (m.voz !== null) cuerpo = <Voz m={m} />;
+  if (edita) cuerpo = <EditarAqui m={m} alCerrar={alCerrar} />;
+  else if (m.voz !== null) cuerpo = <Voz m={m} />;
   else if (lista)
     cuerpo = (
       <span className="n-pal">
@@ -511,14 +599,15 @@ function UnaNota({ x, nueva, marcados, hay, tema, alAlternar, alSoltar, alVer, a
     );
   else if (dice) cuerpo = archivo || liga ? <p><ConLigas texto={m.texto} /></p> : <ConLigas texto={m.texto} />;
   return (
-    <div className={`n-nota${x.aparte ? " aparte" : ""}${si ? " si" : ""}`} data-m={m.id}>
-      {hay && !tema && m.tema ? <span className="n-de">{tuyo.temas.find((t) => t.id === m.tema)?.nombre}</span> : null}
-      <button type="button" className="n-elige" aria-pressed={si} aria-label={`Elegir ${enUnRenglon(m).slice(0, 80)}`} onClick={() => alAlternar(m)}>
-        <i><Icono i="ok" /></i>
-      </button>
+    <div className={`n-nota${x.aparte ? " aparte" : ""}${si ? " si" : ""}`} data-m={m.id} ref={caja}>
+      {hay ? (
+        <button type="button" className="n-elige" aria-pressed={si} aria-label={`Seleccionar ${enUnRenglon(m).slice(0, 80)}`} onClick={() => alAlternar(m)}>
+          <i><Icono i="ok" /></i>
+        </button>
+      ) : null}
       <div
-        className={`n-g yo${archivo || liga ? " trae" : ""}${nueva ? " nueva" : ""}`}
-        draggable={raton}
+        className={`n-g yo${archivo || liga ? " trae" : ""}${nueva ? " nueva" : ""}${edita ? " edita" : m.reacciones ? " reac" : ""}`}
+        draggable={raton && !edita}
         onDragStart={arrastra}
         onDragEnd={alSoltar}
         onPointerDown={presiona}
@@ -527,27 +616,16 @@ function UnaNota({ x, nueva, marcados, hay, tema, alAlternar, alSoltar, alVer, a
         onPointerCancel={deja}
         onContextMenu={(e) => largo.current.ya && e.preventDefault()}
         onClickCapture={antes}
-        onClick={() => alAlternar(m)}
+        onClick={() => !edita && alAlternar(m)}
       >
+        {cita ? <Cita cita={cita} donde={caja} alBuscar={(c) => irAMensaje(c)} /> : null}
         {archivo ? <ArchivoEnMensaje a={archivo} alVer={alVer} /> : null}
-        {archivo && raton && !m.id.startsWith("tmp-") ? (
-          <button
-            type="button"
-            className="n-baja n-otras"
-            tabIndex={hay ? -1 : undefined}
-            aria-label={`Más de ${archivo.nombre}`}
-            title="Más"
-            aria-haspopup="menu"
-            onClick={(e) => {
-              e.stopPropagation();
-              alMas(e.currentTarget, m);
-            }}
-          >
-            <Icono i="puntos" />
-          </button>
-        ) : null}
         {liga ? <LigaEnMensaje l={liga} /> : null}
         {cuerpo}
+        {hay || edita || m.id.startsWith("tmp-") ? null : (
+          <Acciones m={m} junta={Boolean(tema)} alResponder={() => alResponder(m)} alReaccionar={(a) => alReaccionar(a, m)} alMas={(a) => alMas(a, m, Boolean(tema))} />
+        )}
+        {m.reacciones && !edita ? <Reacciones m={m} nueva={reaccionAntes !== JSON.stringify(m.reacciones)} /> : null}
       </div>
       {suFicha || enOtro ? (
         <button type="button" className="n-ya" onClick={() => irAFicha(m.pendiente!, true)}>

@@ -315,7 +315,26 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 284 | **(30 dic) En la compu, la flecha de Chats va en la orilla derecha de la columna; la de mis temas apunta arriba o abajo, nunca de lado.** Cambia la 220 solo ahí. | Eyder: las dos de lado competían, y la de mis temas parecía que abría otra columna. |
 | 285 | **(31 dic) Fin de año: se prende al picarlo, no a la medianoche, y queda el año nuevo, no un contador.** Sale para todos, del 31 de diciembre al 3 de enero. Los fuegos del fondo dejan de salir sobre las fichas (cambia la 260 en eso). | Eyder: nadie va a estar conectado a las doce. No dice cuántos pendientes hiciste porque Mi día es nuevo. |
 | 286 | **(30 dic) La ventana deja aire a los lados: 28 px hasta 1500 de pantalla, 112 a 1800 y 209 a 3008.** Corrige la 261, que la llevaba a 28 px de la orilla en cualquier pantalla. | Lo pidió Mixel al verlo en su laptop de 1800 px: «se pasó un poquito»; probó con 80 a 1800 y pidió más. Crece con la pantalla para que se note igual en la laptop y en el monitor de 3008, y no quita lugar en pantallas chicas, donde las cinco columnas apenas caben. | M |
+| 287 | **(31 dic) Grupos y no canales.** Sin foto, sin encuestas ni listas; las tareas salen de «Hacer pendiente». | Eyder no quiere habilitar mil opciones, y un grupo ya hace lo de un canal. |
+| 288 | **(31 dic) Fijar y silenciar van en la lista de chats, no dentro del grupo.** No se fijan mensajes: para eso está Destacados. | Es donde se buscan, y sirve igual para personas y grupos. |
+| 289 | **(31 dic) Destacados y No molestar viven en la flecha de «Tú».** | Eyder pidió recogerlos; otra campana se confundía con la de avisos. |
+| 290 | **(31 dic) Etiquetar pasa por encima del silencio.** | Si alguien te nombra, es para ti. |
+| 291 | **(31 dic) Al pasar por un mensaje salen siempre Responder, Reaccionar y tres puntos.** Destacar pasa a los tres puntos. | Cabe «Hacer pendiente» sin sumar iconos. Cambia la 276 en eso. |
+| 292 | **(31 dic) El estado se queda hoy, una semana o hasta que lo quite.** Sin fecha a la medida. | Tres opciones alcanzan. |
 | 293 | **(31 dic) Junto al año nuevo va un contador hasta las doce, solo el 31.** Corrige la 285, que lo había quitado. | Eyder: ya todos lo abrieron; que lo vean correr lo que queda del día. |
+| 294 | **(31 dic) Los grupos llevan foto si alguien se la pone, y la cambia cualquiera.** Sin administradores: todos agregan, nadie saca a nadie. Quien entra ve los últimos 30 días. «Nuevo grupo» va al pie de la lista. Corrige la 287 en la foto. | Lo decidió Eyder: mantenerlo sencillo, y el «+» arriba ensuciaba. |
+| 295 | **(31 dic) Tu chat lleva los mismos tres puntos que los demás, y lo mío se edita cuando sea.** De la barra de abajo salen «Tema» y «Pendiente». | Eyder: que todo sea igual. Lo mío nadie más lo leyó, así que no hay plazo. |
+| 296 | **(31 dic) Un pendiente que sale de un grupo tiene un solo responsable, y su movimiento va al chat con esa persona, nunca al grupo.** | Eyder: con varios responsables nadie responde, y los avisos ensucian el grupo. |
+| 297 | **(31 dic) El estado es una señal en la foto, en todos lados; se lee con el cursor en la señal, no en la foto.** | Opción C de tres que vio Eyder. |
+| 298 | **(31 dic) Los monitos dicen por qué: dormido no está, de pie está, en su computadora está en junta o concentrado.** Se configura por partes, viendo cada opción. | Eyder pidió que se entienda la razón y algo como los Memoji. |
+| 299 | **(31 dic) Un mensaje se edita en su propia burbuja, no en el campo de abajo, y todos los mensajes conservan sus renglones.** Mayús+Enter baja de renglón; en el teléfono, Enter baja y se manda con la flecha. También lo que manda Claude. | Eyder: un mensaje largo no se veía al editarlo y llegaba todo seguido. La app juntaba los renglones al guardar. |
+| 300 | **(31 dic) En los chats se eligen varios mensajes y salen como un solo pendiente, con la plática en las notas y quién dijo qué.** | Eyder quiso hacerlo con dos mensajes y no se podía. |
+| 301 | **(31 dic) De mensajes de varias personas sale una ficha por persona, ya asignada a quien escribió, con las demás apiladas detrás y toda la plática en las notas de cada una.** Cambia la 300. | Cada ficha tiene un solo responsable. |
+| 302 | **(31 dic) Salir de un pendiente nuevo con algo escrito pregunta «¿Descartar?».** Lo único obligatorio sigue siendo el título. | Eyder escribió un título, puso Esc y se perdió sin aviso. |
+| 303 | **(31 dic) El monito dice cómo está con el cursor o al tocarlo: «Disponible», «En junta», «Ocupado», «No molestar» o «No está».** En la lista solo queda la hora de quien está ocupado. «Concentrado» ahora es «Ocupado», y no molestar también se ve en la foto. | Eyder: que se entienda en el monito. |
+| 304 | **(31 dic) «Seleccionar» en vez de «Elegir», y a lo seleccionado se le puede reaccionar y destacar de una vez.** Responder y editar son de uno en uno. | Pedido de Eyder; una respuesta cita un solo mensaje. |
+| 305 | **(31 dic) «No molestar» pasa de la flecha de «Tú» al menú de mi foto.** Puesto, dice hasta cuándo y ahí mismo se quita. | Eyder no lo encontró. |
+| 306 | **(31 dic) Los fuegos del fondo «Año nuevo» regresan al tablero, tenues.** Corrige la 285 en eso. | Eyder los había aprobado así y los extrañó. |
 
 ## Referencias que se consultaron
 

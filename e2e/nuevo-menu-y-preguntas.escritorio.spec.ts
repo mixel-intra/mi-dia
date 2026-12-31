@@ -72,10 +72,10 @@ test("«Año nuevo» lanza fuegos, y con movimiento reducido no", async ({ page 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await abrirTablero(page, "?nuevo&home");
   await expect.poll(pintado, { timeout: 8000 }).toBe(true);
-  // Sobre las fichas no: cruzaban el texto (decisión 285).
-  await expect(page.locator(".n-win canvas.n-fuegos")).toHaveCount(0);
+  // Adentro también, más tenues (decisión 306).
+  await expect(page.locator(".n-detalles.dentro canvas.n-fuegos")).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await expect(page.locator(".n-inicio")).toBeVisible();
-  await expect(page.locator("canvas.n-fuegos")).toBeHidden();
+  await expect(page.locator("canvas.n-fuegos").filter({ visible: true })).toHaveCount(0);
 });

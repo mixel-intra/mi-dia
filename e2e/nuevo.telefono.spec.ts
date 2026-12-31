@@ -19,7 +19,8 @@ test("se entra deslizando, se crea con el «+» de abajo y la ficha es la pantal
   const d = page.locator("dialog.n-crear");
   await d.getByLabel("Título").fill("Llamar al hotel");
   await d.getByRole("button", { name: "Agregar" }).tap();
-  await expect(aviso(page)).toContainText("Agregado a Por hacer");
+  // En el teléfono se empieza por Hoy, y lo nuevo cae en la columna a la vista.
+  await expect(aviso(page)).toContainText("Agregado a Hoy");
   await expect(ficha(page, "Llamar al hotel")).toBeInViewport();
   await ficha(page, "Llamar al hotel").tap();
   const panel = page.locator(".n-panel");
@@ -170,10 +171,10 @@ test("en la ficha, la plática va abierta al final; dejar presionado lo mío da 
   const p = page.locator(".n-panel");
   await p.locator(".n-aviso", { hasText: "Diego te avisó que urge" }).tap();
   await expect(p.getByRole("button", { name: /^Detalles/ })).toHaveAttribute("aria-expanded", "false");
-  const campo = p.locator(".n-pie input[type=text]");
+  const campo = p.locator(".n-pie textarea");
   await expect(campo).toBeInViewport();
   await campo.fill("Falta una firma");
-  await campo.press("Enter");
+  await p.getByRole("button", { name: "Enviar", exact: true }).tap();
   const mia = p.locator(".n-g", { hasText: "Falta una firma" });
   await expect(mia.locator(".n-acs")).toHaveCount(1);
   await expect(mia).toBeInViewport();
