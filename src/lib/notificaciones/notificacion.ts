@@ -15,6 +15,10 @@ export interface PorMandar extends EquipoQueRecibe {
   ficha_id: string | null;
   titulo: string | null;
   texto: string | null;
+  /** De un grupo; `etiqueta`: me nombraron con «@». */
+  grupo_id?: string | null;
+  grupo?: string | null;
+  etiqueta?: boolean;
 }
 
 /** Lo que recibe public/sw.js. */
@@ -23,7 +27,7 @@ export interface Notificacion {
   texto: string;
   /** Una nueva con la misma marca reemplaza a la anterior: un aviso por chat y por ficha. */
   marca: string;
-  /** `chat:<persona>` o `ficha:<id>`. */
+  /** `chat:<persona o grupo>` o `ficha:<id>`. */
   abrir: string;
 }
 
@@ -46,6 +50,11 @@ const corto = (t: string, tope: number) => (t.length > tope ? `${t.slice(0, tope
 export function redactar(p: PorMandar): Notificacion {
   const quien = p.quien.split(" ")[0] || "Alguien";
   const ficha = corto(p.titulo ?? "", 120);
+  if (p.clase === "mensaje" && p.grupo_id) {
+    const marca = `chat:${p.grupo_id}`;
+    const grupo = p.grupo ?? "";
+    return { titulo: p.etiqueta ? `${quien} te etiquetó en ${grupo}` : `${quien} · ${grupo}`, texto: corto(p.texto ?? "", 180), marca, abrir: marca };
+  }
   if (p.clase === "mensaje") {
     return {
       titulo: ficha ? `${quien} · ${corto(ficha, 60)}` : quien,

@@ -219,6 +219,10 @@ export function validarPerfil(valor: unknown): Partial<Perfil> {
     // Lo que no se entienda queda como siempre.
     cambios.bubbles = escribirGlobos(leerGlobos(p.bubbles as string));
   }
+  if (p.monito !== undefined) {
+    if (typeof p.monito !== "string" || !/^\d{1,2}(-\d{1,2}){5}$/.test(p.monito)) falla("avatar");
+    cambios.monito = p.monito as string;
+  }
   if (p.photo !== undefined) {
     if (p.photo !== null && (typeof p.photo !== "string" || !p.photo.startsWith("data:image/jpeg;base64,") || p.photo.length > 120000)) falla("foto");
     cambios.photo = p.photo as string | null;

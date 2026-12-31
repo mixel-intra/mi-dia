@@ -6,14 +6,16 @@
 
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Aviso } from "./avisos";
-import type { Bloque } from "./calendario";
+import type { Bloque, RatoOcupado } from "./calendario";
 import type { DatosDePersona, Movimiento, VistoHasta } from "./chats";
 import type { CambiosEnviada, Conversacion, Enviado, Mensaje, MensajeNuevo, NotaDeVoz } from "./delegar";
 import type { Horario } from "@/lib/notificaciones/horario";
 import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import type { Hilo } from "./hilos";
 import type { Sesion } from "./nucleo";
+import type { Grupo, Lado, Ocupado } from "./grupos";
 import * as nucleo from "./nucleo-delegar";
+import * as grupos from "./nucleo-grupos";
 import { conNotificaciones } from "@/lib/notificaciones/mandar";
 import { leerLiga, type LigaLeida } from "@/lib/enlaces/leer-liga";
 import type { Archivo, ArchivoSubido } from "./adjuntos";
@@ -279,4 +281,51 @@ export async function limpiarArchivos(): Promise<void> {
 export async function verLiga(url: string): Promise<LigaLeida | null> {
   if (process.env.NODE_ENV === "production") await sesion();
   return typeof url === "string" ? leerLiga(url) : null;
+}
+
+// ── Grupos (docs/02, sección 57) ──
+
+export async function misGrupos(): Promise<{ grupos: Grupo[]; lado: Lado }> {
+  return grupos.misGrupos(await sesion());
+}
+
+export async function crearGrupo(g: Grupo): Promise<void> {
+  return grupos.crearGrupo(await sesion(), g);
+}
+
+export async function nombrarGrupo(id: string, nombre: string): Promise<void> {
+  return grupos.nombrarGrupo(await sesion(), id, nombre);
+}
+
+export async function ponerFotoDeGrupo(id: string, foto: string | null): Promise<void> {
+  return grupos.ponerFotoDeGrupo(await sesion(), id, foto);
+}
+
+export async function agregarAlGrupo(id: string, personas: string[]): Promise<void> {
+  return grupos.agregarAlGrupo(await sesion(), id, personas);
+}
+
+export async function salirDelGrupo(id: string): Promise<void> {
+  return grupos.salirDelGrupo(await sesion(), id);
+}
+
+export async function escribirEnGrupo(id: string, m: MensajeNuevo): Promise<{ id: string; at: string }> {
+  return conNotificaciones(await sesion(), (s) => grupos.escribirEnGrupo(s, id, m));
+}
+
+export async function leerGrupo(id: string): Promise<void> {
+  return grupos.leerGrupo(await sesion(), id);
+}
+
+/** Qué chats van arriba, cuáles no suenan y hasta cuándo no me molestan. */
+export async function ponerLado(l: Lado): Promise<void> {
+  return grupos.ponerLado(await sesion(), l);
+}
+
+export async function ocupados(): Promise<Record<string, Ocupado>> {
+  return grupos.ocupados(await sesion());
+}
+
+export async function ponerOcupado(dia: string, ratos: RatoOcupado[]): Promise<void> {
+  return grupos.ponerOcupado(await sesion(), dia, ratos);
 }

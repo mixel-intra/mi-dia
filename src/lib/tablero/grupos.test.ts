@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ocupadoAhora, type Bloque, type Evento } from "./calendario";
+import { ocupadoAhora, ratosOcupados, type Bloque, type Evento } from "./calendario";
 import { MOVIMIENTO_VACIO, partesDelChat, type Movimiento } from "./chats";
 import { arrobas, dichoHasta, dichoOcupado, enCalma, enLista, hastaCuando, lineaDeGrupo, meEtiqueta, nombreDelGrupo, partirArrobas, renglones, SIN_LADO, textoDeHecho } from "./grupos";
 import { ALTO, ANCHO, conParte, cuadros, CUERPO, escribirMonito, EXTRA, leerMonito, PARTES } from "./monito";
@@ -73,13 +73,20 @@ describe("en junta", () => {
   const e = (d: Partial<Evento>) => ({ id: "e", dia: "2026-12-31", de: 600, a: 660, titulo: "X", libre: false, todo: false, ...d }) as Evento;
   const b = (de: number, a: number) => ({ id: "b", dia: "2026-12-31", de, a, fichaId: "f" }) as Bloque;
   it("la junta de ahora; ni la de otro rato, ni la de todo el día, ni lo disponible", () => {
-    expect(ocupadoAhora([e({})], [], "2026-12-31", 630)).toEqual({ que: "junta", hasta: 660 });
-    expect(ocupadoAhora([e({})], [], "2026-12-31", 660)).toBeNull();
-    expect(ocupadoAhora([e({ todo: true }), e({ libre: true })], [], "2026-12-31", 630)).toBeNull();
+    expect(ocupadoAhora(ratosOcupados([e({})], [], "2026-12-31"), 630)).toEqual({ que: "junta", hasta: 660 });
+    expect(ocupadoAhora(ratosOcupados([e({})], [], "2026-12-31"), 660)).toBeNull();
+    expect(ocupadoAhora(ratosOcupados([e({ todo: true }), e({ libre: true })], [], "2026-12-31"), 630)).toBeNull();
   });
   it("lo que aparté también, y manda lo que termina después", () => {
-    expect(ocupadoAhora([], [b(600, 690)], "2026-12-31", 630)).toEqual({ que: "solo", hasta: 690 });
-    expect(ocupadoAhora([e({}), e({ a: 700 })], [], "2026-12-31", 630)?.hasta).toBe(700);
+    expect(ocupadoAhora(ratosOcupados([], [b(600, 690)], "2026-12-31"), 630)).toEqual({ que: "solo", hasta: 690 });
+    expect(ocupadoAhora(ratosOcupados([e({}), e({ a: 700 })], [], "2026-12-31"), 630)?.hasta).toBe(700);
+  });
+  it("si se enciman, la junta manda sobre lo que aparté; a lo que dije que no, no cuenta", () => {
+    expect(ocupadoAhora(ratosOcupados([e({})], [b(600, 720)], "2026-12-31"), 630)).toEqual({ que: "junta", hasta: 660 });
+    expect(ratosOcupados([e({ detalle: { invitados: [{ nombre: "yo", va: "no", yo: true }] } })], [], "2026-12-31")).toEqual([]);
+  });
+  it("de lo que ve el equipo no sale el título, solo las horas", () => {
+    expect(ratosOcupados([e({ titulo: "Secreto" })], [], "2026-12-31")).toEqual([{ que: "junta", de: 600, a: 660 }]);
   });
   it("se dice sin el nombre de la junta", () => {
     expect(dichoOcupado({ que: "junta", hasta: "2026-12-31T17:30:00Z" }, "America/Mexico_City")).toBe("En junta hasta las 11:30");

@@ -170,7 +170,7 @@ import { TuChat } from "../nuevo/TuChat";
 import { FinDeAno, MonitosFin, useFinDeAno } from "../nuevo/FinDeAno";
 import { Fiesta, Recuerdo, useSorpresa, Visita } from "../nuevo/Sorpresa";
 import { Calendario, LoQueViene, MandoCalendario, type Vistazo } from "../nuevo/Calendario";
-import { hora as horaDelDia, mesDe, ocupadoAhora, queEs, semanaDe, tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
+import { hora as horaDelDia, mesDe, ocupadoAhora, queEs, ratosOcupados, semanaDe, tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
 import { useCalendario } from "./useCalendario";
 import type { MisFechas } from "@/lib/tablero/sorpresas";
 import { useGrupos } from "./useGrupos";
@@ -200,7 +200,7 @@ import { destinoAviso, marcarLeidos, separarAvisos, sinMensajes, TEXTO_YA_NO_EST
 import { saludo } from "@/lib/tiempo/tiempo";
 import type { EnvioDePrueba, RecibidaDePrueba } from "@/lib/tablero/datos-de-prueba";
 import { seAbre, textoDeArchivo, type Archivo, type ArchivoListo, type ArchivoSubido, type LigaLista } from "@/lib/tablero/adjuntos";
-import { aplicarPendiente, enEspera, esperaVistoBueno, meToca, puedoDarToque, regresarRetirada, SIN_CONVERSACION, TEXTO_DE_VOZ, type CambiosEnviada, type Conversacion, type Enviado, type PendienteEnviado } from "@/lib/tablero/delegar";
+import { aplicarPendiente, enEspera, esperaVistoBueno, meToca, puedoDarToque, regresarRetirada, SIN_CONVERSACION, TEXTO_DE_VOZ, type CambiosEnviada, type Conversacion, type Enviado, type MensajeNuevo, type PendienteEnviado } from "@/lib/tablero/delegar";
 import { repositorioDelegarEnMemoria, type RepositorioDelegar, type RepositorioDelegarEnMemoria } from "@/lib/tablero/repositorio-delegar";
 import { repositorioDelegarServidor } from "@/lib/tablero/repositorio-delegar-servidor";
 import { HiloConversacion } from "./HiloConversacion";
@@ -2387,6 +2387,12 @@ export function Tablero({
     const g = misGrupos.grupo(m.otro);
     return g !== null && meEtiqueta(m, g, yo, nombre);
   };
+  // Entré a un grupo, o le pasó algo: se vuelve a leer quién está y cómo se llama.
+  const ultimoHecho = useMemo(() => (chat ?? []).filter((m) => m.tipo === "grupo").reduce((u, m) => (m.at > u ? m.at : u), ""), [chat]);
+  const refrescarGrupos = misGrupos.refrescar;
+  useEffect(() => {
+    if (ultimoHecho) refrescarGrupos();
+  }, [ultimoHecho, refrescarGrupos]);
   const sinLeer = chatAhora.filter((m) => m.sinLeer && (!misGrupos.lado.callados.includes(m.otro) || paraMi(m)));
   /** En la tarjeta, el punto es «tiene un mensaje que no he leído». */
   const conversacionesNuevas = useMemo(() => {
@@ -2401,6 +2407,7 @@ export function Tablero({
   // Lo que está abierto se da por leído, si la pestaña está a la vista.
   const kAbierta = cima?.k;
   const idCima = cima?.id;
+  const grupoAbierto = kAbierta === "chat" && idCima !== undefined && misGrupos.grupo(idCima) !== null;
   useEffect(() => {
     if (!nuevo || !chat || !idCima || !(kAbierta === "chat" || kAbierta === "ficha" || kAbierta === "enviada")) return;
     const leer = () => {
@@ -2409,15 +2416,15 @@ export function Tablero({
       if (!suyos.length) return;
       const ids = new Set(suyos.map((m) => m.id));
       setChat((l) => l && l.map((m) => (ids.has(m.id) ? { ...m, sinLeer: false } : m)));
-      repoDelegar
-        .leerChat(suyos[0].otro, kAbierta === "chat" ? null : idCima)
+      const g = grupoAbierto ? repoDelegar.grupos : undefined;
+      (g ? g.leido(idCima) : repoDelegar.leerChat(suyos[0].otro, kAbierta === "chat" ? null : idCima))
         .then(recargarConversaciones)
         .catch(() => undefined);
     };
     leer();
     document.addEventListener("visibilitychange", leer);
     return () => document.removeEventListener("visibilitychange", leer);
-  }, [nuevo, chat, kAbierta, idCima, repoDelegar, recargarConversaciones]);
+  }, [nuevo, chat, kAbierta, idCima, grupoAbierto, repoDelegar, recargarConversaciones]);
   // «Visto»: que la otra persona lea no llega en tiempo real; se pregunta mientras lo estoy viendo.
   const enPlatica = chatAhora.filter((m) => m.tipo === "mensaje" && (kAbierta === "chat" ? m.otro : m.fichaId) === idCima);
   const sinVer = nuevo && Boolean(idCima) && idCima !== yo && enPlatica.at(-1)?.autor === yo && ultimoVisto(enPlatica, yo, vistos) !== enPlatica.at(-1)?.id;
@@ -2507,7 +2514,10 @@ export function Tablero({
         m.liga?.then(async (l) => l && { url: l.url, titulo: l.titulo, descripcion: l.descripcion, miniatura: l.mini ? await repoDelegar.subir(l.mini, l.mini.type).catch(() => null) : null }),
       ]);
       await m.tras;
-      const llego = await repoDelegar.escribirle(otro, { texto: m.texto, nota: m.nota, respondeA: m.respondeA, fichaId, tema: m.tema, ...(archivo ? { archivo } : {}), ...(liga ? { liga } : {}) });
+      const enGrupo = misGrupos.grupo(otro) ? repoDelegar.grupos : undefined;
+      if (enGrupo) await misGrupos.listo();
+      const mensaje: MensajeNuevo = { texto: m.texto, nota: m.nota, respondeA: m.respondeA, fichaId, tema: m.tema, ...(archivo ? { archivo } : {}), ...(liga ? { liga } : {}) };
+      const llego = await (enGrupo ? enGrupo.escribir(otro, mensaje) : repoDelegar.escribirle(otro, mensaje));
       if (local) setLocales((l) => new Map(l).set(llego.id, local));
       void recargarChat(id);
       return true;
@@ -2592,7 +2602,8 @@ export function Tablero({
       if (enHomeRef.current) entrarAlTablero("tablero");
       const p = pilaRef.current.at(-1);
       if (d.tipo === "chat") {
-        if (personas.some((x) => x.id === d.id) && !(p?.k === "chat" && p.id === d.id)) ir({ k: "chat", id: d.id });
+        // Un grupo puede tardar un momento en llegar: su página se abre sola cuando está.
+        if ((personas.some((x) => x.id === d.id) || misGrupos.hay) && !(p?.k === "chat" && p.id === d.id)) ir({ k: "chat", id: d.id });
       } else if (p?.id !== d.id) setPorAbrir(d.id);
     },
     alFallar: () => mostrarAviso("No se pudo. Inténtalo de nuevo."),
@@ -2728,7 +2739,19 @@ export function Tablero({
   const diasVistos = mirando.z === "mes" ? mesDe(mirando.dia) : semanaDe(mirando.dia);
   const cal = useCalendario(nuevo, repoDelegar, mostrarAviso, hoy, diasVistos[0], diasVistos.at(-1)!);
   // Mi propio punto también se pone rojo: en una junta o en el rato que aparté.
-  const mio = misGrupos.hay && minutos !== null ? ocupadoAhora(cal.juntas, cal.bloques, hoy, minutos) : null;
+  // Solo cuenta mi calendario principal: en los demás puede haber juntas de otras personas.
+  const ratos = useMemo(() => {
+    const mios = new Set(cal.conexion?.calendarios.filter((c) => c.principal).map((c) => c.id));
+    return ratosOcupados(cal.juntas.filter((e) => mios.has(e.cal ?? "")), cal.bloques, hoy);
+  }, [cal.conexion, cal.juntas, cal.bloques, hoy]);
+  const mio = misGrupos.hay && minutos !== null ? ocupadoAhora(ratos, minutos) : null;
+  // Mi equipo ve de qué hora a qué hora, nada más. Hasta que se sabe qué hay, no se manda.
+  const ratosPorMandar = nuevo && cal.seSabe(hoy) ? JSON.stringify(ratos) : null;
+  const grupoRepo = repoDelegar.grupos;
+  useEffect(() => {
+    if (!grupoRepo || ratosPorMandar === null) return;
+    grupoRepo.ponerOcupado(hoy, JSON.parse(ratosPorMandar)).catch(() => undefined);
+  }, [grupoRepo, ratosPorMandar, hoy]);
   const calmaHasta = misGrupos.hay && minutos !== null && enCalma(misGrupos.lado, Date.now()) ? misGrupos.lado.calmaHasta : null;
   // La junta dice más que el no molestar, y ese más que un rato apartado.
   const mioDice =

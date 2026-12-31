@@ -2,7 +2,7 @@
 // En memoria simula a las demás personas para /prueba y las pruebas; nada sale de la página.
 
 import type { Grupo, Lado, Ocupado } from "./grupos";
-import type { Agenda, Bloque } from "./calendario";
+import type { Agenda, Bloque, RatoOcupado } from "./calendario";
 import { agendaDePrueba } from "./juntas-de-prueba";
 import type { Horario } from "@/lib/notificaciones/horario";
 import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
@@ -135,8 +135,12 @@ export interface RepositorioGrupos {
   agregar(id: string, personas: string[]): Promise<void>;
   salir(id: string): Promise<void>;
   ponerLado(l: Lado): Promise<void>;
-  /** Quién está en junta o apartó este rato. */
+  /** Quién está ocupado ahora, y hasta cuándo. */
   ocupados(): Promise<Record<string, Ocupado>>;
+  /** Mis ratos ocupados de ese día: solo las horas. */
+  ponerOcupado(dia: string, ratos: RatoOcupado[]): Promise<void>;
+  escribir(id: string, m: MensajeNuevo): Promise<{ id: string; at: string }>;
+  leido(id: string): Promise<void>;
 }
 
 export interface RepositorioDelegarEnMemoria extends RepositorioDelegar {
@@ -199,6 +203,9 @@ export function repositorioDelegarEnMemoria(
         lado = l;
       },
       ocupados: async () => s.ocupados,
+      ponerOcupado: async () => undefined,
+      escribir: (id, m) => repo.escribirle(id, m),
+      leido: (id) => repo.leerChat(id),
     };
   };
   let temas = [...temasIniciales];
@@ -272,7 +279,7 @@ export function repositorioDelegarEnMemoria(
   /** Las recibidas de las que se sabe título y remitente (los pone la pantalla: `conFichas`). */
 
 
-  return {
+  const repo: RepositorioDelegarEnMemoria = {
     ...(social ? { grupos: deGrupos(social) } : {}),
     async enviar(ficha, para, vistoBueno = false) {
       if (ficha.sentBy) throw new Error("Una ficha recibida no se puede reenviar");
@@ -674,4 +681,5 @@ export function repositorioDelegarEnMemoria(
       if (r) r.toque = null;
     },
   };
+  return repo;
 }

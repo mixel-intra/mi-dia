@@ -211,3 +211,11 @@ Cada campo `*_on` y `local_day` es una fecha **en la zona del usuario que hizo l
 - `message_stars`: mis mensajes destacados.
 - Funciones: `mi_chat()` (todo lo que he platicado, con lo que pasó en cada ficha), `escribirle`, `leer_chat`, `nota_de_voz` y `editar_enviada`.
 - **Estado y globos (29 dic 2026)**: `users.status_days` (0 = siempre, 1, 3 o 7) y `users.status_on` se escriben solo con `public.poner_estado(texto, dias)`, que pone la fecha con `public.hoy()`. El estado vencido no se borra: la app deja de enseñarlo (`estadoVigente`). `users.bubbles` guarda mis globos («azul-85 gris-50»; vacío = los de siempre). `*_estado_y_globos.sql`.
+
+## Grupos y ocupado (31 dic 2026, `*_grupos.sql`)
+
+- `groups`, `group_members` (`joined_at`, de donde salen los 30 días de historial, y `last_read_at`) y `group_events` (lo que pasó y no es mensaje: `what`). Se leen con RLS; se escriben solo con `crear_grupo`, `nombrar_grupo`, `poner_foto_de_grupo`, `agregar_al_grupo` y `salir_del_grupo`.
+- `comments.group_id` (un mensaje es de una ficha, de una persona o de un grupo) y `comments.mentions` (a quién etiqueta). Se escribe con `escribir_en_grupo` y se lee con `mis_grupos_chat()`, `leer_grupo` y `mis_vistos()`.
+- `chat_prefs`: lo que fijé, lo que silencié y hasta cuándo no me molestan. Solo lo veo yo.
+- `busy_times`: mis ratos ocupados de hoy. Nadie los lee directo; `ocupados()` dice quién lo está ahora y hasta cuándo. `poner_ocupado` los sustituye.
+- `users.avatar`: seis números (`monito.ts`).

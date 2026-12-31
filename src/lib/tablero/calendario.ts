@@ -88,21 +88,36 @@ export interface Agenda {
   /** Se pueden conectar calendarios. */
   ofrece: boolean;
   cuentas: Cuenta[];
-  calendarios: { id: string; nombre: string; color: string }[];
+  /** `principal`: el mío de esa cuenta; los demás pueden ser de otra persona o del equipo. */
+  calendarios: { id: string; nombre: string; color: string; principal?: true }[];
   eventos: Evento[];
   apartados: Bloque[];
 }
 
+/** Un rato en que estoy ocupado: de qué hora a qué hora, en minutos del día. `solo`: lo aparté. */
+export interface RatoOcupado {
+  que: "junta" | "solo";
+  de: number;
+  a: number;
+}
+
 /**
- * En qué estoy ahora: una junta, o un rato que aparté. Lo de todo el día, lo que marqué como disponible
- * y a lo que dije que no, no cuenta. Si se enciman, manda la que termina después.
+ * Los ratos ocupados de un día. Lo de todo el día, lo que marqué como disponible y a lo que dije que no,
+ * no cuenta. Es lo que ve el equipo: solo las horas.
  */
-export function ocupadoAhora(juntas: readonly Evento[], bloques: readonly Bloque[], hoy: string, min: number): { que: "junta" | "solo"; hasta: number } | null {
-  const ahora = (x: { dia: string; de: number; a: number }) => x.dia === hoy && x.de <= min && min < x.a;
-  const mias = juntas.filter((e) => ahora(e) && !e.todo && !e.libre && !e.detalle?.invitados?.some((i) => i.yo && i.va === "no"));
-  if (mias.length) return { que: mias.every((e) => e.fichaId) ? "solo" : "junta", hasta: Math.max(...mias.map((e) => e.a)) };
-  const solo = bloques.filter(ahora);
-  return solo.length ? { que: "solo", hasta: Math.max(...solo.map((b) => b.a)) } : null;
+export function ratosOcupados(juntas: readonly Evento[], bloques: readonly Bloque[], dia: string): RatoOcupado[] {
+  const sirve = (x: { dia: string; de: number; a: number }) => x.dia === dia && x.a > x.de;
+  return [
+    ...juntas.filter((e) => sirve(e) && !e.todo && !e.libre && !e.detalle?.invitados?.some((i) => i.yo && i.va === "no")).map((e): RatoOcupado => ({ que: e.fichaId ? "solo" : "junta", de: e.de, a: e.a })),
+    ...bloques.filter(sirve).map((b): RatoOcupado => ({ que: "solo", de: b.de, a: b.a })),
+  ];
+}
+
+/** En qué estoy ahora. La junta manda; si se enciman dos, la que termina después. */
+export function ocupadoAhora(ratos: readonly RatoOcupado[], min: number): { que: RatoOcupado["que"]; hasta: number } | null {
+  const ahora = ratos.filter((r) => r.de <= min && min < r.a);
+  const que = ahora.some((r) => r.que === "junta") ? "junta" : "solo";
+  return ahora.length ? { que, hasta: Math.max(...ahora.filter((r) => r.que === que).map((r) => r.a)) } : null;
 }
 
 /** Los días que siempre se tienen a la mano: esta semana, y hasta pasado mañana. */

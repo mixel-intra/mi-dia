@@ -4,8 +4,8 @@
 import { diasEntre } from "@/lib/tiempo/tiempo";
 import { diaDeSemana, diasDe, type Agenda, type Detalle, type Evento } from "./calendario";
 
-const TRABAJO = { id: "trabajo", nombre: "Trabajo", color: "#7db7ff" };
-const PERSONAL = { id: "personal", nombre: "Personal", color: "#f0a57e" };
+const TRABAJO = { id: "trabajo", nombre: "Trabajo", color: "#7db7ff", principal: true as const };
+const PERSONAL = { id: "personal", nombre: "Personal", color: "#f0a57e", principal: true as const };
 type Suelta = Pick<Evento, "de" | "a" | "titulo" | "color" | "cal" | "liga" | "todo">;
 const E = (de: number, a: number, titulo: string, c: typeof TRABAJO, liga?: string): Suelta => ({ de: de * 60, a: a * 60, titulo, cal: c.id, color: c.color, ...(liga ? { liga } : {}), ...(a - de === 24 ? { todo: true } : {}) });
 const LLAMADA = "https://meet.google.com/abc-defg-hij";
