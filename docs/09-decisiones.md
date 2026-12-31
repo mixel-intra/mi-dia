@@ -321,6 +321,12 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 290 | **(31 dic) Etiquetar pasa por encima del silencio.** | Si alguien te nombra, es para ti. |
 | 291 | **(31 dic) Al pasar por un mensaje salen siempre Responder, Reaccionar y tres puntos.** Destacar pasa a los tres puntos. | Cabe «Hacer pendiente» sin sumar iconos. Cambia la 276 en eso. |
 | 292 | **(31 dic) El estado se queda hoy, una semana o hasta que lo quite.** Sin fecha a la medida. | Tres opciones alcanzan. |
+| 293 | **(31 dic) Junto al año nuevo va un contador hasta las doce, solo el 31.** Corrige la 285, que lo había quitado. | Eyder: ya todos lo abrieron; que lo vean correr lo que queda del día. |
+| 294 | **(31 dic) Los grupos llevan foto si alguien se la pone, y la cambia cualquiera.** Sin administradores: todos agregan, nadie saca a nadie. Quien entra ve los últimos 30 días. «Nuevo grupo» va al pie de la lista. Corrige la 287 en la foto. | Lo decidió Eyder: mantenerlo sencillo, y el «+» arriba ensuciaba. |
+| 295 | **(31 dic) Tu chat lleva los mismos tres puntos que los demás, y lo mío se edita cuando sea.** De la barra de abajo salen «Tema» y «Pendiente». | Eyder: que todo sea igual. Lo mío nadie más lo leyó, así que no hay plazo. |
+| 296 | **(31 dic) Un pendiente que sale de un grupo tiene un solo responsable, y su movimiento va al chat con esa persona, nunca al grupo.** | Eyder: con varios responsables nadie responde, y los avisos ensucian el grupo. |
+| 297 | **(31 dic) El estado es una señal en la foto, en todos lados; se lee con el cursor en la señal, no en la foto.** | Opción C de tres que vio Eyder. |
+| 298 | **(31 dic) Los monitos dicen por qué: dormido no está, de pie está, en su computadora está en junta o concentrado.** Se configura por partes, viendo cada opción. | Eyder pidió que se entienda la razón y algo como los Memoji. |
 
 ## Referencias que se consultaron
 

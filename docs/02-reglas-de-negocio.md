@@ -938,7 +938,7 @@ Casos de prueba (`e2e/nuevo-adjuntos.escritorio.spec.ts`, `herramientas.test.ts`
 
 - Una ficha con plática lleva «Detalles» y «Movimientos» primero, recogidos, y la plática al final, abierta y con su campo abajo (así quedó con la decisión 251; unas horas estuvo arriba). Una ficha mía, sin nadie más, abre con sus detalles.
 - «Detalles» recogido dice estado, fecha, cuántos archivos trae, si hay notas y la etiqueta.
-- **Editar y eliminar** un mensaje mío, hasta 15 minutos después de mandarlo. En la computadora, en los tres puntos al pasar encima; en el teléfono, dejándolo presionado. Vale en el chat y en la ficha.
+- **Editar y eliminar** un mensaje mío, hasta 15 minutos después de mandarlo (lo que me mando a mí, cuando sea). En la computadora, en los tres puntos al pasar encima; en el teléfono, dejándolo presionado. Vale en el chat y en la ficha.
 - Editado, dice «Editado» abajo. No vuelve a notificar ni cuenta como nuevo.
 - Eliminado, se va para los dos con su archivo o su nota de voz, sin dejar rastro en la plática. Se puede deshacer mientras se ve el aviso. Lo que ya salió como notificación en el otro equipo no se puede recoger.
 - Una nota de voz, o un archivo sin nada escrito, se elimina pero no se edita. El porqué de «Le falta» se edita pero no se elimina.
@@ -1043,10 +1043,11 @@ Casos de prueba (`e2e/nuevo-ancho.escritorio.spec.ts`, `chats.test.ts`):
 - **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Mis temas y su buscador siempre entran recogidos; se abren con la flecha (arriba si están recogidos, abajo si se ven), o solos al llegar con un mensaje arrastrado. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
 - **Escribir.** Texto, fotos, archivos, ligas y notas de voz, como en cualquier chat. Lo que mando en menos de dos minutos queda junto. Debajo del último va la hora; dentro de un tema no, porque ahí va lo más nuevo arriba. Varios renglones son una lista que se palomea. Con teclado, Enter manda y Mayús+Enter baja de renglón; con el dedo, Enter baja y se manda con la flecha.
 - **Temas.** Nombre de hasta 24 letras. El campo dice «Buscar tema»: busca sin acentos y, si ninguno se llama igual, ofrece crearlo. Los que usé al último van arriba. Un mensaje tiene un tema o ninguno. Abrir un tema enseña lo suyo en dos columnas, lo último arriba, y lo que escriba ahí ya lleva ese tema.
-- **Elegir.** Tocar un mensaje lo elige; con el dedo, dejar presionado también (así se elige una foto, que al tocarla se abre). Con algo elegido, en el lugar de escribir salen: dejar de elegir, cuántos son, «Poner tema», «Hacer pendiente» y eliminar. Esc deja de elegir. En la compu también se arrastran a un tema. Copiar copia el texto de lo elegido.
+- **Lo mismo que en los demás chats** (decisión 295): al pasar el cursor, responder, reaccionar y tres puntos: destacar, poner tema, hacer pendiente, editar, elegir y eliminar. En el teléfono, dejando presionado. Se edita cuando sea, y una lista conserva sus renglones y lo palomeado que no cambió.
+- **Elegir.** Tocar un mensaje lo elige. Con algo elegido, en el lugar de escribir salen: dejar de elegir, cuántos son y los tres puntos, que hacen lo mismo con todos juntos. El tema de cada mensaje va junto a su hora.
 - **Hacer pendiente.** Todo lo elegido es un solo pendiente en Por hacer. El primer texto es el nombre; los demás van en las notas y las fotos, archivos y notas de voz se le adjuntan. Si solo hay una foto, se llama «Foto»; una liga sola se llama como su página; un texto de más de 120 letras se corta y va completo en las notas. El aviso dice «Quedó en Por hacer» con Abrir y Deshacer. Bajo el mensaje queda en qué columna va y lleva a la ficha. El mensaje no se borra.
 - **Eliminar.** Un mensaje mío se elimina cuando sea, con Deshacer. Eliminar un tema no elimina sus mensajes: se quedan sin tema.
-- Un archivo lleva descargar y tres puntos al pasar encima, y los tres puntos también al abrirlo en grande: poner tema, hacer pendiente y eliminar.
+- Un archivo lleva descargar sobre él, y a un lado lo mismo que un texto. En un tema no hay lugar a un lado: todo va en los tres puntos de la esquina.
 
 Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nuevo-tu-chat.*.spec.ts`):
 - Me escribo → solo lo leo yo y no aparece en el chat con nadie.
@@ -1127,6 +1128,7 @@ Casos de prueba (`sorpresas.test.ts`, `e2e/nuevo-sorpresas.*.spec.ts`):
 - Si te saltas el inicio, te esperan adentro: en el encabezado en la computadora, y junto al «+» en el teléfono. No se van hasta que los piques; quien entra hasta enero los encuentra igual, hasta el día 3.
 - Al picarlos, el año que termina se vuelve cohetes y se junta como el que llega: «Mira hasta dónde llegaste. Y todo lo que lograste este año. Gracias por todo.» La música suena solo al picar.
 - Al cerrar entras al tablero, y se quedan parados sobre el año nuevo en el encabezado, también en el calendario, hasta el 3 de enero. Al picarlos se ve otra vez. Se recuerda en cada equipo.
+- El 31, ya visto, al lado del año nuevo sale lo que falta para las doce de cada quien. En el teléfono va sin segundos, y en el calendario angosto no sale. A las doce se va y queda el año.
 - Si ese día también es tu cumpleaños o aniversario, primero va ese regalo.
 - Con movimiento reducido no hay animación: sale el año nuevo con su mensaje.
 - Los fuegos del fondo «Año nuevo» solo salen en el inicio; ya no cruzan las fichas.
@@ -1136,22 +1138,26 @@ Casos de prueba (`fin-de-ano.test.ts`, `e2e/nuevo-fin-de-ano.*.spec.ts`):
 - Lo prendo en el inicio y cierro → estoy en el tablero, con el número arriba. Recargo → sigue.
 - Entro el 2 de enero sin haberlo visto → me espera, y dice «en 2026» en vez de «este año».
 
-## 57. Grupos, chats fijos y no molestar (31 dic 2026, decisiones 287 a 292)
+## 57. Grupos, chats fijos y no molestar (31 dic 2026, decisiones 287 a 292 y 294 a 298)
 
 En muestra: los grupos, lo fijo, el silencio, «En junta» y el monito viven solo en `/prueba`; falta la base.
 
-- **Grupos.** Se crean con el «+» de Chats: eliges a dos personas o más y le pones nombre; sin nombre, se llama como su gente. No llevan foto: se ven dos caras encimadas. Cada mensaje dice de quién es. No hay encuestas ni listas.
-- La página del grupo se abre al tocar su nombre: los monitos de cada quien (dormido si no está), el nombre que se cambia ahí mismo, su gente, agregar y salir, que se puede deshacer.
-- **Etiquetar.** Con «@» sale la gente del grupo. A quien etiquetan le aparece «@» en la lista y le cuenta aunque tenga el grupo en silencio.
+- **Grupos.** Se crean con «Nuevo grupo», al pie de Chats: eliges a dos personas o más y le pones nombre; sin nombre, se llama como su gente. Cada mensaje dice de quién es. No hay encuestas ni listas, ni administradores: cualquiera agrega o cambia el nombre y la foto, nadie saca a nadie y cada quien se sale. Quien entra ve los últimos 30 días.
+- **Foto del grupo:** opcional. Sin ella salen dos caras encimadas.
+- La página del grupo se abre al tocar su nombre: los monitos de cada quien, la foto, el nombre que se cambia ahí mismo, su gente y por qué está así, agregar y salir, que se puede deshacer.
+- **Los monitos:** de pie, está en Mi día; en su computadora, en junta (con un globo) o concentrado; dormido, no está.
+- **Etiquetar.** Con «@» sale la gente del grupo. A quien etiquetan le aparece «@» en la lista y le cuenta aunque tenga el grupo en silencio. Si lo etiquetaron con una pregunta, al leerla queda el círculo de «te preguntó algo» hasta que escriba o reaccione.
 - **Fijar y silenciar** se hacen desde la lista, en los tres puntos o dejando presionado. Lo fijo va arriba. Lo silenciado no suma al número.
 - **Lo mío.** La flecha de «Tú» trae Destacados, No molestar y mis temas. No molestar es por 1 hora, 3 horas o hasta mañana a las 8, y se quita con un clic.
 - **El punto de cada quien:** verde, está en Mi día; rojo, está en junta o en un rato que apartó; sin punto, no está. Dice hasta qué hora, nunca de qué es la junta.
-- **Hacer pendiente:** cualquier mensaje se vuelve pendiente desde sus tres puntos, para mí o para otra persona.
-- **Tu monito** se cambia en Configuración, en Perfil: peinado, pelo, piel y ropa.
-- **El estado** se queda hoy, una semana o hasta que lo quite.
+- **Hacer pendiente:** cualquier mensaje se vuelve pendiente desde sus tres puntos, para mí o para otra persona. Uno solo es responsable, y lo que pasa con él sale en el chat con esa persona, nunca en el grupo.
+- **Tu avatar** se arma en Configuración, en Perfil: cuerpo, piel, peinado, pelo, ropa y un extra (lentes, gorra, audífonos, aretes, barba o moño).
+- **El estado** se queda hoy, una semana o hasta que lo quite, y dice qué día se quita. Quien trae uno lleva tres puntitos en la foto, en todos lados: se lee con el cursor sobre los puntitos o al tocarlos.
 - En el teléfono se empieza por la columna Hoy, y en el calendario el «+» se esconde con el menú abierto.
 
 Casos de prueba (`grupos.test.ts`, `e2e/nuevo-grupos.escritorio.spec.ts`):
+- Me preguntan algo con «@» en un grupo, lo leo y me salgo → queda el círculo. La misma pregunta sin etiquetarme → nada.
+- Estado de una semana puesto el 31 de diciembre → «Se quita el jueves 7 de enero», también si lo veo el día 2.
 - Dos personas de nombre Ana en el grupo → se etiquetan con nombre completo. «correo@Ana.mx» no etiqueta.
 - Silencio un grupo donde me etiquetaron → sigue contando. Silencio un chat sin etiqueta → deja de contar.
 - «Hasta mañana» a las 12:10 del 31 → termina el 1 a las 8 de mi zona.

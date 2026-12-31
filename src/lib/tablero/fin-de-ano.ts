@@ -28,4 +28,22 @@ export interface Cuadro {
 /** Un número en cuadritos: cada cifra mide 5 por 7 y deja uno de espacio. */
 export const cuadrosDe = (n: number): Cuadro[] =>
   [...String(n)].flatMap((c, cifra) => CIFRAS[Number(c)].flatMap((fila, y) => [...fila].flatMap((v, x) => (v === "1" ? [{ x: cifra * 6 + x, y, cifra }] : []))));
+/** «13:39:05» en cuadritos; los dos puntos ocupan uno. `ancho` incluye lo que mide todo. */
+export function cuadrosDeHora(hora: string): { cuadros: { x: number; y: number }[]; ancho: number } {
+  let x = 0;
+  const cuadros = [...hora].flatMap((c) => {
+    const [filas, mide] = c === ":" ? ["0 0 1 0 1 0 0".split(" "), 1] : [CIFRAS[Number(c)], 5];
+    const de = x;
+    x += mide + 1;
+    return filas.flatMap((fila, y) => [...fila].flatMap((v, i) => (v === "1" ? [{ x: de + i, y }] : [])));
+  });
+  return { cuadros, ancho: x - 1 };
+}
+
+/** Segundos que faltan para que acabe el día en la zona de la persona. */
+export function paraLasDoce(ahora: Date, zona: string): number {
+  const [h, m, s] = ahora.toLocaleTimeString("en-GB", { timeZone: zona }).split(":").map(Number);
+  return 86_400 - (h * 3600 + m * 60 + s);
+}
+export const enReloj = (s: number) => [s / 3600, (s / 60) % 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, "0")).join(":");
 export const anchoDe = (n: number) => String(n).length * 6 - 1;

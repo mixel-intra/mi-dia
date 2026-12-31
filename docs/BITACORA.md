@@ -15,11 +15,20 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · Lo que Eyder pidió al ver los grupos
+**Hecho:** «Nuevo grupo» al pie, foto de grupo, avatar por partes y poses, el círculo de pregunta en grupos, la señal del estado en la foto y hasta cuándo se queda, y los tres puntos en Tu chat, con edición sin plazo (migración `*_lo_mio_como_los_demas.sql`). Con pruebas. Visto en Chrome a 1280 y 390 px; falta un iPhone real.
+**Falta de esta fase:** la base de los grupos, como en la entrada de abajo; ahí van también los 30 días de historial y el avatar.
+**Decisiones tomadas:** 294 a 298.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** con el visto bueno de Eyder, la migración de grupos.
+
+---
+
 ## 2026-12-31 · Grupos en muestra
 **Hecho:** grupos, etiquetar, fijar, silenciar, no molestar, «En junta», hacer pendiente, monito y dos detalles del teléfono, en `/prueba` y con pruebas. Visto en Chrome a 1280 y 390 px; falta un iPhone real.
 **Falta de esta fase:** la base (tablas, permisos y sus pruebas), el tiempo real y que las notificaciones respeten el silencio. Hasta entonces nada de eso se ofrece en la app real. Lo que sí ya sirve sin base: hacer pendiente, Destacados recogido, el menú de los mensajes, las duraciones del estado y los detalles del teléfono.
 **Decisiones tomadas:** 287 a 292.
-**Dudas para Mixel o Eyder:** dónde sale el estado.
+**Dudas para Mixel o Eyder:** ninguna.
 **Siguiente paso:** con el visto bueno de Eyder, la migración de grupos.
 
 ---
@@ -28,6 +37,15 @@ Formato de cada entrada:
 **Hecho:** en los chats decía «:07» en vez de «0:07»: Safari ya manda la hora con un solo cero y se lo quitábamos. Comprobado en el motor de Safari de la Mac y con prueba de unidad.
 **Falta de esta fase:** nada.
 **Decisiones tomadas:** ninguna.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** el de la entrada anterior.
+
+---
+
+## 2026-12-31 · El contador de fin de año
+**Hecho:** junto al 2027 corre lo que falta para las doce, en la zona de cada quien (`Contador` en `FinDeAno.tsx`), con pruebas. Visto en Chrome a 1280, 760, 390 y 360 px.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 293.
 **Dudas para Mixel o Eyder:** ninguna.
 **Siguiente paso:** el de la entrada anterior.
 
