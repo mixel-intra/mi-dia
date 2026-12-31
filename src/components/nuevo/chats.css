@@ -29,6 +29,11 @@ html[data-nuevo="claro"] .n-win .n-num.a { color: #fff; }
 .con-chats .n-esc > header { padding-right: 310px; }
 .n-ch2 { display: flex; align-items: center; gap: 6px; padding: 16px 12px 8px 10px; }
 .n-ch2 h2 { font: 650 20px/1.42 var(--font-body); letter-spacing: -0.015em; }
+/* En la compu recoge la columna: va en la orilla que se mueve. En teléfono es «regresar», a la izquierda. */
+@media (min-width: 701px) {
+  .n-ch2 { justify-content: space-between; padding: 16px 8px 8px 20px; }
+  .n-ch2 > .n-x { order: 1; }
+}
 .n-chats .n-sc { position: relative; padding: 0 10px 14px; }
 .n-bus { display: flex; align-items: center; gap: 8px; height: 38px; margin: 0 12px 8px; padding: 0 12px; border-radius: 19px; background: color-mix(in srgb, var(--n-ink) 8%, transparent); color: var(--n-ink2); transition: background 0.2s; }
 .n-bus:focus-within { background: color-mix(in srgb, var(--n-ink) 13%, transparent); }

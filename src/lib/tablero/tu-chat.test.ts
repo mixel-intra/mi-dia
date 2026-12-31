@@ -45,6 +45,8 @@ describe("52 · Tu chat", () => {
     expect(r.map((x) => x.dia)).toEqual(["Ayer", "Hoy", null, null]);
     expect(r.map((x) => x.aparte)).toEqual([false, false, false, true]);
     expect(r.map((x) => x.marca)).toEqual([false, false, true, false]);
+    // La hora, al cerrar cada grupo.
+    expect(r.map((x) => x.hora)).toEqual(["10:00", null, "10:01", "10:04"]);
   });
 
   it("en el mural, lo último va arriba y cada pieza cae en la columna más corta", () => {

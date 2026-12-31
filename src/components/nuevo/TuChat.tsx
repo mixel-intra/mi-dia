@@ -51,7 +51,7 @@ export function Tuyo() {
           </span>
         </button>
         <button type="button" className="n-x n-dobla" aria-label={abierto ? "Cerrar mis temas" : "Ver mis temas"} aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
-          <Icono i="adelante" />
+          <Icono i="abajo" />
         </button>
       </div>
       <div className={`n-ple${abierto ? " si" : ""}`} inert={!abierto}>
@@ -488,6 +488,8 @@ function UnaNota({ x, nueva, marcados, hay, tema, alAlternar, alSoltar, alVer, a
     e.dataTransfer.effectAllowed = "move";
     if (!si) alSoltar();
   };
+  // En un tema va lo último arriba y sin días: ahí una hora sola no dice cuándo.
+  const pie = [m.claude ? "Mensaje de Claude" : "", tema ? "" : x.hora].filter(Boolean).join(" · ");
   let cuerpo: ReactNode;
   if (m.voz !== null) cuerpo = <Voz m={m} />;
   else if (lista)
@@ -547,14 +549,17 @@ function UnaNota({ x, nueva, marcados, hay, tema, alAlternar, alSoltar, alVer, a
         {liga ? <LigaEnMensaje l={liga} /> : null}
         {cuerpo}
       </div>
-      {m.claude ? (
-        <p className="n-h yo"><Claude />Mensaje de Claude</p>
-      ) : null}
       {suFicha || enOtro ? (
         <button type="button" className="n-ya" onClick={() => irAFicha(m.pendiente!, true)}>
           <Icono i="ok" />
           {suFicha ? `En ${columna(suFicha.col).nombre}` : "Ver pendiente"}
         </button>
+      ) : null}
+      {pie ? (
+        <p className="n-h yo">
+          {m.claude ? <Claude /> : null}
+          {pie}
+        </p>
       ) : null}
     </div>
   );
