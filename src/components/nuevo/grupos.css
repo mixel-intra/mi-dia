@@ -71,6 +71,9 @@ html[data-nuevo="claro"] .n-meti { color: #fff; }
 .n-monos svg { display: block; }
 /* Cómo está, con el cursor o al tocarlo. */
 .n-monos b { position: absolute; z-index: 3; left: 50%; bottom: calc(100% + 1px); padding: 3px 7px; border-radius: 3px; background: #fff; color: #1b2742; font: 600 11px/1.3 ui-monospace, monospace; white-space: nowrap; transform: translateX(-50%); opacity: 0; visibility: hidden; pointer-events: none; }
+/* La misma bolita de su foto: verde, está; roja, ocupado. Fondo blanco siempre: colores fijos. */
+.n-monos b i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #1e9e4a; vertical-align: -0.5px; }
+.n-monos b i.no { background: #d70015; }
 .n-monos > button:is(.ve, :focus-visible) { z-index: 4; }
 .n-monos > button:is(.ve, :focus-visible) > b { opacity: 1; visibility: visible; }
 .n-monos > button:is(.ve, :focus-visible) > :is(em, small) { visibility: hidden; }

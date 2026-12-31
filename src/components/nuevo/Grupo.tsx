@@ -123,7 +123,10 @@ export function PanelGrupo({ g }: { g: Grupo }) {
               onClick={() => setTocado((x) => (x === id ? "" : id))}
               onBlur={() => setTocado("")}
             >
-              <b aria-hidden="true">{como(id)}</b>
+              <b aria-hidden="true">
+                {aqui(id) ? <i className={ocupado(id) ? "no" : undefined} /> : null}
+                {como(id)}
+              </b>
               {aqui(id) ? null : <small aria-hidden="true">z</small>}
               {como(id) === COMO_ESTA.junta ? <em aria-hidden="true" /> : null}
               <Monito de={conSus(leerMonito(id === yo ? miMonito : gente[id]?.monito, id), como(id))} px={g.miembros.length > 6 ? 3 : 4} pose={!aqui(id) ? "duerme" : ocupado(id) ? "mesa" : "pie"} />
