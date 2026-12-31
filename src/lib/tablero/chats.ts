@@ -137,7 +137,8 @@ export function ultimaLinea(m: Movimiento, yo: string, otro: string): string {
 }
 
 export function horaDe(at: string, zona: string): string {
-  return new Date(at).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: false, timeZone: zona }).replace(/^0/, "");
+  // Safari ya manda «0:07» y Chrome «00:07»: solo se quita el cero que sobra.
+  return new Date(at).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hourCycle: "h23", timeZone: zona }).replace(/^0(?=\d)/, "");
 }
 
 /** «Hoy», «Ayer», «23 dic». */
