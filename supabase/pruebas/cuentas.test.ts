@@ -38,8 +38,8 @@ describe("al entrar por primera vez con Google se crea la persona", () => {
       select w.name, w.timezone, count(u.id)::int as personas
         from public.workspaces w left join public.users u on u.workspace_id = w.id
        group by w.id`);
-    // Las 6 dadas de alta por la migración, más las 3 de arriba.
-    expect(rows).toEqual([{ name: "intra", timezone: "America/Merida", personas: 9 }]);
+    // Las 6 dadas de alta por la migración, menos la que se quitó, más las 3 de arriba.
+    expect(rows).toEqual([{ name: "intra", timezone: "America/Merida", personas: 8 }]);
   });
 
   it("una cuenta de otro dominio no tiene fila y no ve nada", async () => {
@@ -127,6 +127,6 @@ describe("las cuentas que entraron antes de esta fase reciben su fila", () => {
     expect(mixel.rows).toEqual([{ id: rows[0].id, name: "Mixel Apellido" }]);
     const { rows: correos } = await db.query<{ email: string }>("select email from public.users order by email");
     expect(correos.map((c) => c.email)).not.toContain("fuera@ejemplo.com");
-    expect(correos).toHaveLength(6);
+    expect(correos).toHaveLength(5);
   });
 });
