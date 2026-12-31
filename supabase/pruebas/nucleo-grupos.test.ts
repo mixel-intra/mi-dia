@@ -110,6 +110,8 @@ describe("El núcleo de los grupos", () => {
     const suyo = (await nucleo.misGrupos(luis)).grupos[0];
     expect({ ...suyo, miembros: [...suyo.miembros].sort() }).toEqual({ id: g, nombre: "Diseño web", foto: null, miembros: [ana.uid, luis.uid, diego.uid].sort() });
 
+    // El reloj de PGlite va por milisegundos: que escribir no caiga en el mismo que entrar.
+    await new Promise((r) => setTimeout(r, 3));
     const { id } = await nucleo.escribirEnGrupo(ana, g, { texto: "@Luis ¿va así?\n  - uno" });
     expect((await db.query<{ mentions: string[] }>("select mentions from public.comments where id = $1", [id])).rows[0].mentions).toEqual([luis.uid]);
     await nucleo.escribirEnGrupo(luis, g, { texto: "Va", respondeA: id });

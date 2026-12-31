@@ -25,8 +25,14 @@ const crear = async (uid: string, gente: string[], nombre = "Diseño") => {
   await rpc(uid, "public.crear_grupo($1, $2, $3)", [id, nombre, gente]);
   return id;
 };
-const escribir = async (uid: string, g: string, texto: string, etiqueta: string[] = [], responde: string | null = null) =>
-  (await consultarComo<{ id: string }>(db, uid, "select id from public.escribir_en_grupo($1, $2, $3, $4)", [g, texto, responde, etiqueta]))[0].id;
+/** El reloj de PGlite va por milisegundos: sin esta espera, entrar o leer y escribir caen en el mismo y parece ya leído. */
+const otroInstante = () => new Promise((r) => setTimeout(r, 3));
+const escribir = async (uid: string, g: string, texto: string, etiqueta: string[] = [], responde: string | null = null) => {
+  await otroInstante();
+  const [{ id }] = await consultarComo<{ id: string }>(db, uid, "select id from public.escribir_en_grupo($1, $2, $3, $4)", [g, texto, responde, etiqueta]);
+  await otroInstante();
+  return id;
+};
 const chat = async (uid: string, g: string) => (await consultarComo<Fila>(db, uid, "select * from public.mis_grupos_chat()")).filter((f) => f.grupo_id === g);
 const textos = async (uid: string, g: string) => (await chat(uid, g)).filter((f) => !f.hecho).map((f) => f.texto);
 const gente = async (uid: string, g: string) => (await consultarComo<{ user_id: string }>(db, uid, "select user_id from public.group_members where group_id = $1", [g])).map((f) => f.user_id).sort();
