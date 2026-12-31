@@ -1127,6 +1127,7 @@ Casos de prueba (`sorpresas.test.ts`, `e2e/nuevo-sorpresas.*.spec.ts`):
 - Si te saltas el inicio, te esperan adentro: en el encabezado en la computadora, y junto al «+» en el teléfono. No se van hasta que los piques; quien entra hasta enero los encuentra igual, hasta el día 3.
 - Al picarlos, el año que termina se vuelve cohetes y se junta como el que llega: «Mira hasta dónde llegaste. Y todo lo que lograste este año. Gracias por todo.» La música suena solo al picar.
 - Al cerrar entras al tablero, y se quedan parados sobre el año nuevo en el encabezado, también en el calendario, hasta el 3 de enero. Al picarlos se ve otra vez. Se recuerda en cada equipo.
+- El 31, ya visto, al lado del año nuevo sale lo que falta para las doce de cada quien. En el teléfono va sin segundos, y en el calendario angosto no sale. A las doce se va y queda el año.
 - Si ese día también es tu cumpleaños o aniversario, primero va ese regalo.
 - Con movimiento reducido no hay animación: sale el año nuevo con su mensaje.
 - Los fuegos del fondo «Año nuevo» solo salen en el inicio; ya no cruzan las fichas.

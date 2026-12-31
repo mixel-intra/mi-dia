@@ -5,7 +5,7 @@
 // arriba, sobre el número, hasta el 3 de enero.
 
 import { useEffect, useRef, useState } from "react";
-import { anchoDe, anoQueLlega, cuadrosDe, debajoDelFin, TITULO_FIN, yaVi } from "@/lib/tablero/fin-de-ano";
+import { anchoDe, anoQueLlega, cuadrosDe, cuadrosDeHora, debajoDelFin, enReloj, paraLasDoce, TITULO_FIN, yaVi } from "@/lib/tablero/fin-de-ano";
 import { CLAVES_NUEVO, fondoDe } from "@/lib/tablero/nuevo";
 import { useEnNavegador, useGuardado } from "../tablero/useGuardado";
 import { movimientoReducido } from "../tablero/useFlip";
@@ -19,6 +19,7 @@ import "./fin-de-ano.css";
 export interface EstadoFin {
   ano: number | null;
   hoy: string;
+  zona: string;
   visto: boolean;
   nina: boolean;
   abierto: boolean;
@@ -26,7 +27,7 @@ export interface EstadoFin {
   cerrar: () => void;
 }
 
-export function useFinDeAno(hoy: string | null, nina: boolean): EstadoFin {
+export function useFinDeAno(hoy: string | null, nina: boolean, zona: string): EstadoFin {
   const [guardado, guardar] = useGuardado(CLAVES_NUEVO.finDeAno);
   const [abierto, setAbierto] = useState(false);
   const callar = useRef<(() => void) | null>(null);
@@ -36,6 +37,7 @@ export function useFinDeAno(hoy: string | null, nina: boolean): EstadoFin {
   return {
     ano,
     hoy: hoy ?? "",
+    zona,
     visto: ano !== null && yaVi(ano, guardado),
     nina,
     abierto: abierto && ano !== null,
@@ -95,6 +97,33 @@ function Numero({ ano }: { ano: number }) {
   );
 }
 
+/** Lo que falta para las doce, junto al año. En el teléfono, sin segundos. Al llegar a cero se va. */
+function Contador({ zona }: { zona: string }) {
+  const [faltan, setFaltan] = useState<number | null>(null);
+  useEffect(() => {
+    // La meta se fija una vez: así, pasadas las doce, no vuelve a empezar.
+    const meta = Date.now() + paraLasDoce(new Date(), zona) * 1000;
+    const contar = () => setFaltan(Math.max(0, Math.round((meta - Date.now()) / 1000)));
+    contar();
+    const t = window.setInterval(contar, 1000);
+    return () => clearInterval(t);
+  }, [zona]);
+  if (!faltan) return null;
+  const reloj = enReloj(faltan);
+  return (
+    <span className="n-fin-falta" title="Lo que falta para las 12">
+      {[reloj, reloj.slice(0, 5)].map((hora, i) => {
+        const { cuadros, ancho } = cuadrosDeHora(hora);
+        return (
+          <svg key={i} className={i ? "corto" : "largo"} viewBox={`0 0 ${ancho} 7`} width={ancho * 3} height={21} aria-hidden="true">
+            <path d={cuadros.map((c) => `M${c.x} ${c.y}h.75v.75h-.75z`).join("")} />
+          </svg>
+        );
+      })}
+    </span>
+  );
+}
+
 /** La invitación y, ya vista, los monitos sobre el número. */
 export function MonitosFin({ e, enInicio }: { e: EstadoFin; enInicio?: boolean }) {
   if (e.ano === null) return null;
@@ -105,7 +134,14 @@ export function MonitosFin({ e, enInicio }: { e: EstadoFin; enInicio?: boolean }
         {e.visto ? null : <Dibujo clase="n-fin-cohete" svg={cohete(2.5)} />}
         <Dibujo svg={claudio(2)} />
       </span>
-      {e.visto ? <Numero ano={e.ano} /> : <b>Prende el último cohete</b>}
+      {e.visto ? (
+        <span className="n-fin-abajo">
+          <Numero ano={e.ano} />
+          {e.hoy.endsWith("-12-31") ? <Contador zona={e.zona} /> : null}
+        </span>
+      ) :  (
+        <b>Prende el último cohete</b>
+      )}
     </button>
   );
 }

@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · El contador de fin de año
+**Hecho:** junto al 2027 corre lo que falta para las doce, en la zona de cada quien (`Contador` en `FinDeAno.tsx`), con pruebas. Visto en Chrome a 1280, 760, 390 y 360 px.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 293.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** el de la entrada anterior.
+
+---
+
 ## 2026-12-30 · Aire a los lados
 **Hecho:** la ventana deja más aire a los lados desde 1500 px de pantalla (`--n-l` en `nuevo.css`), con sus pruebas en `e2e/nuevo-ancho.escritorio.spec.ts`.
 **Falta de esta fase:** nada.
