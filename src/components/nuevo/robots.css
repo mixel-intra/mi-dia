@@ -33,6 +33,7 @@
 .n-aj-enlace input { flex: 1; min-width: 0; margin: 0; color: var(--n-ink2); font-size: 14.5px; text-overflow: ellipsis; }
 .n-aj-enlace button { flex: none; width: 98px; border: 0; border-radius: 16px; background: var(--n-cta); color: var(--n-ctai); font: inherit; font-weight: 600; cursor: pointer; }
 .n-aj-rob > p { margin-top: 12px; font-size: 14px; }
+.n-aj-rob .n-sale { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: none; color: var(--n-rojo); font: inherit; font-size: 14.5px; cursor: pointer; }
 .n-aj-rob code { padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--n-ink) 8%, transparent); color: var(--n-ink); font-size: 13px; white-space: nowrap; }
 :is(.n-aj-robs, .n-aj-rob) :is(button, input):focus-visible { outline: 2px solid var(--n-azul); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .n-aj-rob .n-aj-yo > svg { animation: none; } }
