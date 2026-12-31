@@ -23,7 +23,9 @@ export function useGrupos({ yo, repo, zona, nuevoId, avisar, recargarChat }: Opc
   const [grupos, setGrupos] = useState<Grupo[]>([]);
   const [lado, setLado] = useState<Lado>(SIN_LADO);
   const [ocupados, setOcupados] = useState<Readonly<Record<string, Ocupado>>>({});
-  const g = useRef({ v: 0, fila: Promise.resolve() as Promise<unknown> });
+  const g = useRef({ v: 0, fila: Promise.resolve() as Promise<unknown>, leido: false });
+  /** De los que me salí y todavía puedo deshacer: la base aún los trae. */
+  const saliendo = useRef(new Set<string>());
   const leer = useCallback(async () => {
     if (!repo) return;
     await g.current.fila;
@@ -31,7 +33,8 @@ export function useGrupos({ yo, repo, zona, nuevoId, avisar, recargarChat }: Opc
     const [x, o] = await Promise.all([repo.leer(), repo.ocupados()]);
     setOcupados(o);
     if (g.current.v !== v) return;
-    setGrupos(x.grupos);
+    g.current.leido = true;
+    setGrupos(x.grupos.filter((y) => !saliendo.current.has(y.id)));
     setLado(x.lado);
   }, [repo]);
   useEffect(() => {
@@ -48,6 +51,10 @@ export function useGrupos({ yo, repo, zona, nuevoId, avisar, recargarChat }: Opc
     };
   }, [repo, leer]);
 
+  const refrescar = useCallback(() => void leer().catch(() => undefined), [leer]);
+  /** Lo que ya se pidió guardar terminó: antes de eso, un grupo recién creado no existe en la base. */
+  const listo = useCallback(() => g.current.fila, []);
+
   const guardar = (operacion: (r: RepositorioGrupos) => Promise<void>, enChat = false) => {
     if (!repo) return;
     g.current.v += 1;
@@ -59,12 +66,13 @@ export function useGrupos({ yo, repo, zona, nuevoId, avisar, recargarChat }: Opc
         void leer().catch(() => undefined);
       });
   };
-  const ponerLado = (c: Partial<Lado>) => {
-    const nuevo = { ...lado, ...c };
-    setLado(nuevo);
-    guardar((r) => r.ponerLado(nuevo));
+  /** Se cambia sobre lo que diga la base: otra ventana, o mi teléfono, pudo cambiar algo antes. */
+  const ponerLado = (cambio: (l: Lado) => Lado) => {
+    setLado(cambio);
+    guardar(async (r) => r.ponerLado(cambio((await r.leer()).lado)));
+    if (!g.current.leido) refrescar();
   };
-  const alternar = (l: string[], id: string) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]);
+  const conOSin = (l: string[], id: string, si: boolean) => (si ? [...l.filter((x) => x !== id), id] : l.filter((x) => x !== id));
   return {
     /** Sin base para esto, no se ofrece nada. */
     hay: repo !== undefined,
@@ -72,9 +80,14 @@ export function useGrupos({ yo, repo, zona, nuevoId, avisar, recargarChat }: Opc
     grupo: (id: string) => grupos.find((x) => x.id === id) ?? null,
     lado,
     ocupados,
-    fijar: (id: string) => ponerLado({ fijos: alternar(lado.fijos, id) }),
-    callar: (id: string) => ponerLado({ callados: alternar(lado.callados, id) }),
-    calmar: (c: Calma | null) => ponerLado({ calmaHasta: c && hastaCuando(c, new Date(), zona) }),
+    refrescar,
+    listo,
+    fijar: (id: string) => ponerLado((l) => ({ ...l, fijos: conOSin(l.fijos, id, !lado.fijos.includes(id)) })),
+    callar: (id: string) => ponerLado((l) => ({ ...l, callados: conOSin(l.callados, id, !lado.callados.includes(id)) })),
+    calmar: (c: Calma | null) => {
+      const calmaHasta = c && hastaCuando(c, new Date(), zona);
+      ponerLado((l) => ({ ...l, calmaHasta }));
+    },
     crear: (nombre: string, personas: string[]): Grupo => {
       const nuevo = { id: nuevoId(), nombre: limpiarGrupo(nombre), miembros: [yo, ...personas] };
       setGrupos((l) => [...l, nuevo]);
@@ -96,9 +109,19 @@ export function useGrupos({ yo, repo, zona, nuevoId, avisar, recargarChat }: Opc
       guardar((r) => r.agregar(x.id, personas), true);
     },
     /** Se quita de la lista; `confirmarSalida` lo guarda cuando ya no se puede deshacer. */
-    quitar: (x: Grupo) => setGrupos((l) => l.filter((y) => y.id !== x.id)),
-    regresar: (x: Grupo) => setGrupos((l) => [...l.filter((y) => y.id !== x.id), x]),
-    confirmarSalida: (x: Grupo) => guardar((r) => r.salir(x.id)),
+    quitar: (x: Grupo) => {
+      saliendo.current.add(x.id);
+      setGrupos((l) => l.filter((y) => y.id !== x.id));
+    },
+    regresar: (x: Grupo) => {
+      saliendo.current.delete(x.id);
+      setGrupos((l) => [...l.filter((y) => y.id !== x.id), x]);
+    },
+    confirmarSalida: (x: Grupo) =>
+      guardar(async (r) => {
+        // Si no se pudo, vuelve a la lista.
+        await r.salir(x.id).finally(() => saliendo.current.delete(x.id));
+      }, true),
   };
 }
 export type GruposMundo = ReturnType<typeof useGrupos>;

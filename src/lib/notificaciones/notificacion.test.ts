@@ -12,6 +12,12 @@ describe("Qué dice cada notificación (docs/02, sección 42)", () => {
     expect(redactar({ ...base, ficha_id: "f1", titulo: "Contrato" }).titulo).toBe("Ana · Contrato");
   });
 
+  it("un mensaje de grupo dice en cuál, y si me etiquetaron; lleva al grupo", () => {
+    const g = { ...base, grupo_id: "g1", grupo: "Diseño" };
+    expect(redactar(g)).toEqual({ titulo: "Ana · Diseño", texto: "¿Lo viste?", marca: "chat:g1", abrir: "chat:g1" });
+    expect(redactar({ ...g, etiqueta: true }).titulo).toBe("Ana te etiquetó en Diseño");
+  });
+
   it("lo de una ficha dice qué pasó y lleva a la ficha", () => {
     const f = { ...base, ficha_id: "f1", titulo: "Contrato", texto: null };
     expect(redactar({ ...f, clase: "nuevo" })).toEqual({ titulo: "Ana te envió un pendiente", texto: "Contrato", marca: "ficha:f1", abrir: "ficha:f1" });

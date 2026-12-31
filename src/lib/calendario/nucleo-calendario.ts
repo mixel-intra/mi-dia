@@ -137,7 +137,7 @@ export async function leerAgenda(s: Sesion, c: Credenciales | null, desde: strin
         clientes.set(cuenta.id, cliente);
         return await Promise.all(
           suyos.map(async (x) => {
-            const cal = { id: `${cuenta.id}/${x.id}`, nombre: x.primary && x.summary === cuenta.email && !x.summaryOverride ? cuenta.email : (x.summaryOverride ?? x.summary ?? x.id), color: legible(x.backgroundColor), soloOcupado: x.accessRole === "freeBusyReader", soloVer: x.accessRole === "reader" || x.accessRole === "freeBusyReader", avisos: (x.defaultReminders ?? []).map((r) => r.minutes ?? 0) };
+            const cal = { id: `${cuenta.id}/${x.id}`, nombre: x.primary && x.summary === cuenta.email && !x.summaryOverride ? cuenta.email : (x.summaryOverride ?? x.summary ?? x.id), color: legible(x.backgroundColor), soloOcupado: x.accessRole === "freeBusyReader", soloVer: x.accessRole === "reader" || x.accessRole === "freeBusyReader", avisos: (x.defaultReminders ?? []).map((r) => r.minutes ?? 0), ...(x.primary ? { principal: true as const } : {}) };
             const eventos = await cliente.eventos(x.id, desde, hasta).catch((e: unknown) => {
               // Un calendario ajeno que dejaron de compartir no se lleva a los demás.
               if (e instanceof ErrorDeGoogle && ["notFound", "forbidden"].includes(e.motivo)) return [];
@@ -160,7 +160,7 @@ export async function leerAgenda(s: Sesion, c: Credenciales | null, desde: strin
   return {
     ofrece: true,
     cuentas: cuentas.map((x) => ({ id: x.id, correo: x.email, falla: perdieron.has(x.id), guarda: x.id === destino.id })),
-    calendarios: listas.map(({ cal }) => ({ id: cal.id, nombre: cal.nombre, color: cal.color })),
+    calendarios: listas.map(({ cal }) => ({ id: cal.id, nombre: cal.nombre, color: cal.color, ...(cal.principal ? { principal: true as const } : {}) })),
     eventos: sinRepetir(listas.flatMap((l) => l.eventos)).flatMap(({ e, cal }) => aEventos(e, cal, zona)).filter((e) => e.dia >= desde && e.dia <= hasta),
     apartados: await cargarApartados(s),
   };

@@ -18,6 +18,7 @@ import { CAMPOS_FICHA, filaAFicha, validarColumna, validarId, type FilaTarea } f
 import { relojDelUsuario, ponerEtiqueta, type Sesion } from "./nucleo";
 import { estadoVigente } from "./configuracion";
 import { textoDeArchivo } from "./adjuntos";
+import { chatDeGrupos } from "./nucleo-grupos";
 import { adjuntosDelChat, validarArchivo, validarLiga } from "./nucleo-adjuntos";
 import type { ColumnaId, Ficha } from "./tipos";
 
@@ -133,7 +134,7 @@ export async function mandarNotaDeVoz(sesion: Sesion, idFicha: string, nota: Not
   return { ...filaAMensaje(data!), voz: segundos };
 }
 
-function validarNota(nota: NotaDeVoz): NotaDeVoz {
+export function validarNota(nota: NotaDeVoz): NotaDeVoz {
   const mime = typeof nota?.mime === "string" ? tipoDeVoz(nota.mime) : null;
   const segundos = Number(nota?.segundos);
   const audio = typeof nota?.audio === "string" ? nota.audio : "";
@@ -301,18 +302,25 @@ const TIPOS_DE_CHAT: readonly string[] = ["mensaje", "urge", "pide", "fin", "ok"
 
 /** Todo mi chat (public.mi_chat()): mensajes y lo que pasó con las fichas, con todas las personas. */
 export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
-  const [{ data, error }, mias, adjuntos, marcas] = await Promise.all([
+  const [{ data, error }, mias, deGrupos, adjuntos, marcas] = await Promise.all([
     sesion.supabase.rpc("mi_chat"),
     cargarNotas(sesion),
+    // Si falla, lo demás se lee igual.
+    chatDeGrupos(sesion).catch((e): Movimiento[] => (console.error(e), [])),
     adjuntosDelChat(sesion),
     sesion.supabase.from("comments").select("id,by_claude,edited_at,reactions").or("by_claude.is.true,edited_at.not.is.null,reactions.not.is.null").order("created_at", { ascending: false }).limit(1000).returns<{ id: string; by_claude: boolean; edited_at: string | null; reactions: Record<string, string> | null }[]>(),
   ]);
   if (marcas.error) console.error("No se pudo leer qué se escribió con Claude, se editó o tiene reacciones", marcas.error);
   const marcaDe = new Map((marcas.data ?? []).map((f) => [f.id, f]));
   falla("leer el chat", error);
+  const conLoSuyo = (m: Movimiento): Movimiento => {
+    const marca = marcaDe.get(m.id);
+    return { ...m, ...adjuntos.get(m.id), ...(marca?.by_claude ? { claude: true } : {}), ...(marca?.edited_at && m.otro !== sesion.uid ? { editado: true } : {}), ...(marca?.reactions ? { reacciones: marca.reactions } : {}) };
+  };
   return [
-    ...mias.map((m) => ({ ...m, ...adjuntos.get(m.id), ...(marcaDe.get(m.id)?.by_claude ? { claude: true } : {}), ...(marcaDe.get(m.id)?.reactions ? { reacciones: marcaDe.get(m.id)!.reactions! } : {}) })),
-    ...((Array.isArray(data) ? data : []) as FilaChat[]).filter((f) => TIPOS_DE_CHAT.includes(f.tipo)).map((f) => ({
+    ...mias.map(conLoSuyo),
+    ...deGrupos.map(conLoSuyo),
+    ...((Array.isArray(data) ? data : []) as FilaChat[]).filter((f) => TIPOS_DE_CHAT.includes(f.tipo)).map((f) => conLoSuyo({
       id: f.id,
       tipo: f.tipo as Movimiento["tipo"],
       otro: f.otro_id,
@@ -326,10 +334,6 @@ export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
       destacado: f.destacado === true,
       sinLeer: f.sin_leer === true,
       regreso: f.regreso === true,
-      ...adjuntos.get(f.id),
-      ...(marcaDe.get(f.id)?.by_claude ? { claude: true } : {}),
-      ...(marcaDe.get(f.id)?.edited_at ? { editado: true } : {}),
-      ...(marcaDe.get(f.id)?.reactions ? { reacciones: marcaDe.get(f.id)!.reactions! } : {}),
     })),
   ];
 }
@@ -485,10 +489,10 @@ export async function cargarVistos({ supabase }: Sesion): Promise<VistoHasta[]> 
 
 /** Cómo se presenta cada quien en mi equipo: foto, puesto, estado y correo. */
 export async function cargarGente({ supabase }: Sesion): Promise<Record<string, DatosDePersona>> {
-  const [{ data, error }, { hoy }] = await Promise.all([supabase.from("users").select("id,photo,role,status,status_days,status_on,email"), relojDelUsuario(supabase)]);
+  const [{ data, error }, { hoy }] = await Promise.all([supabase.from("users").select("id,photo,role,status,status_days,status_on,email,avatar"), relojDelUsuario(supabase)]);
   falla("leer los perfiles", error);
   return Object.fromEntries(
-    ((data ?? []) as { id: string; photo: string | null; role: string | null; status: string | null; status_days: number | null; status_on: string | null; email: string | null }[]).map((f) => [f.id, { foto: f.photo, puesto: f.role ?? "", estado: estadoVigente(f.status, f.status_days, f.status_on, hoy), correo: f.email ?? "" }]),
+    ((data ?? []) as { id: string; photo: string | null; role: string | null; status: string | null; status_days: number | null; status_on: string | null; email: string | null; avatar: string }[]).map((f) => [f.id, { foto: f.photo, puesto: f.role ?? "", estado: estadoVigente(f.status, f.status_days, f.status_on, hoy), correo: f.email ?? "", ...(f.avatar ? { monito: f.avatar } : {}) }]),
   );
 }
 

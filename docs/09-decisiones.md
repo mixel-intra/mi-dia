@@ -335,6 +335,9 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 304 | **(31 dic) «Seleccionar» en vez de «Elegir», y a lo seleccionado se le puede reaccionar y destacar de una vez.** Responder y editar son de uno en uno. | Pedido de Eyder; una respuesta cita un solo mensaje. |
 | 305 | **(31 dic) «No molestar» pasa de la flecha de «Tú» al menú de mi foto.** Puesto, dice hasta cuándo y ahí mismo se quita. | Eyder no lo encontró. |
 | 306 | **(31 dic) Los fuegos del fondo «Año nuevo» regresan al tablero, tenues.** Corrige la 285 en eso. | Eyder los había aprobado así y los extrañó. |
+| 307 | **(31 dic) Un grupo es un chat más: sus mensajes van en `comments` con `group_id`.** Lo que pasa y no es mensaje va en `group_events`. «Visto» es cuando lo leyeron todos, y si sale la última persona el grupo se borra. | Así traen fotos, voz, ligas y reacciones sin repetir nada. Un grupo sin gente nadie lo podría abrir. |
+| 308 | **(31 dic) De las juntas se guardan solo las horas ocupadas de hoy, sin título.** Cambia la 278 en eso, y `/privacidad` lo dice. | Para que los demás vean «En junta» aunque tengas Mi día cerrado. |
+| 309 | **(31 dic) «En junta» sale solo del calendario principal de cada cuenta.** Los demás se ven, pero no me ponen en rojo. | En un calendario compartido hay juntas de otras personas. |
 
 ## Referencias que se consultaron
 

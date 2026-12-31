@@ -118,17 +118,18 @@ interface FilaPerfil {
   photo: string | null;
   archive_days: number | null;
   bubbles: string | null;
+  avatar: string | null;
 }
 
 export function filaAPerfil(f: FilaPerfil | null | undefined, hoy: string): Perfil {
   const status = estadoVigente(f?.status ?? "", f?.status_days ?? 0, f?.status_on ?? null, hoy);
-  return { role: f?.role ?? "", status, statusDays: status ? (f?.status_days ?? 0) : 0, statusOn: status ? (f?.status_on ?? null) : null, photo: f?.photo ?? null, archiveDays: f?.archive_days ?? 7, bubbles: f?.bubbles ?? "" };
+  return { role: f?.role ?? "", status, statusDays: status ? (f?.status_days ?? 0) : 0, statusOn: status ? (f?.status_on ?? null) : null, photo: f?.photo ?? null, archiveDays: f?.archive_days ?? 7, bubbles: f?.bubbles ?? "", ...(f?.avatar ? { monito: f.avatar } : {}) };
 }
 
 /** Mi puesto, estado, foto y días de archivo. */
 export async function miPerfil({ supabase, uid }: Sesion): Promise<Perfil> {
   const [fila, { hoy }] = await Promise.all([
-    supabase.from("users").select("role,status,status_days,status_on,photo,archive_days,bubbles").eq("id", uid).maybeSingle<FilaPerfil>().then((r) => revisar(r, "leer tu perfil")),
+    supabase.from("users").select("role,status,status_days,status_on,photo,archive_days,bubbles,avatar").eq("id", uid).maybeSingle<FilaPerfil>().then((r) => revisar(r, "leer tu perfil")),
     relojDelUsuario(supabase),
   ]);
   return filaAPerfil(fila, hoy);
@@ -145,6 +146,7 @@ export async function guardarPerfil({ supabase, uid }: Sesion, entrada: Partial<
     if (error) throw new Error(`No se pudo guardar tu estado: ${error.message}`);
   }
   if (c.bubbles !== undefined) fila.bubbles = c.bubbles;
+  if (c.monito !== undefined) fila.avatar = c.monito;
   if (c.photo !== undefined) fila.photo = c.photo;
   if (c.archiveDays !== undefined) fila.archive_days = c.archiveDays;
   if (!Object.keys(fila).length) return;

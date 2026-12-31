@@ -55,8 +55,19 @@ import {
   marcarEnviadosVistos,
   marcarLeida,
   retirarFicha,
+  misGrupos,
+  crearGrupo,
+  nombrarGrupo,
+  ponerFotoDeGrupo,
+  agregarAlGrupo,
+  salirDelGrupo,
+  escribirEnGrupo,
+  leerGrupo,
+  ponerLado,
+  ocupados,
+  ponerOcupado,
 } from "./acciones-delegar";
-import type { RepositorioDelegar } from "./repositorio-delegar";
+import type { RepositorioDelegar, RepositorioGrupos } from "./repositorio-delegar";
 import { conVersion } from "./version";
 
 /** Directo a Storage, sin pasar por nuestro servidor. Con XMLHttpRequest: fetch no dice cuánto lleva. */
@@ -130,6 +141,19 @@ export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
   olvidarEquipo: (endpoint) => olvidarEquipo(endpoint),
   miHorario: () => miHorario(),
   ponerHorario: (h) => ponerHorario(h),
+  grupos: conVersion({
+    leer: () => misGrupos(),
+    crear: (g) => crearGrupo(g),
+    nombrar: (id, nombre) => nombrarGrupo(id, nombre),
+    ponerFoto: (id, foto) => ponerFotoDeGrupo(id, foto),
+    agregar: (id, personas) => agregarAlGrupo(id, personas),
+    salir: (id) => salirDelGrupo(id),
+    ponerLado: (l) => ponerLado(l),
+    ocupados: () => ocupados(),
+    ponerOcupado: (dia, ratos) => ponerOcupado(dia, ratos),
+    escribir: (id, m) => escribirEnGrupo(id, m),
+    leido: (id) => leerGrupo(id),
+  } satisfies RepositorioGrupos),
   escribirle: (otro, m) => escribirle(otro, m),
   leerChat: (otro, ficha) => leerChat(otro, ficha),
   destacar: (id, si) => destacar(id, si),

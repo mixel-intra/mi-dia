@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · La base de los grupos
+**Hecho:** grupos, fijar, silenciar, no molestar, ocupado y avatar ya se guardan (`*_grupos.sql`, `nucleo-grupos.ts`), con tiempo real, archivos, voz, reacciones y notificaciones que respetan el silencio. Pruebas de permisos y del servidor contra la base en memoria. La página de privacidad dice qué ve el equipo.
+**Falta de esta fase:** verlo con dos cuentas reales y recibir una notificación de grupo en un iPhone; eso solo se puede ya publicado.
+**Decisiones tomadas:** 307 a 309.
+**Dudas para Mixel o Eyder:** si Claude debe poder escribir en grupos.
+**Siguiente paso:** publicar cuando Eyder lo pida, y probar un grupo entre dos personas.
+
+---
+
 ## 2026-12-31 · Lo que Eyder pidió al ver los grupos
 **Hecho:** «Nuevo grupo» al pie, foto de grupo, avatar por partes y poses, el círculo de pregunta en grupos, la señal del estado en la foto y hasta cuándo se queda, y los tres puntos en Tu chat, con edición sin plazo (migración `*_lo_mio_como_los_demas.sql`). También: editar en la misma burbuja, renglones en todos los mensajes (y los de Claude) y seleccionar varios (una ficha por persona, reaccionar y destacar), «¿Descartar?» antes de tirar lo escrito y el monito dice cómo está. Con pruebas. Visto en Chrome a 1280 y 390 px; falta un iPhone real.
 **Falta de esta fase:** la base de los grupos, como en la entrada de abajo; ahí van también los 30 días de historial y el avatar.

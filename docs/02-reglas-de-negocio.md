@@ -1139,18 +1139,21 @@ Casos de prueba (`fin-de-ano.test.ts`, `e2e/nuevo-fin-de-ano.*.spec.ts`):
 - Lo prendo en el inicio y cierro → estoy en el tablero, con el número arriba. Recargo → sigue.
 - Entro el 2 de enero sin haberlo visto → me espera, y dice «en 2026» en vez de «este año».
 
-## 57. Grupos, chats fijos y no molestar (31 dic 2026, decisiones 287 a 292 y 294 a 298)
+## 57. Grupos, chats fijos y no molestar (31 dic 2026, decisiones 287 a 292, 294 a 298 y 307 a 309)
 
-En muestra: los grupos, lo fijo, el silencio, «En junta» y el monito viven solo en `/prueba`; falta la base.
+La base está en `*_grupos.sql` y el servidor en `nucleo-grupos.ts`.
 
 - **Grupos.** Se crean con «Nuevo grupo», al pie de Chats: eliges a dos personas o más y le pones nombre; sin nombre, se llama como su gente. Cada mensaje dice de quién es. No hay encuestas ni listas, ni administradores: cualquiera agrega o cambia el nombre y la foto, nadie saca a nadie y cada quien se sale. Quien entra ve los últimos 30 días.
 - **Foto del grupo:** opcional. Sin ella salen dos caras encimadas.
 - La página del grupo se abre al tocar su nombre: los monitos de cada quien, la foto, el nombre que se cambia ahí mismo, su gente (con la hora, si alguien está ocupado), agregar y salir, que se puede deshacer.
 - **Los monitos:** de pie, está en Mi día; en su computadora, en junta (con un globo), ocupado o en no molestar (con audífonos); dormido, no está. Con el cursor o al tocarlo dice «Disponible», «En junta», «Ocupado», «No molestar» o «No está», con la bolita verde o roja de su foto (decisión 303).
 - **Etiquetar.** Con «@» sale la gente del grupo. A quien etiquetan le aparece «@» en la lista y le cuenta aunque tenga el grupo en silencio. Si lo etiquetaron con una pregunta, al leerla queda el círculo de «te preguntó algo» hasta que escriba o reaccione.
+- **«Visto» en un grupo** es cuando ya lo leyeron todos.
+- **Al salir** ya no se ve nada del grupo. Si sale la última persona, el grupo se borra con sus mensajes.
+- **Notificaciones:** «Ana · Diseño», o «Ana te etiquetó en Diseño». Lo silenciado no suena, salvo que me etiqueten; silenciar a una persona calla sus mensajes, no sus pendientes. No molestar calla todo, y lo que llegó mientras tanto no suena después: queda en la app.
 - **Fijar y silenciar** se hacen desde la lista, en los tres puntos o dejando presionado. Lo fijo va arriba. Lo silenciado no suma al número.
 - **Lo mío.** La flecha de «Tú» trae Destacados y mis temas. No molestar está en el menú de mi foto (decisión 305); es por 1 hora, 3 horas o hasta mañana a las 8, y se quita con un clic.
-- **El punto de cada quien:** verde, está en Mi día; rojo, está en junta o en un rato que apartó; sin punto, no está. Dice hasta qué hora, nunca de qué es la junta.
+- **El punto de cada quien:** verde, está en Mi día; rojo, está en junta o en un rato que apartó; sin punto, no está. Dice hasta qué hora, nunca de qué es la junta. Solo cuenta mi calendario principal y lo de hoy; se actualiza cuando abro Mi día. La junta gana al no molestar, y ese al rato apartado.
 - **Hacer pendiente:** cualquier mensaje se vuelve pendiente desde sus tres puntos, para mí o para otra persona. Uno solo es responsable, y lo que pasa con él sale en el chat con esa persona, nunca en el grupo.
 - **Seleccionar varios** (decisiones 300, 301 y 304): «Seleccionar» en los tres puntos y se tocan los demás. «Hacer pendiente» saca una ficha por cada persona que escribió, ya asignada a ella (lo mío, para mí). Se ven una por una, «1 de 3», con las demás detrás. El título sale de su primer mensaje y la plática completa va en las notas de todas. Las fotos y archivos no se copian: solo se menciona su nombre. En los tres puntos de la barra: reaccionar y destacar todo; si todo ya está destacado, se quita.
 - **Salir con algo escrito** (decisión 302): Esc o un clic fuera pregunta «¿Descartar?» en la misma ventana. Si faltan fichas, se quita «Solo esta» o «Todas». Sin cambios, cierra sin preguntar.
@@ -1165,3 +1168,8 @@ Casos de prueba (`grupos.test.ts`, `e2e/nuevo-grupos.escritorio.spec.ts`):
 - Silencio un grupo donde me etiquetaron → sigue contando. Silencio un chat sin etiqueta → deja de contar.
 - «Hasta mañana» a las 12:10 del 31 → termina el 1 a las 8 de mi zona.
 - Una junta de todo el día o que marqué como disponible → no me pone en rojo.
+
+En la base (`supabase/pruebas/grupos.test.ts` y `nucleo-grupos.test.ts`):
+- Alguien de fuera del grupo → no ve ni sus mensajes, ni sus archivos, ni que existe.
+- Entro hoy → veo lo de hace 29 días y no lo de hace 31.
+- Silencio el grupo y me etiquetan → suena. Con no molestar → no.
