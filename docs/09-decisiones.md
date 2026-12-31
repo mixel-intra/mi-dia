@@ -309,6 +309,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 279 | **(30 dic) Mi día solo escribe en Google lo que se aparta.** Las juntas se ven y se abren allá, no se editan aquí. Reemplaza la 274: lo apartado vive en los dos lados y, si se movió en ambos, gana Mi día. | Mover una junta le avisa a sus invitados; eso se hace a propósito, en Google. |
 | 280 | **(30 dic) El permiso de calendario va en un proyecto de Google aparte del de entrar.** Es externo; el de entrar se queda interno. Se retiran las juntas de ejemplo (272). | Uno interno no deja conectar un Gmail personal, y abrir el de entrar tocaría el acceso de todo el equipo. |
 | 281 | **(30 dic) La privacidad de los calendarios tiene página propia, `/privacidad`, y se lee sin entrar.** | Google la exige para pasar a producción y la enlaza al pedir el permiso. El aviso de intralabs.ai no habla de Mi día. |
+| 282 | **(30 dic) En GitHub, `pnpm e2e` se reparte en cuatro máquinas a la vez.** Son las mismas pruebas; si falla una parte, no se publica. En local corre igual que siempre. | En una sola tardaban de 6 a 8 minutos y se corren dos veces: en el PR y al publicar. |
 
 ## Referencias que se consultaron
 

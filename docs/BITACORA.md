@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Las pruebas de navegador, repartidas
+**Hecho:** en GitHub, las 157 de `pnpm e2e` corren en cuatro máquinas a la vez. Comprobado que las cuatro partes suman todas, sin repetir.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 282.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** el de la entrada de abajo.
+
+---
+
 ## 2026-12-30 · Conectar Google Calendar
 **Hecho:** cada quien conecta una o varias cuentas de Google desde el calendario o en Configuración. Sus juntas salen en Mi día, cuentan para lo que viene y para los choques, y «Entrar» sale 5 minutos antes. Lo que se aparta se guarda en Google y se mantiene igual de los dos lados. Ya no hay juntas de ejemplo. Probado con un Google simulado, incluida una prueba de punta a punta contra las migraciones (`calendario-completo.test.ts`). El proyecto de Google ya está dado de alta y en producción, y `/privacidad` dice qué se hace con los calendarios.
 **Falta de esta fase:** guardar los dos secretos (`despliegue.md`) y probarlo con una cuenta real. Outlook e iCloud.

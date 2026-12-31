@@ -32,8 +32,13 @@ jobs:
 
   # El tablero en un navegador de verdad (Chrome ya viene en ubuntu-latest): arrastre con ratón
   # y con el dedo, teclado, crear, hoja, eliminar y deshacer (`pnpm e2e`, contra /prueba).
+  # Se reparten en cuatro máquinas a la vez (decisión 282). Para cambiar cuántas, cambia solo la lista.
   e2e:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -42,11 +47,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm e2e
+      - run: pnpm e2e --shard=${{ matrix.parte }}/${{ strategy.job-total }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.parte }}
           path: playwright-report/
           retention-days: 7
 
