@@ -3,12 +3,13 @@
 // La plática: burbujas, lo que pasó con cada ficha, notas de voz y el campo para escribir. La usan
 // el chat con una persona y la ficha (ahí, solo lo de esa ficha).
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent as TeclaReact, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent as TeclaReact, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { archivosDelChat, citaDe, deADos, fotosJuntas, horaDe, limpiarMensaje, partesDelChat, porTemas, puedoCambiar, seEdita, textoDeEvento, REACCIONES, ultimoVisto, type Mensajes, type Movimiento, type Reaccion } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
 import { textoDeHecho } from "@/lib/tablero/grupos";
 import { limpiarNota } from "@/lib/tablero/tu-chat";
-import { daGracias } from "@/lib/tablero/globos";
+import { daGracias, lanzaFuegos } from "@/lib/tablero/globos";
 import { duracionDeVoz } from "@/lib/tablero/delegar";
 import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
 import { movimientoReducido } from "../tablero/useFlip";
@@ -19,6 +20,7 @@ import { Cara, Claude, Icono, type NombreIcono } from "./iconos";
 import { Menu } from "./Menu";
 import { ElegirReaccion } from "./AccionesEnGrande";
 import { brillar } from "./brillitos";
+import { Fuegos } from "./Fuegos";
 import { Visor } from "./Visor";
 import { primero, useMundo, type MensajePorMandar } from "./mundo";
 
@@ -141,15 +143,25 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
   if (lista.some((m) => m.sinLeer && !nuevos.has(m.id))) setNuevos(new Set([...nuevos, ...lista.filter((m) => m.sinLeer).map((m) => m.id)]));
   // «Gracias» suelta brillitos: al mandarlo, al llegar o la primera vez que lo leo.
   const brillaron = useRef<Set<string> | null>(null);
+  // 🎆 lanza fuegos en toda la página del chat, con la misma regla. Lo que no había leído da una sola ráfaga.
+  const [fuegos, setFuegos] = useState<{ en: Element; ids: string[] } | null>(null);
+  const acaban = useCallback((id: string) => setFuegos((f) => f && { ...f, ids: f.ids.filter((x) => x !== id) }), []);
   useEffect(() => {
     const vistas = (brillaron.current ??= new Set(lista.filter((m) => !m.sinLeer).map((m) => m.id)));
+    let lanza: string | null = null;
     for (const m of lista) {
       if (vistas.has(m.id)) continue;
       vistas.add(m.id);
       // Lo mío ya brilló al salir; aquí solo cambia de id al guardarse.
-      if ((m.autor === yo && !m.id.startsWith("tmp-")) || m.tipo !== "mensaje" || !daGracias(m.texto)) continue;
-      brillar(caja.current, m.id);
+      if ((m.autor === yo && !m.id.startsWith("tmp-")) || m.tipo !== "mensaje") continue;
+      if (lanzaFuegos(m.texto)) lanza = m.id;
+      if (daGracias(m.texto)) brillar(caja.current, m.id);
     }
+    const en = lanza && !movimientoReducido() ? caja.current?.closest(".n-pg") : null;
+    if (!lanza || !en) return;
+    const id = lanza;
+    // Si mandan muchos seguidos, no se enciman más de tres.
+    setFuegos((f) => ({ en, ids: (f?.ids.length ?? 0) < 3 ? [...(f?.ids ?? []), id] : f!.ids }));
   }, [lista, yo]);
   const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento; conResponder?: boolean; conCaras?: boolean; soloCaras?: boolean } | null>(null);
   const [viendo, setViendo] = useState<Archivo | null>(null);
@@ -375,6 +387,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
         );
       })}
       {partes.length ? null : <p className="n-ev">{vacio}</p>}
+      {fuegos ? createPortal(fuegos.ids.map((id) => <Fuegos key={id} rafaga={id} alAcabar={acaban} />), fuegos.en) : null}
       {viendo ? (
         <Visor
           a={viendo}

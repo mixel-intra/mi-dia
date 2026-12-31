@@ -100,3 +100,6 @@ export function vestirGlobos(texto: string, tema: Tema): { clase: string; estilo
 export function daGracias(texto: string): boolean {
   return /(^|[^\p{L}])gracias(?!\p{L})/iu.test(texto);
 }
+
+/** 🎆 en cualquier parte del mensaje lanza fuegos artificiales en el chat (docs/02, sección 58). */
+export const lanzaFuegos = (texto: string) => texto.includes("🎆");

@@ -223,3 +223,54 @@ test("de varias fichas puedo dejar solo una", async ({ page }) => {
   await crear.getByRole("button", { name: "Todas" }).click();
   await expect(crear).toHaveCount(0);
 });
+
+// Los fuegos por 🎆 (docs/02, sección 58). Sin reloj fijo: la ráfaga se anima de verdad.
+const rafaga = (page: Page) => page.locator(".n-fuegos.rafaga");
+
+test("🎆 lanza fuegos en el grupo una vez y se quitan solos; mientras, se puede escribir", async ({ page }) => {
+  await page.goto("/prueba?nuevo&grupos&tablero");
+  await page.locator(".n-tres").click();
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  const campo = pagina(page).getByLabel("Escríbele al grupo");
+  await campo.fill("Va 🎉");
+  await campo.press("Enter");
+  await expect(pagina(page).locator(".n-g.yo").last()).toContainText("Va");
+  await expect(rafaga(page)).toHaveCount(0);
+  await campo.fill("Feliz año 🎆");
+  await campo.press("Enter");
+  await expect(rafaga(page)).toHaveCount(1);
+  await campo.click();
+  await campo.fill("Qué bonito");
+  await campo.press("Enter");
+  await expect(rafaga(page)).toHaveCount(1);
+  await expect(rafaga(page)).toHaveCount(0, { timeout: 12_000 });
+});
+
+test("si llegó con el chat cerrado, los fuegos salen al abrirlo y no se repiten", async ({ page }) => {
+  await page.goto("/prueba?nuevo&grupos&tablero");
+  await page.locator(".n-tres").click();
+  await fila(page, "Hotel Casona").waitFor();
+  const llega = () => page.evaluate(() => window.dispatchEvent(new CustomEvent("prueba:escribe", { detail: { otro: "ana", texto: "🎆" } })));
+  await llega();
+  await llega();
+  await expect(rafaga(page)).toHaveCount(0);
+  await fila(page, "Ana Ríos").locator(".n-cv").click();
+  await expect(rafaga(page)).toHaveCount(1);
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  await expect(rafaga(page)).toHaveCount(0);
+  await fila(page, "Ana Ríos").locator(".n-cv").click();
+  await page.waitForTimeout(500);
+  await expect(rafaga(page)).toHaveCount(0);
+});
+
+test("con movimiento reducido no hay fuegos en el chat", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/prueba?nuevo&grupos&tablero");
+  await page.locator(".n-tres").click();
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  const campo = pagina(page).getByLabel("Escríbele al grupo");
+  await campo.fill("🎆");
+  await campo.press("Enter");
+  await page.waitForTimeout(500);
+  await expect(rafaga(page)).toHaveCount(0);
+});

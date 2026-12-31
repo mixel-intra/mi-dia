@@ -1173,3 +1173,15 @@ En la base (`supabase/pruebas/grupos.test.ts` y `nucleo-grupos.test.ts`):
 - Alguien de fuera del grupo → no ve ni sus mensajes, ni sus archivos, ni que existe.
 - Entro hoy → veo lo de hace 29 días y no lo de hace 31.
 - Silencio el grupo y me etiquetan → suena. Con no molestar → no.
+
+## 58. Fuegos artificiales en el chat (31 dic 2026, decisión 310)
+
+- Un mensaje con 🎆, solo o con texto, lanza una ráfaga de fuegos sobre el chat: unos 6 segundos en los que se hace de noche. Vale en cualquier chat, de persona o de grupo.
+- Salen al mandarlo, al llegar si tengo el chat abierto, y si no, la primera vez que lo abro. Lo ya leído no los repite.
+- Si había varios sin leer, sale una sola ráfaga. Mientras se ven se puede seguir escribiendo.
+- Con movimiento reducido no salen.
+- Es por fin de año: se quita a mano cuando Eyder lo pida.
+
+Casos de prueba (`globos.test.ts`, `e2e/nuevo-grupos.escritorio.spec.ts`):
+- «Feliz año 🎆» → fuegos. «🎉» → nada.
+- Llega con el chat cerrado y lo abro → salen. Me salgo y vuelvo → ya no.

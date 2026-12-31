@@ -338,6 +338,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 307 | **(31 dic) Un grupo es un chat más: sus mensajes van en `comments` con `group_id`.** Lo que pasa y no es mensaje va en `group_events`. «Visto» es cuando lo leyeron todos, y si sale la última persona el grupo se borra. | Así traen fotos, voz, ligas y reacciones sin repetir nada. Un grupo sin gente nadie lo podría abrir. |
 | 308 | **(31 dic) De las juntas se guardan solo las horas ocupadas de hoy, sin título.** Cambia la 278 en eso, y `/privacidad` lo dice. | Para que los demás vean «En junta» aunque tengas Mi día cerrado. |
 | 309 | **(31 dic) «En junta» sale solo del calendario principal de cada cuenta.** Los demás se ven, pero no me ponen en rojo. | En un calendario compartido hay juntas de otras personas. |
+| 310 | **(31 dic) 🎆 en un mensaje lanza fuegos artificiales en el chat, por fin de año.** Quien no estaba los ve al abrir el chat. | Lo pidió Eyder para el grupo de intra. Se quita a mano. |
 
 ## Referencias que se consultaron
 

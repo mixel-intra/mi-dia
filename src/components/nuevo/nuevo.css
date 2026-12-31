@@ -417,6 +417,10 @@ html[data-nuevo="claro"] .dentro .n-copo { background: #5b6b80; }
 html[data-nuevo="claro"] .n-de-planeta.dentro { display: none; }
 .n-de-tarde.dentro { opacity: 0.5; }
 .n-fuegos { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* En un chat se hace de noche un momento: si no, sobre lo claro no se verían. */
+.n-fuegos.rafaga { z-index: 5; pointer-events: none; }
+.n-fuegos.noche { animation: n-anochece 6.5s ease both; }
+@keyframes n-anochece { 0%, 100% { background: rgba(7, 11, 28, 0); } 10%, 72% { background: rgba(7, 11, 28, 0.74); } }
 .n-de-fuegos.dentro { opacity: 0.4; }
 html[data-nuevo="claro"] .n-de-fuegos.dentro { display: none; }
 html[data-foto-noche] .n-de-tarde { opacity: 0.45; }
