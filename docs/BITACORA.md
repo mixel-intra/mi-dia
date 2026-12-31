@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-30 · Flechas de Chats y horas en mi chat
+**Hecho:** la flecha de Chats va en la orilla derecha en la computadora, la de mis temas apunta arriba o abajo, y mi chat dice la hora bajo cada grupo de mensajes.
+**Falta de esta fase:** nada.
+**Decisiones tomadas:** 284.
+**Dudas para Mixel o Eyder:** grupos, no molestar, «En junta» y fin de año van en una muestra aparte.
+**Siguiente paso:** lo que Eyder elija de la muestra.
+
+---
+
 ## 2026-12-30 · Los mismos iconos en fotos y archivos
 **Hecho:** al pasar encima de una foto o un archivo salen a un lado estrella, emoji y responder o tres puntos, como en el texto; descargar sigue encima (`Platica.tsx`).
 **Falta de esta fase:** nada.

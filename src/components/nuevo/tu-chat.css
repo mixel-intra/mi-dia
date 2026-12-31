@@ -10,8 +10,9 @@
 .n-tu .n-cv, .n-tu .n-cv:hover { background: none; box-shadow: none; }
 .n-dobla { margin-right: 4px; }
 .n-dobla:hover { background: none; }
-.n-dobla svg { width: 15px; height: 15px; transition: transform 0.35s var(--n-e); }
-.n-dobla[aria-expanded="true"] svg { transform: rotate(90deg); }
+/* Recogido apunta arriba y abierto abajo: de lado parecía que abría otra columna. */
+.n-dobla svg { width: 15px; height: 15px; transform: rotate(180deg); transition: transform 0.35s var(--n-e); }
+.n-dobla[aria-expanded="true"] svg { transform: none; }
 .n-temas { margin-left: 26px; }
 .n-busca { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 11px; border-radius: 12px; color: var(--n-ink2); transition: background 0.2s; }
 .n-busca:is(:hover, :focus-within) { background: color-mix(in srgb, var(--n-ink) 8%, transparent); }
@@ -33,7 +34,7 @@
 
 /* ── Mensajes ── */
 .n-nota { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: 10px; }
-.n-nota.aparte { margin-top: 11px; }
+.n-nota.aparte { margin-top: 4px; }
 .n-win .n-nota .n-g { max-width: calc(100% - 78px); cursor: pointer; touch-action: pan-y; transition: background 0.2s, box-shadow 0.2s; }
 .n-nota .n-h, .n-ya { flex-basis: 100%; }
 .n-win .n-nota .n-h { text-align: right; }

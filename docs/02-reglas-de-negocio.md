@@ -766,6 +766,7 @@ Casos de prueba (`nuevo.test.ts`, `e2e/nuevo.*.spec.ts`):
 
 ## 35. Chats por persona, Equipo y Buscar (27 dic 2026, decisiones 210 a 214)
 
+- **La flecha de Chats.** En la computadora recoge la columna: va en su orilla derecha, la que se mueve. En teléfono es «regresar» y va a la izquierda.
 - **Un chat por persona.** Junta todo lo que se han escrito: lo suelto y lo de cada ficha, con lo que fue pasando (se pidió, urge, lo terminó, quedó). Los mensajes de antes aparecen ahí, cada uno con el nombre de su ficha. Lo que se escribe en una ficha se queda en esa ficha; responder a un mensaje de una ficha, también.
 - **La ficha** trae «Plática»: solo lo de esa ficha.
 - **Responder y destacar.** Con el cursor, los botones salen junto al mensaje; en teléfono, deslizarlo responde y dejarlo presionado da las dos opciones. Lo destacado es solo mío.
@@ -1038,8 +1039,8 @@ Casos de prueba (`e2e/nuevo-ancho.escritorio.spec.ts`, `chats.test.ts`):
 
 ## 53. Tu chat (30 dic 2026, decisiones 262 a 267)
 
-- **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Mis temas y su buscador siempre entran recogidos; se abren con la flecha, o solos al llegar con un mensaje arrastrado. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
-- **Escribir.** Texto, fotos, archivos, ligas y notas de voz, como en cualquier chat. Lo que mando en menos de dos minutos queda junto. Varios renglones son una lista que se palomea. Con teclado, Enter manda y Mayús+Enter baja de renglón; con el dedo, Enter baja y se manda con la flecha.
+- **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Mis temas y su buscador siempre entran recogidos; se abren con la flecha (arriba si están recogidos, abajo si se ven), o solos al llegar con un mensaje arrastrado. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
+- **Escribir.** Texto, fotos, archivos, ligas y notas de voz, como en cualquier chat. Lo que mando en menos de dos minutos queda junto. Debajo del último va la hora; dentro de un tema no, porque ahí va lo más nuevo arriba. Varios renglones son una lista que se palomea. Con teclado, Enter manda y Mayús+Enter baja de renglón; con el dedo, Enter baja y se manda con la flecha.
 - **Temas.** Nombre de hasta 24 letras. El campo dice «Buscar tema»: busca sin acentos y, si ninguno se llama igual, ofrece crearlo. Los que usé al último van arriba. Un mensaje tiene un tema o ninguno. Abrir un tema enseña lo suyo en dos columnas, lo último arriba, y lo que escriba ahí ya lleva ese tema.
 - **Elegir.** Tocar un mensaje lo elige; con el dedo, dejar presionado también (así se elige una foto, que al tocarla se abre). Con algo elegido, en el lugar de escribir salen: dejar de elegir, cuántos son, «Poner tema», «Hacer pendiente» y eliminar. Esc deja de elegir. En la compu también se arrastran a un tema. Copiar copia el texto de lo elegido.
 - **Hacer pendiente.** Todo lo elegido es un solo pendiente en Por hacer. El primer texto es el nombre; los demás van en las notas y las fotos, archivos y notas de voz se le adjuntan. Si solo hay una foto, se llama «Foto»; una liga sola se llama como su página; un texto de más de 120 letras se corta y va completo en las notas. El aviso dice «Quedó en Por hacer» con Abrir y Deshacer. Bajo el mensaje queda en qué columna va y lleva a la ficha. El mensaje no se borra.
