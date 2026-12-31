@@ -137,7 +137,7 @@ export async function leerAgenda(s: Sesion, c: Credenciales | null, desde: strin
         clientes.set(cuenta.id, cliente);
         return await Promise.all(
           suyos.map(async (x) => {
-            const cal = { id: `${cuenta.id}/${x.id}`, nombre: x.primary && x.summary === cuenta.email && !x.summaryOverride ? cuenta.email : (x.summaryOverride ?? x.summary ?? x.id), color: legible(x.backgroundColor), soloOcupado: x.accessRole === "freeBusyReader" };
+            const cal = { id: `${cuenta.id}/${x.id}`, nombre: x.primary && x.summary === cuenta.email && !x.summaryOverride ? cuenta.email : (x.summaryOverride ?? x.summary ?? x.id), color: legible(x.backgroundColor), soloOcupado: x.accessRole === "freeBusyReader", avisos: (x.defaultReminders ?? []).map((r) => r.minutes ?? 0) };
             const eventos = await cliente.eventos(x.id, desde, hasta).catch((e: unknown) => {
               // Un calendario ajeno que dejaron de compartir no se lleva a los demás.
               if (e instanceof ErrorDeGoogle && ["notFound", "forbidden"].includes(e.motivo)) return [];

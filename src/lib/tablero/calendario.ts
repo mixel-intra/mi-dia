@@ -36,8 +36,41 @@ export interface Evento {
   libre?: true;
   /** La de la videollamada. */
   liga?: string;
-  /** Para abrirla en su calendario. */
+  /** Para cambiarla en su calendario. */
   url?: string;
+  detalle?: Detalle;
+}
+export interface Invitado {
+  nombre: string;
+  correo?: string;
+  va: "si" | "no" | "talvez" | "sin";
+  yo?: true;
+  organiza?: true;
+  opcional?: true;
+  /** Lo que escribió al responder. */
+  dice?: string;
+}
+/** Lo demás que se sabe de una junta. */
+export interface Detalle {
+  lugar?: string;
+  /** La descripción, en texto. */
+  notas?: string;
+  organiza?: string;
+  invitados?: Invitado[];
+  /** Cuántos invitados más no caben en la lista. */
+  faltan?: number;
+  archivos?: { nombre: string; url: string }[];
+  /** Para entrar por teléfono. */
+  telefono?: { dice: string; marcar: string; pin?: string };
+  /** La de la videollamada. */
+  clave?: string;
+  /** Minutos antes en que avisa su calendario. */
+  avisos?: number[];
+  repite?: true;
+  privada?: true;
+  porConfirmar?: true;
+  /** Si dura más de un día, de cuándo a cuándo. */
+  dura?: { del: string; de: number; al: string; a: number };
 }
 export const COLOR_APARTADO = "#7db7ff";
 
@@ -128,6 +161,28 @@ export function libres(min: number): string {
 
 export function falta(min: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
+}
+
+/** De cuándo a cuándo es una junta, con todas sus letras, y cuánto dura. */
+export function cuandoEsLaJunta(e: Evento, hoy: string): { cuando: string; dura: string } {
+  const largo = (dia: string) => (dia === hoy || dia === sumarDias(hoy, 1) ? cuandoEs(dia, hoy) : `${cuandoEs(dia, hoy)} de ${nombreDelMes(dia)}`);
+  const bajo = (dia: string) => largo(dia).toLowerCase();
+  const x = e.detalle?.dura;
+  if (x) {
+    const dias = diasEntre(x.del, x.al) + 1;
+    if (e.todo && x.de === 0 && x.a === 1440) return { cuando: `${largo(x.del)} a ${bajo(x.al)}`, dura: `${dias} días` };
+    const min = (dias - 1) * 1440 + x.a - x.de;
+    // Si acaba a medianoche, ya es otro día.
+    const [al, a] = x.a === 1440 ? [sumarDias(x.al, 1), 0] : [x.al, x.a];
+    return { cuando: `${largo(x.del)}, ${hora(x.de)}, a ${bajo(al)}, ${hora(a)}`, dura: min % 1440 ? falta(min) : `${min / 1440} ${min === 1440 ? "día" : "días"}` };
+  }
+  if (e.todo) return { cuando: largo(e.dia), dura: "Todo el día" };
+  return { cuando: `${largo(e.dia)}, ${hora(e.de)} a ${hora(e.a % 1440)}`, dura: falta(e.a - e.de) };
+}
+
+export function avisaAntes(min: number): string {
+  if (!min) return "Al empezar";
+  return min % 1440 ? `${falta(min)} antes` : `${min / 1440} ${min === 1440 ? "día" : "días"} antes`;
 }
 
 export const yaPaso = (e: { dia: string; a: number }, hoy: string, ahora: number) => e.dia < hoy || (e.dia === hoy && e.a <= ahora);

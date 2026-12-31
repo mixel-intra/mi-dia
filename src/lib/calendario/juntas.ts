@@ -2,6 +2,7 @@
 
 import { yaPaso, type Bloque, type Evento } from "@/lib/tablero/calendario";
 import { diaLocal, minutosDelDia, sumarDias } from "@/lib/tiempo/tiempo";
+import { detalleDe } from "./detalle";
 
 interface Momento {
   date?: string;
@@ -20,8 +21,13 @@ export interface EventoGoogle {
   transparency?: string;
   eventType?: string;
   hangoutLink?: string;
-  conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] };
-  attendees?: { self?: boolean; responseStatus?: string }[];
+  recurringEventId?: string;
+  conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string; label?: string; pin?: string; accessCode?: string; passcode?: string; password?: string }[] };
+  attendees?: { self?: boolean; responseStatus?: string; email?: string; displayName?: string; organizer?: boolean; optional?: boolean; resource?: boolean; comment?: string }[];
+  organizer?: { email?: string; displayName?: string; self?: boolean };
+  attachments?: { title?: string; fileUrl?: string }[];
+  source?: { title?: string; url?: string };
+  reminders?: { useDefault?: boolean; overrides?: { method?: string; minutes?: number }[] };
   start?: Momento;
   end?: Momento;
   extendedProperties?: { private?: Record<string, string> };
@@ -35,6 +41,7 @@ export interface CalendarioGoogle {
   selected?: boolean;
   deleted?: boolean;
   accessRole?: string;
+  defaultReminders?: { method?: string; minutes?: number }[];
 }
 
 /** Con esta marca se reconoce lo que apartó Mi día, y de quién es. */
@@ -87,12 +94,15 @@ function ratosDe(e: EventoGoogle, zona: string): { dia: string; de: number; a: n
 }
 
 /** Una junta de Google, un evento por cada día que toca. Lo que rechacé o ya se canceló no sale. */
-export function aEventos(e: EventoGoogle, cal: { id: string; color: string; soloOcupado?: boolean }, zona: string): Evento[] {
+export function aEventos(e: EventoGoogle, cal: { id: string; color: string; soloOcupado?: boolean; avisos?: readonly number[] }, zona: string): Evento[] {
   if (e.status === "cancelled" || e.eventType === "workingLocation") return [];
   if (e.attendees?.some((x) => x.self && x.responseStatus === "declined")) return [];
   const titulo = e.summary?.trim() || (cal.soloOcupado || e.visibility === "private" ? "Ocupado" : "Sin título");
   const liga = ligaDe(e);
-  return ratosDe(e, zona).map((r) => ({
+  const ratos = ratosDe(e, zona);
+  const [r1, rn] = [ratos[0], ratos.at(-1)!];
+  const detalle = { ...detalleDe(e, cal.avisos), ...(ratos.length > 1 ? { dura: { del: r1.dia, de: r1.de, al: rn.dia, a: rn.a } } : {}) };
+  return ratos.map((r) => ({
     // Sirve también como nombre de transición, que solo acepta letras, números y guiones.
     id: `${e.id}-${r.dia}`.replace(/[^\w-]/g, "_"),
     ...r,
@@ -103,6 +113,7 @@ export function aEventos(e: EventoGoogle, cal: { id: string; color: string; solo
     ...(e.transparency === "transparent" ? { libre: true as const } : {}),
     ...(liga ? { liga } : {}),
     ...(e.htmlLink?.startsWith("https://") ? { url: e.htmlLink } : {}),
+    ...(Object.keys(detalle).length ? { detalle } : {}),
   }));
 }
 

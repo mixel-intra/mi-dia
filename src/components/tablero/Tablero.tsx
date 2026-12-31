@@ -182,6 +182,7 @@ import { prepararLiga } from "../nuevo/preparar";
 import { PanelEnviada } from "../nuevo/PanelEnviada";
 import { PanelArchivo, PanelChat, PanelDestacados, PanelGuardada, PanelPendientes } from "../nuevo/PanelesChat";
 import { PanelArchivos, PanelPersona } from "../nuevo/PanelPersona";
+import { PanelJunta } from "../nuevo/PanelJunta";
 import { conPendiente, conReaccion, enOrden, esReaccion, MOVIMIENTO_VACIO, puedoCambiar, ultimoVisto, type DatosDePersona, type FiltroEquipo, type Movimiento, type Reaccion, type VistoHasta } from "@/lib/tablero/chats";
 import { PanelAvisos } from "../nuevo/PanelAvisos";
 import { PanelFicha } from "../nuevo/PanelFicha";
@@ -2881,6 +2882,10 @@ export function Tablero({
     if (p.k === "destacados") return { nombre: "Destacados", desde: "Destacados", que: <PanelDestacados otro={p.id} /> };
     if (p.k === "persona") return { nombre: `Perfil de ${nombre(p.id)}`, desde: primerNombreDe(p.id), que: <PanelPersona otro={p.id} /> };
     if (p.k === "archivos") return { nombre: "Fotos y archivos", desde: "Fotos y archivos", que: <PanelArchivos otro={p.id} /> };
+    if (p.k === "junta") {
+      const e = cal.juntas.find((x) => x.id === p.id);
+      return e ? { nombre: "Junta", desde: "Junta", que: <PanelJunta e={e} /> } : null;
+    }
     if (p.k === "archivo") return { nombre: "Archivo", desde: "Archivo", que: <PanelArchivo /> };
     if (p.k === "guardada") {
       const f = archivo.find((x) => x.id === p.id);

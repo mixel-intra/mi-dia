@@ -103,6 +103,31 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 /* Con Chats se queda en su lugar. La ficha sí lo tapa: se esconde sin soltar su espacio, para que la campana no se mueva. */
 .con-panel .n-viene { visibility: hidden; }
 
+/* Una junta, en el panel: lo mismo que un pendiente, pero solo se lee. */
+.n-win .n-junta h3.n-titulo { margin: 0; padding-bottom: 6px; overflow-wrap: anywhere; text-wrap: pretty; }
+.n-junta .n-fi p { font-size: 15.5px; font-variant-numeric: tabular-nums; }
+.n-junta .n-fi .n-junta-dura { font-size: 14.5px; color: var(--n-ink2); }
+.n-junta-entra { display: flex; align-items: center; gap: 12px; padding-top: 14px; }
+.n-junta-entra .n-bt { height: 44px; padding: 0 24px; border-radius: 22px; font-size: 15px; text-decoration: none; }
+.n-junta small { font-size: 13.5px; color: var(--n-ink2); }
+.n-junta .n-dato { align-items: baseline; }
+.n-junta-v { flex: 1; min-width: 0; padding: 9px 0; overflow-wrap: anywhere; }
+.n-junta-v > small { display: block; }
+.n-junta-v > i { display: inline-block; width: 11px; height: 11px; margin-right: 9px; border-radius: 50%; background: var(--c); }
+.n-invitados { list-style: none; margin: 0; padding: 0 12px 12px; font-size: 14.5px; }
+.n-invitados li > * { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 14px; }
+.n-invitados button { appearance: none; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; transition: background 0.2s; }
+.n-invitados button:hover { background: var(--n-sube); }
+.n-invitados li > * > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.n-invitados b { font-weight: 500; }
+.n-invitados span small { display: block; }
+.n-invitados em { flex: none; font-style: normal; font-size: 13.5px; color: var(--n-ink2); }
+.n-win .n-junta-notas { padding: 0 24px 18px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.n-win .n-junta-fuera { padding: 14px 24px; border-top: 1px solid var(--n-line); font-size: 14.5px; color: var(--n-ink2); }
+.n-junta-fuera a { display: inline-block; padding: 8px 0; }
+.n-panel.grande :is(.n-junta-notas, .n-junta-fuera) { padding-inline: max(24px, calc(50% - 330px)); }
+.n-panel.grande .n-invitados { padding-inline: max(12px, calc(50% - 342px)); }
+
 /* Apartar tiempo, en los detalles de un pendiente. */
 .n-aparta { margin: 4px 0 10px; scroll-margin: 14px; border-radius: 20px; background: var(--n-sube); overflow: hidden; animation: n-aparece 0.3s ease-out; }
 .n-dato > .n-x { margin-left: auto; }
@@ -125,6 +150,12 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 .n-remata > div { display: flex; gap: 8px; }
 .n-panel .n-remata .n-bt { flex: 1; justify-content: center; height: 44px; border-radius: 15px; }
 
+/* Más ancho: con el panel abierto, los siete días y el mando siguen a la vista (como el tablero, en nuevo.css). */
+@media (min-width: 1850px) {
+  .n-cal, .n-mando { transition: padding-right 0.5s var(--n-e); }
+  .con-panel .n-cal { padding-right: 448px; }
+  .con-panel .n-mando { padding-right: 408px; }
+}
 @media (max-width: 700px) {
   .n-mando { order: 3; flex-basis: 100%; padding: 6px 8px 2px 0; }
   .n-pasa .n-hoy { padding: 0 8px; }
@@ -161,6 +192,6 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 }
 @media (prefers-reduced-motion: reduce) {
   .n-aparta { animation: none; }
-  .n-rato, .n-viene i::after { transition: none; }
+  .n-rato, .n-viene i::after, .n-cal, .n-mando { transition: none; }
 }
 html[data-nuevo="claro"] :is(.n-sem, .n-mes) .hoy { background: rgba(255, 255, 255, 0.36); }

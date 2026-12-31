@@ -1056,7 +1056,7 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 
 
 
-## 54. Calendario y apartar tiempo (30 dic 2026, decisiones 272 a 274 y 277 a 281)
+## 54. Calendario y apartar tiempo (30 dic 2026, decisiones 272 a 274, 277 a 281 y 283)
 
 **Calendario**
 - Se entra desde el menú, debajo de Mi día. Se ve por día, semana (así abre) o mes. La semana empieza en lunes.
@@ -1070,7 +1070,10 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Salen las juntas de los calendarios que tiene a la vista en Google, con su color. No salen las canceladas, las que rechazó ni «desde dónde trabajo». La misma junta en dos calendarios sale una vez.
 - Las juntas se leen de Google: al abrir, al volver a la pestaña, cada 5 minutos y al apartar. No se guardan en Mi día. Nadie más las ve.
 - Cuentan para «lo que viene», para los choques y para proponer la hora al apartar. Las que en Google dicen «Disponible» no ocupan.
-- Picar una junta la abre en Google. Desde Mi día no se edita ni se borra.
+- **Picar una junta abre su detalle en Mi día**, en el panel de la derecha (en teléfono, a pantalla completa): cuándo es, cuánto dura y si se repite, «Entrar» a la videollamada si no ha pasado, lugar, teléfono con su PIN, clave, archivos, avisos, cómo está marcada, de qué calendario es, invitados con lo que respondieron y la descripción. Solo sale lo que la junta trae.
+- La descripción se muestra como texto: conserva renglones, listas y ligas, nada más. Los invitados que son del equipo salen con su nombre y su foto, y llevan a su perfil. Caben 60; de ahí en adelante dice cuántos más.
+- Desde Mi día no se edita ni se borra. Hasta abajo, «Cambiarla en Google» la abre allá.
+- De un calendario que solo deja ver si está ocupado, no hay más que la hora.
 - **Lo que aparto se guarda como evento en mi calendario de Google**, privado. Con varias cuentas, elijo en cuál.
 - Si lo muevo o lo quito en un lado, cambia en el otro. Si lo moví en los dos, gana Mi día. Al terminar el pendiente se quita de Google; lo que ya pasó no se toca.
 - Si Google deja de dar permiso a una cuenta, se dice y se ofrece volver a conectarla; las demás siguen.
@@ -1094,6 +1097,8 @@ Casos de prueba (`calendario.test.ts`, `src/lib/calendario/*.test.ts`, `apartar-
 - Faltan 61 minutos → no sale lo que viene; faltan 60 → sale.
 - Aparto para un pendiente ajeno → la base no lo deja.
 - Tengo junta de 12 a 13 y aparto a las 11:54 → propone de 13:00 a 14:00.
+- Pico una junta en la semana o en el día → se abre su detalle y no se abre otra pestaña.
+- La descripción trae una liga que no es de internet → queda solo el texto.
 - Muevo en Google lo que aparté → se mueve en Mi día; lo borro allá → se quita aquí.
 - Mi día abierto en dos equipos a la vez → un solo evento en Google.
 
