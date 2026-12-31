@@ -1069,14 +1069,15 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Al abrir Chats se hace angosto, como el tablero, y nada se sale de la ventana.
 - Picar un día lo abre. Al ver el día, en grande dice qué sigue y en cuánto.
 - Lo de todo el día va arriba y no cuenta como ocupado.
+- El color es de los nuestros, no el de Google (decisión 315): de entrada, el más parecido que no tenga otro calendario; se cambia en Configuración → Calendario. Azul, turquesa, salvia, arena, durazno, rosa, lila o grafito. Se recuerda en cada equipo.
 - Cada calendario se oculta con un toque en el pie; se recuerda en cada equipo.
 
 **Conectar mi calendario**
 - Cada quien conecta el suyo, con la cuenta de Google que quiera (la de intra, un Gmail personal o varias), desde el pie del calendario o en Configuración → Calendario. Outlook e iCloud vienen después (`10`, B18).
-- Salen las juntas de los calendarios que tiene a la vista en Google, con su color. No salen las canceladas, las que rechazó ni «desde dónde trabajo». La misma junta en dos calendarios sale una vez.
+- Salen las juntas de los calendarios que tiene a la vista en Google. No salen las canceladas, las que rechazó ni «desde dónde trabajo». La misma junta en dos calendarios sale una vez.
 - Las juntas se leen de Google: al abrir, al volver a la pestaña, cada 5 minutos y al apartar. No se guardan en Mi día. Nadie más las ve.
 - Cuentan para «lo que viene», para los choques y para proponer la hora al apartar. Las que en Google dicen «Disponible» no ocupan.
-- **Picar una junta abre su detalle en Mi día**, en el panel de la derecha (en teléfono, a pantalla completa): cuándo es, cuánto dura y si se repite, «Entrar» a la videollamada si no ha pasado, lugar, teléfono con su PIN, clave, archivos, avisos, cómo está marcada, de qué calendario es, invitados con lo que respondieron y la descripción. Solo sale lo que la junta trae.
+- **Picar una junta abre su detalle en Mi día**, en el panel de la derecha (en teléfono, a pantalla completa): cuándo es, cuánto dura y si se repite, «Entrar» a la videollamada si no ha pasado, lugar, teléfono con su PIN, clave, archivos, avisos, la descripción y los invitados con lo que respondieron. Arriba, el nombre de su calendario, y una raya de su color junto al título (decisión 316). Solo sale lo que la junta trae.
 - La descripción se muestra como texto: conserva renglones, listas y ligas, nada más. Los invitados que son del equipo salen con su nombre y su foto, y llevan a su perfil. Caben 60; de ahí en adelante dice cuántos más.
 - Lo de todo el día o de varios días se llama «Evento»; lo demás, «Junta».
 - Desde Mi día no se edita ni se borra. Hasta abajo, «Cambiarla en Google» la abre allá; no sale en los calendarios que solo puedo ver, como el de días festivos.
@@ -1098,12 +1099,13 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Desde una hora antes, junto al título del tablero: cuánto falta, qué es y una raya que se llena. En los últimos 5 minutos, cuánto falta va en azul. Picarlo abre el calendario. Al abrir Chats se queda en su lugar, y la campana también.
 - Si la junta tiene videollamada (Meet, Zoom, Teams o Webex), «Entrar» sale 5 minutos antes y hasta 10 después de empezar.
 
-Casos de prueba (`calendario.test.ts`, `src/lib/calendario/*.test.ts`, `apartar-tiempo.test.ts`, `calendario-completo.test.ts`, `e2e/nuevo-calendario.*.spec.ts`):
+Casos de prueba (`calendario.test.ts`, `colores-calendario.test.ts`, `src/lib/calendario/*.test.ts`, `apartar-tiempo.test.ts`, `calendario-completo.test.ts`, `e2e/nuevo-calendario.*.spec.ts`):
 - Son las 11:20 y no tengo nada → propone de 11:30 a 12:30.
 - Aparté de 11:30 a 12:30 y muevo otro encima → «Choca con…» y ofrece las 12:30.
 - Faltan 61 minutos → no sale lo que viene; faltan 60 → sale.
 - Aparto para un pendiente ajeno → la base no lo deja.
 - Tengo junta de 12 a 13 y aparto a las 11:54 → propone de 13:00 a 14:00.
+- Dos calendarios del mismo color en Google → aquí salen distintos. Elijo uno → ese manda.
 - Pico una junta en la semana o en el día → se abre su detalle y no se abre otra pestaña.
 - La descripción trae una liga que no es de internet → queda solo el texto.
 - Muevo en Google lo que aparté → se mueve en Mi día; lo borro allá → se quita aquí.

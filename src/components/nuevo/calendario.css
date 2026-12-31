@@ -104,6 +104,11 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 .con-panel .n-viene { visibility: hidden; }
 
 /* Una junta, en el panel: lo mismo que un pendiente, pero solo se lee. */
+/* La raya es el color de su calendario; el nombre va en el encabezado. */
+.n-junta .n-fi { position: relative; padding-left: 41px; }
+.n-junta .n-fi::before { content: ""; position: absolute; left: 24px; top: 5px; bottom: 17px; width: 4px; border-radius: 2px; background: var(--c); }
+.n-panel.grande .n-junta .n-fi { padding-left: max(41px, calc(50% - 313px)); }
+.n-panel.grande .n-junta .n-fi::before { left: max(24px, calc(50% - 330px)); }
 .n-win .n-junta h3.n-titulo { margin: 0; padding-bottom: 6px; overflow-wrap: anywhere; text-wrap: pretty; }
 .n-junta .n-fi p { font-size: 15.5px; font-variant-numeric: tabular-nums; }
 .n-junta .n-fi .n-junta-dura { font-size: 14.5px; color: var(--n-ink2); }
@@ -113,7 +118,6 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 .n-junta .n-dato { align-items: baseline; }
 .n-junta-v { flex: 1; min-width: 0; padding: 9px 0; overflow-wrap: anywhere; }
 .n-junta-v > small { display: block; }
-.n-junta-v > i { display: inline-block; width: 11px; height: 11px; margin-right: 9px; border-radius: 50%; background: var(--c); }
 .n-invitados { list-style: none; margin: 0; padding: 0 12px 12px; font-size: 14.5px; }
 .n-invitados li > * { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 14px; }
 .n-invitados button { appearance: none; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; transition: background 0.2s; }
@@ -122,8 +126,8 @@ html[data-nuevo] .n-cosa.sig small { color: #1d2736; }
 .n-invitados b { font-weight: 500; }
 .n-invitados span small { display: block; }
 .n-invitados em { flex: none; font-style: normal; font-size: 13.5px; color: var(--n-ink2); }
-.n-win .n-junta-notas { padding: 0 24px 18px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.n-win .n-junta-fuera { padding: 14px 24px; border-top: 1px solid var(--n-line); font-size: 14.5px; color: var(--n-ink2); }
+.n-win .n-junta-notas { padding: 4px 24px 22px; font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.n-win .n-junta-fuera { padding: 4px 24px 18px; font-size: 14.5px; color: var(--n-ink2); }
 .n-junta-fuera a { display: inline-block; padding: 8px 0; }
 .n-panel.grande :is(.n-junta-notas, .n-junta-fuera) { padding-inline: max(24px, calc(50% - 330px)); }
 .n-panel.grande .n-invitados { padding-inline: max(12px, calc(50% - 342px)); }

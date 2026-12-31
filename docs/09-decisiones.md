@@ -343,6 +343,8 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 312 | **(31 dic) El avatar pasa de seis partes a quince, en cuatro pestañas y con un dado.** Sin mascotas. | El equipo pidió más opciones. Minecraft y Stardew Valley separan cara, pelo, ropa y accesorios; con un solo «Extra» no se podía traer gorra y lentes. | E |
 | 313 | **(31 dic) Los robots los crean solo Mixel, Larry y Eyder, y no tienen topes ni reglas de formato.** Se meten a un grupo desde el grupo; a los demás no les salen. | Quien los conecta sabe cómo deben portarse. Que solo aparezcan donde alguien los metió es lo que mantiene limpios los chats. | E |
 | 314 | **(31 dic) Los robots tienen su propia familia de avatares, parecida al bichito de Claude.** | Se distinguen de una persona sin leer nada. No son idénticos al de Claude, que ya marca «Mensaje de Claude». | E |
+| 315 | **(31 dic) Los calendarios usan nuestros colores, no los de Google.** Son los del chat, aclarados, y se eligen en Configuración. | Una paleta ajena desentona. Rojo y verde vivo no están: en Mi día significan urge y hecho. | E |
+| 316 | **(31 dic) El detalle de una junta con menos etiquetas.** El calendario pasa al encabezado y su color a una raya; la descripción va sin título; «Disponible» se quita. | Parecía un formulario. Se entiende igual con menos. | E |
 
 ## Referencias que se consultaron
 

@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deCerca, diasDe, type Agenda, type Bloque, type Evento } from "@/lib/tablero/calendario";
+import { coloresDe, hexDe, leerElegidos, type ColorCalendario } from "@/lib/tablero/colores-calendario";
 import { CLAVES_NUEVO } from "@/lib/tablero/nuevo";
 import type { RepositorioDelegar } from "@/lib/tablero/repositorio-delegar";
 import { useGuardado } from "./useGuardado";
@@ -14,7 +15,8 @@ type Conexion = Pick<Agenda, "ofrece" | "cuentas" | "calendarios">;
 /** `desde` y `hasta`: los días que se están viendo en el calendario. */
 export function useCalendario(activo: boolean, repo: RepositorioDelegar, avisar: (texto: string) => void, hoy: string, desde: string, hasta: string) {
   const [bloques, setBloques] = useState<Bloque[]>([]);
-  const [conexion, setConexion] = useState<Conexion | null>(null);
+  /** Tal como deGoogle, con los colores de Google. */
+  const [deGoogle, setConexion] = useState<Conexion | null>(null);
   const [porDia, setPorDia] = useState<Readonly<Record<string, readonly Evento[]>>>({});
   const g = useRef({ v: 0, n: 0, fila: Promise.resolve() as Promise<unknown>, ultima: new Map<string, number>() });
 
@@ -60,17 +62,20 @@ export function useCalendario(activo: boolean, repo: RepositorioDelegar, avisar:
       clearInterval(t);
     };
   }, [activo, revisar]);
-  const hayCuentas = Boolean(conexion?.cuentas.length);
+  const hayCuentas = Boolean(deGoogle?.cuentas.length);
   useEffect(() => {
     if (activo && lejos && hayCuentas) void Promise.resolve().then(() => pedir(desde, hasta));
   }, [activo, lejos, hayCuentas, pedir, desde, hasta]);
 
   const [guardado, guardar] = useGuardado(CLAVES_NUEVO.calendarios);
   const ocultos = useMemo(() => (guardado ?? "").split(",").filter(Boolean), [guardado]);
+  const [elegidos, guardarElegidos] = useGuardado(CLAVES_NUEVO.colores);
+  const colores = useMemo(() => coloresDe(deGoogle?.calendarios ?? [], leerElegidos(elegidos)), [deGoogle, elegidos]);
+  const conexion = useMemo(() => deGoogle && { ...deGoogle, calendarios: deGoogle.calendarios.map((c) => ({ ...c, color: hexDe(colores[c.id]) })) }, [deGoogle, colores]);
   const juntas = useMemo(() => {
     const seVen = new Set(conexion?.calendarios.map((c) => c.id).filter((id) => !ocultos.includes(id)));
-    return Object.values(porDia).flatMap((l) => l.filter((e) => seVen.has(e.cal!)));
-  }, [porDia, conexion, ocultos]);
+    return Object.values(porDia).flatMap((l) => l.filter((e) => seVen.has(e.cal!)).map((e) => ({ ...e, color: hexDe(colores[e.cal!]) })));
+  }, [porDia, conexion, colores, ocultos]);
 
   const cambiar = (operacion: () => Promise<void>) => {
     g.current.v += 1;
@@ -94,6 +99,9 @@ export function useCalendario(activo: boolean, repo: RepositorioDelegar, avisar:
     seSabe: (dia: string) => conexion !== null && (!hayCuentas || dia in porDia),
     conexion,
     ocultos,
+    /** Cuál de los nuestros lleva cada calendario. Se recuerda en este equipo. */
+    colores,
+    pintarCalendario: (id: string, c: ColorCalendario) => guardarElegidos(JSON.stringify({ ...leerElegidos(elegidos), [id]: c })),
     alternarCalendario: (id: string) => guardar((ocultos.includes(id) ? ocultos.filter((x) => x !== id) : [...ocultos, id]).join(",")),
     desconectar: (id: string) => {
       setConexion((c) => c && { ...c, cuentas: c.cuentas.filter((x) => x.id !== id) });

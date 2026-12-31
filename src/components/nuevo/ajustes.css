@@ -59,6 +59,15 @@ html[data-nuevo="claro"] .n-aj-seg [aria-checked="true"] { background: #fff; box
 .n-aj-cal li button:hover { color: var(--n-ink); }
 .n-aj-cal li .n-aj-quita:hover { background: color-mix(in srgb, var(--n-ink) 8%, transparent); }
 .n-aj-cal button:focus-visible, .n-aj-cal a:focus-visible { outline: 2px solid var(--n-azul); outline-offset: 2px; }
+.pane .n-aj-tintes { display: block; width: 100%; margin: 0; }
+.n-aj-tintes > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 52px; }
+.n-aj-tintes b { flex: 1 1 130px; min-width: 0; font-weight: 450; white-space: nowrap; }
+.n-aj-tintes span { display: flex; margin-right: -5px; }
+.n-aj-tintes button { display: grid; place-items: center; width: 32px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.n-aj-tintes i { width: 16px; height: 16px; border-radius: 50%; transition: transform 0.2s; }
+.n-aj-tintes button:hover i { transform: scale(1.15); }
+.n-aj-tintes [aria-checked="true"] i { box-shadow: 0 0 0 2.5px var(--n-panel), 0 0 0 4.5px var(--n-ink); }
+@media (max-width: 700px) { .n-aj-tintes > div { padding: 6px 0; } .n-aj-tintes b { flex-basis: 100%; } .n-aj-tintes span { margin: 0 0 0 -10px; } .n-aj-tintes button { width: 40px; height: 44px; } .n-aj-tintes i { width: 20px; height: 20px; } }
 .n-aj-cal > p { margin: 0; color: var(--n-ink2); line-height: 1.5; text-wrap: pretty; }
 .n-aj-cal > .n-bt { height: 44px; padding: 0 20px; border-radius: 22px; background: var(--n-cta); color: var(--n-ctai); font-size: 15px; text-decoration: none; }
 

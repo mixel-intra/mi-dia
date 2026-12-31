@@ -3,6 +3,7 @@
 // Las secciones de Configuración del diseño nuevo (docs/02, sección 49): Perfil, Chat, Notificaciones y
 // Calendario.
 
+import { COLORES_CALENDARIO } from "@/lib/tablero/colores-calendario";
 import { ABAJO, ABAJOS, alAzar, BARBA, conParte, escribirMonito, GESTO, GORRO, GRUPOS_DE_PARTES, leerMonito, LENTES, ordenDe, PARTES, PEINADO, PELO, PELOS, PIEL, PIELES, ROPA, ROPAS, TENIS, TENIS_, type Monito as TipoMonito } from "@/lib/tablero/monito";
 import { Icono } from "./iconos";
 import { Monito } from "./Monito";
@@ -227,7 +228,7 @@ export function AjusteAvisos({ estado, alternar, horario, ponerHorario }: Notifi
   );
 }
 
-export function AjusteCalendario({ conexion, desconectar, guardarEn }: CalendarioMundo) {
+export function AjusteCalendario({ conexion, desconectar, guardarEn, colores, pintarCalendario }: CalendarioMundo) {
   const cuentas = conexion?.cuentas ?? [];
   return (
     <div className="pane n-aj-cal">
@@ -256,6 +257,22 @@ export function AjusteCalendario({ conexion, desconectar, guardarEn }: Calendari
       ) : (
         <p>Tus juntas salen en Mi día, y lo que apartas se guarda en tu calendario. Solo tú las ves.</p>
       )}
+      {conexion?.calendarios.length ? (
+        <section className="n-aj-tintes" aria-label="Color de cada calendario">
+          {conexion.calendarios.map((c) => (
+            <div key={c.id} role="radiogroup" aria-label={`Color de ${c.nombre}`}>
+              <b>{c.nombre}</b>
+              <span>
+                {COLORES_CALENDARIO.map((x) => (
+                  <button key={x.id} type="button" role="radio" aria-checked={colores[c.id] === x.id} aria-label={x.nombre} title={x.nombre} onClick={() => pintarCalendario(c.id, x.id)}>
+                    <i style={{ background: x.hex }} />
+                  </button>
+                ))}
+              </span>
+            </div>
+          ))}
+        </section>
+      ) : null}
       <a className="n-bt" href={CONECTAR_GOOGLE}>
         {cuentas.some((c) => c.falla) ? "Volver a conectar" : cuentas.length ? "Conectar otra cuenta" : "Conectar Google"}
       </a>

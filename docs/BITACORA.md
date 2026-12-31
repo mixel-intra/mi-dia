@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · Colores del calendario y detalle de una junta
+**Hecho:** paleta propia (`colores-calendario.ts`) que se elige en Configuración, y `PanelJunta.tsx` más limpio. Pruebas de unidad y de navegador.
+**Falta de esta fase:** el visto bueno de Eyder.
+**Decisiones tomadas:** 315 y 316.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicarlo cuando Eyder lo pida.
+
+---
+
 ## 2026-12-31 · Robots en los grupos, la interfaz
 **Hecho:** `robots.ts`, `useRobots.ts`, `Robots.tsx`, `Bichito.tsx` y su lugar en el grupo, con pruebas de unidad y de navegador. En la foto del grupo ya sale el nombre de cada quien y el letrero no se queda pegado.
 **Falta de esta fase:** la base y `/api/robot/…`. Sin eso la app real no los ofrece.

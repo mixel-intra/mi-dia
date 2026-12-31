@@ -27,17 +27,16 @@ export function PanelJunta({ e }: { e: Evento }) {
   const d = e.detalle ?? {};
   const { cuando, dura } = cuandoEsLaJunta(e, hoy);
   const calendario = cal.conexion?.calendarios.find((c) => c.id === e.cal);
-  const marcas = [d.porConfirmar && "Por confirmar", e.libre && "Disponible", d.privada && "Privada"].filter(Boolean).join(", ");
   // La liga pegada en el lugar ya es el botón de entrar.
   const lugar = d.lugar && d.lugar !== e.liga ? d.lugar : "";
   return (
     <>
-      <CabezaPanel titulo={queEs(e)} callado />
+      <CabezaPanel titulo={calendario?.nombre ?? queEs(e)} callado />
       <div className="n-sc n-junta">
-        <div className="n-fi">
+        <div className="n-fi" style={{ "--c": e.color } as CSSProperties}>
           <h3 className="n-titulo">{e.titulo}</h3>
           <p>{cuando}</p>
-          <p className="n-junta-dura">{[dura, d.repite && "Se repite"].filter(Boolean).join(" · ")}</p>
+          <p className="n-junta-dura">{[dura, d.repite && "Se repite", d.porConfirmar && "Por confirmar", d.privada && "Privada"].filter(Boolean).join(" · ")}</p>
           {e.liga && !yaPaso(e, hoy, ahora) ? (
             <div className="n-junta-entra">
               <a className="n-bt si" href={e.liga} aria-label={`Entrar a ${e.titulo}`} {...deFuera}>
@@ -78,14 +77,12 @@ export function PanelJunta({ e }: { e: Evento }) {
             </Valor>
           ))}
           {d.avisos ? <Valor nombre="Aviso">{d.avisos.map(avisaAntes).join(", ")}</Valor> : null}
-          {marcas ? <Valor nombre="Marcada">{marcas}</Valor> : null}
-          {calendario ? (
-            <Valor nombre="Calendario">
-              <i style={{ "--c": e.color } as CSSProperties} />
-              {calendario.nombre}
-            </Valor>
-          ) : null}
         </div>
+        {d.notas ? (
+          <p className="n-junta-notas">
+            <ConLigas texto={d.notas} />
+          </p>
+        ) : null}
         {d.invitados ? (
           <Acordeon nombre="Invitados" resumen={cuantos(d.invitados)} abierto={d.invitados.length <= 10}>
             <ul className="n-invitados">
@@ -94,13 +91,6 @@ export function PanelJunta({ e }: { e: Evento }) {
               ))}
               {d.faltan ? <li>Y {d.faltan} más</li> : null}
             </ul>
-          </Acordeon>
-        ) : null}
-        {d.notas ? (
-          <Acordeon nombre="Descripción" abierto>
-            <p className="n-junta-notas">
-              <ConLigas texto={d.notas} />
-            </p>
           </Acordeon>
         ) : null}
         {e.url ? (
