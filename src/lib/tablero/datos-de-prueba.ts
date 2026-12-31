@@ -480,9 +480,10 @@ export function masEnvios(hoy: string): EnvioDePrueba[] {
 
 /** Cómo se presenta la gente de ejemplo en su perfil (docs/02 §47). */
 export const GENTE_DE_PRUEBA: Record<string, DatosDePersona> = {
-  ana: { foto: null, puesto: "Diseño", estado: "Comiendo, regreso a las 3", correo: "ana@ejemplo.mx" },
-  diego: { foto: null, puesto: "Ventas", estado: "", correo: "diego@ejemplo.mx" },
-  sofia: { foto: "/fondos/nuevo/mini-montana.jpg", puesto: "Producto", estado: "", correo: "sofia@ejemplo.mx" },
+  ana: { monito: "3-3-10-1-8-0-0-0-7-9-1-0-2-1-0", foto: null, puesto: "Diseño", estado: "Comiendo, regreso a las 3", correo: "ana@ejemplo.mx" },
+  diego: { monito: "0-8-0-0-11-1-4-2-1-8-3-2-0-3-0", foto: null, puesto: "Ventas", estado: "", correo: "diego@ejemplo.mx" },
+  luis: { monito: "0-1-3-8-13-0-1-1-4-5-1-1-0-4-0", foto: null, puesto: "", estado: "", correo: "luis@ejemplo.mx" },
+  sofia: { monito: "1-0-15-12-4-3-0-0-6-1-0-0-3-8-2", foto: "/fondos/nuevo/mini-montana.jpg", puesto: "Producto", estado: "", correo: "sofia@ejemplo.mx" },
 };
 
 /** Lo que Ana me mandó, para ver las fotos juntas, el visor y su perfil (/prueba?fotos). */
