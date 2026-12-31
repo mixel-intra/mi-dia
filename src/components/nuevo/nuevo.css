@@ -72,15 +72,16 @@ html[data-nuevo] body::before { display: none; }
 .n-win .z { color: var(--n-ink); }
 
 /* ── Ventana ── */
-/* De orilla a orilla: el tope de 1560 px de `.app` es del diseño anterior. */
+/* Sin el tope de 1560 px de `.app`, que es del diseño anterior. `--n-l` es el aire a los lados: 28 px hasta 1500 y de ahí crece, más despacio desde 1800 (docs/02 §52). */
 .n-foto { position: fixed; inset: 0; background: #1b2226 no-repeat var(--n-fx, 50%) var(--n-fy, 40%) / var(--n-fw, cover) var(--n-fh, auto); transition: background-image 0.6s; }
 .n-win {
-  position: fixed; inset: 28px; z-index: 1; height: auto; max-width: none; padding: 0; border-radius: 26px; overflow: hidden; overflow: clip; display: grid; grid-template: minmax(0, 1fr) / 68px minmax(0, 1fr);
+  --n-l: clamp(28px, (100vw - 1400px) * 0.28, 8vw - 32px);
+  position: fixed; inset: 28px var(--n-l); z-index: 1; height: auto; max-width: none; padding: 0; border-radius: 26px; overflow: hidden; overflow: clip; display: grid; grid-template: minmax(0, 1fr) / 68px minmax(0, 1fr);
   box-shadow: inset 0 0 0 1px var(--n-edge), 0 40px 100px rgba(8, 12, 18, 0.4); animation: n-llega 0.62s var(--n-e);
 }
 .n-win.oculta { opacity: 0; animation: none; }
 @keyframes n-llega { from { opacity: 0; transform: translateY(26px) scale(0.975); } }
-.n-vid { position: absolute; inset: -90px; --o: 62px; background-position: calc(var(--n-fx, 0px) + var(--o)) calc(var(--n-fy, 0px) + var(--o)); filter: blur(var(--n-bo, 40px)) saturate(var(--n-sa, 1.85)); will-change: transform; pointer-events: none; }
+.n-vid { position: absolute; inset: -90px; --o: 62px; background-position: calc(var(--n-fx, 0px) + 90px - var(--n-l)) calc(var(--n-fy, 0px) + var(--o)); filter: blur(var(--n-bo, 40px)) saturate(var(--n-sa, 1.85)); will-change: transform; pointer-events: none; }
 .n-tinte { position: absolute; inset: 0; background: var(--n-tinte); pointer-events: none; }
 
 /* ── Menú ── */
@@ -143,7 +144,7 @@ html[data-nuevo="claro"] :is(.n-esc h1, .n-ct) { text-shadow: 0 0 12px rgba(255,
 .con-chats .n-tablero { padding-right: 310px; scroll-padding-right: 310px; }
 .con-panel.con-chats .n-tablero { padding-right: 760px; scroll-padding-right: 760px; }
 .column.n-col { all: unset; position: relative; flex: 1 0 232px; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; }
-.con-panel .column.n-col, .con-chats .column.n-col { flex: none; width: max(232px, calc((100vw - 252px) / 5)); }
+.con-panel .column.n-col, .con-chats .column.n-col { flex: none; width: max(232px, calc((100vw - 2 * var(--n-l) - 196px) / 5)); }
 .column.n-col::before { content: ""; position: absolute; inset: 34px -6px -4px; border-radius: 22px; background: var(--n-ficha); opacity: 0; transform: scale(0.98); transition: opacity 0.2s, transform 0.35s var(--n-e); pointer-events: none; }
 .column.n-col.is-target::before { opacity: 0.7; transform: none; }
 .n-ct { display: flex; align-items: center; gap: 8px; padding: 0 6px; height: 34px; }
@@ -382,12 +383,12 @@ dialog.n-crear[open] { animation: n-abre 0.32s var(--n-e); }
 .n-dedo { display: none; }
 
 /* ── Detalles del fondo ── */
-.n-detalles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --m: 0px; }
-.n-detalles.dentro { --m: 28px; }
+.n-detalles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --m: 0px; --ml: 0px; }
+.n-detalles.dentro { --m: 28px; --ml: var(--n-l); }
 .n-copo { position: absolute; top: -8px; border-radius: 50%; background: #fff; animation: n-cae linear infinite; }
 html[data-nuevo="claro"] .dentro .n-copo { background: #5b6b80; }
 @keyframes n-cae { 50% { transform: translate3d(var(--x), 50vh, 0); } to { transform: translate3d(0, 102vh, 0); } }
-.n-cuadro { position: absolute; width: var(--n-fw); height: var(--n-fh); left: calc(var(--n-fx) - var(--m)); top: calc(var(--n-fy) - var(--m)); }
+.n-cuadro { position: absolute; width: var(--n-fw); height: var(--n-fh); left: calc(var(--n-fx) - var(--ml)); top: calc(var(--n-fy) - var(--m)); }
 .n-estrella { position: absolute; border-radius: 50%; background: #eef3ff; }
 .n-estrella.titila { animation: n-titila ease-in-out infinite; }
 @keyframes n-titila { 0%, 60%, 100% { opacity: 0.16; scale: 0.8; } 80% { opacity: 0.95; scale: 1.25; } }
@@ -420,12 +421,12 @@ html[data-nuevo] .toast { top: 40px; bottom: auto; transform: translate(-50%, -2
 html[data-nuevo] .toast.show { transform: translate(-50%, 0); }
 
 /* ── Más ancho: al abrir Chats o una ficha las cinco columnas siguen a la vista, se angostan en vez de salirse ── */
-@media (min-width: 1850px) {
+@media (min-width: 1915px) {
   .n-tablero { transition: padding-right 0.5s var(--n-e); }
-  .con-panel .column.n-col, .con-chats .column.n-col { flex: 1 0 232px; width: auto; }
+  .con-panel .column.n-col, .con-chats .column.n-col { flex: 1 0 208px; width: auto; }
 }
 /* Con los dos abiertos aquí no caben: el lugar cambia de una vez, para poder traer a la vista la ficha abierta. */
-@media (min-width: 1850px) and (max-width: 2139px) {
+@media (min-width: 1915px) and (max-width: 2254px) {
   .con-panel.con-chats .n-tablero { transition: none; }
 }
 
@@ -437,7 +438,7 @@ html[data-nuevo] .toast.show { transform: translate(-50%, 0); }
 
 /* ── Teléfono ── */
 @media (max-width: 700px) {
-  .n-win { inset: 0; border-radius: 0; display: block; box-shadow: none; }
+  .n-win { --n-l: 0px; inset: 0; border-radius: 0; display: block; box-shadow: none; }
   .n-vid { --o: 90px; }
   .n-detalles.dentro { --m: 0px; }
   /* El menú de abajo: un círculo que se abre en barra. El fondo es lo que crece; los botones no se mueven. */
