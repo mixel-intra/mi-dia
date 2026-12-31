@@ -118,23 +118,24 @@ export function PanelGrupo({ g }: { g: Grupo }) {
             </span>
           ))}
         </div>
-        <button
-          type="button"
-          className="n-gfoto"
-          aria-label={g.foto ? "Cambiar o quitar la foto del grupo" : "Poner foto al grupo"}
-          title={g.foto ? "Cambiar foto" : "Poner foto"}
-          aria-haspopup={g.foto ? "menu" : undefined}
-          onClick={(e) => {
-            const b = e.currentTarget;
-            if (g.foto) setAncla((x) => (x ? null : b));
-            else archivo.current?.click();
-          }}
-        >
+        <div className="n-gfoto">
           <CarasDeGrupo g={g} />
-          <i>
-            <Icono i="camara" />
-          </i>
-        </button>
+          <button
+            type="button"
+            aria-label={g.foto ? "Cambiar o quitar la foto del grupo" : "Poner foto al grupo"}
+            title={g.foto ? "Cambiar foto" : "Poner foto"}
+            aria-haspopup={g.foto ? "menu" : undefined}
+            onClick={(e) => {
+              const b = e.currentTarget;
+              if (g.foto) setAncla((x) => (x ? null : b));
+              else archivo.current?.click();
+            }}
+          >
+            <i>
+              <Icono i="camara" />
+            </i>
+          </button>
+        </div>
         <input
           ref={archivo}
           type="file"

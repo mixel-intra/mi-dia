@@ -166,7 +166,7 @@ test("los tres puntos de una foto, en el chat y en grande", async ({ page }) => 
   const foto = pagina(page).locator(".n-g", { has: page.getByRole("button", { name: "Ver foto tarde.jpg" }) });
   await foto.hover();
   await foto.getByRole("button", { name: "Más del mensaje" }).click();
-  await page.getByRole("menuitem", { name: "Poner tema" }).click();
+  await page.getByRole("menuitem", { name: "Cambiar tema" }).click();
   await page.locator(".n-pop.temas").getByText("Compras", { exact: true }).click();
   await expect(aviso(page)).toContainText("En Compras");
   await foto.getByRole("button", { name: "Ver foto tarde.jpg" }).click();
@@ -179,7 +179,8 @@ test("los tres puntos de una foto, en el chat y en grande", async ({ page }) => 
 
 test("a lo mío le respondo, le pongo una reacción, lo destaco y lo edito aunque sea de hace días", async ({ page }) => {
   await abrirMio(page);
-  const g = nota(page, "Vista para la portada").locator(".n-g");
+  // La primera: la respuesta también la cita.
+  const g = nota(page, "Vista para la portada").first().locator(".n-g");
   await g.hover();
   await g.getByRole("button", { name: "Responder" }).click();
   await page.keyboard.type("Ya la mandé");
@@ -206,7 +207,7 @@ test("a lo mío le respondo, le pongo una reacción, lo destaco y lo edito aunqu
 test("el tema va junto a la hora y no se encima al elegir", async ({ page }) => {
   await abrirMio(page);
   await expect(nota(page, "Cinta gris").locator(".n-h")).toContainText(/^Compras · /);
-  await elegir(page, "Cinta gris");
+  await enPuntos(page, "Cinta gris", "Elegir");
   const circulo = (await nota(page, "Cinta gris").locator(".n-elige").boundingBox())!;
   const tema = (await nota(page, "Cinta gris").locator(".n-h").boundingBox())!;
   expect(tema.y).toBeGreaterThanOrEqual(circulo.y + circulo.height);

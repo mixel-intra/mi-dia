@@ -90,14 +90,15 @@ html[data-nuevo="claro"] .n-meti { color: #fff; }
 .n-sale:hover { background: color-mix(in srgb, var(--n-rojo) 11%, transparent); }
 
 /* ── Foto del grupo ── */
-.n-win .n-gfoto { position: relative; z-index: 2; display: block; width: 76px; height: 76px; margin: 20px auto 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.n-win .n-gfoto { position: relative; z-index: 2; display: block; width: 76px; height: 76px; margin: 20px auto 0; }
 .n-win .n-gfoto > .n-cara { width: 76px; height: 76px; font-size: 24px; }
 .n-gfoto > .n-caras { width: 76px; height: 76px; }
 .n-win .n-gfoto > .n-caras .n-cara { width: 51px; height: 51px; font-size: 17px; }
 .n-gfoto > .n-caras .n-cara:first-child { -webkit-mask: radial-gradient(circle at 50.5px 50.5px, transparent 28.5px, #000 29px); mask: radial-gradient(circle at 50.5px 50.5px, transparent 28.5px, #000 29px); }
-.n-gfoto > i { position: absolute; right: -8px; bottom: -4px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--n-ink) 16%, var(--n-panel)); box-shadow: 0 0 0 3px var(--n-panel); }
-.n-gfoto > i svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.n-gfoto:focus-visible { outline: 2px solid var(--n-azul); outline-offset: 6px; }
+.n-win .n-gfoto > button { position: absolute; inset: 0; z-index: 2; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.n-gfoto i { position: absolute; right: -8px; bottom: -4px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--n-ink) 16%, var(--n-panel)); box-shadow: 0 0 0 3px var(--n-panel); }
+.n-gfoto i svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.n-gfoto > button:focus-visible { outline: 2px solid var(--n-azul); outline-offset: 6px; }
 .n-integra .n-cv small { display: block; font-size: 13px; font-weight: 400; color: var(--n-ink2); }
 .n-integra .n-cv small.j { color: var(--n-rojo); }
 .n-listo > p { margin: 0 0 10px; text-align: center; font-size: 13.5px; color: var(--n-ink2); }
