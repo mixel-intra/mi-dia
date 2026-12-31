@@ -2314,7 +2314,7 @@ export function Tablero({
   const fondoNuevo = fondoDe(nFondo);
   const sorpresa = useSorpresa(nuevo ? misFechas : null, hoy, primerNombre);
   const [abriendo, setAbriendo] = useState(false);
-  const fin = useFinDeAno(nuevo ? (diaDelFin === undefined ? hoy : diaDelFin) : null, Boolean(misFechas?.nina));
+  const fin = useFinDeAno(nuevo ? (diaDelFin === undefined ? hoy : diaDelFin) : null, Boolean(misFechas?.nina), zona);
   const temaNuevo = temaDe(nTema);
   const animado = nAnima !== "0";
   const nochePlena = minutos !== null && cieloA(minutos).noche;

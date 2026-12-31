@@ -20,6 +20,7 @@ test("lo prendo en el inicio, entro al tablero y el 2027 se queda arriba", async
   await expect(page.locator(".n-inicio")).toHaveCount(0);
   const numero = page.getByRole("button", { name: VISTO });
   await expect(numero).toBeVisible();
+  await expect(numero.locator(".n-fin-falta")).toBeVisible();
   await page.getByRole("button", { name: "Calendario", exact: true }).click();
   await expect(numero).toBeVisible();
   await page.reload();
@@ -40,6 +41,23 @@ test("si me salto el inicio me espera adentro; Esc cierra solo los cohetes", asy
   await expect(fin).toBeVisible();
 });
 
+test("pasado el 31 queda el año, sin contador", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mi-dia:n-fin-de-ano", "2027"));
+  await abrirTablero(page, "?nuevo&sorpresa=fin&tarde");
+  await expect(page.getByRole("button", { name: VISTO })).toBeVisible();
+  await expect(page.locator(".n-fin-falta")).toHaveCount(0);
+});
+
+test("a las doce el contador se va y no vuelve a empezar", async ({ page }) => {
+  await page.clock.install({ time: new Date("2027-01-01T05:58:30Z") });
+  await page.addInitScript(() => localStorage.setItem("mi-dia:n-fin-de-ano", "2027"));
+  await page.goto("/prueba?nuevo&sorpresa=fin&tablero");
+  await page.clock.runFor(1500);
+  await expect(page.locator(".n-fin-falta")).toHaveCount(1);
+  await page.clock.runFor(95_000);
+  await expect(page.locator(".n-fin-falta")).toHaveCount(0);
+});
+
 test("Esc en los cohetes abiertos desde el inicio también cierra", async ({ page }) => {
   await abrirTablero(page, "?nuevo&home&sorpresa=fin");
   await page.locator(".n-inicio").getByRole("button", { name: INVITA }).click();
@@ -49,7 +67,8 @@ test("Esc en los cohetes abiertos desde el inicio también cierra", async ({ pag
 });
 
 test("no tapa el título ni los botones, tampoco en una ventana angosta", async ({ page }) => {
-  for (const ancho of [1280, 1000, 760]) {
+  await page.addInitScript(() => localStorage.setItem("mi-dia:n-fin-de-ano", "2027"));
+  for (const ancho of [1280, 1000, 910, 760]) {
     await page.setViewportSize({ width: ancho, height: 800 });
     await abrirTablero(page, "?nuevo&juntas&sorpresa=fin");
     for (const vista of ["Mi día", "Calendario"]) {
