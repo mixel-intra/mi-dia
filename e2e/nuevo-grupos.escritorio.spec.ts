@@ -74,13 +74,20 @@ test("fijar y silenciar; lo silenciado no suma, salvo que me etiqueten", async (
   await expect(lista(page).locator(".n-fila").nth(1)).toContainText("Sofía Méndez");
 });
 
-test("no molestar vive en lo mío y se quita con un clic", async ({ page }) => {
+test("no molestar está en el menú de mi foto, y se quita ahí o en Chats", async ({ page }) => {
   await abrir(page);
-  await lista(page).getByRole("button", { name: "Ver lo mío" }).click();
-  await lista(page).getByRole("button", { name: "No molestar", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Hasta mañana" }).click();
-  await expect(lista(page).locator(".n-tm", { hasText: "No molestar" })).toContainText("Hasta mañana");
+  const foto = page.locator(".n-yo");
+  const poner = async () => {
+    await foto.click();
+    await page.getByRole("menuitem", { name: "No molestar" }).click();
+    await page.getByRole("menuitem", { name: "Hasta mañana" }).click();
+  };
+  await poner();
+  await foto.click();
+  await page.getByRole("menuitemradio", { name: "No molestar hasta mañana" }).click();
   const quitar = lista(page).getByRole("button", { name: "No molestar, hasta mañana. Quitar" });
+  await expect(quitar).toHaveCount(0);
+  await poner();
   await quitar.click();
   await expect(quitar).toHaveCount(0);
 });

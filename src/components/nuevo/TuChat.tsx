@@ -11,7 +11,6 @@ import { enColumnas, enNotas, enUnRenglon, hallarTemas, LARGO_DE_TEMA, limpiarTe
 import { useMedio } from "../tablero/useGuardado";
 import { ArchivoEnMensaje, ConLigas, LigaEnMensaje } from "./Adjuntos";
 import { Cara, Claude, Icono } from "./iconos";
-import { CALMAS, dichoHasta, enCalma } from "@/lib/tablero/grupos";
 import { Menu, type Opcion } from "./Menu";
 import { useMundo } from "./mundo";
 import { ElegirReaccion, useVarios } from "./AccionesEnGrande";
@@ -24,16 +23,14 @@ const NOTAS = "application/x-mi-dia-notas";
 
 // ── En la lista de chats ──
 
-/** El primer renglón soy yo; al abrirlo salen lo que destaqué, «No molestar» y mis temas. */
+/** El primer renglón soy yo; al abrirlo salen lo que destaqué y mis temas. */
 export function Tuyo() {
-  const { chat, yo, nombre, miFoto, pila, ir, tuyo, grupos, zona, hoy } = useMundo();
+  const { chat, yo, nombre, miFoto, pila, ir, tuyo } = useMundo();
   // Siempre entra recogido: el buscador y los temas salen solo si los abro.
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState("");
   const [encima, setEncima] = useState<string | null>(null);
-  const [calmas, setCalmas] = useState<HTMLElement | null>(null);
   const destacados = chat.filter((m) => m.destacado).length;
-  const calma = enCalma(grupos.lado, new Date().getTime()) ? grupos.lado.calmaHasta : null;
   const cima = pila.at(-1);
   const notas = chat.filter((m) => m.otro === yo);
   const ultima = notas.at(-1);
@@ -66,24 +63,6 @@ export function Tuyo() {
             <span>Destacados</span>
             <small>{destacados || ""}</small>
           </button>
-          {grupos.hay ? (
-            <button
-              type="button"
-              className="n-tm"
-              aria-pressed={calma !== null}
-              aria-haspopup={calma ? undefined : "menu"}
-              onClick={(e) => {
-                const b = e.currentTarget;
-                if (calma) grupos.calmar(null);
-                else setCalmas((x) => (x ? null : b));
-              }}
-            >
-              <Icono i="mudo" />
-              <span>No molestar</span>
-              <small>{calma ? dichoHasta(calma, zona, hoy) : ""}</small>
-            </button>
-          ) : null}
-          {calmas ? <Menu ancla={calmas} nombre="No molestar" alCerrar={() => setCalmas(null)} opciones={CALMAS.map((c) => ({ texto: c.texto, alElegir: () => grupos.calmar(c.id) }))} /> : null}
           <label className="n-busca">
             <Icono i="lupa" />
             <input

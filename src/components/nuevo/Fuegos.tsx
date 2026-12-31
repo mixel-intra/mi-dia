@@ -2,7 +2,7 @@
 
 // Los fuegos artificiales de «Año nuevo» (docs/02, sección 51): suben desde la ciudad, se abren y
 // caen despacio. Hay tres formas (bola, palmera que llora y bola con corazón de otro color) para
-// que nunca se vean dos iguales. Solo salen en el inicio.
+// que nunca se vean dos iguales; adentro del tablero son más tenues y más espaciados.
 
 import { useEffect, useRef } from "react";
 import { movimientoReducido } from "../tablero/useFlip";
@@ -54,7 +54,7 @@ const TONOS: [string, string, string][] = [
 const CIUDAD = 0.73;
 const entre = (a: number, b: number) => a + Math.random() * (b - a);
 
-export function Fuegos() {
+export function Fuegos({ dentro }: { dentro: boolean }) {
   const lienzo = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = lienzo.current;
@@ -87,13 +87,13 @@ export function Fuegos() {
     const lanzar = () => {
       // Casi siempre uno o dos; de vez en cuando, varios juntos.
       const azar = Math.random();
-      const cuantos = azar < 0.18 ? 4 : azar < 0.6 ? 2 : 1;
+      const cuantos = dentro ? (azar < 0.3 ? 2 : 1) : azar < 0.18 ? 4 : azar < 0.6 ? 2 : 1;
       for (let i = 0; i < cuantos; i++) subir();
       if (!cuadro) {
         antes = performance.now();
         cuadro = requestAnimationFrame(pintar);
       }
-      reloj = window.setTimeout(lanzar, entre(900, 1900));
+      reloj = window.setTimeout(lanzar, dentro ? entre(3200, 5600) : entre(900, 1900));
     };
 
     const abrir = (p: Chispa) => {
@@ -120,7 +120,7 @@ export function Fuegos() {
             freno: palmera ? 1.35 : 1.6,
             peso: palmera ? 78 : 50,
             vida: 1,
-            gasto: palmera ? entre(0.17, 0.27) : entre(0.24, 0.42),
+            gasto: (palmera ? entre(0.17, 0.27) : entre(0.24, 0.42)) * (dentro ? 1.35 : 1),
             color,
             fin,
             grueso: palmera ? entre(0.8, 1.5) : entre(1, 1.9),
@@ -201,6 +201,6 @@ export function Fuegos() {
       window.removeEventListener("resize", medir);
       document.removeEventListener("visibilitychange", alVer);
     };
-  }, []);
+  }, [dentro]);
   return <canvas className="n-fuegos" ref={lienzo} />;
 }

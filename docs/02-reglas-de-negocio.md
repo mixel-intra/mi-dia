@@ -1017,7 +1017,7 @@ Casos de prueba (`e2e/nuevo-visor.escritorio.spec.ts`):
 - **Pregunta sin contestar.** Si alguien me escribe algo que termina en signo de interrogación, al leerlo el punto azul se queda solo en contorno. Sigue así aunque después me escriba algo más, hasta que le conteste con un mensaje o con una reacción a su pregunta. Cuenta aunque la pregunta termine con un emoji.
 - Se apaga en **Configuración > Chat**, «Recordarme lo que me preguntan». Es de este equipo, no de la cuenta. De fábrica, prendido.
 - **Menú.** Tablero, Equipo y Chats van arriba. Debajo de una raya con flecha va Buscar; la flecha lo recoge y así se queda en este equipo. El modo claro u oscuro sigue abajo, arriba de mi foto. En teléfono no cambia nada.
-- **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. Salen en el inicio cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero no (decisión 285). Se apagan con «Animaciones de fondo» y con movimiento reducido.
+- **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. Salen en el inicio cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero, más tenues y espaciados, y en claro no (decisión 306). Se apagan con «Animaciones de fondo» y con movimiento reducido.
 - «Año nuevo» es el fondo de fábrica. Al publicarse les sale a todos una vez, aunque tuvieran otro; lo que elijan después se queda (decisión 268).
 
 Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts`):
@@ -1133,7 +1133,6 @@ Casos de prueba (`sorpresas.test.ts`, `e2e/nuevo-sorpresas.*.spec.ts`):
 - El 31, ya visto, al lado del año nuevo sale lo que falta para las doce de cada quien. En el teléfono va sin segundos, y en el calendario angosto no sale. A las doce se va y queda el año.
 - Si ese día también es tu cumpleaños o aniversario, primero va ese regalo.
 - Con movimiento reducido no hay animación: sale el año nuevo con su mensaje.
-- Los fuegos del fondo «Año nuevo» solo salen en el inicio; ya no cruzan las fichas.
 
 Casos de prueba (`fin-de-ano.test.ts`, `e2e/nuevo-fin-de-ano.*.spec.ts`):
 - El 30 de diciembre no hay nada; el 31 y hasta el 3 de enero, sí; el 4 ya no.
@@ -1150,7 +1149,7 @@ En muestra: los grupos, lo fijo, el silencio, «En junta» y el monito viven sol
 - **Los monitos:** de pie, está en Mi día; en su computadora, en junta (con un globo), ocupado o en no molestar (con audífonos); dormido, no está. Con el cursor o al tocarlo dice «Disponible», «En junta», «Ocupado», «No molestar» o «No está» (decisión 303).
 - **Etiquetar.** Con «@» sale la gente del grupo. A quien etiquetan le aparece «@» en la lista y le cuenta aunque tenga el grupo en silencio. Si lo etiquetaron con una pregunta, al leerla queda el círculo de «te preguntó algo» hasta que escriba o reaccione.
 - **Fijar y silenciar** se hacen desde la lista, en los tres puntos o dejando presionado. Lo fijo va arriba. Lo silenciado no suma al número.
-- **Lo mío.** La flecha de «Tú» trae Destacados, No molestar y mis temas. No molestar es por 1 hora, 3 horas o hasta mañana a las 8, y se quita con un clic.
+- **Lo mío.** La flecha de «Tú» trae Destacados y mis temas. No molestar está en el menú de mi foto (decisión 305); es por 1 hora, 3 horas o hasta mañana a las 8, y se quita con un clic.
 - **El punto de cada quien:** verde, está en Mi día; rojo, está en junta o en un rato que apartó; sin punto, no está. Dice hasta qué hora, nunca de qué es la junta.
 - **Hacer pendiente:** cualquier mensaje se vuelve pendiente desde sus tres puntos, para mí o para otra persona. Uno solo es responsable, y lo que pasa con él sale en el chat con esa persona, nunca en el grupo.
 - **Seleccionar varios** (decisiones 300, 301 y 304): «Seleccionar» en los tres puntos y se tocan los demás. «Hacer pendiente» saca una ficha por cada persona que escribió, ya asignada a ella (lo mío, para mí). Se ven una por una, «1 de 3», con las demás detrás. El título sale de su primer mensaje y la plática completa va en las notas de todas. Las fotos y archivos no se copian: solo se menciona su nombre. En los tres puntos de la barra: reaccionar y destacar todo; si todo ya está destacado, se quita.

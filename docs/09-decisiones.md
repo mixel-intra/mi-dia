@@ -333,6 +333,8 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 302 | **(31 dic) Salir de un pendiente nuevo con algo escrito pregunta «¿Descartar?».** Lo único obligatorio sigue siendo el título. | Eyder escribió un título, puso Esc y se perdió sin aviso. |
 | 303 | **(31 dic) El monito dice cómo está con el cursor o al tocarlo: «Disponible», «En junta», «Ocupado», «No molestar» o «No está».** En la lista solo queda la hora de quien está ocupado. «Concentrado» ahora es «Ocupado», y no molestar también se ve en la foto. | Eyder: que se entienda en el monito. |
 | 304 | **(31 dic) «Seleccionar» en vez de «Elegir», y a lo seleccionado se le puede reaccionar y destacar de una vez.** Responder y editar son de uno en uno. | Pedido de Eyder; una respuesta cita un solo mensaje. |
+| 305 | **(31 dic) «No molestar» pasa de la flecha de «Tú» al menú de mi foto.** Puesto, dice hasta cuándo y ahí mismo se quita. | Eyder no lo encontró. |
+| 306 | **(31 dic) Los fuegos del fondo «Año nuevo» regresan al tablero, tenues.** Corrige la 285 en eso. | Eyder los había aprobado así y los extrañó. |
 
 ## Referencias que se consultaron
 
