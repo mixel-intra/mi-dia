@@ -3,6 +3,7 @@
 // Los fuegos artificiales de «Año nuevo» (docs/02, sección 51): suben desde la ciudad, se abren y
 // caen despacio. Hay tres formas (bola, palmera que llora y bola con corazón de otro color) para
 // que nunca se vean dos iguales; adentro del tablero son más tenues y más espaciados.
+// Con `rafaga` salen una sola vez, desde abajo de un chat, y avisan al acabar (sección 58).
 
 import { useEffect, useRef } from "react";
 import { movimientoReducido } from "../tablero/useFlip";
@@ -54,19 +55,27 @@ const TONOS: [string, string, string][] = [
 const CIUDAD = 0.73;
 const entre = (a: number, b: number) => a + Math.random() * (b - a);
 
-export function Fuegos({ dentro }: { dentro: boolean }) {
+/** Cuántos suben en la ráfaga de un chat. */
+const EN_RAFAGA = 7;
+
+export function Fuegos({ dentro = false, rafaga, alAcabar }: { dentro?: boolean; rafaga?: string; alAcabar?: (id: string) => void }) {
   const lienzo = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = lienzo.current;
     const g = c?.getContext("2d");
     if (!c || !g || movimientoReducido()) return;
     let [W, H, suelo] = [0, 0, 0];
+    let quedan = rafaga ? EN_RAFAGA : Infinity;
     const medir = () => {
       const k = Math.min(window.devicePixelRatio || 1, 2);
       [W, H] = [c.clientWidth, c.clientHeight];
       c.width = W * k;
       c.height = H * k;
       g.setTransform(k, 0, 0, k, 0, 0);
+      if (rafaga) {
+        suelo = H;
+        return;
+      }
       const raiz = getComputedStyle(document.documentElement);
       const de = (v: string) => parseFloat(raiz.getPropertyValue(v)) || 0;
       suelo = de("--n-fy") + de("--n-fh") * CIUDAD - c.getBoundingClientRect().top;
@@ -80,20 +89,24 @@ export function Fuegos({ dentro }: { dentro: boolean }) {
 
     const subir = () => {
       const alto = suelo * entre(0.58, 0.93);
-      const peso = 260;
+      const peso = rafaga ? 620 : 260;
       chispas.push({ cola: [], largo: 20, x: W * entre(0.1, 0.9), y: suelo, vx: entre(-16, 16), vy: -Math.sqrt(2 * peso * alto), freno: 0, peso, vida: 1, gasto: 0, color: ORO, fin: ORO, grueso: 1.4, abre: suelo - alto });
     };
 
     const lanzar = () => {
+      // La noche empieza con el primero: si llegó con la pestaña escondida, espera a que la vean.
+      if (rafaga) c.classList.add("noche");
       // Casi siempre uno o dos; de vez en cuando, varios juntos.
       const azar = Math.random();
       const cuantos = dentro ? (azar < 0.3 ? 2 : 1) : azar < 0.18 ? 4 : azar < 0.6 ? 2 : 1;
-      for (let i = 0; i < cuantos; i++) subir();
+      const suben = rafaga ? 1 : cuantos;
+      quedan -= suben;
+      for (let i = 0; i < suben; i++) subir();
       if (!cuadro) {
         antes = performance.now();
         cuadro = requestAnimationFrame(pintar);
       }
-      reloj = window.setTimeout(lanzar, dentro ? entre(3200, 5600) : entre(900, 1900));
+      if (quedan > 0) reloj = window.setTimeout(lanzar, rafaga ? entre(220, 520) : dentro ? entre(3200, 5600) : entre(900, 1900));
     };
 
     const abrir = (p: Chispa) => {
@@ -120,7 +133,7 @@ export function Fuegos({ dentro }: { dentro: boolean }) {
             freno: palmera ? 1.35 : 1.6,
             peso: palmera ? 78 : 50,
             vida: 1,
-            gasto: (palmera ? entre(0.17, 0.27) : entre(0.24, 0.42)) * (dentro ? 1.35 : 1),
+            gasto: (palmera ? entre(0.17, 0.27) : entre(0.24, 0.42)) * (dentro || rafaga ? 1.35 : 1),
             color,
             fin,
             grueso: palmera ? entre(0.8, 1.5) : entre(1, 1.9),
@@ -186,12 +199,13 @@ export function Fuegos({ dentro }: { dentro: boolean }) {
         cuadro = 0;
         destellos = [];
         g.clearRect(0, 0, W, H);
+        if (rafaga && quedan <= 0) alAcabar?.(rafaga);
       }
     };
 
     const alVer = () => {
       window.clearTimeout(reloj);
-      if (!document.hidden) reloj = window.setTimeout(lanzar, 500);
+      if (!document.hidden && quedan > 0) reloj = window.setTimeout(lanzar, rafaga ? 250 : 500);
     };
     alVer();
     document.addEventListener("visibilitychange", alVer);
@@ -201,6 +215,6 @@ export function Fuegos({ dentro }: { dentro: boolean }) {
       window.removeEventListener("resize", medir);
       document.removeEventListener("visibilitychange", alVer);
     };
-  }, [dentro]);
-  return <canvas className="n-fuegos" ref={lienzo} />;
+  }, [dentro, rafaga, alAcabar]);
+  return <canvas className={`n-fuegos${rafaga ? " rafaga" : ""}`} ref={lienzo} aria-hidden="true" />;
 }

@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · Fuegos en el chat con 🎆
+**Hecho:** un mensaje con 🎆 lanza una ráfaga sobre el chat, con los fuegos de «Año nuevo» (`rafaga` en `Fuegos.tsx`, `lanzaFuegos` en `globos.ts`). Pruebas de unidad y de navegador.
+**Falta de esta fase:** quitarlo cuando Eyder lo pida.
+**Decisiones tomadas:** 310.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** quitarlo pasado el año nuevo.
+
+---
+
 ## 2026-12-31 · La base de los grupos
 **Hecho:** grupos, fijar, silenciar, no molestar, ocupado y avatar ya se guardan (`*_grupos.sql`, `nucleo-grupos.ts`), con tiempo real, archivos, voz, reacciones y notificaciones que respetan el silencio. Pruebas de permisos y del servidor contra la base en memoria. La página de privacidad dice qué ve el equipo.
 **Falta de esta fase:** verlo con dos cuentas reales y recibir una notificación de grupo en un iPhone; eso solo se puede ya publicado.

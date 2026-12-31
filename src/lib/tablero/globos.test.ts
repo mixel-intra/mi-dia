@@ -1,6 +1,6 @@
 // El color de los globos, «gracias» y Hoy en ceros (docs/02, sección 49).
 import { describe, expect, it } from "vitest";
-import { COLORES_GLOBO, conColor, contraste, daGracias, escribirGlobos, GLOBO_INICIAL, leerGlobos, pintaDe, vestirGlobos } from "./globos";
+import { COLORES_GLOBO, conColor, contraste, daGracias, escribirGlobos, GLOBO_INICIAL, lanzaFuegos, leerGlobos, pintaDe, vestirGlobos } from "./globos";
 import { hoyEnCeros } from "./nuevo";
 import type { Ficha } from "./tipos";
 
@@ -51,4 +51,9 @@ it("Hoy en ceros: Hoy vacío y al menos una cerrada hoy", () => {
   expect(hoyEnCeros([f("doing"), f("done", HOY)], HOY)).toBe(false);
   expect(hoyEnCeros([f("todo"), f("done", "2026-12-28")], HOY)).toBe(false);
   expect(hoyEnCeros([], HOY)).toBe(false);
+});
+
+it("58 · solo 🎆 lanza fuegos, vaya solo o con texto", () => {
+  for (const t of ["🎆", "Feliz año 🎆🎆", "🎆 a todos"]) expect(lanzaFuegos(t), t).toBe(true);
+  for (const t of ["🎉", "fuegos", ""]) expect(lanzaFuegos(t), t).toBe(false);
 });

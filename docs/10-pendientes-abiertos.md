@@ -96,6 +96,7 @@ Están implementados en el prototipo; revísalos.
 - **Nombre (27 dic).** Se propuso «Tino» en lugar de «Mi día». Sin decidir, y sin revisar marca ni dominio.
 - **Pedir visto bueno (27 dic).** Ya no está en el diseño nuevo; sigue en el publicado y en la base (`pedir_visto_bueno`). Se quita cuando el nuevo lo reemplace.
 - **Robots en grupos (31 dic).** La idea es que un robot sea un integrante más, en silencio. Después de los grupos.
+- **Quitar los fuegos del chat (31 dic).** Son por fin de año (decisión 310, `02` §58). Eyder avisa cuándo.
 - **Claude en los grupos (31 dic).** El conector todavía no escribe en un grupo ni los lee; `nucleo-grupos.ts` ya lo permite. Falta decidir si se quiere.
 
 ## E. Estratégico (no bloquea, pero conviene tenerlo presente)
