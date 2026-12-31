@@ -53,6 +53,26 @@ body:has(> .provisional) {
   line-height: 1.45;
 }
 
+/* Las que son para leer (privacidad): más anchas y con apartados. */
+.provisional.texto {
+  width: min(640px, 100%);
+}
+
+.provisional.texto h1 {
+  margin-bottom: 12px;
+}
+
+.provisional h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.provisional.texto p a {
+  color: var(--accent);
+}
+
 .estado {
   display: flex;
   align-items: center;

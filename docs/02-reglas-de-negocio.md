@@ -1056,7 +1056,7 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 
 
 
-## 54. Calendario y apartar tiempo (30 dic 2026, decisiones 272 a 274 y 277 a 280)
+## 54. Calendario y apartar tiempo (30 dic 2026, decisiones 272 a 274 y 277 a 281)
 
 **Calendario**
 - Se entra desde el menú, debajo de Mi día. Se ve por día, semana (así abre) o mes. La semana empieza en lunes.
@@ -1075,6 +1075,7 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Si lo muevo o lo quito en un lado, cambia en el otro. Si lo moví en los dos, gana Mi día. Al terminar el pendiente se quita de Google; lo que ya pasó no se toca.
 - Si Google deja de dar permiso a una cuenta, se dice y se ofrece volver a conectarla; las demás siguen.
 - Al quitar una cuenta se devuelve el permiso. Lo apartado se queda en Mi día y pasa a la cuenta que quede.
+- Qué se ve, qué se cambia y qué se guarda está en `/privacidad`, que se lee sin entrar. Si cambia una de las tres, cambia la página.
 
 **Apartar tiempo**
 - En los detalles de un pendiente sin terminar, «Apartar tiempo» propone una hora: el primer rato libre entre 9:00 y 20:00 de hoy; si no hay, de mañana.

@@ -308,6 +308,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 278 | **(30 dic) Las juntas no se guardan en Mi día; se leen de Google cada vez.** Solo se guarda el permiso, cifrado con una llave que no está en la base. | Son datos personales, algunos de cuentas personales. Sin copia no hay nada que se desactualice ni que se pueda filtrar. |
 | 279 | **(30 dic) Mi día solo escribe en Google lo que se aparta.** Las juntas se ven y se abren allá, no se editan aquí. Reemplaza la 274: lo apartado vive en los dos lados y, si se movió en ambos, gana Mi día. | Mover una junta le avisa a sus invitados; eso se hace a propósito, en Google. |
 | 280 | **(30 dic) El permiso de calendario va en un proyecto de Google aparte del de entrar.** Es externo; el de entrar se queda interno. Se retiran las juntas de ejemplo (272). | Uno interno no deja conectar un Gmail personal, y abrir el de entrar tocaría el acceso de todo el equipo. |
+| 281 | **(30 dic) La privacidad de los calendarios tiene página propia, `/privacidad`, y se lee sin entrar.** | Google la exige para pasar a producción y la enlaza al pedir el permiso. El aviso de intralabs.ai no habla de Mi día. |
 
 ## Referencias que se consultaron
 
