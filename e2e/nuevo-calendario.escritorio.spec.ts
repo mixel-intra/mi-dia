@@ -37,6 +37,57 @@ test("semana, día y mes; cada calendario se oculta con un toque y se queda así
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mi día");
 });
 
+test("picar una junta abre su detalle en Mi día, desde la semana y desde el día", async ({ page }) => {
+  await abrir(page, "&juntas");
+  await alCalendario(page);
+  await page.getByRole("button", { name: "12:00 Junta con cliente" }).click();
+  const panel = page.locator(".n-panel");
+  await expect(panel.getByRole("heading", { name: "Junta con cliente" })).toBeVisible();
+  await expect(panel).toContainText("Hoy, 12:00 a 13:00");
+  await expect(panel).toContainText("1 h · Se repite");
+  await expect(panel.getByRole("link", { name: "Entrar a Junta con cliente" })).toHaveAttribute("href", /^https:\/\/meet\.google\.com\//);
+  await expect(panel.getByRole("link", { name: /^Av\. Reforma 222/ })).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\//);
+  await expect(panel).toContainText("PIN 123456789");
+  await expect(panel).toContainText("10 min antes, 1 día antes");
+  await expect(panel.getByRole("link", { name: "ejemplo.mx/presentacion" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Propuesta 2027" })).toBeVisible();
+  await expect(panel.getByRole("listitem")).toHaveText([/Laura Méndez.*Organiza.*Va$/, /Ana.*Va$/, /Tú.*Sin responder$/, /compras@cliente\.mx.*Opcional.*Sin responder$/, /Diego.*«Estoy de viaje».*No va$/]);
+  expect(await reparos(page, ".n-panel")).toEqual([]);
+  // Quien es del equipo lleva a su perfil, y de ahí se regresa.
+  await panel.getByRole("button", { name: /^Ana/ }).click();
+  await expect(page.getByRole("complementary", { name: /^Perfil de Ana/ })).toBeVisible();
+  await panel.locator(".n-pg:not([inert])").getByRole("button", { name: "Regresar" }).click();
+  await expect(panel.getByRole("heading", { name: "Junta con cliente" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  // Sin más datos, solo dice lo que hay.
+  await page.getByRole("button", { name: "Día", exact: true }).click();
+  await page.getByRole("button", { name: /Cierre de mes/ }).click();
+  await expect(panel.getByRole("heading", { name: "Cierre de mes" })).toBeVisible();
+  await expect(panel.locator(".n-pg:not([inert])").getByRole("button", { name: "Invitados" })).toHaveCount(0);
+  expect(page.context().pages()).toHaveLength(1);
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+});
+
+test("en un monitor grande, con el detalle abierto siguen a la vista los siete días y el mando", async ({ page }) => {
+  await page.setViewportSize({ width: 2400, height: 1200 });
+  await abrir(page, "&juntas");
+  await alCalendario(page);
+  await page.getByRole("button", { name: "12:00 Junta con cliente" }).click();
+  const panel = page.locator(".n-panel");
+  await expect(panel).toBeVisible();
+  await page.waitForTimeout(700);
+  const orilla = (await panel.boundingBox())!.x;
+  for (const q of [".n-sem section:last-child", ".n-zoom"]) {
+    const b = (await page.locator(q).boundingBox())!;
+    expect(b.x + b.width, q).toBeLessThanOrEqual(orilla);
+  }
+  // Otra junta cambia lo que enseña el panel.
+  await page.getByRole("button", { name: "9:00 Bici" }).click();
+  await expect(panel.getByRole("heading", { name: "Bici" })).toBeVisible();
+});
+
 test("sin conectar, lo ofrece ahí y en Configuración; nada es de ejemplo", async ({ page }) => {
   await abrir(page);
   await alCalendario(page);

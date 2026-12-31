@@ -79,7 +79,7 @@ export function Calendario({ v, alCambiar }: { v: Vistazo; alCambiar: (v: Vistaz
   const eventos = [...cal.juntas, ...apartado];
   const sigue = queSigue(eventos, hoy, ahora)?.id;
   const abrir = (dia: string) => conViaje(() => alCambiar({ z: "dia", dia }));
-  const dia = { eventos, sigue, abrir };
+  const dia = { eventos, sigue };
   // En teléfono la semana va hacia abajo: abre en hoy, no en el lunes.
   const caja = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -173,11 +173,10 @@ interface PropsDia {
   eventos: Evento[];
   sigue: string | undefined;
   dia: string;
-  abrir: (dia: string) => void;
 }
 
-function DeUnDia({ eventos, sigue, dia, abrir, grande }: PropsDia & { grande?: boolean }) {
-  const { hoy, ahora, irAFicha, cal } = useMundo();
+function DeUnDia({ eventos, sigue, dia, grande }: PropsDia & { grande?: boolean }) {
+  const { hoy, ahora, irAFicha, ir, cal } = useMundo();
   const lista = renglones(eventos, dia, hoy, ahora);
   // Mientras no se sabe, no se dice que está libre.
   if (!lista.some((r) => "evento" in r) && dia !== hoy) return cal.seSabe(dia) ? <p className="n-nadie">Libre</p> : null;
@@ -197,27 +196,12 @@ function DeUnDia({ eventos, sigue, dia, abrir, grande }: PropsDia & { grande?: b
     const e = r.evento;
     const clase = `n-cosa${yaPaso(e, hoy, ahora) ? " paso" : e.id === sigue ? " sig" : ""}${e.fichaId ? " foco" : ""}${e.todo ? " todo" : ""}`;
     const estilo = color(e, { viewTransitionName: `ev-${e.id}`, ...(grande && !e.todo ? { minHeight: Math.round(40 + (e.a - e.de) / 3) } : {}) } as CSSProperties);
-    const dentro = (
-      <>
+    // Lo apartado abre su pendiente; una junta, su detalle.
+    return (
+      <button type="button" className={clase} style={estilo} key={e.id} onClick={() => (e.fichaId ? irAFicha(e.fichaId) : ir({ k: "junta", id: e.id }))}>
         <small>{e.todo ? "Todo el día" : hora(e.de)}</small>
         <b>{e.titulo}</b>
         {grande && !e.todo ? <em>{falta(e.a - e.de)}</em> : null}
-      </>
-    );
-    // Lo apartado lleva a su pendiente; una junta, a su día, y ahí a su calendario.
-    if (!e.fichaId && grande)
-      return e.url ? (
-        <a className={clase} style={estilo} key={e.id} href={e.url} target="_blank" rel="noreferrer">
-          {dentro}
-        </a>
-      ) : (
-        <div className={clase} style={estilo} key={e.id}>
-          {dentro}
-        </div>
-      );
-    return (
-      <button type="button" className={clase} style={estilo} key={e.id} onClick={() => (e.fichaId ? irAFicha(e.fichaId) : abrir(dia))}>
-        {dentro}
       </button>
     );
   });

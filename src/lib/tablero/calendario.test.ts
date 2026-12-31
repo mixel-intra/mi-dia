@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ajustar, chocaCon, deCerca, diasDe, encabeza, eventosDeBloques, falta, hueco, libres, loQueViene, mesDe, mover, primerHueco, renglones, semanaDe, seVe, tituloDe, type Evento } from "./calendario";
+import { ajustar, avisaAntes, chocaCon, cuandoEsLaJunta, deCerca, diasDe, encabeza, eventosDeBloques, falta, hueco, libres, loQueViene, mesDe, mover, primerHueco, renglones, semanaDe, seVe, tituloDe, type Evento } from "./calendario";
 
 // docs/02, sección 54. Hoy es miércoles 30 de diciembre de 2026.
 const HOY = "2026-12-30";
@@ -73,6 +73,25 @@ describe("53 · Calendario", () => {
     expect(deCerca(HOY)).toEqual({ desde: "2026-12-28", hasta: "2027-01-03" });
     expect(deCerca("2027-01-03")).toEqual({ desde: "2026-12-28", hasta: "2027-01-05" });
     expect(diasDe("2026-12-30", "2027-01-01")).toEqual(["2026-12-30", "2026-12-31", "2027-01-01"]);
+  });
+});
+
+describe("54 · El detalle de una junta", () => {
+  it("dice de cuándo a cuándo es y cuánto dura", () => {
+    expect(cuandoEsLaJunta(ev(720, 810), HOY)).toEqual({ cuando: "Hoy, 12:00 a 13:30", dura: "1 h 30 min" });
+    expect(cuandoEsLaJunta(ev(1320, 1440, "Cena", "2027-01-04"), HOY)).toEqual({ cuando: "Lunes 4 de enero, 22:00 a 0:00", dura: "2 h" });
+    expect(cuandoEsLaJunta({ ...ev(0, 1440, "Festivo", "2026-12-31"), todo: true }, HOY)).toEqual({ cuando: "Mañana", dura: "Todo el día" });
+  });
+
+  it("si dura más de un día, dice los dos", () => {
+    const viaje = (de: number, a: number, al = "2027-01-02") => ({ ...ev(0, 1440), detalle: { dura: { del: HOY, de, al, a } } });
+    expect(cuandoEsLaJunta({ ...viaje(0, 1440), todo: true }, HOY)).toEqual({ cuando: "Hoy a sábado 2 de enero", dura: "4 días" });
+    expect(cuandoEsLaJunta(viaje(1320, 60, "2026-12-31"), HOY)).toEqual({ cuando: "Hoy, 22:00, a mañana, 1:00", dura: "3 h" });
+    expect(cuandoEsLaJunta(viaje(600, 1440), HOY)).toEqual({ cuando: "Hoy, 10:00, a domingo 3 de enero, 0:00", dura: "86 h" });
+  });
+
+  it("los avisos se leen", () => {
+    expect([0, 10, 60, 90, 1440, 2880].map(avisaAntes)).toEqual(["Al empezar", "10 min antes", "1 h antes", "1 h 30 min antes", "1 día antes", "2 días antes"]);
   });
 });
 

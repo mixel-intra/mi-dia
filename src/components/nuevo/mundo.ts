@@ -13,8 +13,8 @@ import type { Etiqueta, Ficha, Persona } from "@/lib/tablero/tipos";
 
 /** Lo que puede enseñar el panel de la derecha. */
 export interface Pagina {
-  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos" | "persona" | "archivos" | "tema";
-  /** De la ficha, de la persona o del tema. */
+  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos" | "persona" | "archivos" | "tema" | "junta";
+  /** De la ficha, de la persona, del tema o de la junta. */
   id: string;
   /** Se tocó «Le falta»: el campo de abajo pregunta qué. */
   falta?: boolean;
