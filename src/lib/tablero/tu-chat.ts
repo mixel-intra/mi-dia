@@ -1,7 +1,7 @@
 // Tu chat (docs/02, sección 53): lo que me mando a mí y sus temas. Funciones puras: cómo queda lo
 // escrito, qué temas salen al buscar, qué va junto y qué pendiente sale de unos mensajes.
 
-import { diaDe, llano, type Movimiento } from "./chats";
+import { diaDe, horaDe, llano, type Movimiento } from "./chats";
 
 export interface Tema {
   id: string;
@@ -61,12 +61,14 @@ export interface Nota {
   aparte: boolean;
   /** Es el último de los que se volvieron ese pendiente: lleva la marca. */
   marca: boolean;
+  /** La hora, bajo el último de los que van juntos. */
+  hora: string | null;
 }
 
 /** Lo que mandé en menos de dos minutos va junto. */
 export function enNotas(notas: readonly Movimiento[], zona: string, hoy: string): Nota[] {
   let antes = "";
-  return notas.map((m, i) => {
+  const lista = notas.map((m, i) => {
     const dia = diaDe(m.at, zona, hoy);
     const previa = notas[i - 1];
     const nuevoDia = dia !== antes;
@@ -77,6 +79,10 @@ export function enNotas(notas: readonly Movimiento[], zona: string, hoy: string)
       aparte: !nuevoDia && Boolean(previa) && (Date.parse(m.at) - Date.parse(previa.at) > JUNTOS_MS || (previa.tema ?? null) !== (m.tema ?? null)),
       marca: Boolean(m.pendiente) && notas[i + 1]?.pendiente !== m.pendiente,
     };
+  });
+  return lista.map((x, i) => {
+    const sig = lista[i + 1];
+    return { ...x, hora: !sig || sig.dia || sig.aparte ? horaDe(x.m.at, zona) : null };
   });
 }
 

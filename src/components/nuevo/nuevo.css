@@ -408,8 +408,6 @@ html[data-nuevo="claro"] .dentro .n-copo { background: #5b6b80; }
 html[data-nuevo="claro"] .n-de-planeta.dentro { display: none; }
 .n-de-tarde.dentro { opacity: 0.5; }
 .n-fuegos { position: absolute; inset: 0; width: 100%; height: 100%; }
-.n-de-fuegos.dentro { opacity: 0.4; }
-html[data-nuevo="claro"] .n-de-fuegos.dentro { display: none; }
 html[data-foto-noche] .n-de-tarde { opacity: 0.45; }
 .n-rayo { position: absolute; left: -12%; top: -6%; width: 135%; height: 15%; transform-origin: 0 50%; rotate: 24deg; opacity: 0.2; background: linear-gradient(90deg, rgba(255, 196, 128, 0.5), rgba(255, 184, 112, 0.2) 55%, transparent 92%); -webkit-mask: linear-gradient(transparent, #000 45%, #000 55%, transparent); mask: linear-gradient(transparent, #000 45%, #000 55%, transparent); animation: n-respira 19s ease-in-out infinite alternate; }
 .n-rayo.b { top: 6%; height: 9%; rotate: 29deg; animation-duration: 27s; animation-delay: -14s; }

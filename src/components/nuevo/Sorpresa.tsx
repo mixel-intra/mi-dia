@@ -14,7 +14,7 @@ import { casita, claudio, claudioDeFiesta, FANFARRIA, invitado, obra, pastel, PA
 import "./sorpresa.css";
 
 /** Un dibujo de pixeles: viene de `pixeles.ts`, nunca de lo que alguien escribió. */
-const Dibujo = ({ svg, clase }: { svg: string; clase?: string }) => <span className={clase} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
+export const Dibujo = ({ svg, clase }: { svg: string; clase?: string }) => <span className={clase} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
 
 export interface EstadoSorpresa {
   s: Sorpresa | null;

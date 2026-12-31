@@ -205,3 +205,24 @@ for (const tema of ["oscuro", "claro"]) {
     await revisar(".n-panel");
   });
 }
+
+test("la flecha de Chats va en la orilla derecha; la de mis temas, arriba o abajo; mi chat dice la hora", async ({ page }) => {
+  await abrirTablero(page, "?nuevo");
+  await page.locator(".n-tres").click();
+  const columna = page.locator(".n-chats");
+  const cerrar = columna.getByRole("button", { name: "Cerrar la lista de chats" });
+  const giro = () => lista(page).locator(".n-dobla svg").evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).d);
+  await expect(async () => {
+    const c = (await columna.boundingBox())!;
+    const b = (await cerrar.boundingBox())!;
+    expect(c.x + c.width - b.x - b.width).toBeLessThan(12);
+    expect(c.x + c.width - b.x - b.width).toBeGreaterThanOrEqual(0);
+  }).toPass();
+  await expect.poll(giro).toBe(-1);
+  await lista(page).getByRole("button", { name: "Ver mis temas" }).click();
+  await expect.poll(giro).toBe(1);
+  await lista(page).locator(".n-cv").click();
+  await expect(nota(page, "Preguntar precio de la terraza").locator(".n-h")).toHaveText(/^\d{1,2}:\d{2}$/);
+  await cerrar.click();
+  await expect(columna).toBeHidden();
+});

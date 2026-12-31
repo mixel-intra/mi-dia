@@ -766,6 +766,7 @@ Casos de prueba (`nuevo.test.ts`, `e2e/nuevo.*.spec.ts`):
 
 ## 35. Chats por persona, Equipo y Buscar (27 dic 2026, decisiones 210 a 214)
 
+- **La flecha de Chats.** En la computadora recoge la columna: va en su orilla derecha, la que se mueve. En teléfono es «regresar» y va a la izquierda.
 - **Un chat por persona.** Junta todo lo que se han escrito: lo suelto y lo de cada ficha, con lo que fue pasando (se pidió, urge, lo terminó, quedó). Los mensajes de antes aparecen ahí, cada uno con el nombre de su ficha. Lo que se escribe en una ficha se queda en esa ficha; responder a un mensaje de una ficha, también.
 - **La ficha** trae «Plática»: solo lo de esa ficha.
 - **Responder y destacar.** Con el cursor, los botones salen junto al mensaje; en teléfono, deslizarlo responde y dejarlo presionado da las dos opciones. Lo destacado es solo mío.
@@ -1014,7 +1015,7 @@ Casos de prueba (`e2e/nuevo-visor.escritorio.spec.ts`):
 - **Pregunta sin contestar.** Si alguien me escribe algo que termina en signo de interrogación, al leerlo el punto azul se queda solo en contorno. Sigue así aunque después me escriba algo más, hasta que le conteste con un mensaje o con una reacción a su pregunta. Cuenta aunque la pregunta termine con un emoji.
 - Se apaga en **Configuración > Chat**, «Recordarme lo que me preguntan». Es de este equipo, no de la cuenta. De fábrica, prendido.
 - **Menú.** Tablero, Equipo y Chats van arriba. Debajo de una raya con flecha va Buscar; la flecha lo recoge y así se queda en este equipo. El modo claro u oscuro sigue abajo, arriba de mi foto. En teléfono no cambia nada.
-- **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. En el inicio salen cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero, más tenues y más espaciados. Con el modo claro no se dibujan sobre el tablero. Se apagan con «Animaciones de fondo» y con movimiento reducido.
+- **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. Salen en el inicio cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero no (decisión 285). Se apagan con «Animaciones de fondo» y con movimiento reducido.
 - «Año nuevo» es el fondo de fábrica. Al publicarse les sale a todos una vez, aunque tuvieran otro; lo que elijan después se queda (decisión 268).
 
 Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts`):
@@ -1024,7 +1025,7 @@ Casos de prueba (`chats.test.ts`, `e2e/nuevo-menu-y-preguntas.escritorio.spec.ts
 - Recojo el menú y recargo → sigue recogido, y la luna sigue a la vista.
 - Con movimiento reducido no hay fuegos.
 
-## 52. El ancho en monitores grandes (30 dic 2026, decisiones 261 y 276)
+## 52. El ancho en monitores grandes (30 dic 2026, decisiones 261 y 286)
 
 - La ventana no tiene tope de ancho. A cada lado quedan 28 px hasta 1500 px de pantalla; de ahí el aire crece, y desde 1800 más despacio: 112 px a 1800, 122 a 1920 y 209 a 3008. Arriba y abajo siempre son 28. En teléfono sigue ocupando toda la pantalla.
 - Las cinco columnas se reparten todo el ancho de la ventana. Desde 1915 px, al abrir Chats o una ficha se angostan y siguen las cinco a la vista. Con los dos abiertos caben desde 2255 px; entre 1915 y 2255, el tablero se recorre hasta la ficha abierta.
@@ -1039,8 +1040,8 @@ Casos de prueba (`e2e/nuevo-ancho.escritorio.spec.ts`, `chats.test.ts`):
 
 ## 53. Tu chat (30 dic 2026, decisiones 262 a 267)
 
-- **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Mis temas y su buscador siempre entran recogidos; se abren con la flecha, o solos al llegar con un mensaje arrastrado. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
-- **Escribir.** Texto, fotos, archivos, ligas y notas de voz, como en cualquier chat. Lo que mando en menos de dos minutos queda junto. Varios renglones son una lista que se palomea. Con teclado, Enter manda y Mayús+Enter baja de renglón; con el dedo, Enter baja y se manda con la flecha.
+- **Dónde está.** En Chats, el primer renglón soy yo: mi foto, «Tú» y lo último que me mandé. Mis temas y su buscador siempre entran recogidos; se abren con la flecha (arriba si están recogidos, abajo si se ven), o solos al llegar con un mensaje arrastrado. Solo yo veo mi chat y mis temas, y no me mando avisos ni números sin leer.
+- **Escribir.** Texto, fotos, archivos, ligas y notas de voz, como en cualquier chat. Lo que mando en menos de dos minutos queda junto. Debajo del último va la hora; dentro de un tema no, porque ahí va lo más nuevo arriba. Varios renglones son una lista que se palomea. Con teclado, Enter manda y Mayús+Enter baja de renglón; con el dedo, Enter baja y se manda con la flecha.
 - **Temas.** Nombre de hasta 24 letras. El campo dice «Buscar tema»: busca sin acentos y, si ninguno se llama igual, ofrece crearlo. Los que usé al último van arriba. Un mensaje tiene un tema o ninguno. Abrir un tema enseña lo suyo en dos columnas, lo último arriba, y lo que escriba ahí ya lleva ese tema.
 - **Elegir.** Tocar un mensaje lo elige; con el dedo, dejar presionado también (así se elige una foto, que al tocarla se abre). Con algo elegido, en el lugar de escribir salen: dejar de elegir, cuántos son, «Poner tema», «Hacer pendiente» y eliminar. Esc deja de elegir. En la compu también se arrastran a un tema. Copiar copia el texto de lo elegido.
 - **Hacer pendiente.** Todo lo elegido es un solo pendiente en Por hacer. El primer texto es el nombre; los demás van en las notas y las fotos, archivos y notas de voz se le adjuntan. Si solo hay una foto, se llama «Foto»; una liga sola se llama como su página; un texto de más de 120 letras se corta y va completo en las notas. El aviso dice «Quedó en Por hacer» con Abrir y Deshacer. Bajo el mensaje queda en qué columna va y lleva a la ficha. El mensaje no se borra.
@@ -1062,6 +1063,7 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 **Calendario**
 - Se entra desde el menú, debajo de Mi día. Se ve por día, semana (así abre) o mes. La semana empieza en lunes.
 - Cada cosa es una tarjeta con el color de su calendario. La que sigue va llena; lo que ya pasó, apagado; una raya marca la hora. Los ratos libres de una hora o más se dicen con palabras.
+- Al abrir Chats se hace angosto, como el tablero, y nada se sale de la ventana.
 - Picar un día lo abre. Al ver el día, en grande dice qué sigue y en cuánto.
 - Lo de todo el día va arriba y no cuenta como ocupado.
 - Cada calendario se oculta con un toque en el pie; se recuerda en cada equipo.
@@ -1118,3 +1120,18 @@ Casos de prueba (`sorpresas.test.ts`, `e2e/nuevo-sorpresas.*.spec.ts`):
 - Entró un 10 de junio → al año, el 10 de junio dice «1 año en intra»; el 13 todavía, el 14 ya no.
 - La abro y recargo → queda el recuerdo. La quito y recargo → nada.
 - El secreto falta o viene mal → no hay sorpresas y el tablero abre igual.
+
+## 56. Fin de año (31 dic 2026, decisión 285)
+
+- El 31 de diciembre, un personaje de pixeles y el pixelito de Claude esperan en el inicio con un cohete: «Prende el último cohete». Le sale a todo el equipo.
+- Si te saltas el inicio, te esperan adentro: en el encabezado en la computadora, y junto al «+» en el teléfono. No se van hasta que los piques; quien entra hasta enero los encuentra igual, hasta el día 3.
+- Al picarlos, el año que termina se vuelve cohetes y se junta como el que llega: «Mira hasta dónde llegaste. Y todo lo que lograste este año. Gracias por todo.» La música suena solo al picar.
+- Al cerrar entras al tablero, y se quedan parados sobre el año nuevo en el encabezado, también en el calendario, hasta el 3 de enero. Al picarlos se ve otra vez. Se recuerda en cada equipo.
+- Si ese día también es tu cumpleaños o aniversario, primero va ese regalo.
+- Con movimiento reducido no hay animación: sale el año nuevo con su mensaje.
+- Los fuegos del fondo «Año nuevo» solo salen en el inicio; ya no cruzan las fichas.
+
+Casos de prueba (`fin-de-ano.test.ts`, `e2e/nuevo-fin-de-ano.*.spec.ts`):
+- El 30 de diciembre no hay nada; el 31 y hasta el 3 de enero, sí; el 4 ya no.
+- Lo prendo en el inicio y cierro → estoy en el tablero, con el número arriba. Recargo → sigue.
+- Entro el 2 de enero sin haberlo visto → me espera, y dice «en 2026» en vez de «este año».

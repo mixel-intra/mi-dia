@@ -166,6 +166,7 @@ import { Buscar } from "../nuevo/Buscar";
 import { Equipo } from "../nuevo/Equipo";
 import { ListaChats } from "../nuevo/ListaChats";
 import { TuChat } from "../nuevo/TuChat";
+import { FinDeAno, MonitosFin, useFinDeAno } from "../nuevo/FinDeAno";
 import { Fiesta, Recuerdo, useSorpresa, Visita } from "../nuevo/Sorpresa";
 import { Calendario, LoQueViene, MandoCalendario, type Vistazo } from "../nuevo/Calendario";
 import { mesDe, queEs, semanaDe, tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
@@ -308,6 +309,8 @@ export interface PropsTablero {
   llaveNotificaciones?: string | null;
   /** Mi cumpleaños y el día que entré (docs/02, sección 55). */
   misFechas?: MisFechas | null;
+  /** Con qué día se decide si toca fin de año; sin él, hoy. `/prueba` manda el suyo o nada. */
+  diaDelFin?: string | null;
   /** Deja ver «Empezar mi día» en el pie y en el menú. Oculto mientras se pule (decisión 183); en `/prueba`, con `?empezar`. */
   empezar?: boolean;
   /** El diseño nuevo (docs/02, sección 34). El anterior sigue en `?antes` mientras se asienta. */
@@ -364,6 +367,7 @@ export function Tablero({
   nuevo = false,
   llaveNotificaciones = null,
   misFechas = null,
+  diaDelFin,
 }: PropsTablero) {
   const [fichas, setFichas] = useState<Ficha[]>(fichasIniciales);
   // Configuración, archivo y buscador (paquete 1, puntos 12 y 13).
@@ -2310,6 +2314,7 @@ export function Tablero({
   const fondoNuevo = fondoDe(nFondo);
   const sorpresa = useSorpresa(nuevo ? misFechas : null, hoy, primerNombre);
   const [abriendo, setAbriendo] = useState(false);
+  const fin = useFinDeAno(nuevo ? (diaDelFin === undefined ? hoy : diaDelFin) : null, Boolean(misFechas?.nina));
   const temaNuevo = temaDe(nTema);
   const animado = nAnima !== "0";
   const nochePlena = minutos !== null && cieloA(minutos).noche;
@@ -3005,6 +3010,8 @@ export function Tablero({
             enCeros={hoyEnCeros(fichas, hoy)}
             visita={sorpresa.paso === "llega" ? <Visita e={sorpresa} alAbrir={() => setAbriendo(true)} /> : null}
             recuerdo={<Recuerdo e={sorpresa} alAbrir={() => setAbriendo(true)} />}
+            fin={sorpresa.paso === "llega" ? null : <MonitosFin e={fin} />}
+            finInvita={!fin.visto}
             oculta={enHome}
             vista={vistaNueva}
             calendario={<Calendario v={mirando} alCambiar={setVistazo} />}
@@ -3055,6 +3062,7 @@ export function Tablero({
               }}
               fondo={fondoNuevo.id}
               anima={animado}
+              fin={<MonitosFin e={fin} enInicio />}
               alEntrar={entrarNuevo}
             />
           ) : null}
@@ -3065,6 +3073,15 @@ export function Tablero({
               alCerrar={() => {
                 setAbriendo(false);
                 sorpresa.poner("queda");
+              }}
+            />
+          ) : null}
+          {fin.abierto ? (
+            <FinDeAno
+              e={fin}
+              alCerrar={() => {
+                fin.cerrar();
+                if (enHome) entrarNuevo("tablero");
               }}
             />
           ) : null}

@@ -65,6 +65,10 @@ interface Props {
   tituloCalendario: string;
   mando: ReactNode;
   viene: ReactNode;
+  /** Fin de año: la invitación o, ya visto, el número (docs/02, sección 56). */
+  fin: ReactNode;
+  /** La invitación no cabe en el encabezado del teléfono: va abajo, junto al «+». */
+  finInvita: boolean;
   equipo: ReactNode;
   filtroEquipo: FiltroEquipo;
   alFiltroEquipo: (f: FiltroEquipo) => void;
@@ -111,6 +115,7 @@ export function Mesa({ tablero, ...p }: Props) {
   const [volvio, setVolvio] = useState(false);
   if (vista !== "dia" && !volvio) setVolvio(true);
   const telefono = useMedio("(max-width: 700px)");
+  const finAbajo = telefono && p.finInvita;
   const abajo = useMenuDeAbajo(telefono);
   const [menos, setMenos] = useGuardado(CLAVES_NUEVO.menos);
   useTeclado(telefono);
@@ -199,6 +204,7 @@ export function Mesa({ tablero, ...p }: Props) {
             <h1 key={vista}>{vista === "dia" ? "Mi día" : vista === "equipo" ? "Equipo" : p.tituloCalendario}</h1>
             {vista === "calendario" ? p.mando : <BotonFiltro {...filtro} />}
             {vista === "dia" && !p.visita ? p.viene : null}
+            {finAbajo ? null : p.fin}
             {telefono ? (
               <button type="button" className="n-x n-lupa" aria-label="Buscar" title="Buscar" aria-haspopup="dialog" onClick={p.alBuscar}>
                 <Icono i="lupa" />
@@ -223,6 +229,7 @@ export function Mesa({ tablero, ...p }: Props) {
           {vista === "equipo" ? p.equipo : vista === "calendario" ? p.calendario : null}
         </div>
         {p.recuerdo}
+        {finAbajo && vista === "dia" ? p.fin : null}
         {p.panel}
         <button type="button" className="n-fab" aria-label="Nuevo pendiente" title="Nuevo pendiente" onClick={p.alCrear}>
           <Icono i="mas" />
