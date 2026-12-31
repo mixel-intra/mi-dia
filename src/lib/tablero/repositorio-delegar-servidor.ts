@@ -76,6 +76,14 @@ async function subir(archivo: Blob, tipo: string, alAvanzar?: (de0a1: number) =>
   return ruta;
 }
 
+/** Con fetch y no con una acción: Next manda las acciones de una en una, y Google puede tardar. */
+async function pedirAlCalendario<T>(metodo: string, cuerpo: object): Promise<T> {
+  const r = await fetch("/api/calendario", { method: metodo, headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo), cache: "no-store" });
+  // Con la sesión vencida, el proxy manda a la entrada: responde bien, pero con una página.
+  if (!r.ok || r.redirected) throw new Error(`No se pudo leer el calendario (${r.status})`);
+  return (r.status === 204 ? undefined : await r.json()) as T;
+}
+
 export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
   enviar: (ficha, para, vistoBueno) => enviarFicha(ficha.id, para, vistoBueno === true),
   vistoBueno: (id) => darVistoBueno(id),
@@ -101,6 +109,9 @@ export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
   apartados: () => cargarApartados(),
   apartar: (b) => apartar(b),
   quitarApartado: (id) => quitarApartado(id),
+  agenda: (desde, hasta) => pedirAlCalendario("POST", { desde, hasta }),
+  desconectarCalendario: (id) => pedirAlCalendario("DELETE", { id }),
+  guardarEnCalendario: (id) => pedirAlCalendario("PATCH", { id }),
   temas: () => cargarTemas(),
   crearTema: (t) => crearTema(t),
   renombrarTema: (id, nombre) => renombrarTema(id, nombre),

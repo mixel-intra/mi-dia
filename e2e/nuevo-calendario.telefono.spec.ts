@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { abrirTablero } from "./ayudas";
 
 test("se llega por el menú de abajo, nada se sale y el día se abre con un toque", async ({ page }) => {
-  await abrirTablero(page, "?nuevo", new Date("2026-12-30T11:20:00-06:00"));
+  await abrirTablero(page, "?nuevo&juntas", new Date("2026-12-30T11:20:00-06:00"));
   await page.locator(".n-abremenu").tap();
   await page.getByRole("button", { name: "Calendario", exact: true }).tap();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta semana");
@@ -22,6 +22,19 @@ test("se llega por el menú de abajo, nada se sale y el día se abre con un toqu
   }
   await page.getByRole("button", { name: "Día siguiente" }).tap();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mañana");
+});
+
+test("con «Entrar» a un lado, el encabezado sigue en un renglón", async ({ page }) => {
+  await abrirTablero(page, "?nuevo&juntas", new Date("2026-12-30T11:56:00-06:00"));
+  await expect(page.getByRole("link", { name: "Entrar a Junta con cliente" })).toBeVisible();
+  // Las dos en el mismo cuadro: la pantalla todavía puede ir entrando.
+  const m = await page.evaluate(() => {
+    const [entrar, lupa] = [".n-viene > a", ".n-esc > header .n-lupa"].map((q) => document.querySelector(q)!.getBoundingClientRect());
+    return { entre: lupa.left - entrar.right, alto: Math.abs(entrar.top + entrar.height / 2 - lupa.top - lupa.height / 2), sobra: innerWidth - lupa.right };
+  });
+  expect(m.entre).toBeGreaterThanOrEqual(-1);
+  expect(m.alto).toBeLessThan(2);
+  expect(m.sobra).toBeGreaterThanOrEqual(0);
 });
 
 test("aparto arrastrando con el dedo", async ({ page }) => {

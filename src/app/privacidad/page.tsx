@@ -1,0 +1,39 @@
+// Se ve sin sesión: Google la enlaza en la pantalla donde se da el permiso (docs/despliegue.md).
+// Si cambia lo que se lee, se escribe o se guarda de un calendario, cambia también aquí.
+export const metadata = { title: "Privacidad · Mi día" };
+
+export default function Privacidad() {
+  return (
+    <main className="provisional texto">
+      <h1>Privacidad en Mi día</h1>
+      <p>Mi día es el tablero de pendientes del equipo de intra. Aquí está lo que hace con tu calendario cuando conectas una cuenta de Google.</p>
+
+      <h2>Lo que ve</h2>
+      <p>Tu lista de calendarios y sus eventos. De cada uno usa el título, el horario, la liga de videollamada y si aceptaste, para mostrarte tus juntas y avisarte si algo choca. Solo tú las ves.</p>
+
+      <h2>Lo que cambia</h2>
+      <p>Solo los eventos que crea cuando apartas tiempo para un pendiente. Llevan el título del pendiente y se guardan como privados. Tus demás eventos no los edita ni los borra.</p>
+
+      <h2>Lo que guarda</h2>
+      <p>El correo de la cuenta que conectaste, el permiso que te dio Google, cifrado, y qué evento corresponde a cada rato que apartaste. Tus juntas no se guardan: se leen de Google cada vez. Qué calendarios ocultaste se queda en tu navegador.</p>
+
+      <h2>Con quién lo comparte</h2>
+      <p>Con nadie. No se vende, no se usa para publicidad ni para entrenar inteligencia artificial. Pasa por los servidores donde funciona Mi día (Vercel y Supabase), que trabajan por cuenta de intra.</p>
+      <p>
+        El uso que Mi día hace de la información que recibe de las API de Google cumple con la{" "}
+        <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Datos del Usuario de los Servicios de las API de Google</a>, incluidos los requisitos de uso limitado.
+      </p>
+
+      <h2>Cómo quitarlo</h2>
+      <p>
+        En Mi día, en Configuración → Calendario → Quitar. Se borran la cuenta y su permiso. El permiso también se puede quitar desde <a href="https://myaccount.google.com/permissions">tu cuenta de Google</a>. Lo que ya apartaste se queda en tu calendario.
+      </p>
+
+      <h2>Quién responde</h2>
+      <p>
+        intra. Sus datos de contacto y cómo ejercer tus derechos están en su <a href="https://intralabs.ai/privacidad">Aviso de privacidad</a>.
+      </p>
+      <p className="sesion">Última actualización: 30 de diciembre de 2026</p>
+    </main>
+  );
+}

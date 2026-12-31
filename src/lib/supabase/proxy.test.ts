@@ -26,4 +26,7 @@ describe("Rutas sin sesión", () => {
     expect(esRutaPublica("/manifest.webmanifest", "production")).toBe(true);
     expect(esRutaPublica("/manifest.json", "production")).toBe(false);
   });
+  it("la privacidad se lee sin sesión: Google la enlaza al pedir el permiso del calendario", () => {
+    expect(esRutaPublica("/privacidad", "production")).toBe(true);
+  });
 });

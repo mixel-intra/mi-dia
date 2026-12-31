@@ -168,8 +168,8 @@ import { ListaChats } from "../nuevo/ListaChats";
 import { TuChat } from "../nuevo/TuChat";
 import { Fiesta, Recuerdo, useSorpresa, Visita } from "../nuevo/Sorpresa";
 import { Calendario, LoQueViene, MandoCalendario, type Vistazo } from "../nuevo/Calendario";
-import { tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
-import { useApartados } from "./useApartados";
+import { mesDe, semanaDe, tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
+import { useCalendario } from "./useCalendario";
 import type { MisFechas } from "@/lib/tablero/sorpresas";
 import { useTuChat, type Guardando } from "./useTuChat";
 import { limpiarNota, pendienteDeNotas, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
@@ -289,6 +289,8 @@ export interface PropsTablero {
   /** En /prueba: cómo se presenta cada quien. */
   genteInicial?: Record<string, DatosDePersona>;
   temasIniciales?: TemaMio[];
+  /** Solo en memoria: con qué calendarios abre. */
+  calendarioInicial?: "sin" | "conectada" | "falla";
   /** Mis avisos, nuevos y ya leídos, traídos en el servidor (Fase 5). En memoria van al repositorio. */
   avisosIniciales?: AvisoCampana[];
   /** El plan de hoy, el último día cerrado y los días con actividad (Fase 6). */
@@ -350,6 +352,7 @@ export function Tablero({
   directosIniciales,
   genteInicial,
   temasIniciales,
+  calendarioInicial,
   avisosIniciales,
   diaInicial,
   enviadosIniciales,
@@ -488,7 +491,7 @@ export function Tablero({
   const [repoDelegar] = useState<RepositorioDelegar>(() =>
     modo === "base"
       ? repositorioDelegarServidor
-      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [], directosIniciales, genteInicial, temasIniciales)),
+      : comoServidor(repositorioDelegarEnMemoria(yo, zona, enviosIniciales, recibidasIniciales, modo === "memoria" ? avisosIniciales : [], directosIniciales, genteInicial, temasIniciales, calendarioInicial)),
   );
   const [conversaciones, setConversaciones] = useState<Record<string, Conversacion>>(conversacionesIniciales ?? {});
   const [panelEnviados, setPanelEnviados] = useState<{
@@ -2682,13 +2685,34 @@ export function Tablero({
     hacerPendiente: notasAPendiente,
   });
 
-  const apartados = useApartados(nuevo, repoDelegar, mostrarAviso);
   const mirando: Vistazo = vistazo ?? { z: "semana", dia: hoy };
+  const diasVistos = mirando.z === "mes" ? mesDe(mirando.dia) : semanaDe(mirando.dia);
+  const cal = useCalendario(nuevo, repoDelegar, mostrarAviso, hoy, diasVistos[0], diasVistos.at(-1)!);
+  // De regreso de Google (docs/02, sección 54): se abre el calendario y se dice cómo salió.
+  const alRegresarDeGoogle = useRef<(como: string) => void>(() => undefined);
+  useEffect(() => {
+    alRegresarDeGoogle.current = (como) => {
+      if (enHomeRef.current) entrarAlTablero("tablero");
+      cambiarVista("calendario");
+      mostrarAviso(como === "listo" ? "Calendario conectado" : como === "falta" ? "Faltó marcar los permisos. Inténtalo de nuevo." : "No se conectó el calendario");
+    };
+  });
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const como = url.searchParams.get("calendario");
+    if (!nuevo || !como) return;
+    const t = window.setTimeout(() => {
+      url.searchParams.delete("calendario");
+      window.history.replaceState(window.history.state, "", url);
+      alRegresarDeGoogle.current(como);
+    });
+    return () => clearTimeout(t);
+  }, [nuevo]);
 
   const mundo: Mundo = {
     yo,
     ahora: minutos ?? 0,
-    ...apartados,
+    cal,
     miFoto: perfil.photo,
     tuyo,
     globos: vestirGlobos(perfil.bubbles, temaNuevo),
@@ -3406,6 +3430,7 @@ export function Tablero({
           nuevo={nuevo}
           tema={temaNuevo}
           notificaciones={notificaciones}
+          calendario={cal}
           seccionInicial={config.seccion}
           nombre={nombre(yo)}
           perfil={perfil}

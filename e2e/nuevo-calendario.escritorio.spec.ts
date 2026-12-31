@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { abrirTablero } from "./ayudas";
 
-const abrir = (page: Page) => abrirTablero(page, "?nuevo", new Date("2026-12-30T11:20:00-06:00"));
+const abrir = (page: Page, con = "", hora = "11:20") => abrirTablero(page, `?nuevo${con}`, new Date(`2026-12-30T${hora}:00-06:00`));
 const alCalendario = (page: Page) => page.getByRole("button", { name: "Calendario", exact: true }).click();
 const ficha = (page: Page) => page.locator(".card").filter({ hasText: "Armar caso de éxito" });
 const reparos = async (page: Page, donde: string) => {
@@ -12,21 +12,21 @@ const reparos = async (page: Page, donde: string) => {
   return violations.map((v) => `${v.id}: ${v.nodes[0].target.join(" ")}`);
 };
 
-test("semana, día y mes; las juntas dicen que son de ejemplo y se ocultan por calendario", async ({ page }) => {
+test("semana, día y mes; cada calendario se oculta con un toque y se queda así", async ({ page }) => {
   // Dos revisiones de axe de la ventana completa: con la máquina ocupada no caben en 30 s.
   test.setTimeout(60_000);
-  await abrir(page);
+  await abrir(page, "&juntas");
   await alCalendario(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta semana");
-  await expect(page.locator(".n-calen")).toHaveText("Ejemplo");
-  await expect(page.locator(".n-cal footer")).toContainText("Estas juntas son de ejemplo");
   await expect(page.locator(".n-sem section")).toHaveCount(7);
   expect(await reparos(page, ".n-win")).toEqual([]);
   const todas = await page.locator(".n-cosa").count();
   await page.getByRole("button", { name: "Personal", exact: true }).click();
   expect(await page.locator(".n-cosa").count()).toBeLessThan(todas);
+  await expect(page.getByRole("button", { name: "Personal", exact: true })).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Semana siguiente" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("4 al 10 de enero");
+  await expect(page.locator(".n-cosa").first()).toBeVisible();
   await page.getByRole("button", { name: "Hoy", exact: true }).click();
   await page.getByRole("button", { name: "31 Jue" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mañana");
@@ -35,6 +35,67 @@ test("semana, día y mes; las juntas dicen que son de ejemplo y se ocultan por c
   expect(await reparos(page, ".n-win")).toEqual([]);
   await page.getByRole("button", { name: "Mi día", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mi día");
+});
+
+test("sin conectar, lo ofrece ahí y en Configuración; nada es de ejemplo", async ({ page }) => {
+  await abrir(page);
+  await alCalendario(page);
+  const conectar = page.locator(".n-cal footer").getByRole("link", { name: "Conectar Google" });
+  await expect(conectar).toHaveAttribute("href", "/api/calendario/google");
+  await expect(page.locator(".n-cosa")).toHaveCount(0);
+  expect(await reparos(page, ".n-win")).toEqual([]);
+  await page.locator(".n-yo").click();
+  await page.getByRole("menuitem", { name: "Configuración" }).click();
+  await page.locator("dialog.settings").getByRole("button", { name: "Calendario", exact: true }).click();
+  await expect(page.locator("dialog.settings").getByRole("link", { name: "Conectar Google" })).toBeVisible();
+  expect(await reparos(page, "dialog.settings")).toEqual([]);
+});
+
+test("de regreso de Google abre el calendario y lo dice; si una cuenta perdió el permiso, se vuelve a conectar", async ({ page }) => {
+  await abrir(page, "&juntas=falla&calendario=listo");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta semana");
+  await expect(page.getByText("Calendario conectado")).toBeVisible();
+  expect(new URL(page.url()).searchParams.has("calendario")).toBe(false);
+  await expect(page.locator(".n-cal footer")).toContainText("Google ya no deja ver ana@gmail.com.");
+  await expect(page.getByRole("link", { name: "Volver a conectar" })).toBeVisible();
+});
+
+test("en Configuración elijo dónde se guarda lo que aparto y quito una cuenta", async ({ page }) => {
+  await abrir(page, "&juntas");
+  await page.locator(".n-yo").click();
+  await page.getByRole("menuitem", { name: "Configuración" }).click();
+  const ajustes = page.locator("dialog.settings");
+  await ajustes.getByRole("button", { name: "Calendario", exact: true }).click();
+  const [trabajo, personal] = ["ana@intralabs.ai", "ana@gmail.com"].map((c) => ajustes.getByRole("listitem").filter({ hasText: c }));
+  await expect(trabajo).toContainText("Aquí se guarda lo que apartas");
+  expect(await reparos(page, "dialog.settings")).toEqual([]);
+  await personal.getByRole("button", { name: "Guardar aquí lo que aparto" }).click();
+  await expect(personal).toContainText("Aquí se guarda lo que apartas");
+  await trabajo.getByRole("button", { name: "Quitar ana@intralabs.ai" }).click();
+  await expect(ajustes.getByRole("listitem")).toHaveCount(1);
+  await personal.getByRole("button", { name: "Quitar ana@gmail.com" }).click();
+  await expect(ajustes.getByRole("link", { name: "Conectar Google" })).toBeVisible();
+});
+
+test("mis juntas cuentan: apartar propone el rato que dejan, y a la que tiene llamada se entra 5 minutos antes", async ({ page }) => {
+  await abrir(page, "&juntas", "11:54");
+  const viene = page.locator(".n-viene");
+  await expect(viene).toContainText("En 6 min");
+  await expect(viene.getByRole("link")).toHaveCount(0);
+  await ficha(page).click();
+  await page.locator(".n-panel").getByRole("button", { name: "Apartar tiempo" }).click();
+  // De 12 a 13 hay junta con el cliente.
+  await expect(page.getByRole("slider", { name: "Tiempo apartado" })).toHaveAttribute("aria-valuetext", "13:00 a 14:00");
+  await abrir(page, "&juntas", "11:55");
+  const entrar = viene.getByRole("link", { name: "Entrar a Junta con cliente" });
+  await expect(entrar).toHaveAttribute("href", /^https:\/\/meet\.google\.com\//);
+  await expect(entrar).toHaveAttribute("target", "_blank");
+  expect(await reparos(page, ".n-viene")).toEqual([]);
+  await abrir(page, "&juntas", "12:09");
+  await expect(viene).toContainText("Ya empezó");
+  await expect(entrar).toBeVisible();
+  await abrir(page, "&juntas", "12:10");
+  await expect(viene).toHaveCount(0);
 });
 
 test("aparto tiempo: propone el primer hueco, sale en el calendario y junto al título, y lo quito", async ({ page }) => {
