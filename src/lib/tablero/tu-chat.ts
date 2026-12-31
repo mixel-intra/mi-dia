@@ -29,6 +29,20 @@ export function listaDe(m: Movimiento): string[] | null {
   return r.length > 1 ? r : null;
 }
 
+/** Al corregir una lista, sigue palomeado lo que no cambió de texto. */
+export function palomeadosTras(antes: string, despues: string, palomeados: readonly number[]): number[] {
+  const viejos = antes.split("\n");
+  const hechos = palomeados.map((i) => viejos[i]);
+  const nuevos = despues.split("\n");
+  if (nuevos.length < 2) return [];
+  return nuevos.flatMap((r, i) => {
+    const j = hechos.indexOf(r);
+    if (j < 0) return [];
+    hechos.splice(j, 1);
+    return [i];
+  });
+}
+
 /** En un renglón: para la lista de chats y para quien no ve la pantalla. */
 export const enUnRenglon = (m: Movimiento) => m.texto.split("\n").join(", ");
 

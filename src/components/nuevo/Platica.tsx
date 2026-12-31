@@ -3,10 +3,11 @@
 // La plática: burbujas, lo que pasó con cada ficha, notas de voz y el campo para escribir. La usan
 // el chat con una persona y la ficha (ahí, solo lo de esa ficha).
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent as TeclaReact, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
 import { archivosDelChat, citaDe, deADos, fotosJuntas, horaDe, partesDelChat, porTemas, puedoCambiar, seEdita, textoDeEvento, REACCIONES, ultimoVisto, type Mensajes, type Movimiento, type Reaccion } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
 import { textoDeHecho } from "@/lib/tablero/grupos";
+import { limpiarNota } from "@/lib/tablero/tu-chat";
 import { daGracias } from "@/lib/tablero/globos";
 import { duracionDeVoz } from "@/lib/tablero/delegar";
 import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
@@ -216,18 +217,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
       >
         <span className="sr-only">{mio ? "Tú" : primero(nombre(m.autor))}: </span>
         {cita ? (
-          <button
-            type="button"
-            className="n-ci"
-            title="Ver el mensaje original"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!lucir(caja.current, cita.id)) alBuscar?.(cita);
-            }}
-          >
-            <b>{cita.autor === yo ? "Tú" : primero(nombre(cita.autor))}</b>
-            <span>{cita.texto}</span>
-          </button>
+          <Cita cita={cita} donde={caja} alBuscar={alBuscar} />
         ) : null}
         {archivo ? <ArchivoEnMensaje a={archivo} alVer={setViendo} /> : null}
         {liga ? <LigaEnMensaje l={liga} /> : null}
@@ -243,41 +233,13 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
           )
         ) : null}
         {enCamino ? null : (
-          <span className="n-acs" onClick={(e) => e.stopPropagation()}>
-            {junta ? null : (
-              <button type="button" className="n-fav rsp" aria-label="Responder" title="Responder" onClick={() => alResponder(m)}>
-                <Icono i="regresa" />
-              </button>
-            )}
-            {junta ? null : <button
-              type="button"
-              className="n-fav rsp"
-              aria-label="Reaccionar"
-              title="Reaccionar"
-              aria-haspopup="menu"
-              onClick={(e) => {
-                const ancla = e.currentTarget;
-                setMenu((a) => (a ? null : { ancla, m, soloCaras: true }));
-              }}
-            >
-              <Icono i="cara" />
-            </button>}
-            {/* Lo demás va aquí; en la cuadrícula de fotos, todo. */}
-            <button
-              type="button"
-              className="n-fav rsp"
-              aria-label="Más del mensaje"
-              title="Más"
-              aria-haspopup="menu"
-              onClick={(e) => {
-                const ancla = e.currentTarget;
-                setMenu((a) => (a ? null : { ancla, m, conResponder: junta, conCaras: junta }));
-              }}
-            >
-              <Icono i="puntos" />
-            </button>
-            {m.destacado ? <Estrella m={m} alTocar={() => destacar(m)} /> : null}
-          </span>
+          <Acciones
+            m={m}
+            junta={junta}
+            alResponder={() => alResponder(m)}
+            alReaccionar={(ancla) => setMenu((a) => (a ? null : { ancla, m, soloCaras: true }))}
+            alMas={(ancla) => setMenu((a) => (a ? null : { ancla, m, conResponder: junta, conCaras: junta }))}
+          />
         )}
         {m.reacciones ? <Reacciones m={m} nueva={reaccionAntes.get(m.id) !== JSON.stringify(m.reacciones)} /> : null}
       </div>
@@ -411,14 +373,14 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
             ) : undefined
           }
           opciones={menu.soloCaras ? [] : [
-            ...(menu.conResponder ? [{ texto: "Responder", alElegir: () => alResponder(menu.m) }] : []),
-            { texto: menu.m.destacado ? "Quitar de destacados" : "Destacar", alElegir: () => destacar(menu.m) },
+            ...(menu.conResponder ? [{ texto: "Responder", icono: <Icono i="regresa" />, alElegir: () => alResponder(menu.m) }] : []),
+            { texto: menu.m.destacado ? "Quitar de destacados" : "Destacar", icono: <Icono i="estrella" />, alElegir: () => destacar(menu.m) },
             // En la plática de una ficha ya hay pendiente.
-            ...(conTitulo && !menu.m.fichaId && seEdita(menu.m) ? [{ texto: "Hacer pendiente", alElegir: () => hacerPendiente(menu.m) }] : []),
+            ...(conTitulo && !menu.m.fichaId && seEdita(menu.m) ? [{ texto: "Hacer pendiente", icono: <Icono i="pendiente" />, alElegir: () => hacerPendiente(menu.m) }] : []),
             ...(puedoCambiar(menu.m, yo, new Date().getTime())
               ? [
-                  ...(seEdita(menu.m) ? [{ texto: "Editar", alElegir: () => alCorregir(menu.m) }] : []),
-                  ...(menu.m.regreso ? [] : [{ texto: "Eliminar", mal: true, alElegir: () => borrarMensaje(menu.m) }]),
+                  ...(seEdita(menu.m) ? [{ texto: "Editar", icono: <Icono i="lapiz" />, alElegir: () => alCorregir(menu.m) }] : []),
+                  ...(menu.m.regreso ? [] : [{ texto: "Eliminar", icono: <Icono i="basura" />, mal: true, alElegir: () => borrarMensaje(menu.m) }]),
                 ]
               : []),
           ]}
@@ -433,6 +395,57 @@ const mismo = (antes: ReturnType<typeof porTemas>[number] | undefined, p: Mensaj
 
 const NADA: ReadonlySet<string> = new Set();
 
+interface PropsAcciones {
+  m: Movimiento;
+  /** Sin lugar a un lado (la cuadrícula de fotos, un tema): todo va en los tres puntos. */
+  junta?: boolean;
+  alResponder: () => void;
+  alReaccionar: (ancla: HTMLElement) => void;
+  alMas: (ancla: HTMLElement) => void;
+}
+
+/** Lo que sale con el cursor junto a un mensaje: lo mismo en textos, fotos, archivos y voz. */
+export function Acciones({ m, junta, alResponder, alReaccionar, alMas }: PropsAcciones) {
+  const { destacar } = useMundo();
+  return (
+    <span className="n-acs" onClick={(e) => e.stopPropagation()}>
+      {junta ? null : (
+        <button type="button" className="n-fav rsp" aria-label="Responder" title="Responder" onClick={alResponder}>
+          <Icono i="regresa" />
+        </button>
+      )}
+      {junta ? null : (
+        <button type="button" className="n-fav rsp" aria-label="Reaccionar" title="Reaccionar" aria-haspopup="menu" onClick={(e) => alReaccionar(e.currentTarget)}>
+          <Icono i="cara" />
+        </button>
+      )}
+      <button type="button" className="n-fav rsp" aria-label="Más del mensaje" title="Más" aria-haspopup="menu" onClick={(e) => alMas(e.currentTarget)}>
+        <Icono i="puntos" />
+      </button>
+      {m.destacado ? <Estrella m={m} alTocar={() => destacar(m)} /> : null}
+    </span>
+  );
+}
+
+/** Lo que se cita arriba de una respuesta; tocarlo lleva al original. */
+export function Cita({ cita, donde, alBuscar }: { cita: Movimiento; donde: RefObject<HTMLElement | null>; alBuscar?: (m: Movimiento) => void }) {
+  const { yo, nombre } = useMundo();
+  return (
+    <button
+      type="button"
+      className="n-ci"
+      title="Ver el mensaje original"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!lucir(donde.current, cita.id)) alBuscar?.(cita);
+      }}
+    >
+      <b>{cita.autor === yo ? "Tú" : primero(nombre(cita.autor))}</b>
+      <span>{cita.texto}</span>
+    </button>
+  );
+}
+
 export function Estrella({ m, alTocar }: { m: Movimiento; alTocar: () => void }) {
   const dice = m.destacado ? "Quitar de destacados" : "Destacar";
   return (
@@ -443,7 +456,7 @@ export function Estrella({ m, alTocar }: { m: Movimiento; alTocar: () => void })
 }
 
 /** Las reacciones, debajo de su mensaje. Tocarlas quita la mía o pone la misma. */
-function Reacciones({ m, nueva }: { m: Movimiento; nueva: boolean }) {
+export function Reacciones({ m, nueva }: { m: Movimiento; nueva: boolean }) {
   const { yo, nombre, reaccionar } = useMundo();
   const todas = Object.entries(m.reacciones ?? {});
   const distintas = [...new Set(todas.map(([, r]) => r))];
@@ -531,12 +544,22 @@ export function useAlFondo(ref: RefObject<HTMLElement | null>, cuantos: number, 
 
 // ── Escribir ──
 
+/** Con teclado, Enter manda y Mayús+Enter baja de renglón. Con el dedo, Enter baja y se manda con la flecha. */
+function enterManda(e: TeclaReact, forma: HTMLFormElement | null) {
+  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !window.matchMedia("(hover: hover)").matches) return;
+  e.preventDefault();
+  forma?.requestSubmit();
+}
+
 /** Corregir un mensaje: el mismo lugar donde se escribe, con lo que decía. */
 function Corregir({ m, alCerrar }: { m: Movimiento; alCerrar: () => void }) {
   const { corregir } = useMundo();
   const [texto, setTexto] = useState(m.texto);
-  const campo = useRef<HTMLInputElement>(null);
+  const campo = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const forma = useRef<HTMLFormElement>(null);
   const cerrar = useRef(alCerrar);
+  // Lo mío puede ser una lista: conserva sus renglones.
+  const mia = m.otro === m.autor;
   useEffect(() => {
     cerrar.current = alCerrar;
   });
@@ -553,7 +576,8 @@ function Corregir({ m, alCerrar }: { m: Movimiento; alCerrar: () => void }) {
     window.addEventListener("keydown", tecla, true);
     return () => window.removeEventListener("keydown", tecla, true);
   }, []);
-  const limpio = texto.replace(/\s+/g, " ").trim();
+  const limpio = mia ? limpiarNota(texto) : texto.replace(/\s+/g, " ").trim();
+  const comun = { ref: campo, value: texto, "aria-label": "Editar mensaje", autoComplete: "off", maxLength: 2000 };
   return (
     <>
       <div className="n-cita">
@@ -566,7 +590,8 @@ function Corregir({ m, alCerrar }: { m: Movimiento; alCerrar: () => void }) {
         </button>
       </div>
       <form
-        className="n-pie"
+        ref={forma}
+        className={`n-pie${mia ? " varias" : ""}`}
         onSubmit={(e) => {
           e.preventDefault();
           if (!limpio) return;
@@ -574,7 +599,11 @@ function Corregir({ m, alCerrar }: { m: Movimiento; alCerrar: () => void }) {
           alCerrar();
         }}
       >
-        <input ref={campo} type="text" value={texto} aria-label="Editar mensaje" autoComplete="off" enterKeyHint="done" maxLength={2000} onChange={(e) => setTexto(e.target.value)} />
+        {mia ? (
+          <AreaTexto {...comun} rows={1} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => enterManda(e, forma.current)} />
+        ) : (
+          <input {...comun} type="text" enterKeyHint="done" onChange={(e) => setTexto(e.target.value)} />
+        )}
         {limpio ? (
           <button className="n-env" aria-label="Guardar">
             <Icono i="ok" />
@@ -750,12 +779,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
               {...comun}
               rows={1}
               onChange={(e) => setTexto(e.target.value)}
-              onKeyDown={(e) => {
-                // Con teclado, Enter manda y Mayús+Enter baja de renglón. Con el dedo, Enter baja y se manda con la flecha.
-                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !window.matchMedia("(hover: hover)").matches) return;
-                e.preventDefault();
-                forma.current?.requestSubmit();
-              }}
+              onKeyDown={(e) => enterManda(e, forma.current)}
             />
           ) : (
             <input

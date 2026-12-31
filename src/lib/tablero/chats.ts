@@ -88,7 +88,9 @@ export const MOVIMIENTO_VACIO: Omit<Movimiento, "id" | "tipo" | "otro" | "autor"
 export const MINUTOS_PARA_CAMBIAR = 15;
 
 export function puedoCambiar(m: Movimiento, yo: string, ahora: number): boolean {
-  return m.tipo === "mensaje" && m.autor === yo && !m.id.startsWith("tmp-") && ahora - Date.parse(m.at) < MINUTOS_PARA_CAMBIAR * 60_000;
+  if (m.tipo !== "mensaje" || m.autor !== yo || m.id.startsWith("tmp-")) return false;
+  // Lo que me mando a mí nadie más lo leyó: se cambia cuando sea.
+  return m.otro === yo || ahora - Date.parse(m.at) < MINUTOS_PARA_CAMBIAR * 60_000;
 }
 
 /** Una nota de voz o un archivo sin nada escrito no tienen texto que corregir. */

@@ -111,7 +111,7 @@ export function Cara({ clase, foto, nombre }: { clase: string; foto: string | nu
 }
 
 /** Recorta la imagen a un cuadro de 192 px y la regresa como JPEG (data URL). */
-function recortarFoto(archivo: File): Promise<string> {
+export function recortarFoto(archivo: File): Promise<string> {
   return new Promise((listo, falla) => {
     const lector = new FileReader();
     lector.onerror = () => falla(new Error("No se pudo leer la imagen"));

@@ -1120,7 +1120,8 @@ export function Tablero({
 
   /** Guarda lo que cambió de mi perfil. Si cambian los días de archivo, archiva lo que ya toca. */
   function guardarPerfil(cambios: Partial<Perfil>) {
-    setPerfil((p) => ({ ...p, ...cambios }));
+    // El día en que empieza a contar el estado lo guarda la base; aquí se enseña igual.
+    setPerfil((p) => ({ ...p, ...cambios, ...(cambios.status !== undefined ? { statusOn: reloj().hoy } : {}) }));
     cola.current = cola.current.then(async () => {
       try {
         await conReintento(() => repo.current!.perfil(cambios));
@@ -2525,7 +2526,12 @@ export function Tablero({
   const [gente, setGente] = useState<Record<string, DatosDePersona>>({});
   const refrescarGente = useCallback(() => void repoDelegar.gente().then(setGente, () => undefined), [repoDelegar]);
   useEffect(() => {
-    if (nuevo) refrescarGente();
+    if (!nuevo) return;
+    refrescarGente();
+    // Fotos y estados pudieron cambiar mientras no se veía.
+    const alVolver = () => document.visibilityState === "visible" && refrescarGente();
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
   }, [nuevo, refrescarGente]);
   const archivosDeFichas = useCallback((ids: string[]) => repoDelegar.archivosDeFichas(ids), [repoDelegar]);
   const { aqui, otros: enMiDia } = useQuienEsta(nuevo, repoDelegar.quienEsta);
@@ -2539,8 +2545,8 @@ export function Tablero({
   );
   const caras = useMemo(() => {
     const tonos = tonosDe(personas.map((p) => p.id));
-    return new Map(personas.map((p) => [p.name, { tono: tonos.get(p.id)!, foto: p.id === yo ? undefined : (gente[p.id]?.foto ?? undefined), aqui: p.id === yo ? aqui : enMiDia.includes(p.id), ocupado: p.id === yo ? undefined : ocupadoDe(p.id) || undefined }]));
-  }, [personas, gente, yo, aqui, enMiDia, ocupadoDe]);
+    return new Map(personas.map((p) => [p.name, { tono: tonos.get(p.id)!, foto: p.id === yo ? undefined : (gente[p.id]?.foto ?? undefined), aqui: p.id === yo ? aqui : enMiDia.includes(p.id), ocupado: p.id === yo ? undefined : ocupadoDe(p.id) || undefined, estado: (p.id === yo ? perfil.status : gente[p.id]?.estado) || undefined }]));
+  }, [personas, gente, yo, aqui, enMiDia, ocupadoDe, perfil.status]);
 
   const cerrarPanel = () => {
     if (idAbierta) enfocar.current = idAbierta;
@@ -2760,7 +2766,7 @@ export function Tablero({
     corto: (id) => misGrupos.grupo(id)?.nombre ?? primerNombreDe(id),
     grupos: misGrupos,
     miMonito: perfil.monito,
-    ocupado: ocupadoDe,
+    ocupado: (id) => (id === yo ? (carasConmigo.get(nombre(yo))?.ocupado ?? "") : ocupadoDe(id)),
     hacerPendiente: (m) => setHoja({ tipo: "crear", col: "todo", con: pendienteDeNotas([m]) }),
     salirDelGrupo: (g) => {
       ponerPila([]);
@@ -2860,6 +2866,11 @@ export function Tablero({
     corregir: (m, texto) => {
       if (texto === m.texto) return;
       const poner = (c: Partial<Movimiento>) => setChat((l) => l && l.map((x) => (x.id === m.id ? { ...x, ...c } : x)));
+      if (m.otro === yo) {
+        // En la fila de mi chat: lo que se palomea mientras tanto no lo pisa.
+        tuyo.corregir(m, texto);
+        return;
+      }
       poner({ texto, editado: true });
       repoDelegar.editarMensaje(m.id, texto).then(
         () => recargarChat(),

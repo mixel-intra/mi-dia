@@ -503,7 +503,7 @@ export function fotosDePrueba(hoy: string): Movimiento[] {
   ];
 }
 
-/** Dos grupos, y Luis en junta (docs/02 §57): sale al abrir /prueba a mano o con ?grupos. */
+/** Dos grupos, y Luis en junta y Sofía concentrada (docs/02 §57): sale al abrir /prueba a mano o con ?grupos. */
 export function gruposDePrueba(ahora: number): { grupos: Grupo[]; lado: Lado; ocupados: Record<string, Ocupado> } {
   const media = 30 * 60_000;
   return {
@@ -513,7 +513,7 @@ export function gruposDePrueba(ahora: number): { grupos: Grupo[]; lado: Lado; oc
     ],
     lado: { fijos: ["g-hotel"], callados: [], calmaHasta: null },
     // A la siguiente media hora, con al menos 15 minutos por delante.
-    ocupados: { luis: { que: "junta", hasta: new Date(Math.ceil((ahora + media / 2) / media) * media).toISOString() } },
+    ocupados: { luis: { que: "junta", hasta: new Date(Math.ceil((ahora + media / 2) / media) * media).toISOString() }, sofia: { que: "solo", hasta: new Date(Math.ceil((ahora + 2 * media) / media) * media).toISOString() } },
   };
 }
 export function mensajesDeGrupos(hoy: string): Movimiento[] {

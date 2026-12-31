@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ocupadoAhora, type Bloque, type Evento } from "./calendario";
 import { MOVIMIENTO_VACIO, partesDelChat, type Movimiento } from "./chats";
 import { arrobas, dichoHasta, dichoOcupado, enCalma, enLista, hastaCuando, lineaDeGrupo, meEtiqueta, nombreDelGrupo, partirArrobas, renglones, SIN_LADO, textoDeHecho } from "./grupos";
-import { cuadros, escribirMonito, leerMonito, siguienteDe } from "./monito";
+import { ALTO, ANCHO, conParte, cuadros, CUERPO, escribirMonito, EXTRA, leerMonito, PARTES } from "./monito";
 import type { Persona } from "./tipos";
 
 const NOMBRES: Record<string, string> = { yo: "Eyder", ana: "Ana Ríos", luis: "Luis Peña", ana2: "Ana Soto" };
@@ -88,13 +88,29 @@ describe("en junta", () => {
 });
 
 describe("tu monito", () => {
-  it("sale siempre igual del id, y lo que elijo manda", () => {
+  it("sale del id si nadie lo ha cambiado, con el cuerpo de siempre y sin extras", () => {
     expect(leerMonito(null, "ana")).toEqual(leerMonito("", "ana"));
-    expect(leerMonito("1-2-3-4", "ana")).toEqual([1, 2, 3, 4]);
-    expect(leerMonito("9-0-0-0", "ana")).toEqual(leerMonito(null, "ana"));
-    expect(escribirMonito(siguienteDe([4, 0, 0, 0], 0))).toBe("0-0-0-0");
+    expect([leerMonito(null, "ana")[CUERPO], leerMonito(null, "luis")[EXTRA]]).toEqual([0, 0]);
+    expect(leerMonito("1-2-3-4-5-6", "ana")).toEqual([1, 2, 3, 4, 5, 6]);
+    // Algo que ya no existe no lo rompe.
+    expect(leerMonito("0-9-0-0-0-0", "ana")).toEqual(leerMonito(null, "ana"));
+    expect(leerMonito("1-2-3-4", "ana")).toEqual(leerMonito(null, "ana"));
+    expect(escribirMonito(conParte([0, 0, 0, 0, 0, 0], EXTRA, 3))).toBe("0-0-0-0-0-3");
   });
-  it("cabe en su cuadro, despierto y dormido", () => {
-    for (let p = 0; p < 5; p++) for (const d of [true, false]) for (const c of cuadros([p, 0, 0, 0], d)) expect(c.x < 10 && c.y < 15).toBe(true);
+
+  it("todas las combinaciones de cuerpo, peinado, extra y pose caben en su cuadro", () => {
+    for (let c = 0; c < PARTES[CUERPO].opciones.length; c++)
+      for (let p = 0; p < PARTES[2].opciones.length; p++)
+        for (let e = 0; e < PARTES[EXTRA].opciones.length; e++)
+          for (const pose of ["pie", "duerme", "mesa"] as const) {
+            const l = cuadros([c, 0, p, 0, 0, e], pose);
+            expect(l.every((q) => q.x >= 0 && q.x < ANCHO && q.y >= 0 && q.y < ALTO)).toBe(true);
+            expect(new Set(l.map((q) => `${q.x}-${q.y}`)).size).toBe(l.length);
+          }
+  });
+
+  it("cada pose se distingue", () => {
+    const m = [0, 0, 0, 0, 0, 0];
+    expect(new Set((["pie", "duerme", "mesa"] as const).map((p) => JSON.stringify(cuadros(m, p)))).size).toBe(3);
   });
 });

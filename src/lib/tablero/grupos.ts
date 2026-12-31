@@ -10,10 +10,12 @@ export interface Grupo {
   nombre: string;
   /** Con quien lo creó y conmigo. */
   miembros: string[];
+  /** Opcional, y la cambia cualquiera del grupo. Sin ella salen las caras de su gente. */
+  foto?: string | null;
 }
 
 /** Lo que pasa en un grupo y no es un mensaje. */
-export type HechoDeGrupo = { que: "creo" } | { que: "agrego"; a: string[] } | { que: "salio" } | { que: "nombre"; nombre: string };
+export type HechoDeGrupo = { que: "creo" } | { que: "agrego"; a: string[] } | { que: "salio" } | { que: "nombre"; nombre: string } | { que: "foto" };
 
 /** Lo que solo veo yo: qué chats van arriba, cuáles no suenan y hasta cuándo no me molestan. */
 export interface Lado {
@@ -23,6 +25,9 @@ export interface Lado {
   calmaHasta: string | null;
 }
 export const SIN_LADO: Lado = { fijos: [], callados: [], calmaHasta: null };
+
+/** Quien entra a un grupo ve lo de los últimos 30 días. Nadie administra: cualquiera agrega, y cada quien se sale. */
+export const DIAS_DE_HISTORIAL = 30;
 
 export const LARGO_DE_GRUPO = 40;
 export const limpiarGrupo = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, LARGO_DE_GRUPO);
@@ -54,6 +59,8 @@ export function textoDeHecho(m: Movimiento, yo: string, nombre: (id: string) => 
     }
     case "salio":
       return mio ? "Saliste del grupo" : `${quien} salió del grupo`;
+    case "foto":
+      return mio ? "Cambiaste la foto del grupo" : `${quien} cambió la foto del grupo`;
     case "nombre":
       return mio ? `Le pusiste «${h.nombre}»` : `${quien} le puso «${h.nombre}»`;
   }

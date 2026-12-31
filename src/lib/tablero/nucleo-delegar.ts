@@ -311,7 +311,7 @@ export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
   const marcaDe = new Map((marcas.data ?? []).map((f) => [f.id, f]));
   falla("leer el chat", error);
   return [
-    ...mias.map((m) => ({ ...m, ...adjuntos.get(m.id), ...(marcaDe.get(m.id)?.by_claude ? { claude: true } : {}) })),
+    ...mias.map((m) => ({ ...m, ...adjuntos.get(m.id), ...(marcaDe.get(m.id)?.by_claude ? { claude: true } : {}), ...(marcaDe.get(m.id)?.reactions ? { reacciones: marcaDe.get(m.id)!.reactions! } : {}) })),
     ...((Array.isArray(data) ? data : []) as FilaChat[]).filter((f) => TIPOS_DE_CHAT.includes(f.tipo)).map((f) => ({
       id: f.id,
       tipo: f.tipo as Movimiento["tipo"],
@@ -360,7 +360,7 @@ export async function quitarApartado({ supabase, uid }: Sesion, idFicha: string)
 async function cargarNotas({ supabase, uid }: Sesion): Promise<Movimiento[]> {
   const { data, error } = await supabase.rpc("mis_notas");
   if (error) console.error("No se pudo leer mi chat", error);
-  return ((Array.isArray(data) ? data : []) as { id: string; texto: string; creado: string; segundos: number | null; tema_id: string | null; tarea_id: string | null; palomeados: number[] | null }[]).map((f) => ({
+  return ((Array.isArray(data) ? data : []) as { id: string; texto: string; creado: string; segundos: number | null; tema_id: string | null; tarea_id: string | null; palomeados: number[] | null; responde_a?: string | null; destacado?: boolean }[]).map((f) => ({
     ...MOVIMIENTO_VACIO,
     id: f.id,
     tipo: "mensaje",
@@ -372,6 +372,8 @@ async function cargarNotas({ supabase, uid }: Sesion): Promise<Movimiento[]> {
     tema: f.tema_id,
     pendiente: f.tarea_id,
     palomeados: f.palomeados ?? [],
+    respondeA: f.responde_a ?? null,
+    destacado: f.destacado === true,
   }));
 }
 
@@ -454,9 +456,10 @@ export async function escribirle(sesion: Sesion, idOtro: string, m: MensajeNuevo
   return { id: data!.id, at: data!.created_at };
 }
 
-/** Corregir un mensaje mío, hasta 15 minutos después de mandarlo. */
+/** Corregir un mensaje mío, hasta 15 minutos después de mandarlo; lo que me mandé a mí, cuando sea. */
 export async function editarMensaje({ supabase }: Sesion, idMensaje: string, texto: string): Promise<void> {
-  const limpio = typeof texto === "string" ? texto.replace(/\s+/g, " ").trim() : "";
+  // Una lista mía conserva sus renglones.
+  const limpio = typeof texto === "string" ? limpiarNota(texto) : "";
   if (!limpio || limpio.length > 2000) throw new Error("Dato inválido: mensaje");
   const { error } = await supabase.rpc("editar_mensaje", { p_mensaje: validarId(idMensaje), p_texto: limpio });
   falla("editar el mensaje", error);

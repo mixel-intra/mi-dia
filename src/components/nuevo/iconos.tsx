@@ -2,7 +2,8 @@
 
 // Iconos de línea del diseño nuevo: una sola cuadrícula de 24 y un solo trazo. Heredan el color.
 
-import { createContext, useContext, type CSSProperties } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { DibujoEtiqueta } from "../tablero/MarcaEtiqueta";
 import type { Etiqueta } from "@/lib/tablero/tipos";
 
@@ -35,6 +36,8 @@ const D = {
   cara: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM9.2 10v.2M14.8 10v.2M8.8 14c.8 1.1 1.9 1.7 3.2 1.7s2.4-.6 3.2-1.7",
   etiqueta: "M4.5 12V5.5a1 1 0 0 1 1-1H12l7.5 7.5-7.5 7.5zM8.6 8.6v.1",
   pendiente: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM8.6 12.3l2.4 2.4 4.5-4.9",
+  camara: "M4.5 8.5h3.2l1.5-2.3h5.6l1.5 2.3h3.2v9.3h-15zM15 12.8a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  lapiz: "M5 19l.9-3.8L16.4 4.7a1.7 1.7 0 0 1 2.4 0l.5.5a1.7 1.7 0 0 1 0 2.4L8.8 18.1zM14.6 6.5l2.9 2.9",
   basura: "M5 7h14M10 7V4.8h4V7M7 7l.8 12.2h8.4L17 7M10.6 10.6v5.4M13.4 10.6v5.4",
   calendario: "M4.5 9.8h15M6.5 5.5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2zM8.5 3.5v3.5M15.5 3.5v3.5",
   reloj: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 7.8V12l2.8 1.8",
@@ -133,10 +136,10 @@ export function iniciales(nombre: string): string {
 }
 
 /** La foto y el tono de cada quien, por nombre. */
-const Caras = createContext<ReadonlyMap<string, { tono: number; foto?: string; aqui?: boolean; ocupado?: string }>>(new Map());
+const Caras = createContext<ReadonlyMap<string, { tono: number; foto?: string; aqui?: boolean; ocupado?: string; estado?: string }>>(new Map());
 export const DarCaras = Caras.Provider;
 
-export function Cara({ nombre, foto: propia, chica, vivo }: { nombre: string; foto?: string | null; chica?: boolean; /** Con su punto: rojo si está en junta, verde si está en Mi día. */ vivo?: boolean }) {
+export function Cara({ nombre, foto: propia, chica, vivo, sinEstado }: { nombre: string; foto?: string | null; chica?: boolean; /** Donde su estado ya se lee. */ sinEstado?: boolean; /** Con su punto: rojo si está en junta, verde si está en Mi día. */ vivo?: boolean }) {
   const suya = useContext(Caras).get(nombre);
   const foto = propia ?? suya?.foto;
   const cara = (
@@ -146,11 +149,71 @@ export function Cara({ nombre, foto: propia, chica, vivo }: { nombre: string; fo
   );
   if (!vivo) return cara;
   const dice = suya?.ocupado ?? (suya?.aqui ? "Está en Mi día" : "");
+  const estado = sinEstado ? "" : suya?.estado;
   return (
-    <span className={`n-viva${dice ? " si" : ""}`}>
+    <span className={`n-viva${dice ? " si" : ""}${estado ? " est" : ""}`}>
       {cara}
+      {estado ? <Senal texto={estado} /> : null}
       {dice ? <i role="img" className={suya?.ocupado ? "j" : undefined} aria-label={dice} title={dice} /> : null}
     </span>
+  );
+}
+
+/** Tres puntitos en la foto: trae un estado. Se lee al pasar el cursor por ellos, o al tocarlos. */
+function Senal({ texto }: { texto: string }) {
+  const [en, setEn] = useState<{ x: number; y: number; arriba: boolean } | null>(null);
+  const reloj = useRef(0);
+  const cerrar = () => {
+    clearTimeout(reloj.current);
+    setEn(null);
+  };
+  const abrir = (e: { currentTarget: Element }) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const arriba = r.bottom + 70 > window.innerHeight;
+    setEn({ x: Math.min(r.left + r.width / 2, window.innerWidth - 40), y: arriba ? r.top - 8 : r.bottom + 8, arriba });
+  };
+  useEffect(() => {
+    if (!en) return;
+    const fuera = () => setEn(null);
+    window.addEventListener("scroll", fuera, true);
+    document.addEventListener("pointerdown", fuera);
+    return () => {
+      window.removeEventListener("scroll", fuera, true);
+      document.removeEventListener("pointerdown", fuera);
+      clearTimeout(reloj.current);
+    };
+  }, [en]);
+  return (
+    <>
+      <span
+        className="n-senal"
+        role="img"
+        aria-label={`Estado: ${texto}`}
+        onPointerEnter={(e) => e.pointerType === "mouse" && abrir(e)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && cerrar()}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          // La foto va dentro de un botón: aquí solo se lee.
+          e.stopPropagation();
+          e.preventDefault();
+          if (en) return;
+          abrir(e);
+          reloj.current = window.setTimeout(() => setEn(null), 4000);
+        }}
+      >
+        <u />
+        <u />
+        <u />
+      </span>
+      {en
+        ? createPortal(
+            <span className={`n-dice${en.arriba ? " arriba" : ""}`} aria-hidden="true" style={{ "--x": `${en.x}px`, "--y": `${en.y}px` } as CSSProperties}>
+              {texto}
+            </span>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MOVIMIENTO_VACIO, type Movimiento } from "./chats";
 import { repositorioDelegarEnMemoria } from "./repositorio-delegar";
-import { enColumnas, enNotas, hallarTemas, limpiarNota, limpiarTema, listaDe, pendienteDeNotas, temaEnComun, temasPorUso, type Tema } from "./tu-chat";
+import { enColumnas, enNotas, hallarTemas, limpiarNota, limpiarTema, listaDe, pendienteDeNotas, temaEnComun, temasPorUso, type Tema, palomeadosTras } from "./tu-chat";
 
 // docs/02, sección 53.
 let n = 0;
@@ -80,5 +80,13 @@ describe("52 · Tu chat", () => {
     await expect(r.ponerTema([id, "no"], "ideas")).rejects.toThrow("No existe ese mensaje");
     await r.eliminarNotas([id]);
     expect(await r.chat()).toEqual([]);
+  });
+});
+
+describe("editar una lista mía", () => {
+  it("sigue palomeado lo que no cambió de texto, aunque cambie de lugar", () => {
+    expect(palomeadosTras("Pan\nLeche\nCafé", "Azúcar\nPan\nCafé molido", [0, 2])).toEqual([1]);
+    expect(palomeadosTras("Pan\nPan", "Pan\nPan", [0])).toEqual([0]);
+    expect(palomeadosTras("Pan\nLeche", "Pan", [0])).toEqual([]);
   });
 });

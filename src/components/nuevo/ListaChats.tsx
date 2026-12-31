@@ -3,7 +3,7 @@
 // La columna de Chats: una persona o un grupo, un renglón. Se abre junto al menú y el tablero se recorre.
 
 import { useRef, useState, type PointerEvent } from "react";
-import { buscarMensajes, cuandoCorto, llano, preguntasSinContestar, ultimaLinea } from "@/lib/tablero/chats";
+import { buscarMensajes, cuandoCorto, llano, preguntasSinContestar, ultimaLinea, type Movimiento } from "@/lib/tablero/chats";
 import { enCalma, dichoHasta, lineaDeGrupo, meEtiqueta, renglones, type Renglon } from "@/lib/tablero/grupos";
 import { enUnRenglon } from "@/lib/tablero/tu-chat";
 import { esperaVistoBueno } from "@/lib/tablero/delegar";
@@ -21,8 +21,12 @@ export function ListaChats({ abierta, alCerrar }: { abierta: boolean; alCerrar: 
   const { personas, chat, corto, yo, zona, hoy, ir, irAMensaje, miFoto, nombre, grupos } = useMundo();
   const [texto, setTexto] = useState("");
   const [recordar] = useGuardado(CLAVES_NUEVO.preguntas);
-  // En un grupo una pregunta puede no ser para mí.
-  const preguntas = recordar === "0" ? NINGUNA : preguntasSinContestar(chat.filter((m) => !grupos.grupo(m.otro)), yo);
+  // En un grupo, solo si me etiquetaron: las demás preguntas pueden no ser para mí.
+  const paraMi = (m: Movimiento) => {
+    const g = grupos.grupo(m.otro);
+    return !g || m.autor === yo || meEtiqueta(m, g, yo, nombre);
+  };
+  const preguntas = recordar === "0" ? NINGUNA : preguntasSinContestar(chat.filter(paraMi), yo);
   const q = llano(texto);
   const filas = renglones(personas, grupos.grupos, chat, grupos.lado.fijos).filter((r) => llano(r.nombre).includes(q));
   const mensajes = buscarMensajes(chat, texto);
@@ -37,11 +41,6 @@ export function ListaChats({ abierta, alCerrar }: { abierta: boolean; alCerrar: 
         {calma && enCalma(grupos.lado, new Date().getTime()) ? (
           <button type="button" className="n-x n-calma" aria-label={`No molestar, ${dichoHasta(calma, zona, hoy).toLowerCase()}. Quitar`} title={`No molestar, ${dichoHasta(calma, zona, hoy).toLowerCase()}. Toca para quitarlo`} onClick={() => grupos.calmar(null)}>
             <Icono i="mudo" />
-          </button>
-        ) : null}
-        {grupos.hay ? (
-          <button type="button" className="n-x n-nuevog" aria-label="Nuevo grupo" title="Nuevo grupo" onClick={() => ir({ k: "nuevo-grupo", id: "" })}>
-            <Icono i="mas" />
           </button>
         ) : null}
       </div>
@@ -87,6 +86,12 @@ export function ListaChats({ abierta, alCerrar }: { abierta: boolean; alCerrar: 
         })}
         {q && !filas.length && !mensajes.length ? <p className="n-nada">Nada con ese nombre</p> : null}
       </div>
+      {grupos.hay ? (
+        <button type="button" className="n-pied" onClick={() => ir({ k: "nuevo-grupo", id: "" })}>
+          <Icono i="equipo" />
+          <span>Nuevo grupo</span>
+        </button>
+      ) : null}
     </section>
   );
 }

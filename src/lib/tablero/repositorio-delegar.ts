@@ -130,6 +130,8 @@ export interface RepositorioGrupos {
   /** El id lo pone quien lo crea. */
   crear(g: Grupo): Promise<void>;
   nombrar(id: string, nombre: string): Promise<void>;
+  /** Sin foto, se la quita. */
+  ponerFoto(id: string, foto: string | null): Promise<void>;
   agregar(id: string, personas: string[]): Promise<void>;
   salir(id: string): Promise<void>;
   ponerLado(l: Lado): Promise<void>;
@@ -177,6 +179,10 @@ export function repositorioDelegarEnMemoria(
       crear: async (g) => {
         grupos = [...grupos, g];
         paso(g.id, { que: "creo" });
+      },
+      ponerFoto: async (id, foto) => {
+        cambiar(id, (g) => ({ ...g, foto }));
+        paso(id, { que: "foto" });
       },
       nombrar: async (id, nombre) => {
         cambiar(id, (g) => ({ ...g, nombre }));

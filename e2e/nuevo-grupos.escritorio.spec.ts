@@ -32,6 +32,7 @@ test("creo un grupo, escribo y su página enseña a su gente", async ({ page }) 
   await page.keyboard.press("Enter");
   await expect(fila(page, "Boda Mérida")).toBeVisible();
   await pagina(page).getByRole("button", { name: "Agregar personas" }).click();
+  await expect(pagina(page)).toContainText("Verán los últimos 30 días");
   await page.getByRole("checkbox", { name: "Diego Lara" }).click();
   await page.getByRole("button", { name: "Agregar", exact: true }).click();
   await expect(pagina(page).locator(".n-monos > span")).toHaveCount(4);
@@ -93,6 +94,56 @@ test("un mensaje se hace pendiente, y quien está en junta lo dice", async ({ pa
   await m.getByRole("button", { name: "Más del mensaje" }).click();
   await page.getByRole("menuitem", { name: "Hacer pendiente" }).click();
   await expect(page.locator(".n-crear").getByLabel("Título")).toHaveValue("Son 12, escojan 4");
+});
+
+test("si me etiquetan con una pregunta, el círculo se queda hasta que conteste", async ({ page }) => {
+  await abrir(page);
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  await expect(fila(page, "Hotel Casona").getByRole("img", { name: "Te etiquetaron" })).toHaveCount(0);
+  const falta = fila(page, "Hotel Casona").getByRole("img", { name: "Te preguntó algo" });
+  await expect(falta).toBeVisible();
+  await pagina(page).getByLabel("Escríbele al grupo").fill("Va, te los paso");
+  await page.keyboard.press("Enter");
+  await expect(falta).toHaveCount(0);
+});
+
+test("el grupo lleva foto si se le pone, y dice por qué cada quien está así", async ({ page }) => {
+  await abrir(page);
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  await pagina(page).locator(".n-quien button").click();
+  await expect(pagina(page).locator(".n-integra .n-cv", { hasText: "Diego Lara" })).toContainText("No está");
+  await expect(pagina(page).locator(".n-integra .n-cv", { hasText: "Luis Peña" })).toContainText(/En junta hasta las? /);
+  await expect(pagina(page).locator(".n-monos .mesa")).toHaveCount(1);
+  await pagina(page).getByLabel("Foto del grupo").setInputFiles("public/fondos/nuevo/mini-montana.jpg");
+  await expect(fila(page, "Hotel Casona").locator(".n-caras")).toHaveCount(0);
+  await pagina(page).getByRole("button", { name: "Cambiar o quitar la foto del grupo" }).click();
+  await page.getByRole("menuitem", { name: "Quitar foto" }).click();
+  await expect(fila(page, "Hotel Casona").locator(".n-caras")).toBeVisible();
+});
+
+test("el estado se lee solo con el cursor en los puntitos de la foto", async ({ page }) => {
+  await abrir(page);
+  const dice = page.locator(".n-dice");
+  await fila(page, "Ana Ríos").locator(".n-cv").hover();
+  await expect(dice).toHaveCount(0);
+  await fila(page, "Ana Ríos").locator(".n-senal").hover();
+  await expect(dice).toHaveText("Comiendo, regreso a las 3");
+  await page.mouse.move(700, 700);
+  await expect(dice).toHaveCount(0);
+});
+
+test("configuro mi avatar y mi estado dice hasta cuándo", async ({ page }) => {
+  await abrir(page);
+  await page.getByRole("button", { name: "Fondo y configuración" }).click();
+  await page.getByRole("menuitem", { name: "Configuración" }).click();
+  await page.getByRole("textbox", { name: "Estado" }).fill("Cerrando el año");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".n-aj-hasta")).toHaveText("Se quita hoy a medianoche");
+  await page.getByRole("radio", { name: "Una semana" }).click();
+  await expect(page.locator(".n-aj-hasta")).toHaveText(/^Se quita el \S+ \d+ de \S+$/);
+  await page.getByRole("tab", { name: "Extra" }).click();
+  await page.getByRole("radio", { name: "Lentes", exact: true }).click();
+  await expect(page.getByRole("radio", { name: "Lentes", exact: true })).toBeChecked();
 });
 
 test("sin fallas de accesibilidad en el grupo y su página", async ({ page }) => {

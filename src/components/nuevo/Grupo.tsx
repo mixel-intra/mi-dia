@@ -1,20 +1,23 @@
 "use client";
 
-// Los grupos (docs/02, sección 57): crear uno, su página y sus caras. Un grupo no lleva foto: se
-// reconoce por su gente.
+// Los grupos (docs/02, sección 57): crear uno, su página y sus caras. Sin foto,
+// se reconoce por su gente.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { archivosDelChat } from "@/lib/tablero/chats";
-import { enLista, LARGO_DE_GRUPO, nombreDelGrupo, type Grupo } from "@/lib/tablero/grupos";
+import { DIAS_DE_HISTORIAL, enLista, LARGO_DE_GRUPO, nombreDelGrupo, type Grupo } from "@/lib/tablero/grupos";
 import { leerMonito } from "@/lib/tablero/monito";
+import { recortarFoto } from "../tablero/Configuracion";
 import { Cara, Icono } from "./iconos";
 import { useMundo } from "./mundo";
+import { Menu } from "./Menu";
 import { Monito } from "./Monito";
 import { CabezaPanel } from "./Panel";
 
-/** Dos caras encimadas, sin la mía; en grande o en chico ocupan lo que una foto. */
+/** Su foto o dos caras encimadas, sin la mía; en grande o en chico ocupan lo que una foto. */
 export function CarasDeGrupo({ g }: { g: Grupo }) {
   const { nombre, yo, miFoto } = useMundo();
+  if (g.foto) return <Cara nombre={g.nombre} foto={g.foto} />;
   const otros = g.miembros.filter((id) => id !== yo);
   const dos = [...otros, yo].slice(0, 2);
   return (
@@ -74,6 +77,7 @@ export function PanelElegir({ g }: { g?: Grupo }) {
         {gente.length ? null : <p className="n-nada">Ya están todos</p>}
       </div>
       <div className="n-listo">
+        {g ? <p>Verán los últimos {DIAS_DE_HISTORIAL} días</p> : null}
         <button className="n-bt si" disabled={!listo}>
           {g ? "Agregar" : "Crear grupo"}
         </button>
@@ -83,7 +87,11 @@ export function PanelElegir({ g }: { g?: Grupo }) {
 }
 
 export function PanelGrupo({ g }: { g: Grupo }) {
-  const { yo, nombre, chat, gente, miMonito, miFoto, estaAqui, ocupado, ir, grupos, salirDelGrupo } = useMundo();
+  const { yo, nombre, chat, gente, miMonito, miFoto, estaAqui, ocupado, ir, grupos, salirDelGrupo, alError } = useMundo();
+  const [ancla, setAncla] = useState<HTMLElement | null>(null);
+  const archivo = useRef<HTMLInputElement>(null);
+  /** Por qué su monito está así. */
+  const porque = (id: string) => (id === yo && !ocupado(id) ? "En Mi día" : ocupado(id) || (estaAqui(id) ? "En Mi día" : "No está"));
   // En junta también está despierto.
   const aqui = (id: string) => id === yo || estaAqui(id) || ocupado(id) !== "";
   const suyos = chat.filter((m) => m.otro === g.id);
@@ -103,12 +111,53 @@ export function PanelGrupo({ g }: { g: Grupo }) {
       <div className="n-sc n-degrupo">
         <div className={`n-monos${todos ? " todos" : ""}`} style={{ "--n": g.miembros.length } as React.CSSProperties}>
           {g.miembros.map((id) => (
-            <span key={id} className={aqui(id) ? "" : "duerme"} title={`${id === yo ? "Tú" : nombre(id)}${aqui(id) ? "" : ", no está"}`}>
+            <span key={id} className={!aqui(id) ? "duerme" : ocupado(id) ? "mesa" : ""} title={`${id === yo ? "Tú" : nombre(id)}: ${porque(id).toLowerCase()}`}>
               {aqui(id) ? null : <small aria-hidden="true">z</small>}
-              <Monito de={leerMonito(id === yo ? miMonito : gente[id]?.monito, id)} px={g.miembros.length > 6 ? 3 : 4} dormido={!aqui(id)} />
+              {/^En junta/.test(ocupado(id)) ? <em aria-hidden="true" /> : null}
+              <Monito de={leerMonito(id === yo ? miMonito : gente[id]?.monito, id)} px={g.miembros.length > 6 ? 3 : 4} pose={!aqui(id) ? "duerme" : ocupado(id) ? "mesa" : "pie"} />
             </span>
           ))}
         </div>
+        <button
+          type="button"
+          className="n-gfoto"
+          aria-label={g.foto ? "Cambiar o quitar la foto del grupo" : "Poner foto al grupo"}
+          title={g.foto ? "Cambiar foto" : "Poner foto"}
+          aria-haspopup={g.foto ? "menu" : undefined}
+          onClick={(e) => {
+            const b = e.currentTarget;
+            if (g.foto) setAncla((x) => (x ? null : b));
+            else archivo.current?.click();
+          }}
+        >
+          <CarasDeGrupo g={g} />
+          <i>
+            <Icono i="camara" />
+          </i>
+        </button>
+        <input
+          ref={archivo}
+          type="file"
+          accept="image/*"
+          hidden
+          aria-label="Foto del grupo"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) recortarFoto(f).then((foto) => grupos.ponerFoto(g, foto), () => alError("No se pudo leer esa imagen."));
+          }}
+        />
+        {ancla ? (
+          <Menu
+            ancla={ancla}
+            nombre="Foto del grupo"
+            alCerrar={() => setAncla(null)}
+            opciones={[
+              { texto: "Cambiar foto", icono: <Icono i="camara" />, alElegir: () => archivo.current?.click() },
+              { texto: "Quitar foto", icono: <Icono i="basura" />, mal: true, alElegir: () => grupos.ponerFoto(g, null) },
+            ]}
+          />
+        ) : null}
         <input
           key={g.nombre}
           type="text"
@@ -136,12 +185,18 @@ export function PanelGrupo({ g }: { g: Grupo }) {
             id === yo ? (
               <div className="n-cv" key={id}>
                 <Cara nombre={nombre(yo)} foto={miFoto} />
-                <strong>Tú</strong>
+                <span>
+                  <strong>Tú</strong>
+                  <small className={ocupado(id) ? "j" : undefined}>{porque(id)}</small>
+                </span>
               </div>
             ) : (
               <button type="button" className="n-cv" key={id} onClick={() => ir({ k: "persona", id }, true)}>
                 <Cara nombre={nombre(id)} vivo />
-                <strong>{nombre(id)}</strong>
+                <span>
+                  <strong>{nombre(id)}</strong>
+                  <small className={ocupado(id) ? "j" : undefined}>{porque(id)}</small>
+                </span>
               </button>
             ),
           )}

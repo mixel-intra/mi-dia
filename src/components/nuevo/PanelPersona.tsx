@@ -131,7 +131,7 @@ export function PanelPersona({ otro }: { otro: string }) {
           ) : null}
           <button type="button" ref={cara} onClick={saludar}>
             <span className="sr-only">Saludar a {primero(quien)}</span>
-            <Cara nombre={quien} vivo />
+            <Cara nombre={quien} vivo sinEstado />
           </button>
         </div>
         <h2>{quien}</h2>

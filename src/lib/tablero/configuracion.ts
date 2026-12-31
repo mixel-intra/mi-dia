@@ -2,7 +2,8 @@
 
 import { enEspera } from "./delegar";
 import type { Enviado } from "./delegar";
-import { diasEntre } from "@/lib/tiempo/tiempo";
+import { diasEntre, sumarDias } from "@/lib/tiempo/tiempo";
+import { fechaLarga } from "./fechas";
 import { plegar } from "./reglas";
 import type { Etiqueta, Ficha } from "./tipos";
 
@@ -21,6 +22,8 @@ export interface Perfil {
   archiveDays: number;
   /** El color de los globos de mi chat (globos.ts); vacío = los de siempre. */
   bubbles: string;
+  /** El día en que puse mi estado; de ahí se cuenta. */
+  statusOn?: string | null;
   /** Mi monito de pixeles (monito.ts); sin él, el de siempre. */
   monito?: string;
 }
@@ -43,6 +46,13 @@ export function esDuracion(v: unknown): v is number {
 export function estadoVigente(texto: string | null, dias: number | null, desde: string | null, hoy: string): string {
   if (!texto) return "";
   return !dias || !desde || diasEntre(desde, hoy) < dias ? texto : "";
+}
+
+/** Hasta cuándo se queda, dicho con su día: «una semana» deja de decir algo al día siguiente. */
+export function cuandoSeQuita(dias: number, desde: string | null | undefined, hoy: string): string {
+  if (!dias || !desde) return "";
+  const fin = sumarDias(desde, dias);
+  return diasEntre(hoy, fin) <= 1 ? "Se quita hoy a medianoche" : `Se quita el ${fechaLarga(fin).replace(",", "")}`;
 }
 
 /** La pregunta cambia con el día. */

@@ -26,7 +26,8 @@ test("toco un mensaje, le pongo tema y nada se sale de la pantalla", async ({ pa
     expect(c.height).toBeGreaterThanOrEqual(42);
     expect(c.x + c.width).toBeLessThanOrEqual(390);
   }
-  await barra.getByRole("button", { name: "Poner tema" }).tap();
+  await barra.getByRole("button", { name: "Más de lo elegido" }).tap();
+  await page.getByRole("menuitem", { name: "Poner tema" }).tap();
   const temas = page.locator(".n-pop.temas");
   // El teclado no sale solo: taparía los temas.
   await expect(temas.getByRole("textbox")).not.toBeFocused();
@@ -38,7 +39,7 @@ test("toco un mensaje, le pongo tema y nada se sale de la pantalla", async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test("dejar presionada una foto la elige; tocarla la abre", async ({ page }) => {
+test("dejar presionada una foto da sus opciones; tocarla la abre", async ({ page }) => {
   await abrirMio(page);
   const foto = pagina(page).locator(".n-nota .n-img").last();
   await foto.scrollIntoViewIfNeeded();
@@ -47,6 +48,8 @@ test("dejar presionada una foto la elige; tocarla la abre", async ({ page }) => 
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c.x + 60, y: c.y + c.height / 2 }] });
   await page.waitForTimeout(650);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(page.getByRole("menuitem", { name: "Responder" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Elegir" }).tap();
   await expect(pagina(page).getByRole("toolbar", { name: "Lo elegido" })).toBeVisible();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await pagina(page).getByRole("button", { name: "Dejar de elegir" }).tap();

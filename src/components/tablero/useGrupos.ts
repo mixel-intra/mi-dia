@@ -87,6 +87,10 @@ export function useGrupos({ yo, repo, zona, nuevoId, avisar, recargarChat }: Opc
       setGrupos((l) => l.map((y) => (y.id === x.id ? { ...y, nombre } : y)));
       guardar((r) => r.nombrar(x.id, nombre), true);
     },
+    ponerFoto: (x: Grupo, foto: string | null) => {
+      setGrupos((l) => l.map((y) => (y.id === x.id ? { ...y, foto } : y)));
+      guardar((r) => r.ponerFoto(x.id, foto), true);
+    },
     agregar: (x: Grupo, personas: string[]) => {
       setGrupos((l) => l.map((y) => (y.id === x.id ? { ...y, miembros: [...y.miembros, ...personas] } : y)));
       guardar((r) => r.agregar(x.id, personas), true);

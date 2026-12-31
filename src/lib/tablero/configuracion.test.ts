@@ -22,7 +22,7 @@ import { estadoVigente, preguntaDelDia,
   textoDiaPerfil,
   textoDiasArchivo,
   textoSinResultados,
-  type DondeBuscar,
+  type DondeBuscar, cuandoSeQuita
 } from "./configuracion";
 import type { Enviado } from "./delegar";
 import { validarPerfil } from "./filas";
@@ -285,5 +285,14 @@ describe("atajos", () => {
   it("N, F, E, Mayús + flechas y Esc; ya no hay Q", () => {
     expect(ATAJOS.map(([t]) => t)).toEqual(["N", "F", "E", "Mayús + flechas", "Esc"]);
     expect(TEXTO_TECLADO).toBe("Teclado: N nuevo · F buscar · E cambia de vista · Mayús + flechas mueve.");
+  });
+});
+
+describe("hasta cuándo se queda mi estado", () => {
+  it("dice el día, no «una semana»", () => {
+    expect(cuandoSeQuita(1, "2026-12-31", "2026-12-31")).toBe("Se quita hoy a medianoche");
+    expect(cuandoSeQuita(7, "2026-12-31", "2027-01-02")).toBe("Se quita el jueves 7 de enero");
+    expect(cuandoSeQuita(7, "2026-12-31", "2027-01-06")).toBe("Se quita hoy a medianoche");
+    expect(cuandoSeQuita(0, "2026-12-31", "2026-12-31")).toBe("");
   });
 });
