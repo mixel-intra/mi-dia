@@ -1,5 +1,5 @@
 // La plática abierta al final, y editar o eliminar lo que escribí (docs/02, sección 46), contra /prueba?nuevo.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const panel = (page: Page) => page.locator(".n-panel");
 const burbuja = (page: Page, texto: string) => panel(page).locator(".n-g", { hasText: texto });
@@ -105,9 +105,16 @@ test("a los 15 minutos ya no se puede, y lo de la otra persona nunca", async ({ 
   await conAna(page);
   await page.clock.runFor(1000);
   await escribe(page, "Ya quedó dicho");
-  await expect(burbuja(page, "Ya quedó dicho").getByRole("button", { name: "Más del mensaje" })).toHaveCount(1);
+  const opciones = async (de: Locator) => {
+    await de.hover();
+    await de.getByRole("button", { name: "Más del mensaje" }).click();
+    const texto = await page.getByRole("menuitem").allTextContents();
+    await page.keyboard.press("Escape");
+    await page.clock.runFor(1000);
+    return texto;
+  };
+  expect(await opciones(burbuja(page, "Ya quedó dicho"))).toContain("Eliminar");
   await page.clock.fastForward(16 * 60_000);
-  await expect(burbuja(page, "Ya quedó dicho").getByRole("button", { name: "Más del mensaje" })).toHaveCount(0);
-  await expect(burbuja(page, "Ya quedó dicho").getByRole("button", { name: "Responder" })).toHaveCount(1);
-  await expect(panel(page).locator(".n-g:not(.yo)").getByRole("button", { name: "Más del mensaje" })).toHaveCount(0);
+  expect(await opciones(burbuja(page, "Ya quedó dicho"))).toEqual(["Destacar", "Hacer pendiente"]);
+  expect(await opciones(panel(page).locator(".n-g:not(.yo)", { hasText: "¿Te mando la liga?" }))).toEqual(["Destacar", "Hacer pendiente"]);
 });

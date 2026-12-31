@@ -6,13 +6,15 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
 import { archivosDelChat, citaDe, deADos, fotosJuntas, horaDe, partesDelChat, porTemas, puedoCambiar, seEdita, textoDeEvento, REACCIONES, ultimoVisto, type Mensajes, type Movimiento, type Reaccion } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
+import { textoDeHecho } from "@/lib/tablero/grupos";
 import { daGracias } from "@/lib/tablero/globos";
 import { duracionDeVoz } from "@/lib/tablero/delegar";
 import { useGrabadora, usePuedeGrabar, useReproductor } from "../tablero/NotaDeVoz";
 import { movimientoReducido } from "../tablero/useFlip";
-import { AquiSueltas, ArchivoEnMensaje, Bandeja, ConLigas, LigaEnMensaje, LigaPorEnviar, useBandeja, useLiga, useSoltar } from "./Adjuntos";
+import { AquiSueltas, ArchivoEnMensaje, Bandeja, LigaEnMensaje, LigaPorEnviar, useBandeja, useLiga, useSoltar } from "./Adjuntos";
+import { Dicho, useArrobas } from "./Arrobas";
 import { AreaTexto } from "./AreaTexto";
-import { Claude, Icono, type NombreIcono } from "./iconos";
+import { Cara, Claude, Icono, type NombreIcono } from "./iconos";
 import { Menu } from "./Menu";
 import { ElegirReaccion } from "./AccionesEnGrande";
 import { brillar } from "./brillitos";
@@ -122,7 +124,7 @@ interface PropsBurbujas {
 }
 
 export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregir, alBuscar }: PropsBurbujas) {
-  const { yo, zona, hoy, nombre, globos, porRevisar, recien, vistos, irAFicha, destacar, reaccionar, borrarMensaje } = useMundo();
+  const { yo, zona, hoy, nombre, corto, grupos, globos, porRevisar, recien, vistos, irAFicha, destacar, reaccionar, borrarMensaje, hacerPendiente } = useMundo();
   const visto = ultimoVisto(lista, yo, vistos);
   const caja = useRef<HTMLDivElement>(null);
   const [alLlegar] = useState(() => new Set(lista.map((m) => m.id)));
@@ -142,10 +144,11 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
       brillar(caja.current, m.id);
     }
   }, [lista, yo]);
-  const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento; conEstrella: boolean; soloCaras?: boolean } | null>(null);
+  const [menu, setMenu] = useState<{ ancla: HTMLElement; m: Movimiento; conResponder?: boolean; conCaras?: boolean; soloCaras?: boolean } | null>(null);
   const [viendo, setViendo] = useState<Archivo | null>(null);
   const seMovio = useRef(false);
-  const quien = primero(nombre(otro));
+  const quien = corto(otro);
+  const deGrupo = grupos.grupo(otro) !== null;
   const seguido = partesDelChat(lista, { yo, zona, hoy, porRevisar: conTitulo ? porRevisar : NADA, recien: conTitulo ? recien : null, juntar: conTitulo });
   const partes = conTitulo ? porTemas(seguido, nuevos) : seguido;
 
@@ -188,7 +191,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
     const largo = window.setTimeout(() => {
       seMovio.current = true;
       navigator.vibrate?.(8);
-      setMenu({ ancla: g, m, conEstrella: true });
+      setMenu({ ancla: g, m, conResponder: true, conCaras: true });
     }, 430);
     window.addEventListener("pointermove", mover);
     window.addEventListener("pointerup", fin);
@@ -211,7 +214,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
         data-m={m.id}
         onClick={conTitulo && m.fichaId ? () => !window.getSelection()?.toString() && irAFicha(m.fichaId!, true) : undefined}
       >
-        <span className="sr-only">{mio ? "Tú" : quien}: </span>
+        <span className="sr-only">{mio ? "Tú" : primero(nombre(m.autor))}: </span>
         {cita ? (
           <button
             type="button"
@@ -233,31 +236,15 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
         ) : dice ? (
           archivo || liga ? (
             <p>
-              <ConLigas texto={m.texto} />
+              <Dicho texto={m.texto} otro={m.otro} />
             </p>
           ) : (
-            <ConLigas texto={m.texto} />
+            <Dicho texto={m.texto} otro={m.otro} />
           )
         ) : null}
         {enCamino ? null : (
           <span className="n-acs" onClick={(e) => e.stopPropagation()}>
-            {/* Lo mío, mientras se puede cambiar: los tres puntos traen también «Responder». En la
-                cuadrícula de fotos traen todo. */}
-            {junta || puedoCambiar(m, yo, new Date().getTime()) ? (
-              <button
-                type="button"
-                className="n-fav rsp"
-                aria-label="Más del mensaje"
-                title="Más"
-                aria-haspopup="menu"
-                onClick={(e) => {
-                  const ancla = e.currentTarget;
-                  setMenu((a) => (a ? null : { ancla, m, conEstrella: junta }));
-                }}
-              >
-                <Icono i="puntos" />
-              </button>
-            ) : (
+            {junta ? null : (
               <button type="button" className="n-fav rsp" aria-label="Responder" title="Responder" onClick={() => alResponder(m)}>
                 <Icono i="regresa" />
               </button>
@@ -270,12 +257,26 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
               aria-haspopup="menu"
               onClick={(e) => {
                 const ancla = e.currentTarget;
-                setMenu((a) => (a ? null : { ancla, m, conEstrella: false, soloCaras: true }));
+                setMenu((a) => (a ? null : { ancla, m, soloCaras: true }));
               }}
             >
               <Icono i="cara" />
             </button>}
-            {junta && !m.destacado ? null : <Estrella m={m} alTocar={() => destacar(m)} />}
+            {/* Lo demás va aquí; en la cuadrícula de fotos, todo. */}
+            <button
+              type="button"
+              className="n-fav rsp"
+              aria-label="Más del mensaje"
+              title="Más"
+              aria-haspopup="menu"
+              onClick={(e) => {
+                const ancla = e.currentTarget;
+                setMenu((a) => (a ? null : { ancla, m, conResponder: junta, conCaras: junta }));
+              }}
+            >
+              <Icono i="puntos" />
+            </button>
+            {m.destacado ? <Estrella m={m} alTocar={() => destacar(m)} /> : null}
           </span>
         )}
         {m.reacciones ? <Reacciones m={m} nueva={reaccionAntes.get(m.id) !== JSON.stringify(m.reacciones)} /> : null}
@@ -327,6 +328,12 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
         if (p.tipo === "mensajes")
           return [
             partes[i - 1]?.tipo === "tema" ? <p className="n-vuelve" key={`g-${p.clave}`}>Chat general</p> : null,
+            deGrupo && !p.mio && !mismo(partes[i - 1], p) ? (
+              <p className="n-escribe" key={`de-${p.clave}`} aria-hidden="true">
+                <Cara nombre={nombre(p.mensajes[0].autor)} chica />
+                {primero(nombre(p.mensajes[0].autor))}
+              </p>
+            ) : null,
             deCorrido(p),
           ];
         if (p.tipo === "tema")
@@ -344,6 +351,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
               {p.partes.map(deCorrido)}
             </section>
           );
+        if (p.m.tipo === "grupo") return <p className="n-ev" key={p.clave}>{textoDeHecho(p.m, yo, nombre)}</p>;
         const dice = textoDeEvento(p.m, yo, nombre(otro));
         const hora = horaDe(p.m.at, zona);
         if (!conTitulo)
@@ -389,10 +397,10 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
         <Menu
           ancla={menu.ancla}
           nombre={menu.soloCaras ? "Reaccionar" : "Mensaje"}
-          caras
+          caras={menu.soloCaras || menu.conCaras}
           alCerrar={() => setMenu(null)}
           cabeza={
-            menu.soloCaras || menu.conEstrella ? (
+            menu.soloCaras || menu.conCaras ? (
               <ElegirReaccion
                 puesta={lista.find((x) => x.id === menu.m.id)?.reacciones?.[yo]}
                 alElegir={(r) => {
@@ -403,8 +411,10 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
             ) : undefined
           }
           opciones={menu.soloCaras ? [] : [
-            { texto: "Responder", alElegir: () => alResponder(menu.m) },
-            ...(menu.conEstrella ? [{ texto: menu.m.destacado ? "Quitar de destacados" : "Destacar", alElegir: () => destacar(menu.m) }] : []),
+            ...(menu.conResponder ? [{ texto: "Responder", alElegir: () => alResponder(menu.m) }] : []),
+            { texto: menu.m.destacado ? "Quitar de destacados" : "Destacar", alElegir: () => destacar(menu.m) },
+            // En la plática de una ficha ya hay pendiente.
+            ...(conTitulo && !menu.m.fichaId && seEdita(menu.m) ? [{ texto: "Hacer pendiente", alElegir: () => hacerPendiente(menu.m) }] : []),
             ...(puedoCambiar(menu.m, yo, new Date().getTime())
               ? [
                   ...(seEdita(menu.m) ? [{ texto: "Editar", alElegir: () => alCorregir(menu.m) }] : []),
@@ -417,6 +427,9 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder, alCorregi
     </div>
   );
 }
+
+/** Lo que sigue es de quien ya venía escribiendo: su nombre no se repite. */
+const mismo = (antes: ReturnType<typeof porTemas>[number] | undefined, p: Mensajes) => antes?.tipo === "mensajes" && antes.mensajes[0].autor === p.mensajes[0].autor;
 
 const NADA: ReadonlySet<string> = new Set();
 
@@ -580,6 +593,8 @@ interface PropsEscribir {
   soloTexto?: boolean;
   /** De varios renglones (mi chat). */
   varias?: boolean;
+  /** A quién se puede etiquetar con «@» (en un grupo). */
+  gente?: readonly string[];
   /** Cada vez que cambia, el campo toma el foco. */
   foco?: number;
   /** El mensaje que se corrige; lo que se estaba escribiendo espera. */
@@ -588,10 +603,11 @@ interface PropsEscribir {
   alMandar: (m: MensajePorMandar) => Promise<boolean> | void;
 }
 
-export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto, varias, foco = 0, corrige, alDejarDeCorregir, alMandar }: PropsEscribir) {
+export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto, varias, gente, foco = 0, corrige, alDejarDeCorregir, alMandar }: PropsEscribir) {
   const { yo, nombre, alError } = useMundo();
   const [texto, setTexto] = useState("");
   const campo = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const etiquetar = useArrobas(gente, texto, setTexto, campo);
   const puede = usePuedeGrabar();
   const grabadora = useGrabadora((nota) => void alMandar({ nota }), alError);
   const graba = grabadora.ms !== null;
@@ -709,6 +725,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
             void mandar();
           }}
         >
+          {etiquetar.lista}
           {soloTexto ? null : (
             <>
               <button type="button" className="n-clip" aria-label="Adjuntar archivo" title="Adjuntar" onClick={() => archivos.current?.click()}>
@@ -741,7 +758,17 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
               }}
             />
           ) : (
-            <input {...comun} type="text" enterKeyHint="send" onChange={(e) => setTexto(e.target.value)} />
+            <input
+              {...comun}
+              type="text"
+              enterKeyHint="send"
+              onChange={(e) => {
+                setTexto(e.target.value);
+                etiquetar.mover(e);
+              }}
+              onSelect={etiquetar.mover}
+              onKeyDown={etiquetar.tecla}
+            />
           )}
           {texto.trim() || bandeja.length ? (
             <button className="n-env" aria-label="Enviar" aria-disabled={preparando || undefined}>

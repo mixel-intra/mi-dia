@@ -1,0 +1,107 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { abrirTablero, aviso } from "./ayudas";
+
+// Grupos, chats fijos y no molestar (docs/02, sección 57).
+
+const lista = (page: Page) => page.getByRole("region", { name: "Chats" });
+const pagina = (page: Page) => page.locator(".n-pg:not([inert])");
+const fila = (page: Page, n: string) => lista(page).locator(".n-fila", { hasText: n });
+
+async function abrir(page: Page) {
+  await abrirTablero(page, "?nuevo&grupos");
+  await page.locator(".n-tres").click();
+}
+
+test("creo un grupo, escribo y su página enseña a su gente", async ({ page }) => {
+  await abrir(page);
+  await lista(page).getByRole("button", { name: "Nuevo grupo" }).click();
+  const crear = page.getByRole("button", { name: "Crear grupo" });
+  await page.getByRole("checkbox", { name: "Ana Ríos" }).click();
+  await expect(crear).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Luis Peña" }).click();
+  await page.getByLabel("Nombre del grupo").fill("Boda");
+  await crear.click();
+  await expect(pagina(page)).toContainText("Creaste el grupo");
+  await pagina(page).getByLabel("Escríbele al grupo").fill("Hola");
+  await page.keyboard.press("Enter");
+  await expect(fila(page, "Boda")).toContainText("Tú: Hola");
+  await pagina(page).locator(".n-quien button").click();
+  await expect(pagina(page).locator(".n-monos > span")).toHaveCount(3);
+  await pagina(page).getByLabel("Nombre del grupo").fill("Boda Mérida");
+  await page.keyboard.press("Enter");
+  await expect(fila(page, "Boda Mérida")).toBeVisible();
+  await pagina(page).getByRole("button", { name: "Agregar personas" }).click();
+  await page.getByRole("checkbox", { name: "Diego Lara" }).click();
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  await expect(pagina(page).locator(".n-monos > span")).toHaveCount(4);
+  await pagina(page).getByRole("button", { name: "Salir del grupo" }).click();
+  await expect(fila(page, "Boda Mérida")).toHaveCount(0);
+  await aviso(page).getByRole("button", { name: "Deshacer" }).click();
+  await expect(fila(page, "Boda Mérida")).toBeVisible();
+});
+
+test("etiqueto con @ y el nombre queda resaltado", async ({ page }) => {
+  await abrir(page);
+  await expect(fila(page, "Hotel Casona").getByRole("img", { name: "Te etiquetaron" })).toBeVisible();
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  await expect(pagina(page).locator(".n-arroba.mia")).toHaveText("@Eyder");
+  const campo = pagina(page).getByLabel("Escríbele al grupo");
+  await campo.pressSequentially("Va @di");
+  await expect(page.getByRole("option")).toHaveText(["DLDiego Lara"]);
+  await page.keyboard.press("Enter");
+  await campo.pressSequentially("te los paso");
+  await expect(campo).toHaveValue("Va @Diego te los paso");
+  await page.keyboard.press("Enter");
+  await expect(pagina(page).locator(".n-g.yo .n-arroba").last()).toHaveText("@Diego");
+});
+
+test("fijar y silenciar; lo silenciado no suma, salvo que me etiqueten", async ({ page }) => {
+  await abrir(page);
+  const numero = page.locator(".n-tres .n-num");
+  const antes = Number(await numero.textContent());
+  const poner = async (n: string, que: string) => {
+    await fila(page, n).hover();
+    await fila(page, n).getByRole("button", { name: `Fijar o silenciar a ${n}` }).click();
+    await page.getByRole("menuitem", { name: que }).click();
+  };
+  await poner("Hotel Casona", "Silenciar");
+  await expect(numero).toHaveText(String(antes));
+  await poner("Ana Ríos", "Silenciar");
+  await expect.poll(async () => Number(await numero.textContent())).toBeLessThan(antes);
+  await poner("Sofía Méndez", "Fijar arriba");
+  await expect(lista(page).locator(".n-fila").nth(1)).toContainText("Sofía Méndez");
+});
+
+test("no molestar vive en lo mío y se quita con un clic", async ({ page }) => {
+  await abrir(page);
+  await lista(page).getByRole("button", { name: "Ver lo mío" }).click();
+  await lista(page).getByRole("button", { name: "No molestar", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Hasta mañana" }).click();
+  await expect(lista(page).locator(".n-tm", { hasText: "No molestar" })).toContainText("Hasta mañana");
+  const quitar = lista(page).getByRole("button", { name: "No molestar, hasta mañana. Quitar" });
+  await quitar.click();
+  await expect(quitar).toHaveCount(0);
+});
+
+test("un mensaje se hace pendiente, y quien está en junta lo dice", async ({ page }) => {
+  await abrir(page);
+  await expect(fila(page, "Luis Peña").getByRole("img", { name: /^En junta hasta/ })).toBeVisible();
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  const m = pagina(page).locator(".n-g", { hasText: "Son 12" });
+  await m.hover();
+  await m.getByRole("button", { name: "Más del mensaje" }).click();
+  await page.getByRole("menuitem", { name: "Hacer pendiente" }).click();
+  await expect(page.locator(".n-crear").getByLabel("Título")).toHaveValue("Son 12, escojan 4");
+});
+
+test("sin fallas de accesibilidad en el grupo y su página", async ({ page }) => {
+  await abrir(page);
+  await fila(page, "Hotel Casona").locator(".n-cv").click();
+  await page.waitForTimeout(600);
+  const revisar = async () => expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
+  await revisar();
+  await pagina(page).locator(".n-quien button").click();
+  await page.waitForTimeout(600);
+  await revisar();
+});

@@ -141,6 +141,8 @@ interface Props {
   notificaciones?: Notificaciones;
   /** Mis calendarios conectados. Si no se pueden conectar, no hay sección. */
   calendario?: CalendarioMundo;
+  /** Mi id, para enseñar mi monito; sin él no se ofrece. */
+  conMonito?: string;
   /** Sección con la que se abre; sin valor: Perfil en escritorio, la lista en el teléfono. */
   seccionInicial?: SeccionConfig;
   nombre: string;
@@ -176,6 +178,7 @@ export function Configuracion({
   tema = "claro",
   notificaciones,
   calendario,
+  conMonito,
   seccionInicial,
   nombre,
   perfil,
@@ -325,7 +328,7 @@ export function Configuracion({
             {seccion === "chat" ? <AjusteChat perfil={perfil} alPerfil={alPerfil} tema={tema} /> : null}
             {seccion === "notif" && notificaciones ? <AjusteAvisos {...notificaciones} /> : null}
             {seccion === "cal" && calendario ? <AjusteCalendario {...calendario} /> : null}
-            {seccion === "me" && nuevo ? <AjustePerfil nombre={nombre} perfil={perfil} alPerfil={alPerfil} hoy={hoy} foto={foto} /> : null}
+            {seccion === "me" && nuevo ? <AjustePerfil nombre={nombre} perfil={perfil} alPerfil={alPerfil} hoy={hoy} foto={foto} conMonito={conMonito} /> : null}
             {seccion === "me" && !nuevo ? (
               <div className="pane">
                 <div className="pf-hero">

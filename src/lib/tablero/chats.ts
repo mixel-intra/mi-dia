@@ -4,12 +4,14 @@
 import { diaLocal, diasEntre, diaYMes } from "@/lib/tiempo/tiempo";
 import { esFoto, textoDeArchivo, type Archivo, type Liga } from "./adjuntos";
 import { esperaVistoBueno, type Enviado, type PendienteEnviado } from "./delegar";
+import type { HechoDeGrupo } from "./grupos";
 import type { Persona } from "./tipos";
 
 /** Un mensaje, o algo que pasó con una ficha entre los dos. */
 export interface Movimiento {
   id: string;
-  tipo: "mensaje" | "urge" | "pide" | "fin" | "ok" | "falta";
+  tipo: "mensaje" | "urge" | "pide" | "fin" | "ok" | "falta" | "grupo";
+  /** La persona o el grupo con quien es el chat. */
   otro: string;
   autor: string;
   fichaId: string | null;
@@ -36,6 +38,8 @@ export interface Movimiento {
   tema?: string | null;
   pendiente?: string | null;
   palomeados?: readonly number[];
+  /** De un grupo: lo que pasó, si no es un mensaje (grupos.ts). */
+  hecho?: HechoDeGrupo;
 }
 
 /** Las reacciones (docs/02, sección 48). La base acepta estas y ninguna más. */
@@ -66,6 +70,7 @@ export interface DatosDePersona {
   puesto: string;
   estado: string;
   correo: string;
+  monito?: string;
 }
 
 export const MOVIMIENTO_VACIO: Omit<Movimiento, "id" | "tipo" | "otro" | "autor" | "at"> = {
@@ -242,7 +247,7 @@ export function partesDelChat(
     const hora = cierra ? horaDe(m.at, o.zona) : null;
     const previa = partes.at(-1);
     const juntas = o.juntar !== false && m.fichaId !== null;
-    if (previa?.tipo === "mensajes" && previa.fichaId === m.fichaId && previa.mio === mio && (juntas || (soloFoto(m) && soloFoto(previa.mensajes[0])))) {
+    if (previa?.tipo === "mensajes" && previa.fichaId === m.fichaId && previa.mensajes[0].autor === m.autor && (juntas || (soloFoto(m) && soloFoto(previa.mensajes[0])))) {
       previa.mensajes.push(m);
       previa.hora = hora;
       return;

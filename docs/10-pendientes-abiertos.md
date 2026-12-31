@@ -95,6 +95,8 @@ Están implementados en el prototipo; revísalos.
 - **«Visto» en los chats (27 dic).** El chat nuevo no lo trae (decisión 212). Falta ver si lo extrañan.
 - **Nombre (27 dic).** Se propuso «Tino» en lugar de «Mi día». Sin decidir, y sin revisar marca ni dominio.
 - **Pedir visto bueno (27 dic).** Ya no está en el diseño nuevo; sigue en el publicado y en la base (`pedir_visto_bueno`). Se quita cuando el nuevo lo reemplace.
+- **Dónde sale el estado (31 dic).** Al abrir el chat, bajo el nombre o como señal en la foto. Falta que Eyder elija.
+- **Robots en grupos (31 dic).** La idea es que un robot sea un integrante más, en silencio. Después de los grupos.
 
 ## E. Estratégico (no bloquea, pero conviene tenerlo presente)
 

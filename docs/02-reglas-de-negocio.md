@@ -1135,3 +1135,24 @@ Casos de prueba (`fin-de-ano.test.ts`, `e2e/nuevo-fin-de-ano.*.spec.ts`):
 - El 30 de diciembre no hay nada; el 31 y hasta el 3 de enero, sí; el 4 ya no.
 - Lo prendo en el inicio y cierro → estoy en el tablero, con el número arriba. Recargo → sigue.
 - Entro el 2 de enero sin haberlo visto → me espera, y dice «en 2026» en vez de «este año».
+
+## 57. Grupos, chats fijos y no molestar (31 dic 2026, decisiones 287 a 292)
+
+En muestra: los grupos, lo fijo, el silencio, «En junta» y el monito viven solo en `/prueba`; falta la base.
+
+- **Grupos.** Se crean con el «+» de Chats: eliges a dos personas o más y le pones nombre; sin nombre, se llama como su gente. No llevan foto: se ven dos caras encimadas. Cada mensaje dice de quién es. No hay encuestas ni listas.
+- La página del grupo se abre al tocar su nombre: los monitos de cada quien (dormido si no está), el nombre que se cambia ahí mismo, su gente, agregar y salir, que se puede deshacer.
+- **Etiquetar.** Con «@» sale la gente del grupo. A quien etiquetan le aparece «@» en la lista y le cuenta aunque tenga el grupo en silencio.
+- **Fijar y silenciar** se hacen desde la lista, en los tres puntos o dejando presionado. Lo fijo va arriba. Lo silenciado no suma al número.
+- **Lo mío.** La flecha de «Tú» trae Destacados, No molestar y mis temas. No molestar es por 1 hora, 3 horas o hasta mañana a las 8, y se quita con un clic.
+- **El punto de cada quien:** verde, está en Mi día; rojo, está en junta o en un rato que apartó; sin punto, no está. Dice hasta qué hora, nunca de qué es la junta.
+- **Hacer pendiente:** cualquier mensaje se vuelve pendiente desde sus tres puntos, para mí o para otra persona.
+- **Tu monito** se cambia en Configuración, en Perfil: peinado, pelo, piel y ropa.
+- **El estado** se queda hoy, una semana o hasta que lo quite.
+- En el teléfono se empieza por la columna Hoy, y en el calendario el «+» se esconde con el menú abierto.
+
+Casos de prueba (`grupos.test.ts`, `e2e/nuevo-grupos.escritorio.spec.ts`):
+- Dos personas de nombre Ana en el grupo → se etiquetan con nombre completo. «correo@Ana.mx» no etiqueta.
+- Silencio un grupo donde me etiquetaron → sigue contando. Silencio un chat sin etiqueta → deja de contar.
+- «Hasta mañana» a las 12:10 del 31 → termina el 1 a las 8 de mi zona.
+- Una junta de todo el día o que marqué como disponible → no me pone en rojo.

@@ -55,13 +55,13 @@ test("el estado: al escribirlo pregunta cuánto lo dejo, y empieza en Hoy", asyn
   await d.getByLabel("Estado", { exact: true }).fill("Cerrando la propuesta");
   await expect(d.locator(".n-globo")).toHaveText("Cerrando la propuesta");
   await expect(d.getByRole("radio", { name: "Hoy" })).toBeChecked();
-  await d.getByRole("radio", { name: "1 semana" }).click();
-  await expect(d.getByRole("radio", { name: "1 semana" })).toBeChecked();
+  await d.getByRole("radio", { name: "Una semana" }).click();
+  await expect(d.getByRole("radio", { name: "Una semana" })).toBeChecked();
   await axe(page);
   await page.keyboard.press("Escape");
   await configurar(page);
   await expect(d.getByLabel("Estado", { exact: true })).toHaveValue("Cerrando la propuesta");
-  await expect(d.getByRole("radio", { name: "1 semana" })).toBeChecked();
+  await expect(d.getByRole("radio", { name: "Una semana" })).toBeChecked();
 });
 
 test("termino lo último de Hoy y se duerme en la columna vacía", async ({ page }) => {

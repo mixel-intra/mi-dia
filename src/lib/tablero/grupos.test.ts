@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { ocupadoAhora, type Bloque, type Evento } from "./calendario";
+import { MOVIMIENTO_VACIO, partesDelChat, type Movimiento } from "./chats";
+import { arrobas, dichoHasta, dichoOcupado, enCalma, enLista, hastaCuando, lineaDeGrupo, meEtiqueta, nombreDelGrupo, partirArrobas, renglones, SIN_LADO, textoDeHecho } from "./grupos";
+import { cuadros, escribirMonito, leerMonito, siguienteDe } from "./monito";
+import type { Persona } from "./tipos";
+
+const NOMBRES: Record<string, string> = { yo: "Eyder", ana: "Ana Ríos", luis: "Luis Peña", ana2: "Ana Soto" };
+const nombre = (id: string) => NOMBRES[id] ?? "";
+const m = (d: Partial<Movimiento>): Movimiento => ({ ...MOVIMIENTO_VACIO, id: "m", tipo: "mensaje", otro: "g", autor: "ana", texto: "", at: "2026-12-31T15:00:00Z", ...d });
+const g = { id: "g", nombre: "Hotel", miembros: ["ana", "luis", "yo"] };
+
+describe("grupos (sección 57)", () => {
+  it("sin nombre, se llama como su gente", () => {
+    expect(nombreDelGrupo("  Hotel   Casona ", [])).toBe("Hotel Casona");
+    expect(nombreDelGrupo(" ", ["Ana Ríos", "Luis Peña", "Sofía M"])).toBe("Ana, Luis y Sofía");
+    expect(enLista(["Luis", "Inés"])).toBe("Luis e Inés");
+  });
+  it("dice lo que pasó y quién escribió", () => {
+    expect(textoDeHecho(m({ hecho: { que: "creo" }, autor: "yo" }), "yo", nombre)).toBe("Creaste el grupo");
+    expect(textoDeHecho(m({ hecho: { que: "agrego", a: ["yo"] } }), "yo", nombre)).toBe("Ana te agregó");
+    expect(textoDeHecho(m({ hecho: { que: "agrego", a: ["luis", "yo"] } }), "yo", nombre)).toBe("Ana agregó a Luis y ti");
+    expect(lineaDeGrupo(m({ texto: "Va" }), "yo", nombre)).toBe("Ana: Va");
+    expect(lineaDeGrupo(m({ texto: "Va", autor: "yo" }), "yo", nombre)).toBe("Tú: Va");
+  });
+  it("lo de dos personas seguidas no se junta", () => {
+    const partes = partesDelChat([m({ id: "1", texto: "a" }), m({ id: "2", texto: "b", autor: "luis" })], { yo: "yo", zona: "UTC", hoy: "2026-12-31", porRevisar: new Set() });
+    expect(partes.filter((p) => p.tipo === "mensajes")).toHaveLength(2);
+  });
+  it("lo fijo va arriba, en el orden en que se fijó; lo demás, por lo más reciente", () => {
+    const p = ["ana", "luis"].map((id) => ({ id, name: nombre(id) }) as Persona);
+    const chat = [m({ id: "1", otro: "ana", at: "2026-12-30T10:00:00Z" }), m({ id: "2", otro: "g" })];
+    expect(renglones(p, [g], chat, []).map((r) => r.id)).toEqual(["g", "ana", "luis"]);
+    expect(renglones(p, [g], chat, ["luis", "ana"]).map((r) => r.id)).toEqual(["luis", "ana", "g"]);
+  });
+});
+
+describe("etiquetar con «@»", () => {
+  it("con dos del mismo nombre, se etiqueta con el completo", () => {
+    expect(arrobas(["ana", "luis"], nombre).map((x) => x.dice)).toEqual(["@Ana", "@Luis"]);
+    expect(arrobas(["ana", "ana2"], nombre).map((x) => x.dice)).toEqual(["@Ana Ríos", "@Ana Soto"]);
+  });
+  it("solo cuenta el nombre completo y separado", () => {
+    const de = arrobas(["ana", "luis"], nombre);
+    expect(partirArrobas("Oye @Ana, ¿va?", de)).toEqual([{ texto: "Oye " }, { texto: "@Ana", id: "ana" }, { texto: ", ¿va?" }]);
+    expect(partirArrobas("@Anaís y correo@Ana.mx", de).some((x) => x.id)).toBe(false);
+  });
+  it("me etiqueta otra persona, no yo", () => {
+    expect(meEtiqueta(m({ texto: "@Eyder ¿los tienes?" }), g, "yo", nombre)).toBe(true);
+    expect(meEtiqueta(m({ texto: "@Eyder", autor: "yo" }), g, "yo", nombre)).toBe(false);
+    expect(meEtiqueta(m({ texto: "@Luis" }), g, "yo", nombre)).toBe(false);
+  });
+});
+
+describe("no molestar", () => {
+  const ahora = new Date("2026-12-31T18:10:00Z");
+  it("una hora, tres horas o mañana a las 8 de mi zona", () => {
+    expect(hastaCuando("1h", ahora, "America/Mexico_City")).toBe("2026-12-31T19:10:00.000Z");
+    expect(hastaCuando("manana", ahora, "America/Mexico_City")).toBe("2027-01-01T14:00:00.000Z");
+    expect(hastaCuando("manana", ahora, "Asia/Tokyo")).toBe("2027-01-01T23:00:00.000Z");
+    expect(hastaCuando("manana", ahora, "America/Los_Angeles")).toBe("2027-01-01T16:00:00.000Z");
+  });
+  it("se acaba solo y dice hasta cuándo", () => {
+    const l = { ...SIN_LADO, calmaHasta: "2026-12-31T19:10:00Z" };
+    expect(enCalma(l, ahora.getTime())).toBe(true);
+    expect(enCalma(l, Date.parse("2026-12-31T19:10:00Z"))).toBe(false);
+    expect(dichoHasta("2026-12-31T19:10:00Z", "America/Mexico_City", "2026-12-31")).toBe("Hasta las 13:10");
+    expect(dichoHasta("2027-01-01T14:00:00Z", "America/Mexico_City", "2026-12-31")).toBe("Hasta mañana");
+  });
+});
+
+describe("en junta", () => {
+  const e = (d: Partial<Evento>) => ({ id: "e", dia: "2026-12-31", de: 600, a: 660, titulo: "X", libre: false, todo: false, ...d }) as Evento;
+  const b = (de: number, a: number) => ({ id: "b", dia: "2026-12-31", de, a, fichaId: "f" }) as Bloque;
+  it("la junta de ahora; ni la de otro rato, ni la de todo el día, ni lo disponible", () => {
+    expect(ocupadoAhora([e({})], [], "2026-12-31", 630)).toEqual({ que: "junta", hasta: 660 });
+    expect(ocupadoAhora([e({})], [], "2026-12-31", 660)).toBeNull();
+    expect(ocupadoAhora([e({ todo: true }), e({ libre: true })], [], "2026-12-31", 630)).toBeNull();
+  });
+  it("lo que aparté también, y manda lo que termina después", () => {
+    expect(ocupadoAhora([], [b(600, 690)], "2026-12-31", 630)).toEqual({ que: "solo", hasta: 690 });
+    expect(ocupadoAhora([e({}), e({ a: 700 })], [], "2026-12-31", 630)?.hasta).toBe(700);
+  });
+  it("se dice sin el nombre de la junta", () => {
+    expect(dichoOcupado({ que: "junta", hasta: "2026-12-31T17:30:00Z" }, "America/Mexico_City")).toBe("En junta hasta las 11:30");
+    expect(dichoOcupado({ que: "solo", hasta: "2026-12-31T07:30:00Z" }, "America/Mexico_City")).toBe("Concentrado hasta la 1:30");
+  });
+});
+
+describe("tu monito", () => {
+  it("sale siempre igual del id, y lo que elijo manda", () => {
+    expect(leerMonito(null, "ana")).toEqual(leerMonito("", "ana"));
+    expect(leerMonito("1-2-3-4", "ana")).toEqual([1, 2, 3, 4]);
+    expect(leerMonito("9-0-0-0", "ana")).toEqual(leerMonito(null, "ana"));
+    expect(escribirMonito(siguienteDe([4, 0, 0, 0], 0))).toBe("0-0-0-0");
+  });
+  it("cabe en su cuadro, despierto y dormido", () => {
+    for (let p = 0; p < 5; p++) for (const d of [true, false]) for (const c of cuadros([p, 0, 0, 0], d)) expect(c.x < 10 && c.y < 15).toBe(true);
+  });
+});

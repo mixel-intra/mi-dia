@@ -1,6 +1,7 @@
 // Dónde se guarda lo de delegar. Igual que RepositorioTablero: la interfaz no sabe de Supabase.
 // En memoria simula a las demás personas para /prueba y las pruebas; nada sale de la página.
 
+import type { Grupo, Lado, Ocupado } from "./grupos";
 import type { Agenda, Bloque } from "./calendario";
 import { agendaDePrueba } from "./juntas-de-prueba";
 import type { Horario } from "@/lib/notificaciones/horario";
@@ -89,6 +90,7 @@ export interface RepositorioDelegar {
   /** `null`: a cualquier hora. */
   miHorario(): Promise<Horario | null>;
   ponerHorario(horario: Horario | null): Promise<void>;
+  grupos?: RepositorioGrupos;
   escribirle(otro: string, m: MensajeNuevo): Promise<{ id: string; at: string }>;
   /** Con ficha, solo lo de esa ficha; sin ella, todo el chat con esa persona. */
   leerChat(otro: string, fichaId?: string | null): Promise<void>;
@@ -122,6 +124,19 @@ interface Envio {
 }
 
 /** En memoria: la pantalla le cuenta qué fichas hay, para el título y el remitente de las recibidas. */
+/** Grupos, chats fijos y silencio (docs/02, sección 57). Donde no están, no se ofrecen. */
+export interface RepositorioGrupos {
+  leer(): Promise<{ grupos: Grupo[]; lado: Lado }>;
+  /** El id lo pone quien lo crea. */
+  crear(g: Grupo): Promise<void>;
+  nombrar(id: string, nombre: string): Promise<void>;
+  agregar(id: string, personas: string[]): Promise<void>;
+  salir(id: string): Promise<void>;
+  ponerLado(l: Lado): Promise<void>;
+  /** Quién está en junta o apartó este rato. */
+  ocupados(): Promise<Record<string, Ocupado>>;
+}
+
 export interface RepositorioDelegarEnMemoria extends RepositorioDelegar {
   conFichas(fichas: readonly Ficha[]): void;
   /** La otra persona me escribe, desde su Mi día. */
@@ -138,6 +153,7 @@ export function repositorioDelegarEnMemoria(
   gente: Record<string, DatosDePersona> = {},
   temasIniciales: readonly Tema[] = [],
   calendario: "sin" | "conectada" | "falla" = "sin",
+  social: { grupos: Grupo[]; lado: Lado; ocupados: Record<string, Ocupado> } | null = null,
 ): RepositorioDelegarEnMemoria {
   let avisos = [...avisosIniciales];
   let horario: Horario | null = null;
@@ -150,6 +166,35 @@ export function repositorioDelegarEnMemoria(
   );
   const recibidas = new Map(Object.entries(recibidasIniciales).map(([id, r]) => [id, { ...r, mensajes: [...r.mensajes] }]));
   const directos = [...directosIniciales];
+  const deGrupos = (s: NonNullable<typeof social>): RepositorioGrupos => {
+    let { grupos, lado } = s;
+    const paso = (otro: string, hecho: Movimiento["hecho"]) => directos.push({ ...MOVIMIENTO_VACIO, id: `g-${++siguiente}`, tipo: "grupo", otro, autor: yo, at: ahora(), hecho });
+    const cambiar = (id: string, c: (g: Grupo) => Grupo) => {
+      grupos = grupos.map((g) => (g.id === id ? c(g) : g));
+    };
+    return {
+      leer: async () => ({ grupos, lado }),
+      crear: async (g) => {
+        grupos = [...grupos, g];
+        paso(g.id, { que: "creo" });
+      },
+      nombrar: async (id, nombre) => {
+        cambiar(id, (g) => ({ ...g, nombre }));
+        paso(id, { que: "nombre", nombre });
+      },
+      agregar: async (id, a) => {
+        cambiar(id, (g) => ({ ...g, miembros: [...new Set([...g.miembros, ...a])] }));
+        paso(id, { que: "agrego", a });
+      },
+      salir: async (id) => {
+        grupos = grupos.filter((g) => g.id !== id);
+      },
+      ponerLado: async (l) => {
+        lado = l;
+      },
+      ocupados: async () => s.ocupados,
+    };
+  };
   let temas = [...temasIniciales];
   let apartados: Bloque[] = [];
   const sinCuentas = new Set<string>();
@@ -222,6 +267,7 @@ export function repositorioDelegarEnMemoria(
 
 
   return {
+    ...(social ? { grupos: deGrupos(social) } : {}),
     async enviar(ficha, para, vistoBueno = false) {
       if (ficha.sentBy) throw new Error("Una ficha recibida no se puede reenviar");
       if (para === yo) throw new Error("Esa persona no es de tu equipo");

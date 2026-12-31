@@ -14,7 +14,7 @@ async function abrirMio(page: Page) {
   await page.locator(".n-tres").click();
   await lista(page).locator(".n-cv").click();
   await expect(nota(page, "Preguntar precio de la terraza")).toBeVisible();
-  await lista(page).getByRole("button", { name: "Ver mis temas" }).click();
+  await lista(page).getByRole("button", { name: "Ver lo mío" }).click();
 }
 
 test("me escribo; varios renglones son una lista que se palomea", async ({ page }) => {
@@ -103,7 +103,7 @@ test("busco un tema en la lista, lo abro, le cambio el nombre y lo elimino sin p
   await abrirMio(page);
   const buscar = lista(page).getByRole("textbox", { name: "Buscar o crear tema" });
   await buscar.fill("cas");
-  await expect(lista(page).locator(".n-tm")).toHaveText([/Casa/, /Crear tema «cas»/]);
+  await expect(lista(page).locator(".n-tms .n-tm")).toHaveText([/Casa/, /Crear tema «cas»/]);
   await buscar.press("Enter");
   await expect(nota(page, "El plomero viene el viernes")).toBeVisible();
   await expect(nota(page, "Preguntar precio")).toHaveCount(0);
@@ -128,7 +128,7 @@ test("busco un tema en la lista, lo abro, le cambio el nombre y lo elimino sin p
 test("arrastro un mensaje a un tema", async ({ page }) => {
   await abrirMio(page);
   // Aunque estén recogidos: se abren al llegar con el mensaje.
-  await lista(page).getByRole("button", { name: "Cerrar mis temas" }).click();
+  await lista(page).getByRole("button", { name: "Cerrar lo mío" }).click();
   const ventas = lista(page).locator(".n-tm", { hasText: "Ventas" });
   await nota(page, "Preguntar precio").locator(".n-g").hover();
   await page.mouse.down();
@@ -173,7 +173,7 @@ test("mis temas siempre entran recogidos, aunque los haya dejado abiertos", asyn
   await expect(lista(page).getByPlaceholder("Buscar tema")).toBeVisible();
   await page.reload();
   await page.locator(".n-tres").click();
-  await expect(lista(page).getByRole("button", { name: "Ver mis temas" })).toHaveAttribute("aria-expanded", "false");
+  await expect(lista(page).getByRole("button", { name: "Ver lo mío" })).toHaveAttribute("aria-expanded", "false");
   await expect(lista(page).getByPlaceholder("Buscar tema")).toBeHidden();
 });
 
@@ -219,7 +219,7 @@ test("la flecha de Chats va en la orilla derecha; la de mis temas, arriba o abaj
     expect(c.x + c.width - b.x - b.width).toBeGreaterThanOrEqual(0);
   }).toPass();
   await expect.poll(giro).toBe(-1);
-  await lista(page).getByRole("button", { name: "Ver mis temas" }).click();
+  await lista(page).getByRole("button", { name: "Ver lo mío" }).click();
   await expect.poll(giro).toBe(1);
   await lista(page).locator(".n-cv").click();
   await expect(nota(page, "Preguntar precio de la terraza").locator(".n-h")).toHaveText(/^\d{1,2}:\d{2}$/);

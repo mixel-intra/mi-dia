@@ -19,7 +19,8 @@ test("se entra deslizando, se crea con el «+» de abajo y la ficha es la pantal
   const d = page.locator("dialog.n-crear");
   await d.getByLabel("Título").fill("Llamar al hotel");
   await d.getByRole("button", { name: "Agregar" }).tap();
-  await expect(aviso(page)).toContainText("Agregado a Por hacer");
+  // En el teléfono se empieza por Hoy, y lo nuevo cae en la columna a la vista.
+  await expect(aviso(page)).toContainText("Agregado a Hoy");
   await expect(ficha(page, "Llamar al hotel")).toBeInViewport();
   await ficha(page, "Llamar al hotel").tap();
   const panel = page.locator(".n-panel");

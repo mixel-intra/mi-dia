@@ -315,6 +315,12 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 284 | **(30 dic) En la compu, la flecha de Chats va en la orilla derecha de la columna; la de mis temas apunta arriba o abajo, nunca de lado.** Cambia la 220 solo ahí. | Eyder: las dos de lado competían, y la de mis temas parecía que abría otra columna. |
 | 285 | **(31 dic) Fin de año: se prende al picarlo, no a la medianoche, y queda el año nuevo, no un contador.** Sale para todos, del 31 de diciembre al 3 de enero. Los fuegos del fondo dejan de salir sobre las fichas (cambia la 260 en eso). | Eyder: nadie va a estar conectado a las doce. No dice cuántos pendientes hiciste porque Mi día es nuevo. |
 | 286 | **(30 dic) La ventana deja aire a los lados: 28 px hasta 1500 de pantalla, 112 a 1800 y 209 a 3008.** Corrige la 261, que la llevaba a 28 px de la orilla en cualquier pantalla. | Lo pidió Mixel al verlo en su laptop de 1800 px: «se pasó un poquito»; probó con 80 a 1800 y pidió más. Crece con la pantalla para que se note igual en la laptop y en el monitor de 3008, y no quita lugar en pantallas chicas, donde las cinco columnas apenas caben. | M |
+| 287 | **(31 dic) Grupos y no canales.** Sin foto, sin encuestas ni listas; las tareas salen de «Hacer pendiente». | Eyder no quiere habilitar mil opciones, y un grupo ya hace lo de un canal. |
+| 288 | **(31 dic) Fijar y silenciar van en la lista de chats, no dentro del grupo.** No se fijan mensajes: para eso está Destacados. | Es donde se buscan, y sirve igual para personas y grupos. |
+| 289 | **(31 dic) Destacados y No molestar viven en la flecha de «Tú».** | Eyder pidió recogerlos; otra campana se confundía con la de avisos. |
+| 290 | **(31 dic) Etiquetar pasa por encima del silencio.** | Si alguien te nombra, es para ti. |
+| 291 | **(31 dic) Al pasar por un mensaje salen siempre Responder, Reaccionar y tres puntos.** Destacar pasa a los tres puntos. | Cabe «Hacer pendiente» sin sumar iconos. Cambia la 276 en eso. |
+| 292 | **(31 dic) El estado se queda hoy, una semana o hasta que lo quite.** Sin fecha a la medida. | Tres opciones alcanzan. |
 
 ## Referencias que se consultaron
 

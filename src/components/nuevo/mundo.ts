@@ -8,13 +8,15 @@ import type { Archivo, ArchivoListo, LigaLista } from "@/lib/tablero/adjuntos";
 import type { DatosDePersona, Movimiento, Reaccion, VistoHasta } from "@/lib/tablero/chats";
 import type { CambiosEnviada, Enviado, MensajeNuevo } from "@/lib/tablero/delegar";
 import type { CalendarioMundo } from "../tablero/useCalendario";
+import type { GruposMundo } from "../tablero/useGrupos";
 import type { TuChatMundo } from "../tablero/useTuChat";
+import type { Grupo } from "@/lib/tablero/grupos";
 import type { Etiqueta, Ficha, Persona } from "@/lib/tablero/tipos";
 
 /** Lo que puede enseñar el panel de la derecha. */
 export interface Pagina {
-  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos" | "persona" | "archivos" | "tema" | "junta";
-  /** De la ficha, de la persona, del tema o de la junta. */
+  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos" | "persona" | "archivos" | "tema" | "junta" | "grupo" | "nuevo-grupo" | "agregar";
+  /** De la ficha, de la persona o el grupo, del tema o de la junta. */
   id: string;
   /** Se tocó «Le falta»: el campo de abajo pregunta qué. */
   falta?: boolean;
@@ -38,7 +40,18 @@ export interface Mundo {
   /** Mis calendarios y el tiempo que aparté (docs/02, sección 54). */
   cal: CalendarioMundo;
   personas: Persona[];
+  /** De una persona o de un grupo. */
   nombre: (id: string) => string;
+  /** El primer nombre de una persona; el de un grupo, completo. */
+  corto: (id: string) => string;
+  /** Grupos, chats fijos y silencio (docs/02, sección 57). */
+  grupos: GruposMundo;
+  salirDelGrupo: (g: Grupo) => void;
+  miMonito: string | undefined;
+  /** «En junta hasta las 11:30», si está en una. */
+  ocupado: (persona: string) => string;
+  /** Un mensaje se vuelve pendiente: abre «Nuevo pendiente» con lo que dice. */
+  hacerPendiente: (m: Movimiento) => void;
   miFoto: string | null;
   /** Mi chat (docs/02, sección 53): sus mensajes van en `chat`, con `otro` igual a mí. */
   tuyo: TuChatMundo;

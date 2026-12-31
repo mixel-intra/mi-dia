@@ -21,20 +21,22 @@ export interface Perfil {
   archiveDays: number;
   /** El color de los globos de mi chat (globos.ts); vacío = los de siempre. */
   bubbles: string;
+  /** Mi monito de pixeles (monito.ts); sin él, el de siempre. */
+  monito?: string;
 }
 
 export const PERFIL_INICIAL: Perfil = { role: "", status: "", statusDays: 0, photo: null, archiveDays: 7, bubbles: "" };
 
-/** «¿Cuánto lo dejas?» */
+/** «Se queda» */
 export const DURACIONES = [
   { dias: 1, texto: "Hoy" },
-  { dias: 3, texto: "3 días" },
-  { dias: 7, texto: "1 semana" },
-  { dias: 0, texto: "Siempre" },
+  { dias: 7, texto: "Una semana" },
+  { dias: 0, texto: "Hasta que lo quite" },
 ] as const;
 
 export function esDuracion(v: unknown): v is number {
-  return DURACIONES.some((d) => d.dias === v);
+  // «3 días» ya no se ofrece, pero hay quien lo tiene puesto.
+  return v === 3 || DURACIONES.some((d) => d.dias === v);
 }
 
 /** El estado que se enseña hoy: vacío si ya se cumplió su tiempo. `desde` es el día en que lo puse. */

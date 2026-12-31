@@ -369,7 +369,9 @@ test("un chat por persona: leer, escribir, responder y destacar", async ({ page 
   await expect(mia).toContainText("Hoy queda");
 
   await suyo.hover();
-  await suyo.getByRole("button", { name: "Destacar", exact: true }).click();
+  await suyo.getByRole("button", { name: "Más del mensaje" }).click();
+  await page.getByRole("menuitem", { name: "Destacar" }).click();
+  await lista.getByRole("button", { name: "Ver lo mío" }).click();
   await lista.getByRole("button", { name: /Destacados/ }).click();
   await p.locator(".n-ds", { hasText: "Hoy queda" }).locator(".n-ir").click();
   await expect(p.getByLabel("Título")).toHaveValue(/Enviar accesos/);

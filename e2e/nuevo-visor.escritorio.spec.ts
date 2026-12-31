@@ -73,7 +73,8 @@ test("al pasar encima de un archivo se descarga sin abrir y, a un lado, lleva lo
   await expect(page.getByRole("group", { name: "Reaccionar" })).toBeVisible();
   await page.keyboard.press("Escape");
   await word.locator(".n-pieza").hover();
-  await word.getByRole("button", { name: "Destacar", exact: true }).click();
+  await word.getByRole("button", { name: "Más del mensaje" }).click();
+  await page.getByRole("menuitem", { name: "Destacar" }).click();
   await expect(word.getByRole("button", { name: "Quitar de destacados" })).toBeVisible();
 });
 
@@ -153,12 +154,12 @@ test("el nombre abre su perfil: estado, archivos, pendientes y el saludo", async
   const p = panel(page);
   await expect(p.getByRole("heading", { name: "Ana Ríos" })).toBeVisible();
   await expect(p.locator(".n-perfil > p.si")).toHaveText("En línea");
-  await expect(p.locator(".n-globo")).toHaveText("En junta hasta las 2");
+  await expect(p.locator(".n-globo")).toHaveText("Comiendo, regreso a las 3");
   await expect(p.getByRole("link", { name: "Correo" })).toHaveAttribute("href", /^mailto:/);
   await axe(page, "perfil");
   await p.getByRole("button", { name: /Saludar a Ana/ }).click();
   await expect(p.locator(".n-globo")).toHaveText(/^Hola, /);
-  await expect(p.locator(".n-globo")).toHaveText("En junta hasta las 2");
+  await expect(p.locator(".n-globo")).toHaveText("Comiendo, regreso a las 3");
   await p.getByRole("button", { name: /^Fotos y archivos/ }).click();
   await expect(panel(page).locator(".n-rej button")).toHaveCount(6);
   await panel(page).getByRole("button", { name: "Regresar" }).click();

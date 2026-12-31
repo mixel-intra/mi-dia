@@ -3,6 +3,8 @@
 // Las secciones de Configuración del diseño nuevo (docs/02, sección 49): Perfil, Chat, Notificaciones y
 // Calendario.
 
+import { escribirMonito, leerMonito, PARTES, siguienteDe } from "@/lib/tablero/monito";
+import { Monito } from "./Monito";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { DURACIONES, MAX_ESTADO, MAX_PUESTO, preguntaDelDia, type Perfil } from "@/lib/tablero/configuracion";
 import { COLORES_GLOBO, conColor, escribirGlobos, leerGlobos, pintaDe, vestirGlobos, type Lado } from "@/lib/tablero/globos";
@@ -33,7 +35,24 @@ const alEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
   if (e.key === "Enter") e.currentTarget.blur();
 };
 
-export function AjustePerfil({ nombre, perfil, alPerfil, hoy, foto }: DePerfil & { nombre: string; hoy: string; foto: ReactNode }) {
+/** Así salgo en la página de un grupo. Cada botón pasa al que sigue. */
+function TuMonito({ id, perfil, alPerfil }: DePerfil & { id: string }) {
+  const m = leerMonito(perfil.monito, id);
+  return (
+    <div className="n-aj-mono" role="group" aria-label="Tu monito">
+      <Monito de={m} px={7} />
+      <div>
+        {PARTES.map((p, i) => (
+          <button key={p} type="button" aria-label={`Cambiar ${p.toLowerCase()}`} onClick={() => alPerfil({ monito: escribirMonito(siguienteDe(m, i)) })}>
+            {p}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function AjustePerfil({ nombre, perfil, alPerfil, hoy, foto, conMonito }: DePerfil & { nombre: string; hoy: string; foto: ReactNode; conMonito?: string }) {
   const [texto, setTexto] = useState(perfil.status);
   const limpio = texto.replace(/\s+/g, " ").trim();
   // Lo que se escribe por primera vez dura hoy.
@@ -74,10 +93,11 @@ export function AjustePerfil({ nombre, perfil, alPerfil, hoy, foto }: DePerfil &
       />
       <div className={`n-aj-abre${limpio ? " si" : ""}`}>
         <div>
-          <p>¿Cuánto lo dejas?</p>
+          <p>Se queda</p>
           <Tramos nombre="Cuánto dura el estado" valor={dias} opciones={DURACIONES.map((d) => ({ id: d.dias as number, texto: d.texto }))} alElegir={guardar} />
         </div>
       </div>
+      {conMonito ? <TuMonito id={conMonito} perfil={perfil} alPerfil={alPerfil} /> : null}
     </div>
   );
 }

@@ -15,6 +15,8 @@ export function Puntos({ vista }: { vista: string }) {
   const tablero = useRef<HTMLElement | null>(null);
   const [s, setS] = useState<{ nombres: string[]; actual: number }>({ nombres: [], actual: 0 });
 
+  // En el teléfono se empieza por Hoy, que es a lo que se entra.
+  const enHoy = useRef(false);
   const columnas = () => [...(tablero.current?.children ?? [])].filter((c): c is HTMLElement => c.tagName === "SECTION");
   useEffect(() => {
     const t = raiz.current?.closest(".n-esc")?.querySelector<HTMLElement>(".n-tablero:not([hidden])") ?? null;
@@ -31,6 +33,11 @@ export function Puntos({ vista }: { vista: string }) {
     const pedir = () => {
       raf ||= requestAnimationFrame(medir);
     };
+    if (!enHoy.current && window.innerWidth <= 700) {
+      enHoy.current = true;
+      const hoy = columnas().find((c) => (c.getAttribute("aria-label") ?? c.querySelector("h2")?.textContent) === "Hoy");
+      if (hoy) t.scrollLeft = hoy.offsetLeft - MARGEN;
+    }
     pedir();
     t.addEventListener("scroll", pedir, { passive: true });
     const o = new MutationObserver(pedir);

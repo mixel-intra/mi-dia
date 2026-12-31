@@ -38,6 +38,8 @@ const D = {
   basura: "M5 7h14M10 7V4.8h4V7M7 7l.8 12.2h8.4L17 7M10.6 10.6v5.4M13.4 10.6v5.4",
   calendario: "M4.5 9.8h15M6.5 5.5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2zM8.5 3.5v3.5M15.5 3.5v3.5",
   reloj: "M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 7.8V12l2.8 1.8",
+  mudo: "M4.5 9.8v4.4h3l4.5 3.8V6L7.5 9.8zM15.5 9.8l4.5 4.4M20 9.8l-4.5 4.4",
+  fijo: "M9 4.5h6l-.8 6 3.3 3.5h-11l3.3-3.5zM12 14v6",
   luna: "M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z",
 } as const;
 
@@ -131,10 +133,10 @@ export function iniciales(nombre: string): string {
 }
 
 /** La foto y el tono de cada quien, por nombre. */
-const Caras = createContext<ReadonlyMap<string, { tono: number; foto?: string; aqui?: boolean }>>(new Map());
+const Caras = createContext<ReadonlyMap<string, { tono: number; foto?: string; aqui?: boolean; ocupado?: string }>>(new Map());
 export const DarCaras = Caras.Provider;
 
-export function Cara({ nombre, foto: propia, chica, vivo }: { nombre: string; foto?: string | null; chica?: boolean; /** Con punto verde si está en Mi día. */ vivo?: boolean }) {
+export function Cara({ nombre, foto: propia, chica, vivo }: { nombre: string; foto?: string | null; chica?: boolean; /** Con su punto: rojo si está en junta, verde si está en Mi día. */ vivo?: boolean }) {
   const suya = useContext(Caras).get(nombre);
   const foto = propia ?? suya?.foto;
   const cara = (
@@ -143,10 +145,11 @@ export function Cara({ nombre, foto: propia, chica, vivo }: { nombre: string; fo
     </span>
   );
   if (!vivo) return cara;
+  const dice = suya?.ocupado ?? (suya?.aqui ? "Está en Mi día" : "");
   return (
-    <span className={`n-viva${suya?.aqui ? " si" : ""}`}>
+    <span className={`n-viva${dice ? " si" : ""}`}>
       {cara}
-      {suya?.aqui ? <i role="img" aria-label="Está en Mi día" title="Está en Mi día" /> : null}
+      {dice ? <i role="img" className={suya?.ocupado ? "j" : undefined} aria-label={dice} title={dice} /> : null}
     </span>
   );
 }
