@@ -4,6 +4,8 @@
 // Toman la sesión de la cookie y llaman al núcleo (nucleo-delegar.ts), que comparte con el
 // conector de Claude. Todo lo que llega del navegador se valida ahí.
 
+import * as robots from "./nucleo-robots";
+import type { Robot } from "./robots";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Aviso } from "./avisos";
 import type { Bloque, RatoOcupado } from "./calendario";
@@ -328,4 +330,26 @@ export async function ocupados(): Promise<Record<string, Ocupado>> {
 
 export async function ponerOcupado(dia: string, ratos: RatoOcupado[]): Promise<void> {
   return grupos.ponerOcupado(await sesion(), dia, ratos);
+}
+
+// ── Robots (docs/02, sección 61) ──
+
+export async function misRobots(): Promise<{ puedo: boolean; robots: Robot[] }> {
+  return robots.misRobots(await sesion());
+}
+
+export async function crearRobot(r: Robot): Promise<void> {
+  return robots.crearRobot(await sesion(), r);
+}
+
+export async function cambiarRobot(id: string, nombre: string, pinta: string): Promise<void> {
+  return robots.cambiarRobot(await sesion(), id, nombre, pinta);
+}
+
+export async function eliminarRobot(id: string, si: boolean): Promise<void> {
+  return robots.eliminarRobot(await sesion(), id, si);
+}
+
+export async function robotEnGrupo(id: string, grupo: string, si: boolean): Promise<void> {
+  return robots.robotEnGrupo(await sesion(), id, grupo, si);
 }

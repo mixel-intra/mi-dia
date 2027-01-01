@@ -345,6 +345,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 314 | **(31 dic) Los robots tienen su propia familia de avatares, parecida al bichito de Claude.** | Se distinguen de una persona sin leer nada. No son idénticos al de Claude, que ya marca «Mensaje de Claude». | E |
 | 315 | **(31 dic) Los calendarios usan nuestros colores, no los de Google.** Son los del chat, aclarados, y se eligen en Configuración. | Una paleta ajena desentona. Rojo y verde vivo no están: en Mi día significan urge y hecho. | E |
 | 316 | **(31 dic) El detalle de una junta con menos etiquetas.** El calendario pasa al encabezado y su color a una raya; la descripción va sin título; «Disponible» se quita. | Parecía un formulario. Se entiende igual con menos. | E |
+| 317 | **(31 dic) Un robot se conecta con un enlace que recibe lo mismo que un webhook de Slack.** El enlace es la llave y se puede volver a copiar. | Quien ya manda a Slack solo cambia la dirección. Con el enlace lo más que se puede hacer es escribir en los grupos del robot. | E |
 
 ## Referencias que se consultaron
 

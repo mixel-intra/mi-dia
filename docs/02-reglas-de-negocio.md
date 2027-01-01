@@ -1214,9 +1214,9 @@ Casos de prueba (`grupos.test.ts`, `supabase/pruebas/grupos.test.ts`, `e2e/nuevo
 - 3,000 mezclas en sus tres poses → ninguna se sale de su lugar ni se queda sin color.
 - Elijo lentes y luego gorra → trae las dos.
 
-## 61. Robots en los grupos (31 dic 2026, decisiones 313 y 314)
+## 61. Robots en los grupos (31 dic 2026, decisiones 313, 314 y 317)
 
-Va por pasos: hoy está la interfaz, en `/prueba`. Falta su base y la dirección que recibe los mensajes; mientras, la app real no los ofrece.
+Cómo se conecta uno: `docs/robots.md`.
 
 - Los crean solo Mixel, Larry y Eyder, en Configuración → Robots: nombre, avatar y un enlace para conectarlo. Sin topes ni reglas de formato: quien lo crea decide cómo se comporta.
 - Se mete a un grupo igual que a una persona: en «Agregar», debajo de la gente, salen «Tus robots». A los demás no les salen.
@@ -1224,11 +1224,16 @@ Va por pasos: hoy está la interfaz, en `/prueba`. Falta su base y la dirección
 - Lo que escribe es un mensaje como cualquiera, con su avatar y la palabra «Robot». Se silencia el grupo como siempre.
 - No es una persona: no sale en Equipo, no se le envían pendientes y no se etiqueta. Solo escribe; no lee el grupo.
 - Su avatar es de otra familia, la del bichito de Claude: forma, color, ojos, algo en la cabeza y un detalle. Nadie más lo puede usar.
-- Al eliminarlo se va de sus grupos; se puede deshacer.
+- Al eliminarlo se va de sus grupos; se puede deshacer. Lo que dijo se queda con su nombre.
+- Su enlace es la llave: solo lo ve quien lo creó. Recibe lo mismo que un webhook de Slack y lo deja en texto simple. Lo que no cabe en un mensaje sigue en otro.
+- El grupo ve cuando alguien mete o quita un robot. Si su dueño sale del grupo, el robot también.
+- Avisa al teléfono como cualquier mensaje del grupo: respeta el silencio, el horario y no molestar.
 
 En la foto del grupo, cada quien dice su nombre y cómo está al pasar el cursor o al tocarlo; al irse o al tocar fuera, se quita.
 
-Casos de prueba (`robots.test.ts`, `e2e/nuevo-robots.escritorio.spec.ts`, `e2e/nuevo-grupos.escritorio.spec.ts`):
+Casos de prueba (`robots.test.ts`, `src/lib/robots/*.test.ts`, `supabase/pruebas/robots.test.ts`, `e2e/nuevo-robots.escritorio.spec.ts`, `e2e/nuevo-grupos.escritorio.spec.ts`):
 - Creo uno, lo armo y lo meto a un grupo → aparece con los demás; lo quito → ya no.
 - Escribo @ en su grupo → salen las personas, el robot no.
+- Alguien sin permiso intenta crear uno → la base no lo deja. El enlace, solo lo ve su dueño.
+- Manda a un enlace que no existe → 404. Está en dos grupos → escribe en los dos. Eliminado → ya no escribe.
 - Le doy clic a alguien y muevo el cursor → su letrero se quita.

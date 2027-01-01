@@ -11,8 +11,10 @@ export interface Robot {
   de: string;
   /** Los grupos donde escribe. */
   grupos: string[];
-  /** A donde se le mandan los mensajes. Solo le llega a quien lo creó. */
-  enlace?: string;
+  /** La llave de su dirección. Solo le llega a quien lo creó. */
+  secreto?: string;
+  /** Ya no está, pero lo que dijo sigue con su nombre. */
+  borrado?: true;
 }
 
 export const LARGO_DE_ROBOT = 30;

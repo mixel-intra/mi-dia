@@ -64,6 +64,7 @@ function UnRobot({ r, robots, recien, alVolver, alEliminar }: { r: Robot; robots
   const p = leerPinta(r.pinta, r.id);
   const [parte, setParte] = useState(0);
   const [copiado, setCopiado] = useState(false);
+  const direccion = r.secreto ? `${location.origin}/api/robot/${r.secreto}` : "";
   const campo = useRef<HTMLInputElement>(null);
   const enlace = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -122,12 +123,12 @@ function UnRobot({ r, robots, recien, alVolver, alEliminar }: { r: Robot; robots
       </label>
       <label htmlFor="enlace-del-robot">Enlace para conectarlo</label>
       <div className="n-aj-enlace">
-        <input ref={enlace} id="enlace-del-robot" type="text" readOnly value={r.enlace ?? ""} onFocus={(e) => e.target.select()} />
+        <input ref={enlace} id="enlace-del-robot" type="text" readOnly value={direccion} onFocus={(e) => e.target.select()} />
         <button
           type="button"
           onClick={() => {
             // Sin permiso para copiar, queda seleccionado.
-            const listo = navigator.clipboard?.writeText(r.enlace ?? "");
+            const listo = navigator.clipboard?.writeText(direccion);
             if (listo) listo.then(() => setCopiado(true), () => enlace.current?.select());
             else enlace.current?.select();
           }}

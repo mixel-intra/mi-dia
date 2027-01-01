@@ -25,7 +25,7 @@ test("creo un robot, lo armo y lo meto a un grupo", async ({ page }) => {
   await page.keyboard.press("Enter");
   await ajustes.getByRole("radio", { name: "Pulpo" }).click();
   await expect(ajustes.getByRole("radio", { name: "Pulpo" })).toBeChecked();
-  await expect(ajustes.getByLabel("Enlace para conectarlo")).toHaveValue(/\/api\/robot\//);
+  await expect(ajustes.getByLabel("Enlace para conectarlo")).toHaveValue(/\/api\/robot\/[0-9a-f]{64}$/);
   expect(await reparos(page, "dialog.settings")).toEqual([]);
   await page.keyboard.press("Escape");
 

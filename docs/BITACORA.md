@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · Los robots, conectados
+**Hecho:** `*_robots.sql`, `/api/robot/[secreto]`, `nucleo-robots.ts` y `useRobots.ts` contra la base. Pruebas de la base, de la dirección y de navegador. Guía en `docs/robots.md`.
+**Falta de esta fase:** que Larry conecte el primero de verdad.
+**Decisiones tomadas:** 317.
+**Dudas para Mixel o Eyder:** si los robots deben contestar.
+**Siguiente paso:** lo que pida Larry al usarlo.
+
+---
+
 ## 2026-12-31 · Colores del calendario y detalle de una junta
 **Hecho:** paleta propia (`colores-calendario.ts`) que se elige en Configuración, y `PanelJunta.tsx` más limpio. Pruebas de unidad y de navegador.
 **Falta de esta fase:** el visto bueno de Eyder.

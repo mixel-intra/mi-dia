@@ -56,6 +56,11 @@ import {
   marcarLeida,
   retirarFicha,
   misGrupos,
+  misRobots,
+  crearRobot,
+  cambiarRobot,
+  eliminarRobot,
+  robotEnGrupo,
   crearGrupo,
   nombrarGrupo,
   ponerFotoDeGrupo,
@@ -67,7 +72,7 @@ import {
   ocupados,
   ponerOcupado,
 } from "./acciones-delegar";
-import type { RepositorioDelegar, RepositorioGrupos } from "./repositorio-delegar";
+import type { RepositorioDelegar, RepositorioGrupos, RepositorioRobots } from "./repositorio-delegar";
 import { conVersion } from "./version";
 
 /** Directo a Storage, sin pasar por nuestro servidor. Con XMLHttpRequest: fetch no dice cuánto lleva. */
@@ -154,6 +159,13 @@ export const repositorioDelegarServidor: RepositorioDelegar = conVersion({
     escribir: (id, m) => escribirEnGrupo(id, m),
     leido: (id) => leerGrupo(id),
   } satisfies RepositorioGrupos),
+  robots: conVersion({
+    leer: () => misRobots(),
+    crear: (r) => crearRobot(r),
+    cambiar: (id, nombre, pinta) => cambiarRobot(id, nombre, pinta),
+    eliminar: (id, si) => eliminarRobot(id, si),
+    enGrupo: (id, grupo, si) => robotEnGrupo(id, grupo, si),
+  } satisfies RepositorioRobots),
   escribirle: (otro, m) => escribirle(otro, m),
   leerChat: (otro, ficha) => leerChat(otro, ficha),
   destacar: (id, si) => destacar(id, si),

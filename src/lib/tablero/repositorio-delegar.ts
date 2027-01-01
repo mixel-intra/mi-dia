@@ -1,6 +1,7 @@
 // Dónde se guarda lo de delegar. Igual que RepositorioTablero: la interfaz no sabe de Supabase.
 // En memoria simula a las demás personas para /prueba y las pruebas; nada sale de la página.
 
+import type { Robot } from "./robots";
 import type { Grupo, Lado, Ocupado } from "./grupos";
 import type { Agenda, Bloque, RatoOcupado } from "./calendario";
 import { agendaDePrueba } from "./juntas-de-prueba";
@@ -91,6 +92,7 @@ export interface RepositorioDelegar {
   miHorario(): Promise<Horario | null>;
   ponerHorario(horario: Horario | null): Promise<void>;
   grupos?: RepositorioGrupos;
+  robots?: RepositorioRobots;
   escribirle(otro: string, m: MensajeNuevo): Promise<{ id: string; at: string }>;
   /** Con ficha, solo lo de esa ficha; sin ella, todo el chat con esa persona. */
   leerChat(otro: string, fichaId?: string | null): Promise<void>;
@@ -141,6 +143,16 @@ export interface RepositorioGrupos {
   ponerOcupado(dia: string, ratos: RatoOcupado[]): Promise<void>;
   escribir(id: string, m: MensajeNuevo): Promise<{ id: string; at: string }>;
   leido(id: string): Promise<void>;
+}
+
+/** Los robots de los grupos (docs/02, sección 61). */
+export interface RepositorioRobots {
+  leer(): Promise<{ puedo: boolean; robots: Robot[] }>;
+  crear(r: Robot): Promise<void>;
+  cambiar(id: string, nombre: string, pinta: string): Promise<void>;
+  /** `si` en falso lo regresa. */
+  eliminar(id: string, si: boolean): Promise<void>;
+  enGrupo(id: string, grupo: string, si: boolean): Promise<void>;
 }
 
 export interface RepositorioDelegarEnMemoria extends RepositorioDelegar {

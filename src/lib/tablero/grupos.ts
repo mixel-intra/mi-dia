@@ -15,7 +15,7 @@ export interface Grupo {
 }
 
 /** Lo que pasa en un grupo y no es un mensaje. */
-export type HechoDeGrupo = { que: "creo" } | { que: "agrego"; a: string[] } | { que: "salio" } | { que: "nombre"; nombre: string } | { que: "foto" };
+export type HechoDeGrupo = { que: "creo" } | { que: "agrego"; a: string[] } | { que: "salio" } | { que: "nombre"; nombre: string } | { que: "foto" } | { que: "robot" | "sinrobot"; nombre: string };
 
 /** Lo que solo veo yo: qué chats van arriba, cuáles no suenan y hasta cuándo no me molestan. */
 export interface Lado {
@@ -59,6 +59,10 @@ export function textoDeHecho(m: Movimiento, yo: string, nombre: (id: string) => 
     }
     case "salio":
       return mio ? "Saliste del grupo" : `${quien} salió del grupo`;
+    case "robot":
+      return mio ? `Agregaste al robot ${h.nombre}` : `${quien} agregó al robot ${h.nombre}`;
+    case "sinrobot":
+      return mio ? `Quitaste al robot ${h.nombre}` : `${quien} quitó al robot ${h.nombre}`;
     case "foto":
       return mio ? "Cambiaste la foto del grupo" : `${quien} cambió la foto del grupo`;
     case "nombre":

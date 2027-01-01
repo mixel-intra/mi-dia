@@ -520,8 +520,8 @@ export function gruposDePrueba(ahora: number): { grupos: Grupo[]; lado: Lado; oc
 }
 /** Uno que ya escribe en un grupo y otro recién creado, para meterlo. */
 export const ROBOTS_DE_PRUEBA: Robot[] = [
-  { id: "r-leads", nombre: "Leads", pinta: "0-0-0-1-1", de: YO_DE_PRUEBA, grupos: ["g-enero"], enlace: "https://midia.intralabs.ai/api/robot/ejemplo-leads" },
-  { id: "r-pauta", nombre: "Pauta del día", pinta: "4-4-6-0-0", de: YO_DE_PRUEBA, grupos: [], enlace: "https://midia.intralabs.ai/api/robot/ejemplo-pauta" },
+  { id: "r-leads", nombre: "Leads", pinta: "0-0-0-1-1", de: YO_DE_PRUEBA, grupos: ["g-enero"], secreto: "1".repeat(64) },
+  { id: "r-pauta", nombre: "Pauta del día", pinta: "4-4-6-0-0", de: YO_DE_PRUEBA, grupos: [], secreto: "2".repeat(64) },
 ];
 export function mensajesDeRobots(hoy: string): Movimiento[] {
   const de = (n: number, hora: string, texto: string): Movimiento => ({ ...MOVIMIENTO_VACIO, id: `robot-${n}`, tipo: "mensaje", otro: "g-enero", autor: "r-leads", texto, at: aLas(hoy, hora), sinLeer: true });
