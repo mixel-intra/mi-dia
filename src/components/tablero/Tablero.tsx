@@ -158,6 +158,7 @@ import "../nuevo/tu-chat.css";
 import "../nuevo/visor.css";
 import "../nuevo/ajustes.css";
 import "../nuevo/grupos.css";
+import "../nuevo/robots.css";
 import { Crear } from "../nuevo/Crear";
 import { estiloFoto, useEscena } from "../nuevo/Escena";
 import { Inicio } from "../nuevo/Inicio";
@@ -174,10 +175,12 @@ import { hora as horaDelDia, mesDe, ocupadoAhora, queEs, ratosOcupados, semanaDe
 import { useCalendario } from "./useCalendario";
 import type { MisFechas } from "@/lib/tablero/sorpresas";
 import { useGrupos } from "./useGrupos";
+import { useRobots } from "./useRobots";
+import { nombreEntero, type Robot } from "@/lib/tablero/robots";
 import { useTuChat, type Guardando } from "./useTuChat";
 import { articulo, COMO_ESTA, dichoHasta, dichoOcupado, enCalma, meEtiqueta, type Grupo, type Lado, type Ocupado } from "@/lib/tablero/grupos";
 import { limpiarNota, pendienteDeNotas, pendientesDeChat, type PendienteDeChat, type Tema as TemaMio } from "@/lib/tablero/tu-chat";
-import { DarCaras } from "../nuevo/iconos";
+import { DarCaras, type DeCara } from "../nuevo/iconos";
 import { recogerNotificaciones, useNotificaciones } from "./useNotificaciones";
 import { useNumerito } from "./useNumerito";
 import { useQuienEsta } from "./useQuienEsta";
@@ -298,6 +301,8 @@ export interface PropsTablero {
   /** Solo en memoria: con qué calendarios abre. */
   calendarioInicial?: "sin" | "conectada" | "falla";
   /** Solo en memoria: grupos y quién está en junta. Sin esto no se ofrecen (docs/02, sección 57). */
+  /** Los robots de ejemplo (docs/02, sección 61). En la app real se leen de la base. */
+  robotsIniciales?: Robot[];
   gruposIniciales?: { grupos: Grupo[]; lado: Lado; ocupados: Record<string, Ocupado> } | null;
   /** Mis avisos, nuevos y ya leídos, traídos en el servidor (Fase 5). En memoria van al repositorio. */
   avisosIniciales?: AvisoCampana[];
@@ -364,6 +369,7 @@ export function Tablero({
   temasIniciales,
   calendarioInicial,
   gruposIniciales,
+  robotsIniciales,
   avisosIniciales,
   diaInicial,
   enviadosIniciales,
@@ -381,7 +387,7 @@ export function Tablero({
   const [perfil, setPerfil] = useState<Perfil>(perfilInicial ?? PERFIL_INICIAL);
   const [archivo, setArchivo] = useState<Ficha[]>(archivoInicial ?? []);
   const archivoRef = useRef(archivo);
-  const [config, setConfig] = useState<{ seccion?: SeccionConfig } | null>(null);
+  const [config, setConfig] = useState<{ seccion?: SeccionConfig; robot?: string } | null>(null);
   const [buscador, setBuscador] = useState<"todo" | "archivo" | null>(null);
   const [listaRepetidas, setListaRepetidas] = useState(false);
   // Mis etiquetas (paquete 1, punto 5): son mías y se crean desde la ficha, al escribirlas.
@@ -2381,6 +2387,7 @@ export function Tablero({
     () => enOrden(conPendiente([...(chat ?? []).filter((m) => !quitados.has(m.id)).map((m) => (m.archivo && locales.has(m.id) ? { ...m, archivo: { ...m.archivo, ...locales.get(m.id) } } : m)), ...enCamino], pendienteEnviado, enviados.find((e) => e.id === pendienteEnviado?.id), yo, new Date().toISOString())),
     [chat, quitados, enCamino, locales, pendienteEnviado, enviados, yo],
   );
+  const robots = useRobots({ yo, iniciales: robotsIniciales, repo: nuevo ? repoDelegar.robots : undefined, nuevoId, avisar: mostrarAviso, recargarChat });
   const misGrupos = useGrupos({ yo, repo: nuevo ? repoDelegar.grupos : undefined, zona, nuevoId, avisar: mostrarAviso, recargarChat });
   // Lo silenciado no suma al número, salvo que ahí me etiqueten.
   const paraMi = (m: Movimiento) => {
@@ -2390,9 +2397,12 @@ export function Tablero({
   // Entré a un grupo, o le pasó algo: se vuelve a leer quién está y cómo se llama.
   const ultimoHecho = useMemo(() => (chat ?? []).filter((m) => m.tipo === "grupo").reduce((u, m) => (m.at > u ? m.at : u), ""), [chat]);
   const refrescarGrupos = misGrupos.refrescar;
+  const refrescarRobots = robots.refrescar;
   useEffect(() => {
-    if (ultimoHecho) refrescarGrupos();
-  }, [ultimoHecho, refrescarGrupos]);
+    if (!ultimoHecho) return;
+    refrescarGrupos();
+    refrescarRobots();
+  }, [ultimoHecho, refrescarGrupos, refrescarRobots]);
   const sinLeer = chatAhora.filter((m) => m.sinLeer && (!misGrupos.lado.callados.includes(m.otro) || paraMi(m)));
   /** En la tarjeta, el punto es «tiene un mensaje que no he leído». */
   const conversacionesNuevas = useMemo(() => {
@@ -2765,7 +2775,15 @@ export function Tablero({
     const n = nombre(yo);
     return new Map(caras).set(n, { ...caras.get(n)!, ocupado: mioDice });
   }, [caras, mioDice, nombre, yo]);
-  const nombreDe = (id: string) => nombre(id) || (misGrupos.grupo(id)?.nombre ?? "");
+  const conRobots = useMemo(() => {
+    const m = new Map<string, DeCara>(carasConmigo);
+    for (const r of robots.robots) m.set(nombreEntero(r), { tono: 0, robot: r.pinta });
+    return m;
+  }, [carasConmigo, robots.robots]);
+  const nombreDe = (id: string) => {
+    const r = robots.robot(id);
+    return r ? nombreEntero(r) : nombre(id) || (misGrupos.grupo(id)?.nombre ?? "");
+  };
   // De regreso de Google (docs/02, sección 54): se abre el calendario y se dice cómo salió.
   const alRegresarDeGoogle = useRef<(como: string) => void>(() => undefined);
   useEffect(() => {
@@ -2801,11 +2819,13 @@ export function Tablero({
     nombre: nombreDe,
     corto: (id) => misGrupos.grupo(id)?.nombre ?? primerNombreDe(id),
     grupos: misGrupos,
+    robots,
+    configurarRobot: (robot) => setConfig({ seccion: "robots", robot }),
     miMonito: perfil.monito,
     ocupado: (id) => (id === yo ? (carasConmigo.get(nombre(yo))?.ocupado ?? "") : ocupadoDe(id)),
     hacerPendiente: (l) => {
       // Quien lo escribió ya sale puesto. Si ya no está en el equipo, queda para mí.
-      const fichas = pendientesDeChat(l, yo, (id) => nombre(id).split(" ")[0]).map((x) => (destinatarios.some((p) => p.id === x.para) ? x : { ...x, para: "" }));
+      const fichas = pendientesDeChat(l, yo, (id) => nombreDe(id).split(" ")[0]).map((x) => (destinatarios.some((p) => p.id === x.para) ? x : { ...x, para: "" }));
       abrirDeFila({ fichas, i: 0 });
     },
     salirDelGrupo: (g) => {
@@ -3084,7 +3104,7 @@ export function Tablero({
   return (
     <Palabras.Provider value={nuevo ? URGE : TOQUE}>
       {nuevo ? (
-        <DarCaras value={carasConmigo}>
+        <DarCaras value={conRobots}>
         <DarMundo value={mundo}>
           <Escena fondo={fondoNuevo.id} tema={temaNuevo} ver={cuantoSeVe(nVer)} noche={nochePlena} />
           <Mesa
@@ -3568,6 +3588,19 @@ export function Tablero({
           notificaciones={notificaciones}
           calendario={cal}
           conMonito={misGrupos.hay ? yo : undefined}
+          robots={
+            robots.puedo
+              ? {
+                  robots,
+                  nombreDeGrupo: (id) => misGrupos.grupo(id)?.nombre ?? "",
+                  abierto: config.robot,
+                  alEliminar: (r) => {
+                    robots.quitar(r.id);
+                    mostrarAviso(`Eliminaste a ${r.nombre}`, { etiqueta: "Deshacer", alHacer: () => robots.regresar(r) });
+                  },
+                }
+              : undefined
+          }
           seccionInicial={config.seccion}
           nombre={nombre(yo)}
           perfil={perfil}

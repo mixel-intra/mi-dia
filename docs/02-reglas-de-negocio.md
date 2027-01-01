@@ -1069,14 +1069,15 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Al abrir Chats se hace angosto, como el tablero, y nada se sale de la ventana.
 - Picar un día lo abre. Al ver el día, en grande dice qué sigue y en cuánto.
 - Lo de todo el día va arriba y no cuenta como ocupado.
+- El color es de los nuestros, no el de Google (decisión 315): de entrada, el más parecido que no tenga otro calendario; se cambia en Configuración → Calendario. Azul, turquesa, salvia, arena, durazno, rosa, lila o grafito. Se recuerda en cada equipo.
 - Cada calendario se oculta con un toque en el pie; se recuerda en cada equipo.
 
 **Conectar mi calendario**
 - Cada quien conecta el suyo, con la cuenta de Google que quiera (la de intra, un Gmail personal o varias), desde el pie del calendario o en Configuración → Calendario. Outlook e iCloud vienen después (`10`, B18).
-- Salen las juntas de los calendarios que tiene a la vista en Google, con su color. No salen las canceladas, las que rechazó ni «desde dónde trabajo». La misma junta en dos calendarios sale una vez.
+- Salen las juntas de los calendarios que tiene a la vista en Google. No salen las canceladas, las que rechazó ni «desde dónde trabajo». La misma junta en dos calendarios sale una vez.
 - Las juntas se leen de Google: al abrir, al volver a la pestaña, cada 5 minutos y al apartar. No se guardan en Mi día. Nadie más las ve.
 - Cuentan para «lo que viene», para los choques y para proponer la hora al apartar. Las que en Google dicen «Disponible» no ocupan.
-- **Picar una junta abre su detalle en Mi día**, en el panel de la derecha (en teléfono, a pantalla completa): cuándo es, cuánto dura y si se repite, «Entrar» a la videollamada si no ha pasado, lugar, teléfono con su PIN, clave, archivos, avisos, cómo está marcada, de qué calendario es, invitados con lo que respondieron y la descripción. Solo sale lo que la junta trae.
+- **Picar una junta abre su detalle en Mi día**, en el panel de la derecha (en teléfono, a pantalla completa): cuándo es, cuánto dura y si se repite, «Entrar» a la videollamada si no ha pasado, lugar, teléfono con su PIN, clave, archivos, avisos, la descripción y los invitados con lo que respondieron. Arriba, el nombre de su calendario, y una raya de su color junto al título (decisión 316). Solo sale lo que la junta trae.
 - La descripción se muestra como texto: conserva renglones, listas y ligas, nada más. Los invitados que son del equipo salen con su nombre y su foto, y llevan a su perfil. Caben 60; de ahí en adelante dice cuántos más.
 - Lo de todo el día o de varios días se llama «Evento»; lo demás, «Junta».
 - Desde Mi día no se edita ni se borra. Hasta abajo, «Cambiarla en Google» la abre allá; no sale en los calendarios que solo puedo ver, como el de días festivos.
@@ -1098,12 +1099,13 @@ Casos de prueba (`tu-chat.test.ts`, `supabase/pruebas/tu-chat.test.ts`, `e2e/nue
 - Desde una hora antes, junto al título del tablero: cuánto falta, qué es y una raya que se llena. En los últimos 5 minutos, cuánto falta va en azul. Picarlo abre el calendario. Al abrir Chats se queda en su lugar, y la campana también.
 - Si la junta tiene videollamada (Meet, Zoom, Teams o Webex), «Entrar» sale 5 minutos antes y hasta 10 después de empezar.
 
-Casos de prueba (`calendario.test.ts`, `src/lib/calendario/*.test.ts`, `apartar-tiempo.test.ts`, `calendario-completo.test.ts`, `e2e/nuevo-calendario.*.spec.ts`):
+Casos de prueba (`calendario.test.ts`, `colores-calendario.test.ts`, `src/lib/calendario/*.test.ts`, `apartar-tiempo.test.ts`, `calendario-completo.test.ts`, `e2e/nuevo-calendario.*.spec.ts`):
 - Son las 11:20 y no tengo nada → propone de 11:30 a 12:30.
 - Aparté de 11:30 a 12:30 y muevo otro encima → «Choca con…» y ofrece las 12:30.
 - Faltan 61 minutos → no sale lo que viene; faltan 60 → sale.
 - Aparto para un pendiente ajeno → la base no lo deja.
 - Tengo junta de 12 a 13 y aparto a las 11:54 → propone de 13:00 a 14:00.
+- Dos calendarios del mismo color en Google → aquí salen distintos. Elijo uno → ese manda.
 - Pico una junta en la semana o en el día → se abre su detalle y no se abre otra pestaña.
 - La descripción trae una liga que no es de internet → queda solo el texto.
 - Muevo en Google lo que aparté → se mueve en Mi día; lo borro allá → se quita aquí.
@@ -1198,3 +1200,40 @@ Casos de prueba (`supabase/pruebas/quitar-del-equipo.test.ts`):
 - Se quita a alguien con fichas, chats y grupos → su id no queda en ninguna tabla.
 - Una ficha entre otras dos personas → sigue igual.
 - Un correo que no existe → no borra nada. Desde la app → no se puede.
+
+## 60. Más para el avatar (31 dic 2026, decisión 312)
+
+- El avatar se arma con quince partes, en cuatro pestañas: Cara, Pelo, Ropa y Accesorios. Se combinan todas a la vez: gorra, lentes y barba ya no comparten lugar.
+- El dado arma uno al azar. Los accesorios salen pocas veces, para que se entienda.
+- El monito se queda a la vista mientras se recorren las opciones. Sin mascotas.
+- Quien ya tenía el suyo lo conserva igual. Lo nuevo se agrega al final de cada lista, porque se guarda el número de cada opción.
+- En la mesa (en junta o concentrado) no se ve lo de la mano ni lo de la espalda. En no molestar, los audífonos toman el lugar de lo que traiga en la cabeza.
+
+Casos de prueba (`grupos.test.ts`, `supabase/pruebas/grupos.test.ts`, `e2e/nuevo-grupos.escritorio.spec.ts`):
+- Uno de seis números, con lentes de sol → los conserva.
+- 3,000 mezclas en sus tres poses → ninguna se sale de su lugar ni se queda sin color.
+- Elijo lentes y luego gorra → trae las dos.
+
+## 61. Robots en los grupos (31 dic 2026, decisiones 313, 314 y 317)
+
+Cómo se conecta uno: `docs/robots.md`.
+
+- Los crean solo Mixel, Larry y Eyder, en Configuración → Robots: nombre, avatar y un enlace para conectarlo. Sin topes ni reglas de formato: quien lo crea decide cómo se comporta.
+- Se mete a un grupo igual que a una persona: en «Agregar», debajo de la gente, salen «Tus robots». A los demás no les salen.
+- Ya adentro, todo el grupo lo ve con los demás y dice de quién es. Quien lo creó lo configura o lo quita desde ahí.
+- Lo que escribe es un mensaje como cualquiera, con su avatar y la palabra «Robot». Se silencia el grupo como siempre.
+- No es una persona: no sale en Equipo, no se le envían pendientes y no se etiqueta. Solo escribe; no lee el grupo.
+- Su avatar es de otra familia, la del bichito de Claude: forma, color, ojos, algo en la cabeza y un detalle. Nadie más lo puede usar.
+- Al eliminarlo se va de sus grupos; se puede deshacer. Lo que dijo se queda con su nombre.
+- Su enlace es la llave: solo lo ve quien lo creó. Recibe lo mismo que un webhook de Slack y lo deja en texto simple. Lo que no cabe en un mensaje sigue en otro.
+- El grupo ve cuando alguien mete o quita un robot. Si su dueño sale del grupo, el robot también.
+- Avisa al teléfono como cualquier mensaje del grupo: respeta el silencio, el horario y no molestar.
+
+En la foto del grupo, cada quien dice su nombre y cómo está al pasar el cursor o al tocarlo; al irse o al tocar fuera, se quita.
+
+Casos de prueba (`robots.test.ts`, `src/lib/robots/*.test.ts`, `supabase/pruebas/robots.test.ts`, `e2e/nuevo-robots.escritorio.spec.ts`, `e2e/nuevo-grupos.escritorio.spec.ts`):
+- Creo uno, lo armo y lo meto a un grupo → aparece con los demás; lo quito → ya no.
+- Escribo @ en su grupo → salen las personas, el robot no.
+- Alguien sin permiso intenta crear uno → la base no lo deja. El enlace, solo lo ve su dueño.
+- Manda a un enlace que no existe → 404. Está en dos grupos → escribe en los dos. Eliminado → ya no escribe.
+- Le doy clic a alguien y muevo el cursor → su letrero se quita.

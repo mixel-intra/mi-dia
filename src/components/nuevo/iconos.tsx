@@ -4,6 +4,8 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { leerPinta } from "@/lib/tablero/robots";
+import { Bichito } from "./Bichito";
 import { DibujoEtiqueta } from "../tablero/MarcaEtiqueta";
 import type { Etiqueta } from "@/lib/tablero/tipos";
 
@@ -22,6 +24,7 @@ const D = {
   caja: "M4 5.5h16v4H4zM5.5 9.5V18a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.5M10 13h4",
   grande: "M14 4.5h5.5V10M19.5 4.5l-6.5 6.5M10 19.5H4.5V14M4.5 19.5L11 13",
   chico: "M19.5 4.5L13.5 10.5M13.5 5.5v5h5M4.5 19.5l6-6M5.5 13.5h5v5",
+  dado: "M7 4.5h10A2.5 2.5 0 0 1 19.5 7v10a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 17V7A2.5 2.5 0 0 1 7 4.5zM9 9v.2M15 9v.2M12 12v.2M9 15v.2M15 15v.2",
   repetir: "M4.5 11a7 7 0 0 1 12.5-3.5L19 9.5M19 5v4.5h-4.5M19.5 13A7 7 0 0 1 7 16.5L5 14.5M5 19v-4.5h4.5",
   estrella: "M12 4.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z",
   lista: "M4 6.5l1.3 1.3L8 5.2M4 12.5l1.3 1.3L8 11.2M4 18.5l1.3 1.3L8 17.2M12 6.5h8M12 12.5h8M12 18.5h8",
@@ -136,11 +139,26 @@ export function iniciales(nombre: string): string {
 }
 
 /** La foto y el tono de cada quien, por nombre. */
-const Caras = createContext<ReadonlyMap<string, { tono: number; foto?: string; aqui?: boolean; ocupado?: string; estado?: string }>>(new Map());
+export interface DeCara {
+  tono: number;
+  foto?: string;
+  aqui?: boolean;
+  ocupado?: string;
+  estado?: string;
+  /** Es un robot: su avatar. */
+  robot?: string;
+}
+const Caras = createContext<ReadonlyMap<string, DeCara>>(new Map());
 export const DarCaras = Caras.Provider;
 
 export function Cara({ nombre, foto: propia, chica, vivo, sinEstado }: { nombre: string; foto?: string | null; chica?: boolean; /** Donde su estado ya se lee. */ sinEstado?: boolean; /** Con su punto: rojo si está en junta, verde si está en Mi día. */ vivo?: boolean }) {
   const suya = useContext(Caras).get(nombre);
+  if (suya?.robot !== undefined)
+    return (
+      <span className={`n-cara r${chica ? " s" : ""}`} aria-hidden="true">
+        <Bichito de={leerPinta(suya.robot, nombre)} />
+      </span>
+    );
   const foto = propia ?? suya?.foto;
   const cara = (
     <span className={`n-cara${chica ? " s" : ""}${suya && !foto ? " t" : ""}`} aria-hidden="true" style={(foto ? { backgroundImage: `url("${foto}")` } : suya ? { "--tono": suya.tono } : undefined) as CSSProperties}>

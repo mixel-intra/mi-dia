@@ -8,6 +8,7 @@ import { leerConfigSupabase } from "./config";
 // propio token y responde 401 si falta; sus datos públicos están en /.well-known/.
 // El manifest de la app lo pide el navegador sin cookies (los íconos .png ya no pasan por aquí),
 // y /sw.js, el que recibe las notificaciones, lo actualiza aunque la sesión haya vencido.
+// /api/robot/ trae su llave en la dirección.
 // /privacidad la enlaza Google en su pantalla de permiso.
 const RUTAS_PUBLICAS = ["/login", "/no-autorizado", "/privacidad", "/api/salud", "/api/mcp", "/manifest.webmanifest", "/sw.js"];
 
@@ -18,7 +19,7 @@ const RUTAS_SOLO_DESARROLLO = ["/prueba", "/prueba/escenas"];
 
 export function esRutaPublica(ruta: string, entorno: string | undefined = process.env.NODE_ENV): boolean {
   if (entorno === "development" && RUTAS_SOLO_DESARROLLO.includes(ruta)) return true;
-  return RUTAS_PUBLICAS.includes(ruta) || ruta.startsWith("/auth/") || ruta.startsWith("/.well-known/");
+  return RUTAS_PUBLICAS.includes(ruta) || ruta.startsWith("/auth/") || ruta.startsWith("/.well-known/") || ruta.startsWith("/api/robot/");
 }
 
 // Corre en cada visita (salvo estáticos de Next): refresca la sesión y deja pasar solo

@@ -1,0 +1,39 @@
+/* Robots (docs/02, sección 61). */
+.n-win .n-cara.r, .n-cara.r { background: #24345a; }
+.n-cara.r svg { width: 74%; height: 74%; transform: translateY(-7%); }
+.n-win .n-monos > .robot { align-self: flex-end; }
+.n-win .n-integra .n-cv > span small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-elegir h3 { margin: 18px 12px 6px; color: var(--n-ink2); font-size: 13px; font-weight: 500; }
+.n-escribe u { margin-left: 2px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--n-ink) 10%, transparent); color: var(--n-ink2); font-size: 11px; font-weight: 500; text-decoration: none; }
+
+.pane:is(.n-aj-robs, .n-aj-rob) { font-size: 15px; }
+.n-aj-robs { align-items: flex-start; gap: 20px; }
+.n-aj-robs ul { width: 100%; margin: 0; padding: 0; list-style: none; }
+.n-aj-robs li button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 8px 10px; border: 0; border-radius: 18px; background: none; color: var(--n-ink); font: inherit; text-align: left; cursor: pointer; transition: background 0.2s; }
+.n-aj-robs li button:hover { background: color-mix(in srgb, var(--n-ink) 6%, transparent); }
+.n-aj-robs li button > span:nth-child(2) { flex: 1; min-width: 0; }
+.n-aj-robs :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-aj-robs b { font-weight: 600; }
+.n-aj-robs small { color: var(--n-ink2); font-size: 13.5px; }
+.n-aj-robs li button > svg, .n-aj-atras svg { flex: none; width: 17px; height: 17px; fill: none; stroke: var(--n-ink2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.n-aj-bi { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 16px; background: #24345a; }
+.n-aj-bi svg { width: 40px; height: 40px; transform: translateY(-3px); }
+.n-aj-robs > p, .n-aj-rob > p { margin: 0; color: var(--n-ink2); line-height: 1.5; text-wrap: pretty; }
+.n-aj-robs > .n-bt { height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--n-cta); color: var(--n-ctai); font-size: 15px; cursor: pointer; }
+
+.n-aj-rob { display: block; max-width: 440px !important; margin: 0 auto; }
+.n-aj-rob .n-aj-mono { margin: 6px 0 0; }
+.n-aj-rob .n-aj-yo > svg { animation: n-respira 1.8s steps(2) infinite; }
+.n-aj-rob .n-aj-caja { height: 176px; padding-top: 12px; }
+.n-aj-atras { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; margin-left: -6px; padding: 0 12px 0 4px; border: 0; border-radius: 13px; background: none; color: var(--n-ink2); font: inherit; cursor: pointer; }
+.n-aj-atras:hover { color: var(--n-ink); }
+.n-aj-rob > label { display: block; margin: 22px 2px 0; color: var(--n-ink2); font-size: 13.5px; }
+.n-aj-rob input { width: 100%; height: 48px; margin-top: 7px; padding: 0 16px; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--n-ink) 7%, transparent); color: var(--n-ink); font: inherit; font-size: 16px; }
+.n-aj-enlace { display: flex; gap: 8px; margin-top: 7px; }
+.n-aj-enlace input { flex: 1; min-width: 0; margin: 0; color: var(--n-ink2); font-size: 14.5px; text-overflow: ellipsis; }
+.n-aj-enlace button { flex: none; width: 98px; border: 0; border-radius: 16px; background: var(--n-cta); color: var(--n-ctai); font: inherit; font-weight: 600; cursor: pointer; }
+.n-aj-rob > p { margin-top: 12px; font-size: 14px; }
+.n-aj-rob .n-sale { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: none; color: var(--n-rojo); font: inherit; font-size: 14.5px; cursor: pointer; }
+.n-aj-rob code { padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--n-ink) 8%, transparent); color: var(--n-ink); font-size: 13px; white-space: nowrap; }
+:is(.n-aj-robs, .n-aj-rob) :is(button, input):focus-visible { outline: 2px solid var(--n-azul); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .n-aj-rob .n-aj-yo > svg { animation: none; } }

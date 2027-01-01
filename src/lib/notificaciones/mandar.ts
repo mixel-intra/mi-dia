@@ -23,8 +23,18 @@ async function mandarPendientes({ supabase }: Sesion): Promise<void> {
   if (!firma) return;
   const { data, error } = await supabase.rpc("recoger_notificaciones");
   if (error) throw error;
+  await mandar(firma, (data ?? []) as PorMandar[], async (endpoint) => void (await supabase.rpc("olvidar_equipo", { p_endpoint: endpoint })));
+}
+
+/** Lo que dijo un robot. Sin sesión no se olvida un equipo que ya no existe: lo hace la siguiente persona que escriba. */
+export function avisarDeRobot(lista: PorMandar[]): void {
+  const firma = llaves();
+  if (firma && lista.length) after(() => mandar(firma, lista, async () => undefined));
+}
+
+async function mandar(firma: NonNullable<ReturnType<typeof llaves>>, lista: PorMandar[], olvidar: (endpoint: string) => Promise<void>): Promise<void> {
   await Promise.all(
-    ((data ?? []) as PorMandar[]).filter(esEquipoValido).map(async (p) => {
+    lista.filter(esEquipoValido).map(async (p) => {
       try {
         await sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify(redactar(p)), {
           vapidDetails: { subject: "https://midia.intralabs.ai", publicKey: firma.publica, privateKey: firma.privada },
@@ -35,7 +45,7 @@ async function mandarPendientes({ supabase }: Sesion): Promise<void> {
       } catch (e) {
         const estado = e instanceof WebPushError ? e.statusCode : 0;
         // Ese equipo ya no existe o quitó el permiso.
-        if (estado === 404 || estado === 410) await supabase.rpc("olvidar_equipo", { p_endpoint: p.endpoint });
+        if (estado === 404 || estado === 410) await olvidar(p.endpoint);
         // La dirección del equipo no va al registro.
         else console.error("Una notificación no salió", new URL(p.endpoint).hostname, estado || (e as Error).name);
       }

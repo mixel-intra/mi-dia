@@ -10,6 +10,7 @@ import type { Aviso } from "./avisos";
 import { MOVIMIENTO_VACIO, type DatosDePersona, type Movimiento } from "./chats";
 import type { EstadoDia } from "./dia";
 import type { Enviado, Mensaje } from "./delegar";
+import type { Robot } from "./robots";
 import type { ColumnaId, EntradaHistorial, Etiqueta, Ficha, Persona } from "./tipos";
 
 export const ETIQUETAS_DE_PRUEBA: Etiqueta[] = [
@@ -480,9 +481,10 @@ export function masEnvios(hoy: string): EnvioDePrueba[] {
 
 /** Cómo se presenta la gente de ejemplo en su perfil (docs/02 §47). */
 export const GENTE_DE_PRUEBA: Record<string, DatosDePersona> = {
-  ana: { foto: null, puesto: "Diseño", estado: "Comiendo, regreso a las 3", correo: "ana@ejemplo.mx" },
-  diego: { foto: null, puesto: "Ventas", estado: "", correo: "diego@ejemplo.mx" },
-  sofia: { foto: "/fondos/nuevo/mini-montana.jpg", puesto: "Producto", estado: "", correo: "sofia@ejemplo.mx" },
+  ana: { monito: "3-3-10-1-8-0-0-0-7-9-1-0-2-1-0", foto: null, puesto: "Diseño", estado: "Comiendo, regreso a las 3", correo: "ana@ejemplo.mx" },
+  diego: { monito: "0-8-0-0-11-1-4-2-1-8-3-2-0-3-0", foto: null, puesto: "Ventas", estado: "", correo: "diego@ejemplo.mx" },
+  luis: { monito: "0-1-3-8-13-0-1-1-4-5-1-1-0-4-0", foto: null, puesto: "", estado: "", correo: "luis@ejemplo.mx" },
+  sofia: { monito: "1-0-15-12-4-3-0-0-6-1-0-0-3-8-2", foto: "/fondos/nuevo/mini-montana.jpg", puesto: "Producto", estado: "", correo: "sofia@ejemplo.mx" },
 };
 
 /** Lo que Ana me mandó, para ver las fotos juntas, el visor y su perfil (/prueba?fotos). */
@@ -515,6 +517,18 @@ export function gruposDePrueba(ahora: number): { grupos: Grupo[]; lado: Lado; oc
     // A la siguiente media hora, con al menos 15 minutos por delante.
     ocupados: { luis: { que: "junta", hasta: new Date(Math.ceil((ahora + media / 2) / media) * media).toISOString() }, sofia: { que: "calma", hasta: new Date(Math.ceil((ahora + 2 * media) / media) * media).toISOString() } },
   };
+}
+/** Uno que ya escribe en un grupo y otro recién creado, para meterlo. */
+export const ROBOTS_DE_PRUEBA: Robot[] = [
+  { id: "r-leads", nombre: "Leads", pinta: "0-0-0-1-1", de: YO_DE_PRUEBA, grupos: ["g-enero"], secreto: "1".repeat(64) },
+  { id: "r-pauta", nombre: "Pauta del día", pinta: "4-4-6-0-0", de: YO_DE_PRUEBA, grupos: [], secreto: "2".repeat(64) },
+];
+export function mensajesDeRobots(hoy: string): Movimiento[] {
+  const de = (n: number, hora: string, texto: string): Movimiento => ({ ...MOVIMIENTO_VACIO, id: `robot-${n}`, tipo: "mensaje", otro: "g-enero", autor: "r-leads", texto, at: aLas(hoy, hora), sinLeer: true });
+  return [
+    de(1, "09:05", "Lead nuevo: Carla Medina\nBoda, 120 personas, 20 de febrero\nPide una llamada hoy a las 6"),
+    de(2, "09:40", "Lead nuevo: Raúl Ortega\nReunión, 30 personas, 11 de enero\nSolo quiere el precio"),
+  ];
 }
 export function mensajesDeGrupos(hoy: string): Movimiento[] {
   const ayer = sumarDias(hoy, -1);

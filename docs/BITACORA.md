@@ -15,6 +15,42 @@ Formato de cada entrada:
 
 ---
 
+## 2026-12-31 · Los robots, conectados
+**Hecho:** `*_robots.sql`, `/api/robot/[secreto]`, `nucleo-robots.ts` y `useRobots.ts` contra la base. Pruebas de la base, de la dirección y de navegador. Guía en `docs/robots.md`.
+**Falta de esta fase:** que Larry conecte el primero de verdad.
+**Decisiones tomadas:** 317.
+**Dudas para Mixel o Eyder:** si los robots deben contestar.
+**Siguiente paso:** lo que pida Larry al usarlo.
+
+---
+
+## 2026-12-31 · Colores del calendario y detalle de una junta
+**Hecho:** paleta propia (`colores-calendario.ts`) que se elige en Configuración, y `PanelJunta.tsx` más limpio. Pruebas de unidad y de navegador.
+**Falta de esta fase:** el visto bueno de Eyder.
+**Decisiones tomadas:** 315 y 316.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicarlo cuando Eyder lo pida.
+
+---
+
+## 2026-12-31 · Robots en los grupos, la interfaz
+**Hecho:** `robots.ts`, `useRobots.ts`, `Robots.tsx`, `Bichito.tsx` y su lugar en el grupo, con pruebas de unidad y de navegador. En la foto del grupo ya sale el nombre de cada quien y el letrero no se queda pegado.
+**Falta de esta fase:** la base y `/api/robot/…`. Sin eso la app real no los ofrece.
+**Decisiones tomadas:** 313 y 314.
+**Dudas para Mixel o Eyder:** cómo manda Larry sus mensajes hoy, por webhook o con un bot.
+**Siguiente paso:** si a Eyder le gusta, la migración y la dirección.
+
+---
+
+## 2026-12-31 · Más para el avatar
+**Hecho:** quince partes en cuatro pestañas y un dado (`monito.ts`, `TuMonito` en `Ajustes.tsx`, `*_mas_avatar.sql`). Pruebas de unidad, base y navegador; vista a 1280 y 390 px, emulado.
+**Falta de esta fase:** verlo en un iPhone de verdad.
+**Decisiones tomadas:** 312.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicarlo cuando Eyder lo pida.
+
+---
+
 ## 2026-12-31 · Quitar a alguien del equipo
 **Hecho:** `privado.quitar_del_equipo(correo)` y su primera baja (`*_quitar_del_equipo.sql`), con prueba de que no queda rastro y de que lo de los demás sigue igual.
 **Falta de esta fase:** borrar su carpeta en Storage, a mano, desde Supabase.

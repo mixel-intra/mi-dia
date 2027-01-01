@@ -218,4 +218,4 @@ Cada campo `*_on` y `local_day` es una fecha **en la zona del usuario que hizo l
 - `comments.group_id` (un mensaje es de una ficha, de una persona o de un grupo) y `comments.mentions` (a quién etiqueta). Se escribe con `escribir_en_grupo` y se lee con `mis_grupos_chat()`, `leer_grupo` y `mis_vistos()`.
 - `chat_prefs`: lo que fijé, lo que silencié y hasta cuándo no me molestan. Solo lo veo yo.
 - `busy_times`: mis ratos ocupados de hoy. Nadie los lee directo; `ocupados()` dice quién lo está ahora y hasta cuándo. `poner_ocupado` los sustituye.
-- `users.avatar`: seis números (`monito.ts`).
+- `users.avatar`: un número por parte, separados por guiones (`monito.ts`); los de seis números siguen valiendo.

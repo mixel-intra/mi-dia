@@ -256,3 +256,20 @@ for (const ancho of [1100, 1280, 1920]) {
     }
   });
 }
+
+test("elijo el color de un calendario y se recuerda", async ({ page }) => {
+  await abrir(page, "&juntas");
+  await alCalendario(page);
+  await page.locator(".n-yo").click();
+  await page.getByRole("menuitem", { name: "Configuración" }).click();
+  const ajustes = page.locator("dialog.settings");
+  await ajustes.getByRole("button", { name: "Calendario", exact: true }).click();
+  const suyos = ajustes.getByRole("radiogroup", { name: "Color de Personal" });
+  await expect(suyos.getByRole("radio", { name: "Durazno" })).toBeChecked();
+  await suyos.getByRole("radio", { name: "Lila" }).click();
+  await expect(suyos.getByRole("radio", { name: "Lila" })).toBeChecked();
+  expect(await reparos(page, "dialog.settings")).toEqual([]);
+  await page.reload();
+  await alCalendario(page);
+  await expect(page.locator(".n-cal footer").getByRole("button", { name: "Personal" })).toHaveCSS("--c", "#b3a1ee");
+});

@@ -3,7 +3,9 @@
 // Las secciones de Configuración del diseño nuevo (docs/02, sección 49): Perfil, Chat, Notificaciones y
 // Calendario.
 
-import { conParte, CUERPO, escribirMonito, leerMonito, PARTES, PELO, PELOS, PIEL, PIELES, ROPA, ROPAS } from "@/lib/tablero/monito";
+import { COLORES_CALENDARIO } from "@/lib/tablero/colores-calendario";
+import { ABAJO, ABAJOS, alAzar, BARBA, conParte, escribirMonito, GESTO, GORRO, GRUPOS_DE_PARTES, leerMonito, LENTES, ordenDe, PARTES, PEINADO, PELO, PELOS, PIEL, PIELES, ROPA, ROPAS, TENIS, TENIS_, type Monito as TipoMonito } from "@/lib/tablero/monito";
+import { Icono } from "./iconos";
 import { Monito } from "./Monito";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { cuandoSeQuita, DURACIONES, MAX_ESTADO, MAX_PUESTO, preguntaDelDia, type Perfil } from "@/lib/tablero/configuracion";
@@ -35,30 +37,49 @@ const alEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
   if (e.key === "Enter") e.currentTarget.blur();
 };
 
+const COLORES: Record<number, readonly string[]> = { [PIEL]: PIELES, [PELO]: PELOS, [ROPA]: ROPAS.map((r) => r[0]), [ABAJO]: ABAJOS, [TENIS_]: TENIS };
+/** Lo que se ve mejor de cerca, solo la cabeza. */
+const DE_CERCA: readonly number[] = [PEINADO, GESTO, BARBA, LENTES, GORRO];
+
 /** Así salgo en la página de un grupo: se elige una parte y luego cómo va. */
 function TuMonito({ id, perfil, alPerfil }: DePerfil & { id: string }) {
   const m = leerMonito(perfil.monito, id);
-  const [parte, setParte] = useState(CUERPO);
-  const colores: Record<number, readonly string[]> = { [PIEL]: PIELES, [PELO]: PELOS, [ROPA]: ROPAS.map((r) => r[0]) };
-  const { nombre, opciones } = PARTES[parte];
+  const [cual, setCual] = useState(0);
+  const pon = (n: TipoMonito) => alPerfil({ monito: escribirMonito(n) });
+  const grupo = GRUPOS_DE_PARTES[cual];
   return (
     <section className="n-aj-mono" aria-label="Tu avatar">
       <div className="n-aj-yo">
         <Monito de={m} px={8} />
+        <button type="button" aria-label="Uno al azar" title="Uno al azar" onClick={() => pon(alAzar())}>
+          <Icono i="dado" />
+        </button>
       </div>
       <div className="n-aj-partes" role="tablist" aria-label="Qué cambiar">
-        {PARTES.map((p, i) => (
-          <button key={p.nombre} type="button" role="tab" aria-selected={i === parte} onClick={() => setParte(i)}>
-            {p.nombre}
+        {GRUPOS_DE_PARTES.map((g, i) => (
+          <button key={g.nombre} type="button" role="tab" aria-selected={i === cual} onClick={() => setCual(i)}>
+            {g.nombre}
           </button>
         ))}
       </div>
-      <div className={`n-aj-opc${colores[parte] ? " col" : ""}`} role="radiogroup" aria-label={nombre}>
-        {opciones.map((o, v) => (
-          <button key={o} type="button" role="radio" aria-checked={m[parte] === v} aria-label={o} title={o} onClick={() => alPerfil({ monito: escribirMonito(conParte(m, parte, v)) })}>
-            {colores[parte] ? <i style={{ background: colores[parte][v] }} /> : <Monito de={conParte(m, parte, v)} px={parte === CUERPO ? 3 : 4} cabeza={parte !== CUERPO} />}
-          </button>
-        ))}
+      <div className="n-aj-caja" key={cual} role="tabpanel" aria-label={grupo.nombre} tabIndex={0}>
+        {grupo.partes.map((parte) => {
+          const { nombre, opciones } = PARTES[parte];
+          const colores = COLORES[parte];
+          const cabeza = DE_CERCA.includes(parte);
+          return (
+            <div key={parte}>
+              <h4 aria-hidden="true">{nombre}</h4>
+              <div className={`n-aj-opc${colores ? " col" : ""}`} role="radiogroup" aria-label={nombre}>
+                {ordenDe(parte).map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={m[parte] === v} aria-label={opciones[v]} title={opciones[v]} onClick={() => pon(conParte(m, parte, v))}>
+                    {colores ? <i style={{ background: colores[v] }} /> : <Monito de={conParte(m, parte, v)} px={cabeza ? 4 : 3} cabeza={cabeza} />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -207,7 +228,7 @@ export function AjusteAvisos({ estado, alternar, horario, ponerHorario }: Notifi
   );
 }
 
-export function AjusteCalendario({ conexion, desconectar, guardarEn }: CalendarioMundo) {
+export function AjusteCalendario({ conexion, desconectar, guardarEn, colores, pintarCalendario }: CalendarioMundo) {
   const cuentas = conexion?.cuentas ?? [];
   return (
     <div className="pane n-aj-cal">
@@ -236,6 +257,22 @@ export function AjusteCalendario({ conexion, desconectar, guardarEn }: Calendari
       ) : (
         <p>Tus juntas salen en Mi día, y lo que apartas se guarda en tu calendario. Solo tú las ves.</p>
       )}
+      {conexion?.calendarios.length ? (
+        <section className="n-aj-tintes" aria-label="Color de cada calendario">
+          {conexion.calendarios.map((c) => (
+            <div key={c.id} role="radiogroup" aria-label={`Color de ${c.nombre}`}>
+              <b>{c.nombre}</b>
+              <span>
+                {COLORES_CALENDARIO.map((x) => (
+                  <button key={x.id} type="button" role="radio" aria-checked={colores[c.id] === x.id} aria-label={x.nombre} title={x.nombre} onClick={() => pintarCalendario(c.id, x.id)}>
+                    <i style={{ background: x.hex }} />
+                  </button>
+                ))}
+              </span>
+            </div>
+          ))}
+        </section>
+      ) : null}
       <a className="n-bt" href={CONECTAR_GOOGLE}>
         {cuentas.some((c) => c.falla) ? "Volver a conectar" : cuentas.length ? "Conectar otra cuenta" : "Conectar Google"}
       </a>

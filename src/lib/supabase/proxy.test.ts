@@ -16,6 +16,10 @@ describe("Rutas sin sesión", () => {
     expect(esRutaPublica("/oauth/consent", "production")).toBe(false);
     expect(esRutaPublica("/oauth/decision", "production")).toBe(false);
   });
+  it("un robot escribe sin sesión: su llave va en la dirección", () => {
+    expect(esRutaPublica("/api/robot/abc", "production")).toBe(true);
+    expect(esRutaPublica("/api/robots", "production")).toBe(false);
+  });
   it("el tablero y el estado siempre piden sesión", () => {
     expect(esRutaPublica("/", "development")).toBe(false);
     expect(esRutaPublica("/estado", "production")).toBe(false);

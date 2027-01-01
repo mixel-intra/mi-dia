@@ -9,6 +9,7 @@ import type { DatosDePersona, Movimiento, Reaccion, VistoHasta } from "@/lib/tab
 import type { CambiosEnviada, Enviado, MensajeNuevo } from "@/lib/tablero/delegar";
 import type { CalendarioMundo } from "../tablero/useCalendario";
 import type { GruposMundo } from "../tablero/useGrupos";
+import type { RobotsMundo } from "../tablero/useRobots";
 import type { TuChatMundo } from "../tablero/useTuChat";
 import type { Grupo } from "@/lib/tablero/grupos";
 import type { Etiqueta, Ficha, Persona } from "@/lib/tablero/tipos";
@@ -47,6 +48,9 @@ export interface Mundo {
   /** Grupos, chats fijos y silencio (docs/02, sección 57). */
   grupos: GruposMundo;
   salirDelGrupo: (g: Grupo) => void;
+  /** Los robots de mis grupos y los que creé (docs/02, sección 61). */
+  robots: RobotsMundo;
+  configurarRobot: (id: string) => void;
   miMonito: string | undefined;
   /** «En junta hasta las 11:30», si está en una. */
   ocupado: (persona: string) => string;
