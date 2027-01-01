@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2027-01-01 · Claude en los grupos y los chats
+**Hecho:** `ver_chats` y `ver_chat`; `escribir_mensaje` y `adjuntar_archivo` también a un grupo (`src/lib/mcp/`). Sin cambios en la base. Pruebas en `herramientas.test.ts`.
+**Falta de esta fase:** probarlo con un Claude conectado de verdad, ya publicado.
+**Decisiones tomadas:** 318.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** lo demás que puede pedirse desde Claude (`10`, «Más para Claude»).
+
+---
+
 ## 2026-12-31 · Los robots, conectados
 **Hecho:** `*_robots.sql`, `/api/robot/[secreto]`, `nucleo-robots.ts` y `useRobots.ts` contra la base. Pruebas de la base, de la dirección y de navegador. Guía en `docs/robots.md`.
 **Falta de esta fase:** que Larry conecte el primero de verdad.

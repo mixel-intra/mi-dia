@@ -6,6 +6,8 @@ import "server-only";
 import * as tablero from "@/lib/tablero/nucleo";
 import * as adjuntos from "@/lib/tablero/nucleo-adjuntos";
 import * as delegar from "@/lib/tablero/nucleo-delegar";
+import * as grupos from "@/lib/tablero/nucleo-grupos";
+import { misRobots } from "@/lib/tablero/nucleo-robots";
 import { conNotificaciones } from "@/lib/notificaciones/mandar";
 import type { Integrante, Puertos } from "./puertos";
 
@@ -38,10 +40,19 @@ export function puertosDeSupabase(sesion: tablero.Sesion, correo: string): Puert
     conversacion: (id) => delegar.cargarConversacion(sesion, id),
     comentar: (id, texto) => conNotificaciones(sesion, (s) => delegar.comentar(s, id, texto)),
     escribirle: (persona, texto) => conNotificaciones(sesion, (s) => delegar.escribirle(s, persona, { texto })),
+    grupos: async () => {
+      const { grupos: lista, lado } = await grupos.misGrupos(sesion);
+      return { grupos: lista, callados: lado.callados };
+    },
+    chat: () => delegar.cargarChat(sesion),
+    robots: async () => (await misRobots(sesion)).robots,
+    zona: () => tablero.zonaDelUsuario(supabase),
+    escribirEnGrupo: (grupo, texto) => conNotificaciones(sesion, (s) => grupos.escribirEnGrupo(s, grupo, { texto })),
     prepararSubida: () => adjuntos.prepararSubida(sesion),
     subirTexto: (contenido) => adjuntos.subirTexto(sesion, contenido),
     adjuntar: (id, archivo) => adjuntos.adjuntarAFicha(sesion, id, archivo),
     mandarArchivo: (persona, archivo) => conNotificaciones(sesion, (s) => delegar.escribirle(s, persona, { archivo })),
+    mandarArchivoAGrupo: (grupo, archivo) => conNotificaciones(sesion, (s) => grupos.escribirEnGrupo(s, grupo, { archivo })),
     archivos: (id) => adjuntos.archivosDeFicha(sesion, id),
     toque: (id) => conNotificaciones(sesion, (s) => delegar.darToque(s, id)),
     // Claude solo lee los avisos sin ver; el historial es de la campana.

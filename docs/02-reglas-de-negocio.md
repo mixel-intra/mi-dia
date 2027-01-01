@@ -1237,3 +1237,16 @@ Casos de prueba (`robots.test.ts`, `src/lib/robots/*.test.ts`, `supabase/pruebas
 - Alguien sin permiso intenta crear uno → la base no lo deja. El enlace, solo lo ve su dueño.
 - Manda a un enlace que no existe → 404. Está en dos grupos → escribe en los dos. Eliminado → ya no escribe.
 - Le doy clic a alguien y muevo el cursor → su letrero se quita.
+
+## 62. Claude en los grupos y los chats (1 ene 2027, decisión 318)
+
+- Desde Claude veo mis grupos y mis chats, con lo último y lo que falta por leer, y leo lo que se dijo en uno. Solo los míos: la base decide, igual que en la página.
+- Leer desde Claude no marca nada como leído: no le sale «Visto» a nadie.
+- Escribe y manda archivos a un grupo mío. Aparece como «Mensaje de Claude», avisa como cualquier mensaje y «@Ana» etiqueta.
+- El grupo se pide por su nombre completo o su id. Con dos iguales, pregunta.
+- «Tu chat» no se lee desde ahí.
+
+Casos de prueba (`src/lib/mcp/herramientas.test.ts`):
+- Escribo en «diseno» → va a «Diseño». En «Vent» → no va a ningún lado y dice cuáles hay.
+- Digo persona y grupo a la vez, o ninguno → no manda nada.
+- Leo un grupo con un robot → sale con su nombre. Lo que no he leído sigue sin leer.

@@ -2,6 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ArchivoSubido } from "@/lib/tablero/adjuntos";
+import { MOVIMIENTO_VACIO, type Movimiento } from "@/lib/tablero/chats";
 import type { Enviado, Mensaje } from "@/lib/tablero/delegar";
 import { colocar } from "@/lib/tablero/reglas";
 import type { EntradaHistorial, Etiqueta, Ficha, Reloj } from "@/lib/tablero/tipos";
@@ -54,6 +55,11 @@ function ficha(id: string, col: Ficha["col"], position: number, title: string, e
 const F1 = "aaaaaaaa-0000-4000-8000-000000000001";
 const F2 = "aaaaaaaa-0000-4000-8000-000000000002";
 const F3 = "aaaaaaaa-0000-4000-8000-000000000003";
+
+const VENTAS = "66666666-6666-4666-8666-666666666666";
+const DISENO = "77777777-7777-4777-8777-777777777777";
+const ROBOT = "88888888-8888-4888-8888-888888888888";
+const dicho = (id: string, otro: string, autor: string, texto: string, at: string, extra: Partial<Movimiento> = {}): Movimiento => ({ ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro, autor, texto, at, ...extra });
 
 const CLAVE = `${YO}/55555555-5555-4555-8555-555555555555`;
 
@@ -160,6 +166,30 @@ class TableroEnMemoria implements Puertos {
   async escribirle(persona: string, texto: string) {
     this.directos.push({ persona, texto });
   }
+  enGrupo: { grupo: string; texto: string }[] = [];
+  misGrupos = [
+    { id: VENTAS, nombre: "Ventas", miembros: [YO, LARRY, DAVID] },
+    { id: DISENO, nombre: "Diseño", miembros: [YO, LARRY] },
+  ];
+  platicas: Movimiento[] = [];
+  async grupos() {
+    return { grupos: this.misGrupos, callados: [DISENO] };
+  }
+  async chat() {
+    return this.platicas;
+  }
+  async robots() {
+    return [{ id: ROBOT, nombre: "Leads" }];
+  }
+  async zona() {
+    return "America/Mexico_City";
+  }
+  async escribirEnGrupo(grupo: string, texto: string) {
+    this.enGrupo.push({ grupo, texto });
+  }
+  async mandarArchivoAGrupo(a: string, archivo: ArchivoSubido) {
+    await this.adjuntar(a, archivo);
+  }
   async toque(id: string) {
     this.toques.push(id);
   }
@@ -212,6 +242,8 @@ describe("Conector de Claude: herramientas", () => {
         "mover_ficha",
         "retirar_ficha",
         "ver_avisos",
+        "ver_chat",
+        "ver_chats",
         "ver_enviados",
         "ver_equipo",
         "ver_ficha",
@@ -221,7 +253,7 @@ describe("Conector de Claude: herramientas", () => {
     const destructivas = tools.filter((t) => t.annotations?.destructiveHint).map((t) => t.name);
     expect(destructivas).toEqual(["eliminar_ficha"]);
     const soloLectura = tools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name).sort();
-    expect(soloLectura).toEqual(["ver_avisos", "ver_enviados", "ver_equipo", "ver_ficha", "ver_tablero"]);
+    expect(soloLectura).toEqual(["ver_avisos", "ver_chat", "ver_chats", "ver_enviados", "ver_equipo", "ver_ficha", "ver_tablero"]);
   });
 
   it("escribir_mensaje va al chat con esa persona; a mí o a quien no existe, no", async () => {
@@ -232,6 +264,64 @@ describe("Conector de Claude: herramientas", () => {
     expect((await llamar("escribir_mensaje", { para: "Mixel", texto: "Hola" })).error).toBe(true);
     expect((await llamar("escribir_mensaje", { para: "Nadie", texto: "Hola" })).error).toBe(true);
     expect(tablero.directos).toHaveLength(1);
+  });
+
+  it("escribir_mensaje en un grupo: por su nombre completo o su id, y dice a quién etiquetó", async () => {
+    const r = await llamar("escribir_mensaje", { grupo: "diseno", texto: "Ya quedó, @Larry" });
+    expect(r).toMatchObject({ error: false, texto: expect.stringContaining("«Diseño»") });
+    expect(r.texto).toContain("Etiqueté a Larry.");
+    expect((await llamar("escribir_mensaje", { grupo: VENTAS, texto: "Hola @Pedro" })).texto).toContain("No etiqueté a nadie.");
+    expect(tablero.enGrupo).toEqual([{ grupo: DISENO, texto: "Ya quedó, @Larry" }, { grupo: VENTAS, texto: "Hola @Pedro" }]);
+    for (const mal of [{ grupo: "Vent" }, { grupo: "Otro" }, {}, { grupo: "Ventas", para: "larry" }]) expect((await llamar("escribir_mensaje", { ...mal, texto: "Hola" })).error, JSON.stringify(mal)).toBe(true);
+    tablero.misGrupos.push({ id: ROBOT, nombre: "ventas", miembros: [YO] });
+    expect((await llamar("escribir_mensaje", { grupo: "Ventas", texto: "Hola" })).texto).toContain("Hay varios grupos");
+    expect(tablero.enGrupo).toHaveLength(2);
+    expect(tablero.directos).toEqual([]);
+  });
+
+  it("un archivo también va a un grupo", async () => {
+    expect((await llamar("adjuntar_archivo", { grupo: "Ventas", nombre: "Notas.md", contenido: "# Notas" })).texto).toContain("al grupo «Ventas»");
+    expect(tablero.pegados).toEqual([{ a: VENTAS, nombre: "Notas.md", mime: "text/markdown", ruta: CLAVE }]);
+  });
+
+  it("ver_chats: mis grupos con su gente, las personas, lo último y lo que falta por leer", async () => {
+    tablero.platicas = [
+      dicho("1", VENTAS, LARRY, "Hola", "2026-12-01T18:00:00Z"),
+      dicho("2", VENTAS, ROBOT, "Lead nuevo\nBoda", "2026-12-02T15:05:00Z", { sinLeer: true }),
+      dicho("3", LARRY, YO, "¿Va?", "2026-12-01T18:00:00Z"),
+      dicho("4", YO, YO, "Nota para mí", "2026-12-02T15:00:00Z"),
+    ];
+    const { texto } = await llamar("ver_chats");
+    expect(texto.split("\n")).toEqual([
+      "Grupos:",
+      `- «Ventas» (id: ${VENTAS}) · con Larry, David · 1 sin leer · Hoy 9:05 · Leads: Lead nuevo Boda`,
+      `- «Diseño» (id: ${DISENO}) · con Larry · en silencio`,
+      "",
+      "Personas:",
+      "- Larry · Ayer 12:00 · Tú: ¿Va?",
+    ]);
+  });
+
+  it("ver_chat: lo último en orden, con quién lo dijo, a qué responde y qué no he leído", async () => {
+    tablero.platicas = [
+      dicho("3", VENTAS, ROBOT, "Lead nuevo", "2026-12-02T15:05:00Z", { sinLeer: true }),
+      dicho("1", VENTAS, LARRY, "¿Quién lo toma?", "2026-12-01T18:00:00Z"),
+      dicho("2", VENTAS, YO, "Yo", "2026-12-01T18:01:00Z", { respondeA: "1" }),
+      dicho("0", VENTAS, LARRY, "", "2026-11-30T18:00:00Z", { tipo: "grupo", hecho: { que: "creo" } }),
+      dicho("5", LARRY, LARRY, "Nota de voz", "2026-12-02T15:05:00Z", { voz: 12 }),
+      dicho("6", LARRY, LARRY, "Ahí va", "2026-12-02T15:06:00Z", { fichaId: F3, titulo: "Rooftop 107" }),
+    ];
+    expect((await llamar("ver_chat", { grupo: "Ventas" })).texto.split("\n")).toEqual([
+      "Grupo «Ventas»",
+      "- 30 nov 12:00 · Larry creó el grupo",
+      "- Ayer 12:00 · Larry: ¿Quién lo toma?",
+      "- Ayer 12:01 · Tú: Yo (responde a «¿Quién lo toma?»)",
+      "- Hoy 9:05 · Leads: Lead nuevo (sin leer)",
+    ]);
+    expect((await llamar("ver_chat", { grupo: "Ventas", cuantos: 1 })).texto).toBe("Grupo «Ventas»: los últimos 1 de 4\n- Hoy 9:05 · Leads: Lead nuevo (sin leer)");
+    expect((await llamar("ver_chat", { persona: "larry" })).texto).toContain("Larry: [nota de voz de 12 s]\n- Hoy 9:06 · Larry (sobre «Rooftop 107»): Ahí va");
+    expect((await llamar("ver_chat", { persona: "David" })).texto).toContain("todavía no hay mensajes");
+    for (const mal of [{}, { persona: "larry", grupo: "Ventas" }, { persona: "Mixel" }, { grupo: "Vent" }]) expect((await llamar("ver_chat", mal)).error).toBe(true);
   });
 
   it("un archivo que ya existe: da dónde subirlo y luego lo pone en la ficha, y ver_ficha lo enseña", async () => {
@@ -255,6 +345,8 @@ describe("Conector de Claude: herramientas", () => {
     for (const mal of [
       bien,
       { ...bien, ficha: F1, para: "larry" },
+      { ...bien, grupo: "Ventas", para: "larry" },
+      { ...bien, grupo: "No existe" },
       { ficha: F1, nombre: "a.md" },
       { ...bien, ficha: F1, clave: CLAVE },
       { ...bien, ficha: F1, nombre: "a.pdf" },
