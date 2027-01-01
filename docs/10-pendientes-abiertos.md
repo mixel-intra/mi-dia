@@ -97,7 +97,7 @@ Están implementados en el prototipo; revísalos.
 - **Pedir visto bueno (27 dic).** Ya no está en el diseño nuevo; sigue en el publicado y en la base (`pedir_visto_bueno`). Se quita cuando el nuevo lo reemplace.
 - **Que los robots contesten (31 dic).** Ya escriben (`02` §61). Falta decidir si contestan al etiquetarlos, y si reciben fotos o botones.
 - **Quitar los fuegos del chat (31 dic).** Son por fin de año (decisión 310, `02` §58). Eyder avisa cuándo.
-- **Claude en los grupos (31 dic).** El conector todavía no escribe en un grupo ni los lee; `nucleo-grupos.ts` ya lo permite. Falta decidir si se quiere.
+- **Más para Claude (1 ene).** Ya escribe en grupos y lee los chats (`02` §62). Queda por pedir: crear grupos, guardar en Tu chat, pedir visto bueno, repetir, «Ya lo estoy haciendo», responder a un mensaje y apartar tiempo.
 
 ## E. Estratégico (no bloquea, pero conviene tenerlo presente)
 

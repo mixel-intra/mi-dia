@@ -346,6 +346,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 315 | **(31 dic) Los calendarios usan nuestros colores, no los de Google.** Son los del chat, aclarados, y se eligen en Configuración. | Una paleta ajena desentona. Rojo y verde vivo no están: en Mi día significan urge y hecho. | E |
 | 316 | **(31 dic) El detalle de una junta con menos etiquetas.** El calendario pasa al encabezado y su color a una raya; la descripción va sin título; «Disponible» se quita. | Parecía un formulario. Se entiende igual con menos. | E |
 | 317 | **(31 dic) Un robot se conecta con un enlace que recibe lo mismo que un webhook de Slack.** El enlace es la llave y se puede volver a copiar. | Quien ya manda a Slack solo cambia la dirección. Con el enlace lo más que se puede hacer es escribir en los grupos del robot. | E |
+| 318 | **(1 ene) Claude escribe en los grupos y lee los chats de quien lo conectó.** Leer desde Claude no marca como leído, y un grupo se pide por su nombre completo. Reacciones, borrar mensajes, salirse de un grupo y robots se quedan solo en la app. | Escribir sin ver qué contestaron se queda a medias. Un «Visto» que la persona no vio sería mentira, y un nombre a medias puede mandarlo a otro grupo. | E |
 
 ## Referencias que se consultaron
 

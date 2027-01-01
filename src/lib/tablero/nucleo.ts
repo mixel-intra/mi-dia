@@ -53,8 +53,11 @@ export interface Sesion {
 
 /** El reloj del usuario: su zona (la suya o la del equipo, public.zona_horaria()) y la hora del servidor. */
 export async function relojDelUsuario(supabase: Supabase): Promise<Reloj> {
+  return relojDe(await zonaDelUsuario(supabase));
+}
+export async function zonaDelUsuario(supabase: Supabase): Promise<string> {
   const { data } = await supabase.rpc("zona_horaria");
-  return relojDe(typeof data === "string" && data ? data : ZONA_DEL_EQUIPO);
+  return typeof data === "string" && data ? data : ZONA_DEL_EQUIPO;
 }
 
 function revisar<T>(respuesta: { data: T | null; error: { message: string } | null }, que: string): T {
