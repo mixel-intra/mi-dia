@@ -161,7 +161,7 @@ export function ElegirFondo({ fondo, ver, alFondo, alVer }: Pick<Apariencia, "fo
         ))}
       </div>
       <label className="n-ver">
-        Cuánto se ve el fondo
+        Transparencia del fondo
         <input type="range" className="n-rango" min={0} max={100} value={ver} style={{ "--p": `${ver}%` } as CSSProperties} onChange={(e) => alVer(Number(e.target.value))} />
       </label>
     </>

@@ -329,16 +329,16 @@ function MenuYo({ yo, apariencia: a, alInicio, alConfigurar }: { yo: Props["yo"]
           alCerrar={() => setAncla(null)}
           cabeza={<ElegirFondo {...a} />}
           opciones={[
-            { texto: yo.estado ? "Cambiar mi estado" : "Poner mi estado", alElegir: () => alConfigurar("me") },
+            { texto: yo.estado ? "Cambiar mi estado" : "Poner mi estado", icono: <Icono i="cara" />, alElegir: () => alConfigurar("me") },
             ...(grupos.hay
               ? [
                   calma
-                    ? { texto: `No molestar ${dichoHasta(calma, zona, hoy).toLowerCase()}`, puesta: true, alElegir: () => grupos.calmar(null) }
-                    : { texto: "No molestar", alElegir: () => setCalmas(ancla) },
+                    ? { texto: "No molestar", nota: dichoHasta(calma, zona, hoy), icono: <Icono i="calma" />, puesta: true, alElegir: () => grupos.calmar(null) }
+                    : { texto: "No molestar", icono: <Icono i="calma" />, alElegir: () => setCalmas(ancla) },
                 ]
               : []),
-            ...(telefono ? [{ texto: a.tema === "claro" ? "Modo oscuro" : "Modo claro", alElegir: a.alTema }, { texto: "Inicio", alElegir: alInicio }] : []),
-            { texto: "Configuración", alElegir: () => alConfigurar() },
+            ...(telefono ? [{ texto: a.tema === "claro" ? "Modo oscuro" : "Modo claro", icono: <Icono i={a.tema === "claro" ? "luna" : "sol"} />, alElegir: a.alTema }, { texto: "Inicio", icono: <Icono i="casa" />, alElegir: alInicio }] : []),
+            { texto: "Configuración", icono: <Icono i="engrane" />, alElegir: () => alConfigurar() },
           ]}
         />
       ) : null}

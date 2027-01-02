@@ -351,7 +351,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 320 | **(1 ene) En un grupo se ve quién leyó, bajo mi último mensaje.** | Lo pidió Eyder. «Visto» solo no dice nada entre varios; los robots no cuentan porque no leen. |
 | 321 | **(1 ene) El micrófono dicta y las rayitas graban.** Dicta el navegador, sin servicio propio. | Eyder lo pidió como en Claude. En Chrome la voz pasa por el servicio de Google; a cambio no cuesta ni guarda audio. |
 | 322 | **(1 ene) Las citas entre el equipo llegan como mensaje, al leer el calendario de alguien.** Se guardan título y horario. | Lo pidió Eyder. El aviso instantáneo de Google pide un permiso que funcione sin que nadie esté en la página; hoy no existe y este camino llega en minutos. |
-| 323 | **(1 ene) «Con copia» es una tarjeta en el chat, no otro pendiente.** | Eyder quería pedirle algo a quien lo hace sin saltarse a su jefe. Copiar el pendiente a otro tablero sería ruido y dos dueños. |
+| 323 | **(1 ene) «Con copia» se descarta por ahora.** Se armó (una tarjeta en el chat de quien solo debe estar al tanto) y se quitó antes de publicarse. | A Eyder no le convenció todavía. Lo armado está en el commit `5ea5ba5`. |
 
 ## Referencias que se consultaron
 

@@ -38,14 +38,6 @@ export async function enviarFicha(idFicha: string, idPara: string, vistoBueno = 
   return conNotificaciones(await sesion(), (s) => nucleo.enviarFicha(s, idFicha, idPara, vistoBueno));
 }
 
-export async function copiarFicha(idFicha: string, idPersona: string, si: boolean): Promise<void> {
-  return conNotificaciones(await sesion(), (s) => nucleo.copiarFicha(s, idFicha, idPersona, si));
-}
-
-export async function cargarCopias(): Promise<Record<string, string[]>> {
-  return nucleo.cargarCopias(await sesion());
-}
-
 /** «Sí, quedó» (paquete 1, punto 7). */
 export async function darVistoBueno(idFicha: string): Promise<void> {
   return nucleo.darVistoBueno(await sesion(), idFicha);

@@ -78,9 +78,6 @@ export interface RepositorioDelegar {
   guardarEnCalendario(cuentaId: string): Promise<void>;
   /** Hasta dónde leyó cada quien lo que le escribí. */
   vistos(): Promise<VistoHasta[]>;
-  /** Con copia: a quién más se le contó, por ficha (docs/02, sección 67). */
-  copias(): Promise<Record<string, string[]>>;
-  copiar(idFicha: string, persona: string, si: boolean): Promise<void>;
   /** Foto, puesto, estado y correo de mi equipo, por persona. */
   gente(): Promise<Record<string, DatosDePersona>>;
   /** Mi reacción a un mensaje; sin ella, la quita. */
@@ -585,21 +582,6 @@ export function repositorioDelegarEnMemoria(
     },
     async eliminarNotas(ids) {
       for (const id of ids) directos.splice(directos.findIndex((m) => m.id === id && m.otro === yo), 1);
-    },
-    async copias() {
-      const r: Record<string, string[]> = {};
-      for (const m of directos) if (m.copia) (r[m.copia.id] ??= []).push(m.autor === yo ? m.otro : yo);
-      return r;
-    },
-    async copiar(id, persona, si) {
-      const i = directos.findIndex((m) => m.copia?.id === id && m.autor === yo && m.otro === persona);
-      if (!si) {
-        if (i >= 0) directos.splice(i, 1);
-        return;
-      }
-      const e = envios.get(id)?.enviado;
-      if (i >= 0 || !e) return;
-      directos.push({ ...MOVIMIENTO_VACIO, id: `m-${++siguiente}`, tipo: "mensaje", otro: persona, autor: yo, texto: `Para que estés al tanto: ${e.title}`, at: ahora(), copia: { id, titulo: e.title, para: e.para, col: e.col, vence: e.dueOn ?? null, notas: e.notes ?? "" } });
     },
     async vistos() {
       // Sofía ya abrió el chat; los demás, solo lo que diga cada envío.

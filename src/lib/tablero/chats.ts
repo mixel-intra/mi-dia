@@ -1,7 +1,7 @@
 // Un chat por persona y la vista Equipo (docs/02, sección 35). Funciones puras: qué dice cada
 // renglón, qué va junto, qué falta por leer y a quién se enseña primero.
 
-import type { Cita, Copia } from "./tarjetas";
+import type { Cita } from "./cita";
 import { diaLocal, diasEntre, diaYMes } from "@/lib/tiempo/tiempo";
 import { esFoto, textoDeArchivo, type Archivo, type Liga } from "./adjuntos";
 import { esperaVistoBueno, type Enviado, type PendienteEnviado } from "./delegar";
@@ -29,9 +29,8 @@ export interface Movimiento {
   regreso: boolean;
   archivo?: Archivo;
   liga?: Liga;
-  /** Una cita a la que invita, o un pendiente que copia (tarjetas.ts). */
+  /** Una cita a la que invita (cita.ts): se ve como un aviso, no como globo. */
   cita?: Cita;
-  copia?: Copia;
   /** Lo escribió Claude por esa persona, desde el conector. */
   claude?: boolean;
   /** Qué reacción puso cada quien. */
@@ -110,7 +109,7 @@ export function limpiarMensaje(texto: string): string {
     .trim();
 }
 
-export const seEdita = (m: Movimiento) => m.voz === null && !m.cita && !m.copia && !(m.archivo && m.texto === textoDeArchivo(m.archivo));
+export const seEdita = (m: Movimiento) => m.voz === null && !m.cita && !(m.archivo && m.texto === textoDeArchivo(m.archivo));
 
 const primero = (n: string) => n.split(" ")[0] ?? n;
 const t = (m: Movimiento) => Date.parse(m.at);
@@ -137,6 +136,7 @@ export function conPendiente(chat: readonly Movimiento[], p: PendienteEnviado | 
 export function textoDeEvento(m: Movimiento, yo: string, otro: string): string {
   const mio = m.autor === yo;
   const quien = primero(otro);
+  if (m.cita) return mio ? `Invitaste a ${quien}` : `${quien} te invitó`;
   switch (m.tipo) {
     case "pide":
       return mio ? "Se lo pediste" : `${quien} te lo pidió`;
@@ -155,6 +155,7 @@ export function textoDeEvento(m: Movimiento, yo: string, otro: string): string {
 
 /** El renglón bajo el nombre: «Tú: Va, lo veo» o «Ana lo terminó: Banner para la feria». */
 export function ultimaLinea(m: Movimiento, yo: string, otro: string): string {
+  if (m.cita) return `${textoDeEvento(m, yo, otro)}: ${m.cita.titulo}`;
   if (m.tipo === "mensaje") return (m.autor === yo ? "Tú: " : "") + m.texto;
   return `${textoDeEvento(m, yo, otro)}: ${m.titulo}`;
 }
@@ -247,7 +248,7 @@ export function partesDelChat(
   let dia = "";
   lista.forEach((m, i) => {
     const suDia = diaDe(m.at, o.zona, o.hoy);
-    if (m.tipo !== "mensaje") {
+    if (m.tipo !== "mensaje" || m.cita) {
       const despues = lista.slice(i + 1).filter((x) => x.fichaId === m.fichaId && x.tipo !== "mensaje");
       if (m.tipo === "ok" && m.fichaId === o.recien) return;
       // Terminado y aprobado el mismo día es una sola cosa: queda la aprobación.
@@ -261,7 +262,7 @@ export function partesDelChat(
     if (nuevoDia) partes.push({ tipo: "dia", clave: `d-${m.id}`, texto: (dia = suDia) });
     const mio = m.autor === o.yo;
     const sig = lista[i + 1];
-    const cierra = !sig || sig.tipo !== "mensaje" || sig.autor !== m.autor || diaDe(sig.at, o.zona, o.hoy) !== suDia;
+    const cierra = !sig || sig.tipo !== "mensaje" || sig.cita || sig.autor !== m.autor || diaDe(sig.at, o.zona, o.hoy) !== suDia;
     const hora = cierra ? horaDe(m.at, o.zona) : null;
     const previa = partes.at(-1);
     const juntas = o.juntar !== false && m.fichaId !== null;
@@ -360,7 +361,7 @@ export function textoVistoPor(nombres: readonly string[], faltan: number): strin
 export function ultimoVisto(lista: readonly Movimiento[], yo: string, vistos: readonly VistoHasta[]): string | null {
   for (let i = lista.length - 1; i >= 0; i--) {
     const m = lista[i];
-    if (m.tipo !== "mensaje") continue;
+    if (m.tipo !== "mensaje" || m.cita) continue;
     if (m.autor !== yo) return null;
     if (m.id.startsWith("tmp-")) continue;
     if (vistos.some((v) => v.otro === m.otro && (v.fichaId === null || v.fichaId === m.fichaId) && Date.parse(v.at) >= t(m))) return m.id;

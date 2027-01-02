@@ -11,7 +11,7 @@ import { haceRato, paraCuando } from "@/lib/tablero/nuevo";
 import { diaLocal, diasEntre } from "@/lib/tiempo/tiempo";
 import { ArchivosDeFicha } from "./Adjuntos";
 import { AreaTexto } from "./AreaTexto";
-import { BotonMenu, ConCopia, MenuEtiqueta, MenuFecha } from "./campos";
+import { BotonMenu, MenuEtiqueta, MenuFecha } from "./campos";
 import { Cara, Icono, IconoEtiqueta } from "./iconos";
 import { Menu, type Opcion } from "./Menu";
 import { primero, useMundo } from "./mundo";
@@ -20,7 +20,7 @@ import { BotonMas, Dato, resumenDe, useTexto } from "./PanelFicha";
 import { ConPlatica, estiloDeBarra, QuedoBien } from "./Platica";
 
 export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
-  const { yo, hoy, zona, minutos, nombre, chat, etiquetas, porId, recien, editar, urge, retirar, eliminar, regresar, enEsta, crearEtiqueta, personas, copias, copiar } = useMundo();
+  const { yo, hoy, zona, minutos, nombre, chat, etiquetas, porId, recien, editar, urge, retirar, eliminar, regresar, enEsta, crearEtiqueta } = useMundo();
   const [mas, setMas] = useState(false);
   const [archivos, setArchivos] = useState(0);
   const [masOpciones, setMasOpciones] = useState<HTMLElement | null>(null);
@@ -59,11 +59,6 @@ export function PanelEnviada({ e, falta }: { e: Enviado; falta: boolean }) {
               {nombre(e.para)}
             </span>
           </Dato>
-          {ajena || personas.length < 2 || (hecha && !copias[e.id]) ? null : (
-            <Dato nombre="Con copia">
-              <ConCopia personas={personas} para={e.para} valor={copias[e.id] ?? []} alCambiar={(quien, si) => copiar(e.id, quien, si)} />
-            </Dato>
-          )}
           <Dato nombre="Para">
             {ajena ? (
               <span className="n-val">{dia?.texto ?? "Sin fecha"}</span>

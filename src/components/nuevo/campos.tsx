@@ -55,29 +55,6 @@ export function MenuPersona({ personas, valor, conmigo, alElegir, ...m }: DeMenu
   );
 }
 
-/** A quién más se le cuenta (docs/02, sección 67). Tocar a alguien lo pone o lo quita. */
-export function ConCopia({ personas, para, valor, vacio = "Nadie", antes = "", alCambiar }: { personas: Persona[]; para: string; valor: readonly string[]; vacio?: string; antes?: string; alCambiar: (persona: string, si: boolean) => void }) {
-  const van = personas.filter((p) => valor.includes(p.id));
-  return (
-    <BotonMenu
-      nombre="Con copia"
-      menu={(m) => (
-        <Menu
-          {...m}
-          nombre="Con copia"
-          opciones={personas
-            .filter((p) => p.id !== para)
-            .map((p) => ({ texto: p.name, icono: <Cara nombre={p.name} chica />, puesta: valor.includes(p.id), alElegir: () => alCambiar(p.id, !valor.includes(p.id)) }))}
-        />
-      )}
-    >
-      {van.length ? <Cara nombre={van[0].name} chica /> : null}
-      {van.length ? `${antes}${van[0].name.split(" ")[0]}${van.length > 1 ? ` y ${van.length - 1} más` : ""}` : vacio}
-    </BotonMenu>
-  );
-}
-export const conOSin = (lista: readonly string[], id: string, si: boolean) => (si ? [...lista, id] : lista.filter((x) => x !== id));
-
 export function MenuFecha({ hoy, valor, alElegir, ...m }: DeMenu & { hoy: string; valor: string | null; alElegir: (f: string | null) => void }) {
   return (
     <Menu

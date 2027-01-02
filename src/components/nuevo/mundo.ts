@@ -16,7 +16,7 @@ import type { Etiqueta, Ficha, Persona } from "@/lib/tablero/tipos";
 
 /** Lo que puede enseñar el panel de la derecha. */
 export interface Pagina {
-  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos" | "persona" | "archivos" | "tema" | "junta" | "copia" | "grupo" | "nuevo-grupo" | "agregar";
+  k: "ficha" | "enviada" | "guardada" | "chat" | "lista" | "destacados" | "archivo" | "avisos" | "persona" | "archivos" | "tema" | "junta" | "grupo" | "nuevo-grupo" | "agregar";
   /** De la ficha, de la persona o el grupo, del tema o de la junta. */
   id: string;
   /** Se tocó «Le falta»: el campo de abajo pregunta qué. */
@@ -64,9 +64,6 @@ export interface Mundo {
   /** Del más viejo al más nuevo. */
   chat: Movimiento[];
   vistos: readonly VistoHasta[];
-  /** A quién más se le contó de cada pendiente (docs/02, sección 67). */
-  copias: Readonly<Record<string, readonly string[]>>;
-  copiar: (fichaId: string, persona: string, si: boolean) => void;
   /** Abre el calendario en ese día. */
   verDia: (dia: string) => void;
   enviados: Enviado[];

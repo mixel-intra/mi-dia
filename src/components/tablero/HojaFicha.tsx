@@ -38,8 +38,6 @@ export interface ValoresHoja {
   tagId: string | null;
   /** A quién se envía; vacío = se queda conmigo. */
   para: string;
-  /** A quién más se le cuenta: solo con alguien en `para` (docs/02, sección 67). */
-  copia?: string[];
   /** «Pedir mi visto bueno» (paquete 1, punto 7): solo cuenta con alguien en `para`. */
   vistoBueno: boolean;
   /** Lo escrito en «Estatus» o «Actualizar estatus» (vacío: no cambia). */

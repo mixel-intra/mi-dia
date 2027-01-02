@@ -232,7 +232,7 @@ describe("Un calendario de Google conectado, de punta a punta", () => {
     });
     expect(await avisarCitas(ana, C)).toBe(true);
     expect(await avisarCitas(ana, C)).toBe(false);
-    const suyas = async () => (await comoUsuario(db, lu.uid, async (tx) => (await tx.query<{ cita: { titulo: string; cancelada: boolean } }>("select cita from public.mis_tarjetas()")).rows)).map((f) => f.cita);
+    const suyas = async () => (await comoUsuario(db, lu.uid, async (tx) => (await tx.query<{ cita: { titulo: string; cancelada: boolean } }>("select cita from public.mis_citas()")).rows)).map((f) => f.cita);
     expect(await suyas()).toMatchObject([{ titulo: "Arranque de enero", cancelada: false }]);
     g.eventos.set("cita1", { id: "cita1", cal: "ana@gmail.com", status: "cancelled" });
     await avisarCitas(ana, C);

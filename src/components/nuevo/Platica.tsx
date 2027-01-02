@@ -21,7 +21,7 @@ import { Menu } from "./Menu";
 import { ElegirReaccion } from "./AccionesEnGrande";
 import { brillar } from "./brillitos";
 import { Fuegos } from "./Fuegos";
-import { CitaEnMensaje, CopiaEnMensaje } from "./TarjetaEnMensaje";
+import { cuandoEsLaCita } from "@/lib/tablero/cita";
 import { Visor } from "./Visor";
 import { primero, useMundo, type MensajePorMandar } from "./mundo";
 import { useDictado } from "./useDictado";
@@ -75,7 +75,7 @@ const DE_EVENTO: Record<string, [NombreIcono, string]> = {
 };
 
 export function IconoEvento({ m, espera }: { m: Movimiento; espera?: boolean }) {
-  const [i, color] = DE_EVENTO[m.tipo] ?? ["burbuja", ""];
+  const [i, color] = m.cita ? (["calendario", ""] as const) : (DE_EVENTO[m.tipo] ?? ["burbuja", ""]);
   return (
     <i className={`n-ic${espera ? " a" : color}`}>
       <Icono i={i} />
@@ -135,7 +135,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
     setCorrige(null);
     responde(m);
   };
-  const { yo, zona, hoy, nombre, corto, grupos, robots, globos, porRevisar, recien, vistos, ir, irAFicha, destacar, reaccionar, borrarMensaje, hacerPendiente } = useMundo();
+  const { yo, zona, hoy, nombre, corto, grupos, robots, globos, porRevisar, recien, vistos, ir, irAFicha, verDia, destacar, reaccionar, borrarMensaje, hacerPendiente } = useMundo();
   const deGrupo = grupos.grupo(otro) !== null;
   const visto = deGrupo ? null : ultimoVisto(lista, yo, vistos);
   const leido = deGrupo ? leidoPor(lista, yo, vistos) : null;
@@ -230,14 +230,14 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
     const enCamino = m.id.startsWith("tmp-");
     const { archivo, liga } = m;
     // Sin nada escrito, el texto solo dice qué es: el archivo ya se ve.
-    const dice = !(archivo && m.texto === textoDeArchivo(archivo)) && !m.cita && !m.copia;
+    const dice = !(archivo && m.texto === textoDeArchivo(archivo));
     const edita = corrige === m.id;
     const si = elige?.marcados.has(m.id) ?? false;
     const seElige = eligiendo && !enCamino;
     return (
       <div
         key={m.id}
-        className={`n-g${mio ? " yo" : ""}${nueva ? " nueva" : ""}${conTitulo && m.fichaId ? " va" : ""}${archivo || liga || m.cita || m.copia ? " trae" : ""}${si ? " si" : ""}${seElige ? " elegible" : ""}${edita ? " edita" : m.reacciones ? " reac" : ""}`}
+        className={`n-g${mio ? " yo" : ""}${nueva ? " nueva" : ""}${conTitulo && m.fichaId ? " va" : ""}${archivo || liga ? " trae" : ""}${si ? " si" : ""}${seElige ? " elegible" : ""}${edita ? " edita" : m.reacciones ? " reac" : ""}`}
         data-m={m.id}
         // Con algo elegido, tocar cualquier parte elige: ni abre la foto ni lleva a la ficha.
         onClickCapture={
@@ -264,8 +264,6 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
         ) : null}
         {archivo ? <ArchivoEnMensaje a={archivo} alVer={setViendo} /> : null}
         {liga ? <LigaEnMensaje l={liga} /> : null}
-        {m.cita ? <CitaEnMensaje c={m.cita} /> : null}
-        {m.copia ? <CopiaEnMensaje id={m.id} c={m.copia} mia={mio} /> : null}
         {edita ? (
           <EditarAqui m={m} alCerrar={() => setCorrige(null)} />
         ) : m.voz !== null ? (
@@ -381,6 +379,19 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
         if (p.m.tipo === "grupo") return <p className="n-ev" key={p.clave}>{textoDeHecho(p.m, yo, nombre)}</p>;
         const dice = textoDeEvento(p.m, yo, nombre(otro));
         const hora = horaDe(p.m.at, zona);
+        // Dice cuándo es la cita, no a qué hora llegó: es lo que importa.
+        if (p.m.cita) {
+          const { dia, texto } = cuandoEsLaCita(p.m.cita, zona, hoy);
+          return (
+            <button type="button" className={`n-sx${p.m.cita.cancelada ? " no" : ""}`} key={p.clave} data-m={p.m.id} title="Ver en el calendario" onClick={() => verDia(dia)}>
+              <IconoEvento m={p.m} />
+              <span>
+                <b>{p.m.cita.titulo}</b>
+                {dice} · {texto}
+              </span>
+            </button>
+          );
+        }
         if (!conTitulo)
           return (
             <p className="n-ev" key={p.clave}>

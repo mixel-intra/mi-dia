@@ -84,7 +84,7 @@ test("no molestar está en el menú de mi foto, y se quita ahí o en Chats", asy
   };
   await poner();
   await foto.click();
-  await page.getByRole("menuitemradio", { name: "No molestar hasta mañana" }).click();
+  await page.getByRole("menuitemradio", { name: /No molestar.*Hasta mañana/ }).click();
   const quitar = lista(page).getByRole("button", { name: "No molestar, hasta mañana. Quitar" });
   await expect(quitar).toHaveCount(0);
   await poner();

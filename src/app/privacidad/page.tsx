@@ -16,7 +16,7 @@ export default function Privacidad() {
       <p>Solo los eventos que crea cuando apartas tiempo para un pendiente. Llevan el título del pendiente y se guardan como privados. Tus demás eventos no los edita ni los borra.</p>
 
       <h2>Lo que guarda</h2>
-      <p>El correo de la cuenta que conectaste, el permiso que te dio Google, cifrado, y qué evento corresponde a cada rato que apartaste. Tus juntas no se guardan: se leen de Google cada vez. De las citas entre gente del equipo se guardan el título y el horario, para la tarjeta del chat; no los invitados de fuera ni la descripción. De tu calendario principal se guardan solo las horas ocupadas de hoy, sin título, para decirle a tu equipo cuándo estás en junta; se sustituyen cada vez que se leen. Qué calendarios ocultaste se queda en tu navegador.</p>
+      <p>El correo de la cuenta que conectaste, el permiso que te dio Google, cifrado, y qué evento corresponde a cada rato que apartaste. Tus juntas no se guardan: se leen de Google cada vez. De las citas entre gente del equipo se guardan el título y el horario, para el aviso del chat; no los invitados de fuera ni la descripción. De tu calendario principal se guardan solo las horas ocupadas de hoy, sin título, para decirle a tu equipo cuándo estás en junta; se sustituyen cada vez que se leen. Qué calendarios ocultaste se queda en tu navegador.</p>
 
       <h2>Con quién lo comparte</h2>
       <p>Con nadie. No se vende, no se usa para publicidad ni para entrenar inteligencia artificial. Pasa por los servidores donde funciona Mi día (Vercel y Supabase), que trabajan por cuenta de intra.</p>

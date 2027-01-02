@@ -15,8 +15,8 @@ Formato de cada entrada:
 
 ---
 
-## 2027-01-01 · Quién leyó, dictado, citas y «Con copia»
-**Hecho:** `docs/02` §64 a §67. Base nueva en `20270101120000_citas_y_copias.sql` (`invites`, `task_copies`, `anotar_citas`, `copiar_ficha`, `mis_tarjetas`); lectura de Google en `src/lib/calendario/citas.ts`; interfaz en `TarjetaEnMensaje.tsx` y `ConCopia` (`campos.tsx`). `/privacidad` al día.
+## 2027-01-01 · Quién leyó, dictado y citas en el chat
+**Hecho:** `docs/02` §64 a §66. Base nueva en `20270101120000_citas_en_el_chat.sql` (`invites`, `anotar_citas`, `mis_citas`); lectura de Google en `src/lib/calendario/citas.ts`; interfaz en `Platica.tsx`. El menú de mi foto lleva iconos. `/privacidad` al día.
 **Falta de esta fase:** el visto bueno de Eyder; probar una cita real entre dos cuentas (solo con un Google simulado) y el dictado en un iPhone.
 **Decisiones tomadas:** 320 a 323.
 **Dudas para Mixel o Eyder:** si una foto se puede mandar original (hoy baja a 2000 px, decisión 227).

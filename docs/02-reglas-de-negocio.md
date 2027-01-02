@@ -1257,6 +1257,7 @@ Casos de prueba (`src/lib/mcp/herramientas.test.ts`):
 - Mi foto, arriba, es el **Perfil**. Lo demás va en grupos: **Apariencia** y **Notificaciones**; **Pendientes** (Etiquetas, Se repiten, Archivo); **Conexiones** (Calendario, Robots); y al final Atajos, que en teléfono no sale.
 - **Apariencia** junta tema, fondo, cuánto se ve, animaciones y los colores del chat. **Notificaciones** junta recibirlas, mi horario, no molestar y recordarme lo que me preguntan. Ya no hay sección Chat.
 - **Se repiten** enseña la lista ahí mismo, sin abrir otra ventana.
+- La barra del fondo se llama **Transparencia del fondo**. Cada opción del menú de mi foto lleva su icono.
 - Todas las secciones usan los mismos renglones y botones. El rojo del bote solo sale al pasar encima.
 
 Casos de prueba (`e2e/nuevo-configuracion.escritorio.spec.ts`, `e2e/configuracion.escritorio.spec.ts`):
@@ -1287,21 +1288,10 @@ Casos de prueba (`src/lib/tablero/dictado.test.ts`, `e2e/voz.escritorio.spec.ts`
 ## 66. Una cita entre nosotros llega al chat (1 ene 2027, decisión 322)
 
 - Cuando alguien del equipo hace una cita en Google Calendar e invita a otros del equipo, a cada uno le llega **en su chat personal con quien la hizo**, nunca en un grupo. Con cliente o sin cliente: a la gente de fuera no le llega nada.
-- Es una hoja de calendario con el día, el título y la hora. Al tocarla se abre el calendario en ese día.
-- Una sola vez por cita y persona; algo que se repite cuenta como una. Si cambia de hora, la misma tarjeta lo dice; si se cancela, también.
+- Se ve como los demás avisos del chat: icono, título y «Ana te invitó · Mañana, 10:00 a 11:00». Al tocarla se abre el calendario en ese día.
+- Una sola vez por cita y persona; algo que se repite cuenta como una. Si cambia de hora, el mismo aviso lo dice; si se cancela, también.
 - Mi día se entera al leer un calendario conectado: al abrirlo, al volver a la pestaña y cada cinco minutos, de quien invita o de quien recibe. Si ninguno de los dos conectó el suyo, no llega.
 - No se avisan las que ya existían antes de tener esto, las que ya pasaron ni las que rechacé.
 - Si elimino el mensaje, no vuelve a llegar.
 
-Casos de prueba (`src/lib/calendario/citas.test.ts`, `supabase/pruebas/citas-y-copias.test.ts`, `calendario-completo.test.ts`, `e2e/nuevo-tarjetas.escritorio.spec.ts`).
-
-## 67. Pedir algo con copia (1 ene 2027, decisión 323)
-
-- Al pedirle algo a alguien puedo elegir **Con copia** a otra persona. Solo aparece cuando ya elegí a quién se lo pido.
-- A esa persona le llega una tarjeta en su chat conmigo: «Para que estés al tanto», el pendiente, quién lo hace y en qué va. Al tocarla lo lee completo.
-- **No es un pendiente suyo:** no entra a su tablero, no cuenta y no se le vuelve a avisar. Si quiere decir algo, me escribe ahí mismo.
-- Quien lo hace ve «Al tanto» con su nombre: nadie se entera a escondidas.
-- También se pone o se quita después, desde el pendiente que pedí. La plática entre quien pide y quien hace no se comparte.
-- Si me quedo con el pendiente, la tarjeta dice «Ya no está pedido» y deja de enseñar lo demás.
-
-Casos de prueba (`supabase/pruebas/citas-y-copias.test.ts`, `e2e/nuevo-tarjetas.escritorio.spec.ts`).
+Casos de prueba (`src/lib/calendario/citas.test.ts`, `supabase/pruebas/citas-en-el-chat.test.ts`, `calendario-completo.test.ts`, `e2e/nuevo-citas.escritorio.spec.ts`).

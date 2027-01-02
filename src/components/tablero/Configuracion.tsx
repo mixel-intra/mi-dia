@@ -57,8 +57,8 @@ const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
     nombre: "Apariencia",
     dibujo: (
       <>
-        <circle cx="8" cy="8" r="5.6" />
-        <path d="M8 2.4v11.2M8 5.2l4.600 0M8 8h5.600M8 10.800h4.600" />
+        <path d="M8 2.300a5.700 5.700 0 1 0 0 11.400c.9 0 1.400-.6 1.400-1.300 0-.9-.7-1.100-.7-1.900 0-.7.5-1.200 1.300-1.200h1.500c1.300 0 2.200-.9 2.200-2.200C13.700 4.500 11.100 2.300 8 2.300z" />
+        <path d="M5 8.700v.1M5.900 5.600v.1M9 4.900v.1M11.300 6.700v.1" strokeWidth="1.8" />
       </>
     ),
   },

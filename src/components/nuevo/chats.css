@@ -443,19 +443,5 @@ a.n-doc:hover, button.n-doc:hover, .n-liga:hover { background: color-mix(in srgb
   .n-win .n-edita button { min-height: 40px; border-radius: 20px; }
 }
 
-/* Una cita o un pendiente del que estoy al tanto, dentro del mensaje (docs/02, secciones 66 y 67). */
-.n-win .n-tarjeta { display: flex; align-items: center; gap: 12px; width: 272px; max-width: 100%; margin: 0; padding: 10px 12px 10px 10px; border: 0; border-radius: 15px; background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; font: inherit; text-align: left; white-space: normal; transition: background 0.2s; }
-.n-win button.n-tarjeta { cursor: pointer; touch-action: manipulation; }
-.n-win button.n-tarjeta:hover { background: color-mix(in srgb, currentColor 13%, transparent); }
-.n-win button.n-tarjeta:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-.n-tarjeta > span:last-child { flex: 1; min-width: 0; }
-.n-tarjeta:not(.cita) { padding-left: 13px; }
-.n-tarjeta > span:last-child > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.n-tarjeta small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; opacity: 0.84; font-variant-numeric: tabular-nums; }
-.n-tarjeta small:first-child { margin: 0 0 2px; }
-.n-tarjeta small.n-de { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-.n-hojita { width: 46px; flex: none; overflow: hidden; border-radius: 11px; background: #fff; color: #17181d; text-align: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
-.n-hojita i { display: block; padding: 2px 0 3px; background: #2f6fd0; color: #fff; font-size: 11.5px; font-style: normal; font-weight: 600; line-height: 1.2; }
-.n-hojita b { display: block; padding: 2px 0 4px; font-size: 21px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.n-tarjeta.no b { text-decoration: line-through; text-decoration-thickness: 1px; }
-.n-tarjeta.no .n-hojita { filter: grayscale(1); opacity: 0.7; }
+/* Una cita cancelada. */
+.n-sx.no b { text-decoration: line-through; text-decoration-thickness: 1px; }
