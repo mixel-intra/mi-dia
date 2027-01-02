@@ -321,6 +321,32 @@ export interface VistoHasta {
   otro: string;
   fichaId: string | null;
   at: string;
+  /** En un grupo: de quién es y desde cuándo está. Los robots no leen: no salen aquí. */
+  quien?: string;
+  desde?: string;
+}
+
+/**
+ * En un grupo: mi último mensaje que ya leyó alguien, quién sí y a quién le falta (docs/02 §64).
+ * Sigue ahí aunque alguien conteste: los demás pueden no haberlo leído. Quien entró después no cuenta.
+ */
+export function leidoPor(lista: readonly Movimiento[], yo: string, vistos: readonly VistoHasta[]): { id: string; leyeron: string[]; faltan: string[] } | null {
+  for (let i = lista.length - 1; i >= 0; i--) {
+    const m = lista[i];
+    if (m.tipo !== "mensaje" || m.autor !== yo || m.id.startsWith("tmp-")) continue;
+    const estaban = vistos.filter((v) => v.otro === m.otro && v.quien && v.quien !== yo && !(v.desde && Date.parse(v.desde) > t(m)));
+    const leyeron = estaban.filter((v) => Date.parse(v.at) >= t(m)).map((v) => v.quien!);
+    if (leyeron.length) return { id: m.id, leyeron, faltan: estaban.map((v) => v.quien!).filter((q) => !leyeron.includes(q)) };
+  }
+  return null;
+}
+
+/** «Visto por Ana», «por Ana y Luis», «por Ana y 2 más» o «por todos». */
+export function textoVistoPor(nombres: readonly string[], faltan: number): string {
+  const [a, b] = nombres;
+  if (nombres.length === 1) return `Visto por ${a}`;
+  if (!faltan) return "Visto por todos";
+  return nombres.length === 2 ? `Visto por ${a} y ${b}` : `Visto por ${a} y ${nombres.length - 1} más`;
 }
 
 /**

@@ -9,6 +9,8 @@ import { Icono } from "./iconos";
 
 export interface Opcion {
   texto: string;
+  /** En chico, abajo. */
+  nota?: string;
   icono?: ReactNode;
   puesta?: boolean;
   mal?: boolean;
@@ -117,7 +119,10 @@ export function Menu({ ancla, nombre, opciones, cabeza, pie, ancho, caras, clase
             }}
           >
             {o.icono}
-            <span>{o.texto}</span>
+            <span>
+              {o.texto}
+              {o.nota ? <small>{o.nota}</small> : null}
+            </span>
             {o.puesta ? <Icono i="ok" className="n-pop-ok" /> : null}
           </button>
         ))}

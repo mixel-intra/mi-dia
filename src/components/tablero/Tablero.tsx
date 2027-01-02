@@ -162,7 +162,7 @@ import "../nuevo/robots.css";
 import { Crear } from "../nuevo/Crear";
 import { estiloFoto, useEscena } from "../nuevo/Escena";
 import { Inicio } from "../nuevo/Inicio";
-import { Mesa } from "../nuevo/Mesa";
+import { Mesa, type Apariencia } from "../nuevo/Mesa";
 import { Panel, type ControlPanel } from "../nuevo/Panel";
 import { Buscar } from "../nuevo/Buscar";
 import { Equipo } from "../nuevo/Equipo";
@@ -191,7 +191,7 @@ import { PanelElegir, PanelGrupo } from "../nuevo/Grupo";
 import { PanelArchivo, PanelChat, PanelDestacados, PanelGuardada, PanelPendientes } from "../nuevo/PanelesChat";
 import { PanelArchivos, PanelPersona } from "../nuevo/PanelPersona";
 import { PanelJunta } from "../nuevo/PanelJunta";
-import { conPendiente, conReaccion, enOrden, esReaccion, MOVIMIENTO_VACIO, puedoCambiar, ultimoVisto, type DatosDePersona, type FiltroEquipo, type Movimiento, type Reaccion, type VistoHasta } from "@/lib/tablero/chats";
+import { conPendiente, conReaccion, enOrden, esReaccion, leidoPor, MOVIMIENTO_VACIO, puedoCambiar, ultimoVisto, type DatosDePersona, type FiltroEquipo, type Movimiento, type Reaccion, type VistoHasta } from "@/lib/tablero/chats";
 import { PanelAvisos } from "../nuevo/PanelAvisos";
 import { PanelFicha } from "../nuevo/PanelFicha";
 import { cieloA } from "@/lib/cielo/cielo";
@@ -2437,7 +2437,9 @@ export function Tablero({
   }, [nuevo, chat, kAbierta, idCima, grupoAbierto, repoDelegar, recargarConversaciones]);
   // «Visto»: que la otra persona lea no llega en tiempo real; se pregunta mientras lo estoy viendo.
   const enPlatica = chatAhora.filter((m) => m.tipo === "mensaje" && (kAbierta === "chat" ? m.otro : m.fichaId) === idCima);
-  const sinVer = nuevo && Boolean(idCima) && idCima !== yo && enPlatica.at(-1)?.autor === yo && ultimoVisto(enPlatica, yo, vistos) !== enPlatica.at(-1)?.id;
+  const miUltimo = enPlatica.findLast((m) => m.autor === yo);
+  const leyeron = grupoAbierto ? leidoPor(enPlatica, yo, vistos) : null;
+  const sinVer = nuevo && Boolean(idCima) && idCima !== yo && (grupoAbierto ? miUltimo !== undefined && (leyeron?.id !== miUltimo.id || leyeron.faltan.length > 0) : enPlatica.at(-1)?.autor === yo && ultimoVisto(enPlatica, yo, vistos) !== enPlatica.at(-1)?.id);
   useEffect(() => {
     if (!sinVer) return;
     const t = window.setInterval(() => {
@@ -2805,6 +2807,16 @@ export function Tablero({
     return () => clearTimeout(t);
   }, [nuevo]);
 
+  const apariencia: Apariencia = {
+    fondo: fondoNuevo.id,
+    tema: temaNuevo,
+    ver: cuantoSeVe(nVer),
+    anima: animado,
+    alFondo: ponerNFondo,
+    alTema: () => ponerNTema(temaNuevo === "claro" ? "oscuro" : "claro"),
+    alVer: (v) => ponerNVer(String(v)),
+    alAnima: () => ponerNAnima(animado ? "0" : "1"),
+  };
   const mundo: Mundo = {
     yo,
     ahora: minutos ?? 0,
@@ -3119,18 +3131,8 @@ export function Tablero({
             hoy={hoy}
             filtros={filtros}
             abierta={idAbierta}
-            yo={{ nombre: nombre(yo), foto: perfil.photo }}
-            apariencia={{
-              fondo: fondoNuevo.id,
-              tema: temaNuevo,
-              ver: cuantoSeVe(nVer),
-              anima: animado,
-              alFondo: ponerNFondo,
-              alTema: () => ponerNTema(temaNuevo === "claro" ? "oscuro" : "claro"),
-              alVer: (v) => ponerNVer(String(v)),
-              alAnima: () => ponerNAnima(animado ? "0" : "1"),
-              notificaciones,
-            }}
+            yo={{ nombre: nombre(yo), foto: perfil.photo, estado: perfil.status }}
+            apariencia={apariencia}
             noche={nochePlena}
             porRevisar={mundo.porRevisar.size}
             avisos={{ n: avisosNuevos.length, urge: avisosNuevos.some((a) => a.tipo === "nudge") }}
@@ -3176,7 +3178,7 @@ export function Tablero({
             alAvisos={() => ir({ k: "avisos", id: "" })}
             alArchivar={archivarHecho}
             alArchivo={() => ir({ k: "archivo", id: "" })}
-            alConfigurar={() => setConfig({})}
+            alConfigurar={(seccion) => setConfig({ seccion })}
             alTocarFuera={() => controlPanel.current?.cerrar()}
           />
           {enHome ? (
@@ -3584,8 +3586,12 @@ export function Tablero({
       {config ? (
         <Configuracion
           nuevo={nuevo}
-          tema={temaNuevo}
+          apariencia={apariencia}
           notificaciones={notificaciones}
+          grupos={misGrupos}
+          zona={zona}
+          repeticiones={repeticiones}
+          alDejarDeRepetir={dejarDeRepetir}
           calendario={cal}
           conMonito={misGrupos.hay ? yo : undefined}
           robots={
@@ -3616,7 +3622,6 @@ export function Tablero({
           archivadas={archivo}
           alRegresar={regresarDelArchivo}
           hoy={hoy}
-          repetidas={repeticiones.length}
           alVerRepetidas={() => {
             setConfig(null);
             setListaRepetidas(true);

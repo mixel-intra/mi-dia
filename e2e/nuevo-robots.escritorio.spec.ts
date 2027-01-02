@@ -52,6 +52,23 @@ test("lo que escribe dice que es robot, y no sale entre las personas", async ({ 
   expect(await reparos(page, ".n-panel")).toEqual([]);
 });
 
+test("quién leyó en el grupo: los robots no cuentan", async ({ page }) => {
+  await abrirTablero(page, "?nuevo&grupos&robots");
+  await alGrupo(page, "Hotel Casona");
+  await expect(pagina(page).getByText("Visto por todos")).toBeVisible();
+  await pagina(page).getByLabel("Escríbele al grupo").fill("Van los precios");
+  await page.keyboard.press("Enter");
+  const leyo = pagina(page).getByRole("button", { name: "Visto por Ana y Diego" });
+  await expect(leyo).toBeVisible({ timeout: 15_000 });
+  await leyo.click();
+  await expect(page.getByRole("menu", { name: "Quién lo leyó" }).getByRole("menuitem")).toHaveText([/Ana Ríos$/, /Diego Lara$/, /Luis Peña\s*Aún no lo lee/]);
+  expect(await reparos(page, ".n-lectores")).toEqual([]);
+  await page.keyboard.press("Escape");
+  await alGrupo(page, "Campaña enero");
+  await pagina(page).getByRole("button", { name: "Visto por Sofía" }).click();
+  await expect(page.getByRole("menu", { name: "Quién lo leyó" }).getByRole("menuitem")).toHaveText([/Sofía Méndez$/, /Ana Ríos\s*Aún no lo lee/]);
+});
+
 test("sin robots no se ofrecen", async ({ page }) => {
   await abrirTablero(page, "?nuevo&grupos");
   await page.locator(".n-yo").click();

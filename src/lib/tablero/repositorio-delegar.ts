@@ -260,6 +260,7 @@ export function repositorioDelegarEnMemoria(
     at: new Date().toISOString(),
   });
   const ahora = () => new Date().toISOString();
+  const alAbrir = new Date(Date.now() - 1000).toISOString();
   const resumen = (e: Envio): Enviado => {
     const ultimo = e.toques.map((t) => t.dia).sort().at(-1) ?? null;
     return {
@@ -580,6 +581,8 @@ export function repositorioDelegarEnMemoria(
       // Sofía ya abrió el chat; los demás, solo lo que diga cada envío.
       return [
         { otro: "sofia", fichaId: null, at: ahora() },
+        // En los grupos, Ana y Diego leen al momento; Luis y Sofía, lo que había al abrir.
+        ...(social?.grupos ?? []).flatMap((g) => g.miembros.filter((q) => q !== yo).map((quien) => ({ otro: g.id, fichaId: null, quien, at: (g.id === "g-enero" ? quien === "sofia" : quien !== "luis") ? ahora() : g.id === "g-enero" ? "2020-01-01T00:00:00Z" : alAbrir }))),
         ...[...envios.values()].flatMap(({ enviado: e, vistoHasta }) => (vistoHasta ? [{ otro: e.para, fichaId: e.id, at: vistoHasta }] : [])),
       ];
     },

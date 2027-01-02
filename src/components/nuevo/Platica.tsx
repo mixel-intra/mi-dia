@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent as TeclaReact, type MouseEvent, type PointerEvent as PuntaReact, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { archivosDelChat, citaDe, deADos, fotosJuntas, horaDe, limpiarMensaje, partesDelChat, porTemas, puedoCambiar, seEdita, textoDeEvento, REACCIONES, ultimoVisto, type Mensajes, type Movimiento, type Reaccion } from "@/lib/tablero/chats";
+import { archivosDelChat, citaDe, deADos, fotosJuntas, horaDe, limpiarMensaje, partesDelChat, porTemas, puedoCambiar, seEdita, textoDeEvento, REACCIONES, leidoPor, textoVistoPor, ultimoVisto, type Mensajes, type Movimiento, type Reaccion } from "@/lib/tablero/chats";
 import { textoDeArchivo, type Archivo } from "@/lib/tablero/adjuntos";
 import { textoDeHecho } from "@/lib/tablero/grupos";
 import { limpiarNota } from "@/lib/tablero/tu-chat";
@@ -23,6 +23,7 @@ import { brillar } from "./brillitos";
 import { Fuegos } from "./Fuegos";
 import { Visor } from "./Visor";
 import { primero, useMundo, type MensajePorMandar } from "./mundo";
+import { useDictado } from "./useDictado";
 
 // ── Notas de voz ──
 
@@ -133,8 +134,11 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
     setCorrige(null);
     responde(m);
   };
-  const { yo, zona, hoy, nombre, corto, grupos, robots, globos, porRevisar, recien, vistos, irAFicha, destacar, reaccionar, borrarMensaje, hacerPendiente } = useMundo();
-  const visto = ultimoVisto(lista, yo, vistos);
+  const { yo, zona, hoy, nombre, corto, grupos, robots, globos, porRevisar, recien, vistos, ir, irAFicha, destacar, reaccionar, borrarMensaje, hacerPendiente } = useMundo();
+  const deGrupo = grupos.grupo(otro) !== null;
+  const visto = deGrupo ? null : ultimoVisto(lista, yo, vistos);
+  const leido = deGrupo ? leidoPor(lista, yo, vistos) : null;
+  const [lectores, setLectores] = useState<HTMLElement | null>(null);
   const caja = useRef<HTMLDivElement>(null);
   const [alLlegar] = useState(() => new Set(lista.map((m) => m.id)));
   const [reaccionAntes] = useState(() => new Map(lista.map((m) => [m.id, JSON.stringify(m.reacciones)])));
@@ -168,7 +172,6 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
   const seMovio = useRef(false);
   const eligiendo = Boolean(elige?.marcados.size);
   const quien = corto(otro);
-  const deGrupo = grupos.grupo(otro) !== null;
   const seguido = partesDelChat(lista, { yo, zona, hoy, porRevisar: conTitulo ? porRevisar : NADA, recien: conTitulo ? recien : null, juntar: conTitulo });
   const partes = conTitulo ? porTemas(seguido, nuevos) : seguido;
 
@@ -294,10 +297,27 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
     const dice = [claude, m.editado ? "Editado" : "", sig ? "" : p.hora, m.id === visto ? "Visto" : ""].filter(Boolean).join(" · ");
     // Con el pixelito de reacción, el del pie sobra: se confunden.
     const yaEsta = Object.values(m.reacciones ?? {}).includes("claude");
-    return dice ? (
+    const leyeron = m.id === leido?.id ? textoVistoPor(leido.leyeron.map(corto), leido.faltan.length) : "";
+    return dice || leyeron ? (
       <p className={`n-h${p.mio ? " yo" : ""}`} key={`h-${m.id}`}>
         {claude && !yaEsta ? <Claude /> : null}
         {dice}
+        {dice && leyeron ? " · " : null}
+        {leyeron && leido?.faltan.length ? (
+          <button
+            type="button"
+            className="n-leyo"
+            aria-haspopup="menu"
+            onClick={(e) => {
+              const ancla = e.currentTarget;
+              setLectores((x) => (x ? null : ancla));
+            }}
+          >
+            {leyeron}
+          </button>
+        ) : (
+          leyeron
+        )}
       </p>
     ) : null;
   };
@@ -396,6 +416,18 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
           alCerrar={() => setViendo(null)}
           mensajeDe={(a) => lista.find((m) => m.archivo?.id === a.id && !m.id.startsWith("tmp-"))}
           alResponder={alResponder}
+        />
+      ) : null}
+      {lectores && leido ? (
+        <Menu
+          ancla={lectores}
+          nombre="Quién lo leyó"
+          clase="n-lectores"
+          alCerrar={() => setLectores(null)}
+          opciones={[
+            ...leido.leyeron.map((id) => ({ texto: nombre(id), icono: <Cara nombre={nombre(id)} />, alElegir: () => ir({ k: "persona" as const, id }, true) })),
+            ...leido.faltan.map((id) => ({ texto: nombre(id), nota: "Aún no lo lee", icono: <Cara nombre={nombre(id)} />, alElegir: () => ir({ k: "persona" as const, id }, true) })),
+          ]}
         />
       ) : null}
       {menu ? (
@@ -588,6 +620,17 @@ export function useAlFondo(ref: RefObject<HTMLElement | null>, cuantos: number, 
 
 // ── Escribir ──
 
+/** La nota de voz: rayitas que se mueven al pasar encima. */
+function Rayitas() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="n-rayas">
+      {[[4, 1.2], [8, 4], [12, 7.5], [16, 4], [20, 1.2]].map(([x, h]) => (
+        <path key={x} d={`M${x} ${12 - h}v${h * 2}`} />
+      ))}
+    </svg>
+  );
+}
+
 /** Con teclado, Enter manda y Mayús+Enter baja de renglón. Con el dedo, Enter baja y se manda con la flecha. */
 function enterManda(e: TeclaReact, forma: HTMLFormElement | null) {
   if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !window.matchMedia("(hover: hover)").matches) return;
@@ -682,6 +725,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
   const puede = usePuedeGrabar();
   const grabadora = useGrabadora((nota) => void alMandar({ nota }), alError);
   const graba = grabadora.ms !== null;
+  const dictado = useDictado(setTexto, alError);
   const { bandeja, agregar, quitar, poner } = useBandeja();
   const liga = useLiga(soloTexto || bandeja.length ? "" : texto);
   const archivos = useRef<HTMLInputElement>(null);
@@ -692,11 +736,12 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
     if (foco) campo.current?.focus({ preventScroll: true });
   }, [foco]);
 
-  const vivo = useRef({ graba, cancelar: grabadora.cancelar, alQuitarRespuesta });
+  const oye = dictado.oye;
+  const vivo = useRef({ graba, oye, cancelar: grabadora.cancelar, callar: dictado.parar, alQuitarRespuesta });
   useEffect(() => {
-    vivo.current = { graba, cancelar: grabadora.cancelar, alQuitarRespuesta };
+    vivo.current = { graba, oye, cancelar: grabadora.cancelar, callar: dictado.parar, alQuitarRespuesta };
   });
-  const algoAbierto = graba || Boolean(respuesta);
+  const algoAbierto = graba || oye || Boolean(respuesta);
   useEffect(() => {
     if (!algoAbierto) return;
     const tecla = (e: KeyboardEvent) => {
@@ -704,6 +749,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
       e.preventDefault();
       e.stopImmediatePropagation();
       if (vivo.current.graba) vivo.current.cancelar();
+      else if (vivo.current.oye) vivo.current.callar();
       else vivo.current.alQuitarRespuesta?.();
     };
     window.addEventListener("keydown", tecla, true);
@@ -719,6 +765,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
   const mandar = async () => {
     const t = texto.trim();
     if (preparando || (!t && !bandeja.length)) return;
+    dictado.parar();
     setTexto("");
     poner([]);
     enfocar();
@@ -789,7 +836,7 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
         {encima ? <AquiSueltas /> : null}
         <form
           ref={forma}
-          className={`n-pie${soloTexto ? "" : " con-clip"}`}
+          className={`n-pie${soloTexto ? "" : " con-clip"}${dictado.puede ? " con-dicta" : ""}`}
           onSubmit={(e) => {
             e.preventDefault();
             void mandar();
@@ -819,6 +866,8 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
             {...comun}
             rows={1}
             onChange={(e) => {
+              // Si corrijo a mano, deja de oír: lo que siga llegando me lo cambiaría.
+              dictado.parar();
               setTexto(e.target.value);
               etiquetar.mover(e);
             }}
@@ -828,13 +877,21 @@ export function Escribir({ placeholder, respuesta, alQuitarRespuesta, soloTexto,
               if (!e.defaultPrevented) enterManda(e, forma.current);
             }}
           />
+          {dictado.puede ? (
+            <button type="button" className="n-mic dicta" aria-label="Dictar" title={oye ? "Detener" : "Dictar"} aria-pressed={oye} onClick={() => dictado.alternar(texto)}>
+              <Icono i="micro" />
+            </button>
+          ) : null}
           {texto.trim() || bandeja.length ? (
             <button className="n-env" aria-label="Enviar" aria-disabled={preparando || undefined}>
               <Icono i="sube" />
             </button>
           ) : puede && !soloTexto ? (
-            <button type="button" className="n-mic" aria-label="Grabar nota de voz" title="Nota de voz" onClick={() => void grabadora.empezar()}>
-              <Icono i="micro" />
+            <button type="button" className="n-mic" aria-label="Grabar nota de voz" title="Nota de voz" onClick={() => {
+                dictado.parar();
+                void grabadora.empezar();
+              }}>
+              <Rayitas />
             </button>
           ) : null}
         </form>

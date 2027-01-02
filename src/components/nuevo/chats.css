@@ -239,6 +239,28 @@ html[data-nuevo="claro"] .n-g.yo { background: color-mix(in srgb, var(--n-ink) 1
 .n-mic { color: var(--n-ink2); transition: color 0.2s, background 0.2s; }
 .n-mic svg { width: 19px; height: 19px; }
 .n-win .n-mic:hover { color: var(--n-ink); background: color-mix(in srgb, var(--n-ink) 9%, transparent); }
+/* El micrófono dicta; las rayitas mandan nota de voz. */
+.n-win .n-pie.con-dicta textarea { padding-right: 92px; }
+.n-win .n-pie .n-mic.dicta { right: 57px; }
+.n-win .n-mic.dicta[aria-pressed="true"] { color: #0a1524; background: var(--n-azul); animation: n-oye 1.8s ease-in-out infinite; }
+html[data-nuevo="claro"] .n-win .n-mic.dicta[aria-pressed="true"] { color: #fff; }
+@keyframes n-oye { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--n-azul) 28%, transparent); } }
+.n-rayas path { transform-box: fill-box; transform-origin: 50% 50%; }
+@media (hover: hover) {
+  .n-mic:hover .n-rayas path { animation: n-rayas 0.5s ease-in-out infinite alternate; }
+  .n-mic:hover .n-rayas path:nth-child(2) { animation-delay: -0.35s; animation-duration: 0.42s; }
+  .n-mic:hover .n-rayas path:nth-child(3) { animation-delay: -0.15s; animation-duration: 0.58s; }
+  .n-mic:hover .n-rayas path:nth-child(4) { animation-delay: -0.45s; animation-duration: 0.46s; }
+  .n-mic:hover .n-rayas path:is(:first-child, :last-child) { --hasta: 1.9; }
+}
+@keyframes n-rayas { from { transform: scaleY(1); } to { transform: scaleY(var(--hasta, 0.5)); } }
+@media (prefers-reduced-motion: reduce) {
+  .n-mic .n-rayas path, .n-win .n-mic.dicta { animation: none !important; }
+}
+.n-win .n-leyo { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.n-win .n-leyo:hover { color: var(--n-ink); text-decoration: underline; text-underline-offset: 3px; }
+.n-lectores [role^="menuitem"] { min-height: 48px; }
+.n-lectores small { display: block; color: var(--n-ink2); font-size: 12.5px; }
 .n-grab { display: flex; align-items: center; gap: 10px; min-height: 68px; padding-left: 10px; }
 .n-win .n-grab .n-env { position: static; margin-left: auto; flex: none; }
 .n-grab time { min-width: 34px; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -264,6 +286,7 @@ html[data-nuevo="claro"] .n-g.yo { background: color-mix(in srgb, var(--n-ink) 1
 .n-panel.grande .n-pg > .n-sc > .n-rev { margin-inline: max(18px, calc(50% - 350px)); }
 .n-panel.grande .n-cita { margin-inline: max(18px, calc(50% - 350px)); }
 .n-win .n-panel.grande form.n-pie > button { right: max(23px, calc(50% - 345px)); }
+.n-win .n-panel.grande form.n-pie > .n-mic.dicta { right: max(61px, calc(50% - 307px)); }
 
 /* ── Buscar ── */
 dialog.n-buscar { overflow: hidden; }

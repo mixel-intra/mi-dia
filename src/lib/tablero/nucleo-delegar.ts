@@ -480,11 +480,21 @@ export async function leerChat({ supabase }: Sesion, idOtro: string, idFicha?: s
   falla("marcar como leído", error);
 }
 
-/** Hasta dónde leyó cada quien lo que le escribí (public.mis_vistos()). */
-export async function cargarVistos({ supabase }: Sesion): Promise<VistoHasta[]> {
-  const { data, error } = await supabase.rpc("mis_vistos");
+/** Hasta dónde leyó cada quien lo que le escribí (public.mis_vistos()); en mis grupos, persona por persona. */
+export async function cargarVistos({ supabase, uid }: Sesion): Promise<VistoHasta[]> {
+  const [{ data, error }, gente] = await Promise.all([
+    supabase.rpc("mis_vistos"),
+    // La RLS solo enseña a la gente de mis grupos.
+    supabase.from("group_members").select("group_id,user_id,last_read_at,joined_at"),
+  ]);
   falla("leer lo visto", error);
-  return ((Array.isArray(data) ? data : []) as { otro_id: string; tarea_id: string | null; hasta: string }[]).map((f) => ({ otro: f.otro_id, fichaId: f.tarea_id, at: f.hasta }));
+  falla("leer lo visto en los grupos", gente.error);
+  const deGrupos = (gente.data ?? []).filter((f) => f.user_id !== uid).map((f) => ({ otro: f.group_id as string, fichaId: null, at: f.last_read_at as string, quien: f.user_id as string, desde: f.joined_at as string }));
+  const grupos = new Set(deGrupos.map((v) => v.otro));
+  return [
+    ...((Array.isArray(data) ? data : []) as { otro_id: string; tarea_id: string | null; hasta: string }[]).filter((f) => !grupos.has(f.otro_id)).map((f) => ({ otro: f.otro_id, fichaId: f.tarea_id, at: f.hasta })),
+    ...deGrupos,
+  ];
 }
 
 /** Cómo se presenta cada quien en mi equipo: foto, puesto, estado y correo. */

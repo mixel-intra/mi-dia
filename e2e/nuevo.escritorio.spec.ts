@@ -238,6 +238,11 @@ test("fondo, tema y animaciones se recuerdan; las animaciones vienen prendidas",
   await page.locator(".n-fondos").getByRole("button", { name: "Planeta" }).click();
   await expect(page.locator(".n-estrella").first()).toBeAttached();
   await expect(page.locator(".n-nave")).toHaveCount(2);
+  const enApariencia = async () => {
+    await elegir(page, "Configuración");
+    await page.locator("dialog.settings").getByRole("button", { name: "Apariencia" }).click();
+  };
+  await enApariencia();
   const sw = page.getByRole("switch", { name: "Animaciones de fondo" });
   await expect(sw).toHaveAttribute("aria-checked", "true");
   await sw.click();
@@ -250,7 +255,8 @@ test("fondo, tema y animaciones se recuerdan; las animaciones vienen prendidas",
   await expect(page.locator(".n-detalles")).toHaveCount(0);
   await abrirMenu();
   await page.locator(".n-fondos").getByRole("button", { name: "Montaña" }).click();
-  await page.getByRole("switch", { name: "Animaciones de fondo" }).click();
+  await enApariencia();
+  await sw.click();
   // Montaña y las ciudades no llevan nada encima.
   await expect(page.locator(".n-detalles")).toHaveCount(0);
   await page.locator(".n-fondos").getByRole("button", { name: "Nieve" }).click();

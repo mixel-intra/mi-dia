@@ -1,4 +1,4 @@
-// Configuración: Perfil y Chat; Hoy en ceros y «gracias» (docs/02, sección 49), contra /prueba?nuevo.
+// Configuración: Perfil, Apariencia y su orden; Hoy en ceros y «gracias» (docs/02, secciones 49 y 63), contra /prueba?nuevo.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -29,7 +29,7 @@ test("elijo el color de lo que mando: la muestra cambia y el chat también", asy
   const color = (l: typeof mio) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
   const antes = [await color(mio), await color(suyo)];
   await page.keyboard.press("Escape");
-  await configurar(page, "Chat");
+  await configurar(page, "Apariencia");
   const muestra = ajustes(page).locator(".n-aj-muestra .n-g.yo").first();
   const gris = await color(muestra);
   // La muestra empieza igual que el chat de verdad.
@@ -45,6 +45,41 @@ test("elijo el color de lo que mando: la muestra cambia y el chat también", asy
   await conAna(page);
   expect(await color(mio)).toBe(elegido);
   expect(await color(suyo)).toBe(antes[1]);
+});
+
+test("cada cosa en su lugar: mi foto es el perfil, lo demás va en grupos y el menú solo trae lo de diario", async ({ page }) => {
+  await page.goto("/prueba?nuevo&tablero&grupos&robots&juntas");
+  await page.locator(".n-yo").click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Poner mi estado", "No molestar", "Configuración"]);
+  await expect(page.locator(".n-pop").getByRole("switch")).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Poner mi estado" }).click();
+  const d = ajustes(page);
+  await expect(d.getByLabel("Estado", { exact: true })).toBeVisible();
+  await expect(d.getByRole("group", { name: "Pendientes" }).getByRole("button")).toHaveText(["Etiquetas", "Se repiten", "Archivo"]);
+  await expect(d.getByRole("group", { name: "Conexiones" }).getByRole("button")).toHaveText(["Calendario", "Robots"]);
+  await d.getByRole("button", { name: "Apariencia" }).click();
+  await d.getByRole("radio", { name: "Claro" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-nuevo", "claro");
+  await d.getByRole("button", { name: "Planeta" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-foto", "planeta");
+  await axe(page);
+  await d.getByRole("button", { name: /^Perfil de/ }).click();
+  await expect(d.getByRole("heading", { name: "Perfil" })).toBeVisible();
+});
+
+test("no molestar desde Notificaciones: empieza en una hora, se alarga y se quita", async ({ page }) => {
+  await page.goto("/prueba?nuevo&tablero&grupos");
+  await configurar(page, "Notificaciones");
+  const d = ajustes(page);
+  const sw = d.getByRole("switch", { name: "No molestar" });
+  await expect(d.getByRole("radio", { name: "1 hora" })).toHaveCount(0);
+  await sw.click();
+  await expect(d.getByRole("radio", { name: "1 hora" })).toBeChecked();
+  await d.getByRole("radio", { name: "Hasta mañana" }).click();
+  await expect(d.locator(".n-anima", { hasText: "No molestar" })).toContainText("Hasta mañana");
+  await axe(page);
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
 });
 
 test("el estado: al escribirlo pregunta cuánto lo dejo, y empieza en Hoy", async ({ page }) => {

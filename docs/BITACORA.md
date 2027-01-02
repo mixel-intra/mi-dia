@@ -15,6 +15,15 @@ Formato de cada entrada:
 
 ---
 
+## 2027-01-01 · El orden de Configuración
+**Hecho:** grupos, Apariencia y Notificaciones completas, «Se repiten» ahí mismo y el menú de mi foto más corto (`Configuracion.tsx`, `Ajustes.tsx`, `Mesa.tsx`, `ajustes.css`). Pruebas de navegador al día.
+**Falta de esta fase:** el visto bueno de Eyder y verlo en un iPhone.
+**Decisiones tomadas:** 319.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicarlo si le late.
+
+---
+
 ## 2027-01-01 · Claude en los grupos y los chats
 **Hecho:** `ver_chats` y `ver_chat`; `escribir_mensaje` y `adjuntar_archivo` también a un grupo (`src/lib/mcp/`). Sin cambios en la base. Pruebas en `herramientas.test.ts`.
 **Falta de esta fase:** probarlo con un Claude conectado de verdad, ya publicado.

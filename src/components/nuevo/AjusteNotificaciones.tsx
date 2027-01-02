@@ -1,7 +1,6 @@
 "use client";
 
-// Notificaciones: prenderlas en el menú de mi foto y, en Configuración, en qué días y horas (docs/02,
-// secciones 42, 43 y 49).
+// Notificaciones: en qué días y horas llegan (docs/02, secciones 43 y 63).
 
 import { alternarDia, DIAS_SEMANA, esHorario, HORARIO_INICIAL, type Horario as DiasYHoras } from "@/lib/notificaciones/horario";
 import type { Notificaciones } from "../tablero/useNotificaciones";
@@ -51,22 +50,5 @@ export function Horario({ horario, poner }: { horario: DiasYHoras | null; poner:
         </div>
       ) : null}
     </>
-  );
-}
-
-/** En el menú de mi foto: solo prender y apagar. */
-export function AjusteNotificaciones({ estado, alternar }: Notificaciones) {
-  if (!estado) return null;
-  return (
-    <div className="n-anima">
-      <span>
-        <span id="n-notif">Notificaciones</span>
-        {estado === "bloqueadas" ? <small>Bloqueadas en los ajustes</small> : null}
-        {estado === "instalar" ? <small>Agrega Mi día a tu pantalla de inicio</small> : null}
-      </span>
-      {estado === "si" || estado === "no" ? (
-        <button type="button" className="n-sw" role="switch" aria-checked={estado === "si"} aria-labelledby="n-notif" onClick={alternar} />
-      ) : null}
-    </div>
   );
 }

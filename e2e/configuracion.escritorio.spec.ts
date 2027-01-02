@@ -67,12 +67,11 @@ test("lo que se repite sale en su lista y se puede dejar de repetir, con Deshace
   await page.getByRole("menuitemradio", { name: "Cada semana" }).click();
   await page.keyboard.press("Escape");
   await abrirConfig(page, "Se repiten");
-  await config(page).getByRole("button", { name: "Ver las tareas que se repiten (1)" }).click();
-  const lista = page.locator("dialog.find.gap[open]");
+  const lista = config(page);
   await lista.getByRole("button", { name: "Dejar de repetir Agendar sesión de fotos del equipo" }).click();
   await expect(lista.locator(".toast.show")).toContainText("ya no se repite");
   await lista.locator(".toast.show").getByRole("button", { name: "Deshacer" }).click();
-  await expect(lista.locator(".find-row .find-t")).toHaveText(["Agendar sesión de fotos del equipo"]);
+  await expect(lista.locator(".arch-list b")).toHaveText(["Agendar sesión de fotos del equipo"]);
 });
 
 test("cada sección es accesible", async ({ page }) => {

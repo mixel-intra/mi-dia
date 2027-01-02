@@ -125,7 +125,11 @@ describe("El núcleo de los grupos", () => {
     expect(chat.find((m) => m.voz)).toMatchObject({ voz: 4, autor: diego.uid });
     await nucleo.leerGrupo(luis, g);
     expect((await cargarChat(luis)).some((m) => m.sinLeer)).toBe(false);
-    expect((await cargarVistos(ana)).map((v) => v.otro)).toContain(g);
+    // En el grupo, persona por persona y sin mí; quien no está no ve nada.
+    const vistos = (await cargarVistos(ana)).filter((v) => v.otro === g);
+    expect(vistos.map((v) => v.quien).sort()).toEqual([luis.uid, diego.uid].sort());
+    const at = (q: string) => Date.parse(vistos.find((v) => v.quien === q)!.at);
+    expect(at(luis.uid)).toBeGreaterThan(at(diego.uid));
 
     await nucleo.nombrarGrupo(luis, g, "Web");
     await nucleo.ponerFotoDeGrupo(luis, g, "data:image/jpeg;base64,AA");

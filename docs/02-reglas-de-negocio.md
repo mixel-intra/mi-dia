@@ -984,8 +984,8 @@ Casos de prueba (`chats.test.ts`, `reacciones.test.ts`, `e2e/nuevo-visor.*.spec.
 
 ## 49. Configuración, globos de color y dos detalles (29 dic 2026, decisiones 253 a 256)
 
-- El menú de mi foto solo prende y apaga las notificaciones. El horario vive en **Configuración > Notificaciones**, que también tiene el interruptor.
-- **Configuración > Chat.** El color de lo que mando y de lo que me mandan, cada uno por su lado: gris (el de siempre), azul, turquesa, salvia, arena, durazno, rosa, lila y grafito, con su intensidad de 0 a 100. Arriba, una muestra que cambia al momento.
+- El horario vive en **Configuración > Notificaciones**, junto al interruptor (desde el 1 ene, el único; §63).
+- **Configuración > Apariencia, Colores del chat.** El color de lo que mando y de lo que me mandan, cada uno por su lado: gris (el de siempre), azul, turquesa, salvia, arena, durazno, rosa, lila y grafito, con su intensidad de 0 a 100. Arriba, una muestra que cambia al momento.
 - Solo cambia lo que veo yo. Se guarda en mi cuenta y sale igual en todos mis equipos. Con el gris a la mitad no se toca nada.
 - La letra del globo se pone clara u oscura sola: siempre con contraste de 4.5 o más, en los dos temas.
 - **Estado.** La pregunta cambia cada día («¿En qué andas hoy?», «¿Qué traes en la cabeza?»…). Al escribir aparece «¿Cuánto lo dejas?»: Hoy (así empieza), 3 días, 1 semana o Siempre. Cumplido el tiempo ya no se enseña, ni a mí ni a mi equipo. Cambiar el texto o la duración vuelve a contar desde hoy. Lo escrito antes de esto se queda como Siempre.
@@ -1015,7 +1015,7 @@ Casos de prueba (`e2e/nuevo-visor.escritorio.spec.ts`):
 ## 51. Preguntas sin contestar, menú que se recoge y «Año nuevo» (30 dic 2026, decisiones 258 a 260)
 
 - **Pregunta sin contestar.** Si alguien me escribe algo que termina en signo de interrogación, al leerlo el punto azul se queda solo en contorno. Sigue así aunque después me escriba algo más, hasta que le conteste con un mensaje o con una reacción a su pregunta. Cuenta aunque la pregunta termine con un emoji.
-- Se apaga en **Configuración > Chat**, «Recordarme lo que me preguntan». Es de este equipo, no de la cuenta. De fábrica, prendido.
+- Se apaga en **Configuración > Notificaciones**, «Recordarme lo que me preguntan». Es de este equipo, no de la cuenta. De fábrica, prendido.
 - **Menú.** Tablero, Equipo y Chats van arriba. Debajo de una raya con flecha va Buscar; la flecha lo recoge y así se queda en este equipo. El modo claro u oscuro sigue abajo, arriba de mi foto. En teléfono no cambia nada.
 - **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. Salen en el inicio cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero, más tenues y espaciados, y en claro no (decisión 306). Se apagan con «Animaciones de fondo» y con movimiento reducido.
 - «Año nuevo» es el fondo de fábrica. Al publicarse les sale a todos una vez, aunque tuvieran otro; lo que elijan después se queda (decisión 268).
@@ -1250,3 +1250,16 @@ Casos de prueba (`src/lib/mcp/herramientas.test.ts`):
 - Escribo en «diseno» → va a «Diseño». En «Vent» → no va a ningún lado y dice cuáles hay.
 - Digo persona y grupo a la vez, o ninguno → no manda nada.
 - Leo un grupo con un robot → sale con su nombre. Lo que no he leído sigue sin leer.
+
+## 63. El orden de Configuración (1 ene 2027, decisión 319)
+
+- **En Configuración está todo; el menú de mi foto solo trae lo de diario:** el fondo y cuánto se ve, mi estado, no molestar y Configuración (en teléfono, también el tema e Inicio). Las animaciones y las notificaciones se ajustan una vez, así que van adentro.
+- Mi foto, arriba, es el **Perfil**. Lo demás va en grupos: **Apariencia** y **Notificaciones**; **Pendientes** (Etiquetas, Se repiten, Archivo); **Conexiones** (Calendario, Robots); y al final Atajos, que en teléfono no sale.
+- **Apariencia** junta tema, fondo, cuánto se ve, animaciones y los colores del chat. **Notificaciones** junta recibirlas, mi horario, no molestar y recordarme lo que me preguntan. Ya no hay sección Chat.
+- **Se repiten** enseña la lista ahí mismo, sin abrir otra ventana.
+- Todas las secciones usan los mismos renglones y botones. El rojo del bote solo sale al pasar encima.
+
+Casos de prueba (`e2e/nuevo-configuracion.escritorio.spec.ts`, `e2e/configuracion.escritorio.spec.ts`):
+- El menú de mi foto no lleva interruptores; «Poner mi estado» abre Perfil.
+- Cambio el tema y el fondo desde Apariencia → el tablero cambia al momento.
+- Prendo no molestar en Notificaciones → empieza en una hora; lo paso a «Hasta mañana»; lo apago.
