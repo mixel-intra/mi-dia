@@ -1,5 +1,7 @@
 import { credenciales } from "@/lib/calendario/google";
-import { desconectar, guardarAqui, leerAgenda } from "@/lib/calendario/nucleo-calendario";
+import { after } from "next/server";
+import { conNotificaciones } from "@/lib/notificaciones/mandar";
+import { avisarCitas, desconectar, guardarAqui, leerAgenda } from "@/lib/calendario/nucleo-calendario";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Sesion } from "@/lib/tablero/nucleo";
 import { diasEntre } from "@/lib/tiempo/tiempo";
@@ -33,6 +35,14 @@ export const POST = (peticion: Request) =>
   atender(peticion, async (s, { desde, hasta }) => {
     // Un mes con sus semanas completas son 42 días.
     if (!esDia(desde) || !esDia(hasta) || desde > hasta || diasEntre(desde, hasta) > 45) return no(400);
+    // Después de responder: el calendario no espera a que se avisen las citas.
+    after(async () => {
+      try {
+        if (await avisarCitas(s, credenciales())) await conNotificaciones(s, async () => undefined);
+      } catch (e) {
+        console.error("Citas:", e);
+      }
+    });
     return Response.json(await leerAgenda(s, credenciales(), desde, hasta), { headers: { "cache-control": "no-store" } });
   });
 

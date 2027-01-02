@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { conectar, desconectar, guardarAqui, leerAgenda } from "../../src/lib/calendario/nucleo-calendario";
+import { avisarCitas, conectar, desconectar, guardarAqui, leerAgenda } from "../../src/lib/calendario/nucleo-calendario";
 import type { EventoGoogle } from "../../src/lib/calendario/juntas";
 import { apartar, quitarApartado } from "../../src/lib/tablero/nucleo-delegar";
 import type { Sesion } from "../../src/lib/tablero/nucleo";
@@ -48,6 +48,8 @@ function rest(uid: string): typeof fetch {
     const sql =
       nombre === "zona_horaria"
         ? "select public.zona_horaria() as r"
+        : nombre === "anotar_citas"
+          ? `select public.anotar_citas(${v(JSON.stringify(cuerpo.p_citas))}::jsonb) as r`
         : metodo === "GET"
           ? `select ${columnas} from public.${nombre}${si}${orden}`
           : metodo === "DELETE"
@@ -59,7 +61,7 @@ function rest(uid: string): typeof fetch {
       const filas = await comoUsuario(db, uid, async (tx) => (await tx.query<Record<string, unknown>>(sql, valores)).rows);
       // Las fechas viajan como texto.
       const listas = filas.map((f) => Object.fromEntries(Object.entries(f).map(([k, x]) => [k, k === "day" && x instanceof Date ? x.toISOString().slice(0, 10) : x])));
-      return new Response(JSON.stringify(nombre === "zona_horaria" ? listas[0].r : listas), { headers: JSONES });
+      return new Response(JSON.stringify(["zona_horaria", "anotar_citas"].includes(nombre) ? listas[0].r : listas), { headers: JSONES });
     } catch (e) {
       return new Response(JSON.stringify({ message: (e as Error).message }), { status: 400, headers: JSONES });
     }
@@ -102,7 +104,7 @@ vi.stubGlobal("fetch", async (entrada: URL | string, o: RequestInit = {}) => {
   }
   if (!id) {
     const marca = url.searchParams.get("privateExtendedProperty")?.split("=");
-    return responder({ items: [...cuenta.eventos.values()].filter((e) => e.cal === cal && e.status !== "cancelled" && (!marca || e.extendedProperties?.private?.[marca[0]] === marca[1])) });
+    return responder({ items: [...cuenta.eventos.values()].filter((e) => e.cal === cal && (e.status !== "cancelled" || url.searchParams.has("showDeleted")) && (!marca || e.extendedProperties?.private?.[marca[0]] === marca[1])) });
   }
   const e = cuenta.eventos.get(id);
   if (!e) return responder({}, 404);
@@ -219,6 +221,22 @@ describe("Un calendario de Google conectado, de punta a punta", () => {
     expect(x.cuentas).toHaveLength(1);
     expect(x.apartados.map((b) => b.fichaId)).toEqual([f]);
     expect(vivos("p-ana-nuevo").filter((e) => e.extendedProperties).map((e) => e.summary)).toEqual(["En la otra"]);
+  });
+
+  it("invito a alguien del equipo y le llega a su chat una sola vez; si la cancelo, lo dice", async () => {
+    const g = google.get("p-ana-nuevo")!;
+    const en = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+    g.eventos.set("cita1", {
+      id: "cita1", cal: "ana@gmail.com", summary: "Arranque de enero", created: en(0.01), organizer: { email: "ana@intralabs.ai", self: true },
+      attendees: [{ email: "ana@intralabs.ai", self: true }, { email: "lu@intralabs.ai" }, { email: "cliente@hotel.com" }], start: { dateTime: en(20) }, end: { dateTime: en(21) },
+    });
+    expect(await avisarCitas(ana, C)).toBe(true);
+    expect(await avisarCitas(ana, C)).toBe(false);
+    const suyas = async () => (await comoUsuario(db, lu.uid, async (tx) => (await tx.query<{ cita: { titulo: string; cancelada: boolean } }>("select cita from public.mis_tarjetas()")).rows)).map((f) => f.cita);
+    expect(await suyas()).toMatchObject([{ titulo: "Arranque de enero", cancelada: false }]);
+    g.eventos.set("cita1", { id: "cita1", cal: "ana@gmail.com", status: "cancelled" });
+    await avisarCitas(ana, C);
+    expect(await suyas()).toMatchObject([{ cancelada: true }]);
   });
 
   it("nadie quita ni usa la cuenta de otra persona", async () => {

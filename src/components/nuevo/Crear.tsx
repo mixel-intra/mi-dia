@@ -11,7 +11,7 @@ import { textoRegla } from "@/lib/tablero/repetir";
 import { Cara, Icono, IconoEtiqueta } from "./iconos";
 import { AquiSueltas, Bandeja, useBandeja, useSoltar } from "./Adjuntos";
 import { AreaTexto } from "./AreaTexto";
-import { BotonMenu, MenuEtiqueta, MenuFecha, MenuPersona, MenuRepetir } from "./campos";
+import { BotonMenu, ConCopia, conOSin, MenuEtiqueta, MenuFecha, MenuPersona, MenuRepetir } from "./campos";
 import { paraCuando } from "@/lib/tablero/nuevo";
 
 interface Props {
@@ -129,10 +129,11 @@ export function Crear({ inicial, etiquetas, personas, hoy, fila, alCrearEtiqueta
         ) : null}
         {encima ? <AquiSueltas /> : null}
         <div className="n-ops">
-          <BotonMenu nombre="Para quién" menu={(m) => <MenuPersona {...m} personas={personas} valor={v.para} conmigo alElegir={(para) => pon({ para, vistoBueno: para ? v.vistoBueno : false })} />}>
+          <BotonMenu nombre="Para quién" menu={(m) => <MenuPersona {...m} personas={personas} valor={v.para} conmigo alElegir={(para) => pon({ para, vistoBueno: para ? v.vistoBueno : false, copia: para ? v.copia?.filter((x) => x !== para) : undefined })} />}>
             {persona ? <Cara nombre={persona.name} chica /> : null}
             {persona ? persona.name.split(" ")[0] : "Para mí"}
           </BotonMenu>
+          {persona && personas.length > 1 ? <ConCopia personas={personas} para={v.para} valor={v.copia ?? []} vacio="Con copia" antes="Copia a " alCambiar={(quien, si) => pon({ copia: conOSin(v.copia ?? [], quien, si) })} /> : null}
           <BotonMenu nombre="Para cuándo" menu={(m) => <MenuFecha {...m} hoy={hoy} valor={v.dueOn} alElegir={(dueOn) => pon({ dueOn })} />}>
             {v.dueOn ? paraCuando(v.dueOn, hoy).texto || diaYMes(v.dueOn) : "Sin fecha"}
           </BotonMenu>

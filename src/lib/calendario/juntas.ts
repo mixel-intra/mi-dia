@@ -22,6 +22,10 @@ export interface EventoGoogle {
   eventType?: string;
   hangoutLink?: string;
   recurringEventId?: string;
+  recurrence?: string[];
+  /** Cuándo se hizo. */
+  created?: string;
+  creator?: { email?: string };
   conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string; label?: string; pin?: string; accessCode?: string; passcode?: string; password?: string }[] };
   attendees?: { self?: boolean; responseStatus?: string; email?: string; displayName?: string; organizer?: boolean; optional?: boolean; resource?: boolean; comment?: string }[];
   organizer?: { email?: string; displayName?: string; self?: boolean };

@@ -1,6 +1,7 @@
 // Un chat por persona y la vista Equipo (docs/02, sección 35). Funciones puras: qué dice cada
 // renglón, qué va junto, qué falta por leer y a quién se enseña primero.
 
+import type { Cita, Copia } from "./tarjetas";
 import { diaLocal, diasEntre, diaYMes } from "@/lib/tiempo/tiempo";
 import { esFoto, textoDeArchivo, type Archivo, type Liga } from "./adjuntos";
 import { esperaVistoBueno, type Enviado, type PendienteEnviado } from "./delegar";
@@ -28,6 +29,9 @@ export interface Movimiento {
   regreso: boolean;
   archivo?: Archivo;
   liga?: Liga;
+  /** Una cita a la que invita, o un pendiente que copia (tarjetas.ts). */
+  cita?: Cita;
+  copia?: Copia;
   /** Lo escribió Claude por esa persona, desde el conector. */
   claude?: boolean;
   /** Qué reacción puso cada quien. */
@@ -106,7 +110,7 @@ export function limpiarMensaje(texto: string): string {
     .trim();
 }
 
-export const seEdita = (m: Movimiento) => m.voz === null && !(m.archivo && m.texto === textoDeArchivo(m.archivo));
+export const seEdita = (m: Movimiento) => m.voz === null && !m.cita && !m.copia && !(m.archivo && m.texto === textoDeArchivo(m.archivo));
 
 const primero = (n: string) => n.split(" ")[0] ?? n;
 const t = (m: Movimiento) => Date.parse(m.at);

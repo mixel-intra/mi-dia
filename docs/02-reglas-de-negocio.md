@@ -1263,3 +1263,45 @@ Casos de prueba (`e2e/nuevo-configuracion.escritorio.spec.ts`, `e2e/configuracio
 - El menú de mi foto no lleva interruptores; «Poner mi estado» abre Perfil.
 - Cambio el tema y el fondo desde Apariencia → el tablero cambia al momento.
 - Prendo no molestar en Notificaciones → empieza en una hora; lo paso a «Hasta mañana»; lo apago.
+
+## 64. Quién leyó en un grupo (1 ene 2027, decisión 320)
+
+- Bajo mi último mensaje de un grupo dice quién ya lo leyó: «Visto por Ana y Diego». Al tocarlo sale la lista, con quien aún no lo lee.
+- Cuando lo leyeron todos, dice «Visto por todos».
+- Solo cuentan las personas que están en el grupo. Un robot no lee, así que no aparece ni hace falta.
+- Quien entró después de que lo escribí tampoco cuenta.
+
+Casos de prueba (`src/lib/tablero/chats.test.ts`, `supabase/pruebas/nucleo-grupos.test.ts`):
+- Lo leyeron dos de tres → sus nombres, y el tercero en «Aún no lo lee».
+- Lo leyeron todos y hay un robot en el grupo → «Visto por todos».
+
+## 65. Dictar y nota de voz (1 ene 2027, decisión 321)
+
+- En el campo del chat hay dos iconos: el **micrófono dicta** (lo que digo se escribe, y lo corrijo antes de mandarlo) y las **rayitas graban** una nota de voz.
+- Al pasar el cursor, las rayitas se mueven poquito. El micrófono, no. Mientras dicta, late. Con movimiento reducido, nada se mueve.
+- Lo dictado se agrega a lo que ya estaba escrito. Esc deja de dictar sin cerrar el chat.
+- Lo transcribe el navegador. Si el navegador no sabe dictar, el micrófono no sale.
+
+Casos de prueba (`src/lib/tablero/dictado.test.ts`, `e2e/voz.escritorio.spec.ts`).
+
+## 66. Una cita entre nosotros llega al chat (1 ene 2027, decisión 322)
+
+- Cuando alguien del equipo hace una cita en Google Calendar e invita a otros del equipo, a cada uno le llega **en su chat personal con quien la hizo**, nunca en un grupo. Con cliente o sin cliente: a la gente de fuera no le llega nada.
+- Es una hoja de calendario con el día, el título y la hora. Al tocarla se abre el calendario en ese día.
+- Una sola vez por cita y persona; algo que se repite cuenta como una. Si cambia de hora, la misma tarjeta lo dice; si se cancela, también.
+- Mi día se entera al leer un calendario conectado: al abrirlo, al volver a la pestaña y cada cinco minutos, de quien invita o de quien recibe. Si ninguno de los dos conectó el suyo, no llega.
+- No se avisan las que ya existían antes de tener esto, las que ya pasaron ni las que rechacé.
+- Si elimino el mensaje, no vuelve a llegar.
+
+Casos de prueba (`src/lib/calendario/citas.test.ts`, `supabase/pruebas/citas-y-copias.test.ts`, `calendario-completo.test.ts`, `e2e/nuevo-tarjetas.escritorio.spec.ts`).
+
+## 67. Pedir algo con copia (1 ene 2027, decisión 323)
+
+- Al pedirle algo a alguien puedo elegir **Con copia** a otra persona. Solo aparece cuando ya elegí a quién se lo pido.
+- A esa persona le llega una tarjeta en su chat conmigo: «Para que estés al tanto», el pendiente, quién lo hace y en qué va. Al tocarla lo lee completo.
+- **No es un pendiente suyo:** no entra a su tablero, no cuenta y no se le vuelve a avisar. Si quiere decir algo, me escribe ahí mismo.
+- Quien lo hace ve «Al tanto» con su nombre: nadie se entera a escondidas.
+- También se pone o se quita después, desde el pendiente que pedí. La plática entre quien pide y quien hace no se comparte.
+- Si me quedo con el pendiente, la tarjeta dice «Ya no está pedido» y deja de enseñar lo demás.
+
+Casos de prueba (`supabase/pruebas/citas-y-copias.test.ts`, `e2e/nuevo-tarjetas.escritorio.spec.ts`).

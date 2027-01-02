@@ -21,6 +21,7 @@ import { Menu } from "./Menu";
 import { ElegirReaccion } from "./AccionesEnGrande";
 import { brillar } from "./brillitos";
 import { Fuegos } from "./Fuegos";
+import { CitaEnMensaje, CopiaEnMensaje } from "./TarjetaEnMensaje";
 import { Visor } from "./Visor";
 import { primero, useMundo, type MensajePorMandar } from "./mundo";
 import { useDictado } from "./useDictado";
@@ -229,14 +230,14 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
     const enCamino = m.id.startsWith("tmp-");
     const { archivo, liga } = m;
     // Sin nada escrito, el texto solo dice qué es: el archivo ya se ve.
-    const dice = !(archivo && m.texto === textoDeArchivo(archivo));
+    const dice = !(archivo && m.texto === textoDeArchivo(archivo)) && !m.cita && !m.copia;
     const edita = corrige === m.id;
     const si = elige?.marcados.has(m.id) ?? false;
     const seElige = eligiendo && !enCamino;
     return (
       <div
         key={m.id}
-        className={`n-g${mio ? " yo" : ""}${nueva ? " nueva" : ""}${conTitulo && m.fichaId ? " va" : ""}${archivo || liga ? " trae" : ""}${si ? " si" : ""}${seElige ? " elegible" : ""}${edita ? " edita" : m.reacciones ? " reac" : ""}`}
+        className={`n-g${mio ? " yo" : ""}${nueva ? " nueva" : ""}${conTitulo && m.fichaId ? " va" : ""}${archivo || liga || m.cita || m.copia ? " trae" : ""}${si ? " si" : ""}${seElige ? " elegible" : ""}${edita ? " edita" : m.reacciones ? " reac" : ""}`}
         data-m={m.id}
         // Con algo elegido, tocar cualquier parte elige: ni abre la foto ni lleva a la ficha.
         onClickCapture={
@@ -263,6 +264,8 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
         ) : null}
         {archivo ? <ArchivoEnMensaje a={archivo} alVer={setViendo} /> : null}
         {liga ? <LigaEnMensaje l={liga} /> : null}
+        {m.cita ? <CitaEnMensaje c={m.cita} /> : null}
+        {m.copia ? <CopiaEnMensaje id={m.id} c={m.copia} mia={mio} /> : null}
         {edita ? (
           <EditarAqui m={m} alCerrar={() => setCorrige(null)} />
         ) : m.voz !== null ? (

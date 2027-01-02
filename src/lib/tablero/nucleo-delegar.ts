@@ -1,3 +1,4 @@
+import type { Cita, Copia } from "./tarjetas";
 import { esHorario, type Horario } from "@/lib/notificaciones/horario";
 import { esEquipoValido, type EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import "server-only";
@@ -35,6 +36,21 @@ export async function enviarFicha({ supabase }: Sesion, idFicha: string, idPara:
     p_visto_bueno: vistoBueno === true,
   });
   falla("enviar", error);
+}
+
+/** Con copia (docs/02, sección 67): le llega una tarjeta en su chat conmigo. `si` en falso la quita. */
+export async function copiarFicha({ supabase }: Sesion, idFicha: string, idPersona: string, si = true): Promise<void> {
+  const { error } = await supabase.rpc("copiar_ficha", { p_tarea: validarId(idFicha), p_persona: validarId(idPersona), p_si: si === true });
+  falla("enviar la copia", error);
+}
+
+/** A quién más se le contó de cada pendiente que pedí o que hago. */
+export async function cargarCopias({ supabase }: Sesion): Promise<Record<string, string[]>> {
+  const { data, error } = await supabase.from("task_copies").select("task_id,user_id").returns<{ task_id: string; user_id: string }[]>();
+  falla("leer las copias", error);
+  const r: Record<string, string[]> = {};
+  for (const f of data ?? []) (r[f.task_id] ??= []).push(f.user_id);
+  return r;
 }
 
 /** «Sí, quedó»: mi visto bueno a algo que envié y ya cerraron. */
@@ -302,20 +318,23 @@ const TIPOS_DE_CHAT: readonly string[] = ["mensaje", "urge", "pide", "fin", "ok"
 
 /** Todo mi chat (public.mi_chat()): mensajes y lo que pasó con las fichas, con todas las personas. */
 export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
-  const [{ data, error }, mias, deGrupos, adjuntos, marcas] = await Promise.all([
+  const [{ data, error }, mias, deGrupos, adjuntos, marcas, tarjetas] = await Promise.all([
     sesion.supabase.rpc("mi_chat"),
     cargarNotas(sesion),
     // Si falla, lo demás se lee igual.
     chatDeGrupos(sesion).catch((e): Movimiento[] => (console.error(e), [])),
     adjuntosDelChat(sesion),
     sesion.supabase.from("comments").select("id,by_claude,edited_at,reactions").or("by_claude.is.true,edited_at.not.is.null,reactions.not.is.null").order("created_at", { ascending: false }).limit(1000).returns<{ id: string; by_claude: boolean; edited_at: string | null; reactions: Record<string, string> | null }[]>(),
+    sesion.supabase.rpc("mis_tarjetas"),
   ]);
   if (marcas.error) console.error("No se pudo leer qué se escribió con Claude, se editó o tiene reacciones", marcas.error);
+  if (tarjetas.error) console.error("No se pudieron leer las citas y copias del chat", tarjetas.error);
+  const tarjetaDe = new Map(((tarjetas.data ?? []) as { mensaje_id: string; cita: Cita | null; copia: Copia | null }[]).map((f) => [f.mensaje_id, { ...(f.cita ? { cita: f.cita } : {}), ...(f.copia ? { copia: f.copia } : {}) }]));
   const marcaDe = new Map((marcas.data ?? []).map((f) => [f.id, f]));
   falla("leer el chat", error);
   const conLoSuyo = (m: Movimiento): Movimiento => {
     const marca = marcaDe.get(m.id);
-    return { ...m, ...adjuntos.get(m.id), ...(marca?.by_claude ? { claude: true } : {}), ...(marca?.edited_at && m.otro !== sesion.uid ? { editado: true } : {}), ...(marca?.reactions ? { reacciones: marca.reactions } : {}) };
+    return { ...m, ...adjuntos.get(m.id), ...tarjetaDe.get(m.id), ...(marca?.by_claude ? { claude: true } : {}), ...(marca?.edited_at && m.otro !== sesion.uid ? { editado: true } : {}), ...(marca?.reactions ? { reacciones: marca.reactions } : {}) };
   };
   return [
     ...mias.map(conLoSuyo),

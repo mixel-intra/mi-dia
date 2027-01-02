@@ -348,6 +348,10 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 317 | **(31 dic) Un robot se conecta con un enlace que recibe lo mismo que un webhook de Slack.** El enlace es la llave y se puede volver a copiar. | Quien ya manda a Slack solo cambia la dirección. Con el enlace lo más que se puede hacer es escribir en los grupos del robot. | E |
 | 318 | **(1 ene) Claude escribe en los grupos y lee los chats de quien lo conectó.** Leer desde Claude no marca como leído, y un grupo se pide por su nombre completo. Reacciones, borrar mensajes, salirse de un grupo y robots se quedan solo en la app. | Escribir sin ver qué contestaron se queda a medias. Un «Visto» que la persona no vio sería mentira, y un nombre a medias puede mandarlo a otro grupo. | E |
 | 319 | **(1 ene) Configuración va en grupos, y el menú de mi foto solo lleva lo de diario.** Cada ajuste tiene un solo lugar: lo que se ve, en Apariencia; lo que me interrumpe, en Notificaciones. | Se fue armando por partes: lo de las preguntas vivía en Chat, el fondo solo en el menú y «Se repiten» abría otra ventana. | E |
+| 320 | **(1 ene) En un grupo se ve quién leyó, bajo mi último mensaje.** | Lo pidió Eyder. «Visto» solo no dice nada entre varios; los robots no cuentan porque no leen. |
+| 321 | **(1 ene) El micrófono dicta y las rayitas graban.** Dicta el navegador, sin servicio propio. | Eyder lo pidió como en Claude. En Chrome la voz pasa por el servicio de Google; a cambio no cuesta ni guarda audio. |
+| 322 | **(1 ene) Las citas entre el equipo llegan como mensaje, al leer el calendario de alguien.** Se guardan título y horario. | Lo pidió Eyder. El aviso instantáneo de Google pide un permiso que funcione sin que nadie esté en la página; hoy no existe y este camino llega en minutos. |
+| 323 | **(1 ene) «Con copia» es una tarjeta en el chat, no otro pendiente.** | Eyder quería pedirle algo a quien lo hace sin saltarse a su jefe. Copiar el pendiente a otro tablero sería ruido y dos dueños. |
 
 ## Referencias que se consultaron
 

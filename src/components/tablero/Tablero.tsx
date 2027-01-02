@@ -191,6 +191,7 @@ import { PanelElegir, PanelGrupo } from "../nuevo/Grupo";
 import { PanelArchivo, PanelChat, PanelDestacados, PanelGuardada, PanelPendientes } from "../nuevo/PanelesChat";
 import { PanelArchivos, PanelPersona } from "../nuevo/PanelPersona";
 import { PanelJunta } from "../nuevo/PanelJunta";
+import { PanelCopia } from "../nuevo/TarjetaEnMensaje";
 import { conPendiente, conReaccion, enOrden, esReaccion, leidoPor, MOVIMIENTO_VACIO, puedoCambiar, ultimoVisto, type DatosDePersona, type FiltroEquipo, type Movimiento, type Reaccion, type VistoHasta } from "@/lib/tablero/chats";
 import { PanelAvisos } from "../nuevo/PanelAvisos";
 import { PanelFicha } from "../nuevo/PanelFicha";
@@ -549,6 +550,7 @@ export function Tablero({
   // ── Un chat por persona (docs/02, sección 35) ──
   const [chat, setChat] = useState<Movimiento[] | null>(null);
   const [vistos, setVistos] = useState<VistoHasta[]>([]);
+  const [copias, setCopias] = useState<Record<string, string[]>>({});
   const [temas, setTemas] = useState<TemaMio[]>([]);
   const guardandoNotas = useRef<Guardando>({ fila: Promise.resolve(), v: 0 });
   /** Los que acabo de eliminar: ya no se ven aunque el aviso todavía deje deshacer. */
@@ -591,6 +593,7 @@ export function Tablero({
           if (llegaron.length) setEnCamino((x) => x.filter((m) => !llegaron.includes(m.id)));
         } while (l.otra);
         setVistos(await repoDelegar.vistos());
+        setCopias(await repoDelegar.copias());
         const v = guardandoNotas.current.v;
         await guardandoNotas.current.fila;
         const suyos = await repoDelegar.temas();
@@ -1409,6 +1412,13 @@ export function Tablero({
     mostrarAviso(`Enviado a ${nombre(para)}`, { etiqueta: "Ver", alHacer: () => setPanelEnviados({ abierto: true, persona: para }) });
   }
 
+  /** Ya se envió: si una copia falla, el pendiente ya llegó y se dice. */
+  async function mandarCopias(id: string, v: ValoresHoja) {
+    for (const quien of v.para ? (v.copia ?? []) : []) {
+      await repoDelegar.copiar(id, quien, true).catch(() => mostrarAviso(`No se le pudo avisar a ${nombre(quien).split(" ")[0]}`));
+    }
+  }
+
   /** Enviar una ficha que ya está en mi tablero: deja mi tablero y llega al Recibidos del otro. */
   function enviarExistente(ficha: Ficha, v: ValoresHoja) {
     const id = ficha.id;
@@ -1426,6 +1436,7 @@ export function Tablero({
       }
       if (estatus && estatus !== ficha.statusText) await repo.current!.estatus(id, estatus);
       await repoDelegar.enviar(nueva, v.para, v.vistoBueno);
+      await mandarCopias(nueva.id, v);
     });
     avisarEnviado(v.para, nueva.title, nueva.id);
   }
@@ -1464,6 +1475,7 @@ export function Tablero({
     guardar([nueva.id], async () => {
       await repo.current!.crear(nueva);
       await repoDelegar.enviar(nueva, v.para, v.vistoBueno);
+      await mandarCopias(nueva.id, v);
     });
     adjuntarNueva(nueva.id, archivos);
     // La regla es mía aunque la ficha se vaya: la próxima vez nace en mi Hoy.
@@ -2859,6 +2871,25 @@ export function Tablero({
     porId,
     chat: chatAhora,
     vistos,
+    copias,
+    copiar: (id, quien, si) => {
+      const poner = (x: boolean) => setCopias((c) => ({ ...c, [id]: x ? [...(c[id] ?? []), quien] : (c[id] ?? []).filter((y) => y !== quien) }));
+      poner(si);
+      repoDelegar.copiar(id, quien, si).then(
+        () => recargarChat(),
+        () => {
+          poner(!si);
+          mostrarAviso("No se pudo guardar. Revisa tu conexión.");
+        },
+      );
+    },
+    verDia: (dia) => {
+      if (window.innerWidth <= 700) setChatsAbiertos(false);
+      ponerPila([]);
+      setFiltroEquipo("");
+      setVistaNueva("calendario");
+      setVistazo({ z: vistazo?.z ?? "semana", dia });
+    },
     enviados: enviadosAhora,
     fichas,
     archivo,
@@ -3030,6 +3061,10 @@ export function Tablero({
     if (p.k === "junta") {
       const e = cal.juntas.find((x) => x.id === p.id);
       return e ? { nombre: queEs(e), desde: queEs(e), que: <PanelJunta e={e} /> } : null;
+    }
+    if (p.k === "copia") {
+      const m = chatAhora.find((x) => x.id === p.id);
+      return m?.copia ? { nombre: "Pendiente", desde: "Pendiente", que: <PanelCopia c={m.copia} de={m.autor} /> } : null;
     }
     if (p.k === "archivo") return { nombre: "Archivo", desde: "Archivo", que: <PanelArchivo /> };
     if (p.k === "guardada") {

@@ -102,6 +102,8 @@ export interface Cliente {
   calendarios(): Promise<CalendarioGoogle[]>;
   /** Los eventos que tocan esos días, ya con cada repetición por separado. */
   eventos(calendario: string, desde: string, hasta: string): Promise<EventoGoogle[]>;
+  /** Lo de su calendario principal que cambió desde entonces y aún no pasa; lo que se repite, una vez. */
+  recientes(desde: string, ahora: string): Promise<EventoGoogle[]>;
   /** Los que puso Mi día para esta persona, de `desde` en adelante, en su calendario principal. */
   mios(uid: string, desde: string): Promise<EventoGoogle[]>;
   uno(id: string): Promise<EventoGoogle | null>;
@@ -152,6 +154,7 @@ export function clienteGoogle(c: Credenciales, permiso: string): Cliente {
     // Un día de más por lado: los límites van en UTC y el día es el de la persona.
     eventos: (calendario, desde, hasta) =>
       lista<EventoGoogle>(de(calendario), { singleEvents: "true", orderBy: "startTime", maxResults: "2500", timeMin: `${sumarDias(desde, -1)}T00:00:00Z`, timeMax: `${sumarDias(hasta, 2)}T00:00:00Z` }),
+    recientes: (desde, ahora) => lista<EventoGoogle>(de("primary"), { singleEvents: "false", showDeleted: "true", maxResults: "250", updatedMin: desde, timeMin: ahora }),
     mios: (uid, desde) => lista<EventoGoogle>(de("primary"), { privateExtendedProperty: `${MARCA}=${uid}`, singleEvents: "true", maxResults: "2500", timeMin: `${sumarDias(desde, -1)}T00:00:00Z` }),
     uno: async (id) => {
       try {

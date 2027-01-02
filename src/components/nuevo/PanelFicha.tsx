@@ -16,7 +16,7 @@ import type { ValoresHoja } from "../tablero/HojaFicha";
 import { Acordeon, CabezaPanel } from "./Panel";
 import { ArchivosDeFicha } from "./Adjuntos";
 import { AreaTexto } from "./AreaTexto";
-import { BotonMenu, MenuColumna, MenuEtiqueta, MenuFecha, MenuPersona, MenuRepetir } from "./campos";
+import { BotonMenu, ConCopia, conOSin, MenuColumna, MenuEtiqueta, MenuFecha, MenuPersona, MenuRepetir } from "./campos";
 import { Cara, Icono, IconoEtiqueta } from "./iconos";
 import { Menu } from "./Menu";
 import { primero, useMundo } from "./mundo";
@@ -71,7 +71,7 @@ export function useTexto(valor: string, guardar: (v: string) => void) {
 }
 
 export function PanelFicha(p: Props) {
-  const { ir } = useMundo();
+  const { ir, copias, nombre, yo } = useMundo();
   const { ficha, hoy, zona, remitente } = p;
   const hecha = ficha.col === "done";
   const espera = enEspera(ficha);
@@ -80,6 +80,8 @@ export function PanelFicha(p: Props) {
   const [archivos, setArchivos] = useState(0);
   const [para, setPara] = useState("");
   const [reviso, setReviso] = useState(false);
+  const [copia, setCopia] = useState<string[]>([]);
+  const alTanto = (copias[ficha.id] ?? []).filter((x) => x !== yo).map(nombre);
   const [historial, setHistorial] = useState<EntradaHistorial[]>([]);
   const [masOpciones, setMasOpciones] = useState<HTMLElement | null>(null);
   const [avance, setAvance] = useState<number | null>(null);
@@ -169,19 +171,24 @@ export function PanelFicha(p: Props) {
             </Dato>
           ) : hecha ? null : (
             <Dato nombre="Lo hace">
-              <BotonMenu nombre="Lo hace" menu={(m) => <MenuPersona {...m} personas={p.personas} valor={para} conmigo alElegir={setPara} />}>
+              <BotonMenu nombre="Lo hace" menu={(m) => <MenuPersona {...m} personas={p.personas} valor={para} conmigo alElegir={(x) => (setPara(x), setCopia(copia.filter((c) => c !== x)))} />}>
                 {elegida ? <Cara nombre={elegida.name} chica /> : null}
                 {elegida ? primero(elegida.name) : "Yo"}
               </BotonMenu>
             </Dato>
           )}
+          {elegida && p.personas.length > 1 ? (
+            <Dato nombre="Con copia">
+              <ConCopia personas={p.personas} para={para} valor={copia} alCambiar={(quien, si) => setCopia(conOSin(copia, quien, si))} />
+            </Dato>
+          ) : null}
           {elegida ? (
             <div className="n-enviar">
               <label>
                 <button type="button" className="n-sw" role="switch" aria-checked={reviso} aria-label="Lo reviso yo al terminar" onClick={() => setReviso(!reviso)} />
                 Lo reviso yo al terminar
               </label>
-              <button type="button" className="n-bt si" onClick={() => p.alCambiar({ para, vistoBueno: reviso })}>
+              <button type="button" className="n-bt si" onClick={() => p.alCambiar({ para, vistoBueno: reviso, copia })}>
                 Pedírselo a {primero(elegida.name)}
               </button>
             </div>
@@ -192,6 +199,14 @@ export function PanelFicha(p: Props) {
             </BotonMenu>
           </Dato>
           {hecha ? null : <ApartarTiempo key={ficha.id} fichaId={ficha.id} />}
+          {remitente && alTanto.length ? (
+            <Dato nombre="Al tanto">
+              <span className="n-val">
+                {alTanto.length === 1 ? <Cara nombre={alTanto[0]} chica /> : null}
+                {alTanto.length === 1 ? alTanto[0] : alTanto.map(primero).join(", ")}
+              </span>
+            </Dato>
+          ) : null}
           {remitente && ficha.pideOk && !hecha ? (
             <Dato nombre="Al terminar">
               <span className="n-val">{primero(remitente)} lo revisa</span>

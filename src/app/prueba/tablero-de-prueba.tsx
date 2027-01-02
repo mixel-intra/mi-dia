@@ -16,7 +16,7 @@ import {
   fotosDePrueba,
   gruposDePrueba,
   mensajesDeGrupos,
-  mensajesDeRobots,
+  mensajesDeRobots, tarjetasDePrueba,
   ROBOTS_DE_PRUEBA,
   GENTE_DE_PRUEBA,
   enviosDePrueba,
@@ -48,6 +48,7 @@ const LLAVE_DE_PRUEBA = "BCHbVhI7yOU6Ia46T8W0G03nHRLbi6zGhTSpBVjW1Lkvz1HnUISMoFm
 // ?muchos: más gente y más pendientes, para ver Equipo cuando no caben todas (docs/02 §35).
 // ?fotos: Ana me mandó cinco fotos y un Word (docs/02 §47).
 // ?grupos: dos grupos, un chat fijo y Luis en junta (docs/02 §57). Sale solo al abrir a mano.
+// ?tarjetas: dos citas y un pendiente del que estoy al tanto, en los chats (docs/02 §66 y §67). Sale solo a mano.
 // ?juntas: con dos calendarios conectados (docs/02 §54); ?juntas=falla: el segundo perdió el permiso.
 // ?nuevo / ?antes: el diseño nuevo (docs/02 §34) sale al abrir a mano, desde su inicio (?tablero lo
 // salta); las pruebas de siempre ven el publicado y las suyas lo piden con ?nuevo.
@@ -99,7 +100,8 @@ export default function TableroDePrueba() {
     const archivo = porArchivarSolas(todas, hoy, PERFIL_INICIAL.archiveDays);
     const conGrupos = nuevo && !vacio && (parametros.has("grupos") || !navigator.webdriver);
     const conRobots = conGrupos && (parametros.has("robots") || !navigator.webdriver);
-    return yaPaso({
+    const conTarjetas = nuevo && !vacio && (parametros.has("tarjetas") || !navigator.webdriver);
+    const datos = yaPaso({
       hoy,
       nuevo,
       vista,
@@ -121,6 +123,8 @@ export default function TableroDePrueba() {
       conGrupos,
       conRobots,
     }, Date.now());
+    // Aparte: una cita es para después, y lo de arriba recorta a ahora lo que aún no pasa.
+    return conTarjetas ? { ...datos, directos: [...datos.directos, ...tarjetasDePrueba(hoy).map((m) => ({ ...m, at: yaPaso(m.at, Date.now()) }))] } : datos;
   });
   const [grupos] = useState(() => (inicio.conGrupos ? gruposDePrueba(Date.now()) : null));
   return (
