@@ -1,3 +1,4 @@
+import type { Cita } from "./cita";
 import { esHorario, type Horario } from "@/lib/notificaciones/horario";
 import { esEquipoValido, type EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
 import "server-only";
@@ -302,20 +303,23 @@ const TIPOS_DE_CHAT: readonly string[] = ["mensaje", "urge", "pide", "fin", "ok"
 
 /** Todo mi chat (public.mi_chat()): mensajes y lo que pasó con las fichas, con todas las personas. */
 export async function cargarChat(sesion: Sesion): Promise<Movimiento[]> {
-  const [{ data, error }, mias, deGrupos, adjuntos, marcas] = await Promise.all([
+  const [{ data, error }, mias, deGrupos, adjuntos, marcas, citas] = await Promise.all([
     sesion.supabase.rpc("mi_chat"),
     cargarNotas(sesion),
     // Si falla, lo demás se lee igual.
     chatDeGrupos(sesion).catch((e): Movimiento[] => (console.error(e), [])),
     adjuntosDelChat(sesion),
     sesion.supabase.from("comments").select("id,by_claude,edited_at,reactions").or("by_claude.is.true,edited_at.not.is.null,reactions.not.is.null").order("created_at", { ascending: false }).limit(1000).returns<{ id: string; by_claude: boolean; edited_at: string | null; reactions: Record<string, string> | null }[]>(),
+    sesion.supabase.rpc("mis_citas"),
   ]);
   if (marcas.error) console.error("No se pudo leer qué se escribió con Claude, se editó o tiene reacciones", marcas.error);
+  if (citas.error) console.error("No se pudieron leer las citas del chat", citas.error);
+  const citaDe = new Map(((citas.data ?? []) as { mensaje_id: string; cita: Cita }[]).map((f) => [f.mensaje_id, { cita: f.cita }]));
   const marcaDe = new Map((marcas.data ?? []).map((f) => [f.id, f]));
   falla("leer el chat", error);
   const conLoSuyo = (m: Movimiento): Movimiento => {
     const marca = marcaDe.get(m.id);
-    return { ...m, ...adjuntos.get(m.id), ...(marca?.by_claude ? { claude: true } : {}), ...(marca?.edited_at && m.otro !== sesion.uid ? { editado: true } : {}), ...(marca?.reactions ? { reacciones: marca.reactions } : {}) };
+    return { ...m, ...adjuntos.get(m.id), ...citaDe.get(m.id), ...(marca?.by_claude ? { claude: true } : {}), ...(marca?.edited_at && m.otro !== sesion.uid ? { editado: true } : {}), ...(marca?.reactions ? { reacciones: marca.reactions } : {}) };
   };
   return [
     ...mias.map(conLoSuyo),
@@ -480,11 +484,21 @@ export async function leerChat({ supabase }: Sesion, idOtro: string, idFicha?: s
   falla("marcar como leído", error);
 }
 
-/** Hasta dónde leyó cada quien lo que le escribí (public.mis_vistos()). */
-export async function cargarVistos({ supabase }: Sesion): Promise<VistoHasta[]> {
-  const { data, error } = await supabase.rpc("mis_vistos");
+/** Hasta dónde leyó cada quien lo que le escribí (public.mis_vistos()); en mis grupos, persona por persona. */
+export async function cargarVistos({ supabase, uid }: Sesion): Promise<VistoHasta[]> {
+  const [{ data, error }, gente] = await Promise.all([
+    supabase.rpc("mis_vistos"),
+    // La RLS solo enseña a la gente de mis grupos.
+    supabase.from("group_members").select("group_id,user_id,last_read_at,joined_at"),
+  ]);
   falla("leer lo visto", error);
-  return ((Array.isArray(data) ? data : []) as { otro_id: string; tarea_id: string | null; hasta: string }[]).map((f) => ({ otro: f.otro_id, fichaId: f.tarea_id, at: f.hasta }));
+  falla("leer lo visto en los grupos", gente.error);
+  const deGrupos = (gente.data ?? []).filter((f) => f.user_id !== uid).map((f) => ({ otro: f.group_id as string, fichaId: null, at: f.last_read_at as string, quien: f.user_id as string, desde: f.joined_at as string }));
+  const grupos = new Set(deGrupos.map((v) => v.otro));
+  return [
+    ...((Array.isArray(data) ? data : []) as { otro_id: string; tarea_id: string | null; hasta: string }[]).filter((f) => !grupos.has(f.otro_id)).map((f) => ({ otro: f.otro_id, fichaId: f.tarea_id, at: f.hasta })),
+    ...deGrupos,
+  ];
 }
 
 /** Cómo se presenta cada quien en mi equipo: foto, puesto, estado y correo. */

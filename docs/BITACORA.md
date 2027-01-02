@@ -15,6 +15,24 @@ Formato de cada entrada:
 
 ---
 
+## 2027-01-01 · Quién leyó, dictado y citas en el chat
+**Hecho:** `docs/02` §64 a §66 y §68 (avisos en placas). Base nueva en `20270101120000_citas_en_el_chat.sql` (`invites`, `anotar_citas`, `mis_citas`); lectura de Google en `src/lib/calendario/citas.ts`; interfaz en `Platica.tsx`. El menú de mi foto lleva iconos. `/privacidad` al día.
+**Falta de esta fase:** el visto bueno de Eyder; probar una cita real entre dos cuentas (solo con un Google simulado) y el dictado en un iPhone.
+**Decisiones tomadas:** 320 a 324.
+**Dudas para Mixel o Eyder:** si una foto se puede mandar original (hoy baja a 2000 px, decisión 227).
+**Siguiente paso:** publicarlo si le late.
+
+---
+
+## 2027-01-01 · El orden de Configuración
+**Hecho:** grupos, Apariencia y Notificaciones completas, «Se repiten» ahí mismo y el menú de mi foto más corto (`Configuracion.tsx`, `Ajustes.tsx`, `Mesa.tsx`, `ajustes.css`). Pruebas de navegador al día.
+**Falta de esta fase:** el visto bueno de Eyder y verlo en un iPhone.
+**Decisiones tomadas:** 319.
+**Dudas para Mixel o Eyder:** ninguna.
+**Siguiente paso:** publicarlo si le late.
+
+---
+
 ## 2027-01-01 · Claude en los grupos y los chats
 **Hecho:** `ver_chats` y `ver_chat`; `escribir_mensaje` y `adjuntar_archivo` también a un grupo (`src/lib/mcp/`). Sin cambios en la base. Pruebas en `herramientas.test.ts`.
 **Falta de esta fase:** probarlo con un Claude conectado de verdad, ya publicado.

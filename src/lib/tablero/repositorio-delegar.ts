@@ -3,7 +3,8 @@
 
 import type { Robot } from "./robots";
 import type { Grupo, Lado, Ocupado } from "./grupos";
-import type { Agenda, Bloque, RatoOcupado } from "./calendario";
+import { diaLocal, minutosDelDia } from "@/lib/tiempo/tiempo";
+import type { Agenda, Bloque, Evento, RatoOcupado } from "./calendario";
 import { agendaDePrueba } from "./juntas-de-prueba";
 import type { Horario } from "@/lib/notificaciones/horario";
 import type { EquipoQueRecibe } from "@/lib/notificaciones/notificacion";
@@ -260,6 +261,7 @@ export function repositorioDelegarEnMemoria(
     at: new Date().toISOString(),
   });
   const ahora = () => new Date().toISOString();
+  const alAbrir = new Date(Date.now() - 1000).toISOString();
   const resumen = (e: Envio): Enviado => {
     const ultimo = e.toques.map((t) => t.dia).sort().at(-1) ?? null;
     return {
@@ -541,7 +543,12 @@ export function repositorioDelegarEnMemoria(
     async agenda(desde, hasta) {
       const a = agendaDePrueba(calendario, desde, hasta);
       const cuentas = a.cuentas.filter((c) => !sinCuentas.has(c.id)).map((c) => ({ ...c, guarda: c.id === dondeGuarda }));
-      return { ...a, cuentas, ...(cuentas.length ? {} : { calendarios: [], eventos: [] }), apartados };
+      // Las citas que llegaron al chat también están en el calendario.
+      const citas = directos.flatMap((m): Evento[] => {
+        const dia = m.cita && diaLocal(zona, new Date(m.cita.inicia));
+        return dia && desde <= dia && dia <= hasta ? [{ id: m.id, dia, de: minutosDelDia(zona, new Date(m.cita!.inicia)), a: minutosDelDia(zona, new Date(m.cita!.termina)), titulo: m.cita!.titulo, color: a.calendarios[0]?.color ?? "", cal: a.calendarios[0]?.id }] : [];
+      });
+      return { ...a, cuentas, ...(cuentas.length ? { eventos: [...a.eventos, ...citas] } : { calendarios: [], eventos: [] }), apartados };
     },
     async desconectarCalendario(id) {
       sinCuentas.add(id);
@@ -580,6 +587,8 @@ export function repositorioDelegarEnMemoria(
       // Sofía ya abrió el chat; los demás, solo lo que diga cada envío.
       return [
         { otro: "sofia", fichaId: null, at: ahora() },
+        // En los grupos, Ana y Diego leen al momento; Luis y Sofía, lo que había al abrir.
+        ...(social?.grupos ?? []).flatMap((g) => g.miembros.filter((q) => q !== yo).map((quien) => ({ otro: g.id, fichaId: null, quien, at: (g.id === "g-enero" ? quien === "sofia" : quien !== "luis") ? ahora() : g.id === "g-enero" ? "2020-01-01T00:00:00Z" : alAbrir }))),
         ...[...envios.values()].flatMap(({ enviado: e, vistoHasta }) => (vistoHasta ? [{ otro: e.para, fichaId: e.id, at: vistoHasta }] : [])),
       ];
     },

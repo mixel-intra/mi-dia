@@ -22,6 +22,38 @@ html[data-nuevo] :is(.set-face, .pf-face) { background-color: color-mix(in srgb,
 html[data-nuevo="claro"] .n-aj-seg [aria-checked="true"] { background: #fff; box-shadow: 0 1px 4px rgba(20, 26, 40, 0.14); }
 :is(.n-aj-seg, .n-aj-cols) button:focus-visible { outline: 2px solid var(--n-azul); outline-offset: 2px; }
 
+/* El orden: mi foto es el perfil, y lo demás va en grupos (docs/02, sección 63). */
+button.set-me { width: 100%; min-height: 64px; padding: 8px 10px; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.16s; }
+button.set-me:hover { background: color-mix(in srgb, var(--n-ink) 6%, transparent); }
+button.set-me[aria-current] { background: color-mix(in srgb, var(--n-ink) 11%, transparent); }
+button.set-me:focus-visible { outline: 2px solid var(--n-azul); outline-offset: -2px; }
+html[data-nuevo] .set-nav { gap: 18px; }
+.set-grupo { display: flex; flex-direction: column; gap: 2px; }
+.set-grupo > small { padding: 0 12px 4px; color: var(--n-ink2); font-size: 13px; }
+html[data-nuevo] .settings .pf-h { margin: 18px 0 -4px; color: var(--n-ink2); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.settings .n-fondos { grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0; }
+.settings .n-fondos button { height: 78px; padding: 0; border: 0; border-radius: 16px; background: 50% 40% / cover; box-shadow: inset 0 0 0 1px var(--n-line); cursor: pointer; transition: box-shadow 0.25s, transform 0.25s var(--n-e); }
+.settings .n-fondos button:active { transform: scale(0.97); }
+.settings .n-fondos [aria-pressed="true"] { box-shadow: 0 0 0 2px var(--n-panel), 0 0 0 4px var(--n-ink); }
+.settings .n-fondos button:focus-visible { outline: 2px solid var(--n-azul); outline-offset: 5px; }
+.settings .n-ver { padding: 0; font-size: 15px; }
+.n-aj-apa .n-aj-seg { min-width: 200px; }
+html[data-nuevo] .n-aj-per .pf-h { align-self: flex-start; margin: 34px 0 10px; }
+
+/* Etiquetas y Archivo, con los mismos renglones que lo demás. */
+html[data-nuevo] .settings .pf-labels { gap: 0; }
+html[data-nuevo] .settings .pf-lab { min-height: 54px; padding: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--n-line); }
+html[data-nuevo] .settings .pf-labels > :first-child .pf-lab { border-top: 0; }
+html[data-nuevo] .settings :is(.pf-lab .s-trash, .arch-list .icon-sm) { color: var(--n-ink2); background: none; box-shadow: none; }
+html[data-nuevo] .settings :is(.pf-lab .s-trash, .arch-list .icon-sm):hover { color: var(--n-rojo); }
+html[data-nuevo] .settings .pf-labels .n-bt, html[data-nuevo] .settings .n-aj-cal > .n-bt { align-self: flex-start; }
+.settings .pf-labels .n-bt { height: 44px; border: 0; cursor: pointer; margin-top: 20px; padding: 0 20px; border-radius: 22px; background: var(--n-cta); color: var(--n-ctai); font-size: 15px; }
+html[data-nuevo] .settings .arch-list .link-sm { min-height: 40px; padding: 0 14px; border-radius: 13px; color: var(--n-ink2); font-size: 14.5px; font-weight: 400; }
+html[data-nuevo] .settings .arch-list .link-sm:hover { background: color-mix(in srgb, var(--n-ink) 8%, transparent); color: var(--n-ink); }
+html[data-nuevo] .settings .arch-list .arch-txt b { font-size: 15px; }
+html[data-nuevo] .settings .arch-list .arch-txt small { font-size: 13.5px; color: var(--n-ink2); }
+html[data-nuevo] .settings .pf-note { font-size: 14.5px; color: var(--n-ink2); }
+
 .n-aj-muestra { display: flex; flex-direction: column; gap: 4px; padding: 20px 18px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--n-line); }
 .n-aj-muestra .n-g { max-width: 82%; font-size: 15px; line-height: 1.4; cursor: default; transition: background 0.25s, color 0.25s; }
 .n-aj-muestra .n-g.yo:nth-child(2), .n-aj-muestra .n-g:last-child { margin-top: 8px; }
@@ -105,6 +137,10 @@ html[data-nuevo="claro"] .n-aj-seg [aria-checked="true"] { background: #fff; box
 @keyframes n-brillito { 0% { opacity: 0; transform: scale(0.3); } 35% { opacity: 1; transform: scale(1); } 65% { opacity: 1; transform: scale(0.7); } 100% { opacity: 0; transform: scale(0.3) translateY(-6px); } }
 
 @media (max-width: 700px) {
+  button.set-me[aria-current] { background: none; }
+  button.set-me::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 2px 0 auto; border: solid var(--ink-3); border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
+  .con-teclado { display: none !important; }
+  .settings .n-fondos { grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .n-aj-cols { grid-template-columns: repeat(5, 1fr); }
   .n-aj-not .n-dias { justify-content: space-between; gap: 2px; }
 }

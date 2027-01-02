@@ -44,11 +44,11 @@ test("una pregunta leída se queda con el contorno hasta que contesto, y se pued
   await expect(aviso).toHaveCount(0);
 });
 
-test("el recordatorio de preguntas se apaga en Configuración > Chat", async ({ page }) => {
+test("el recordatorio de preguntas se apaga en Configuración > Notificaciones", async ({ page }) => {
   await abrirTablero(page, "?nuevo");
   await page.locator(".n-yo").click();
   await page.getByRole("menuitem", { name: "Configuración" }).click();
-  await page.locator(".set-nav").getByRole("button", { name: "Chat" }).click();
+  await page.locator(".set-nav").getByRole("button", { name: "Notificaciones" }).click();
   const sw = page.getByRole("switch", { name: "Recordarme lo que me preguntan" });
   await expect(sw).toHaveAttribute("aria-checked", "true");
   await sw.click();

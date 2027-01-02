@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   archivosDelChat, buscarMensajes, citaDe, conReaccion, deADos, fotosJuntas, conPendiente, cuandoCorto, enOrden, loQueHace, MOVIMIENTO_VACIO, ordenDelEquipo, partesDelChat, porTemas,
   personasPorReciente, repartoDelEquipo, textoDeEvento, traerAlFrente, ultimaLinea, type Movimiento, type OpcionesEquipo,
-  horaDe, preguntaAlgo, preguntasSinContestar, puedoCambiar, seEdita, ultimoVisto,
+  horaDe, preguntaAlgo, leidoPor, preguntasSinContestar, puedoCambiar, seEdita, textoVistoPor, ultimoVisto,
   limpiarMensaje } from "./chats";
 import { enviosDePrueba, PERSONAS_DE_PRUEBA } from "./datos-de-prueba";
 
@@ -177,6 +177,31 @@ describe("«Visto» (docs/02 §39)", () => {
   it("leer una ficha solo ve lo de esa ficha", () => {
     const lista = [de("a", "yo", 10, { fichaId: "f" }), de("b", "yo", 20)];
     expect(ultimoVisto(lista, "yo", [hasta(40, "f")])).toBe("a");
+  });
+});
+
+describe("64 · Quién leyó en un grupo", () => {
+  const de = (id: string, autor: string, min: number): Movimiento => ({ ...MOVIMIENTO_VACIO, id, tipo: "mensaje", otro: "g", autor, texto: id, at: `2027-01-01T17:${min}:00Z` });
+  const v = (quien: string, min: number, desde = 10) => ({ otro: "g", fichaId: null, quien, at: `2027-01-01T17:${min}:00Z`, desde: `2027-01-01T17:${desde}:00Z` });
+
+  it("dice quién lo leyó y a quién le falta, aunque ya haya contestado alguien", () => {
+    const lista = [de("a", "yo", 20), de("b", "ana", 25)];
+    expect(leidoPor(lista, "yo", [v("ana", 25), v("luis", 15)])).toEqual({ id: "a", leyeron: ["ana"], faltan: ["luis"] });
+  });
+  it("un robot no cuenta: ni falta por leer ni estorba lo que escribe", () => {
+    const lista = [de("a", "yo", 20), de("r", "robot", 30)];
+    expect(leidoPor(lista, "yo", [v("ana", 21), v("luis", 22)])).toEqual({ id: "a", leyeron: ["ana", "luis"], faltan: [] });
+  });
+  it("quien entró después no cuenta; sin lectores no dice nada", () => {
+    expect(leidoPor([de("a", "yo", 20)], "yo", [v("ana", 21), v("luis", 40, 40)])).toEqual({ id: "a", leyeron: ["ana"], faltan: [] });
+    expect(leidoPor([de("a", "yo", 20)], "yo", [v("ana", 15)])).toBeNull();
+  });
+  it("el texto", () => {
+    expect(textoVistoPor(["Ana"], 2)).toBe("Visto por Ana");
+    expect(textoVistoPor(["Ana", "Luis"], 1)).toBe("Visto por Ana y Luis");
+    expect(textoVistoPor(["Ana", "Luis", "Diego"], 1)).toBe("Visto por Ana y 2 más");
+    expect(textoVistoPor(["Ana", "Luis"], 0)).toBe("Visto por todos");
+    expect(textoVistoPor(["Ana"], 0)).toBe("Visto por Ana");
   });
 });
 

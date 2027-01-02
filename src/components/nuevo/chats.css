@@ -205,11 +205,36 @@ html[data-nuevo="claro"] .n-g.yo { background: color-mix(in srgb, var(--n-ink) 1
 .n-fav:hover, .n-fav[aria-pressed="true"] { color: var(--n-ink); }
 .n-fav:active { transform: scale(0.75); }
 .n-fav[aria-pressed="true"] svg { fill: currentColor; }
-.n-sx { display: flex; align-items: center; gap: 11px; width: 100%; margin: 5px 0; border-radius: 15px; transition: background 0.2s; }
-.n-win .n-sx { padding: 8px 10px 8px 6px; }
-.n-sx:hover { background: var(--n-sube); }
-.n-sx > span { flex: 1; font-size: 13px; color: var(--n-ink2); }
-.n-sx b { display: block; font-size: 14px; font-weight: 600; color: var(--n-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Los avisos: una placa plana y baja; los seguidos la comparten. La seña va a la derecha. */
+.n-placa { margin: 6px 0; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--n-ink) 4.5%, transparent); }
+.n-sx { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; transition: background 0.2s; }
+.n-win .n-sx { padding: 9px 13px 10px 14px; }
+button.n-sx:hover { background: color-mix(in srgb, var(--n-ink) 4%, transparent); }
+button.n-sx:focus-visible { outline-offset: -3px; border-radius: 16px; }
+.n-sx + .n-sx::before { content: ""; position: absolute; left: 14px; right: 13px; top: 0; height: 1px; background: var(--n-line); }
+.n-sx > span:first-child { flex: 1; }
+.n-sx small { display: block; font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--n-ink2); font-variant-numeric: tabular-nums; }
+.n-sx small .r { color: var(--n-rojo); }
+.n-sx b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.35; font-weight: 550; letter-spacing: -0.006em; color: var(--n-ink); overflow-wrap: anywhere; }
+.n-sx.no b { text-decoration: line-through; text-decoration-thickness: 1px; }
+.n-sx.no :is(b, .n-fe) { opacity: 0.7; }
+.n-sx.rev { flex-wrap: wrap; row-gap: 9px; }
+.n-sx.rev .n-tq { flex: 1; width: auto; margin: 0; }
+.n-sx.rev > .n-ok { flex-basis: 100%; padding: 0 0 2px; }
+.n-sx.rev .n-bt { height: 32px; padding: 0 14px; font-size: 13.5px; }
+@media (pointer: coarse) { .n-sx.rev .n-bt { height: 36px; } }
+.n-sena { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--n-ink2); }
+.n-sena svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.n-win .n-sena:is(.f, .v) { color: var(--n-verde); }
+.n-win .n-sena.a { color: var(--n-ambar); }
+/* Aro vacío, falta tu respuesta; con palomita, ya quedó. */
+.n-sena:is(.f, .v, .a) { box-shadow: inset 0 0 0 1.5px currentColor; }
+.n-sena:is(.f, .v) svg { width: 14px; height: 14px; stroke-width: 2.6; }
+/* Llena, solo la que se tiene que ver primero. */
+.n-win .n-sena.r { background: #e5281e; color: #fff; }
+.n-sena.r svg { width: 16px; height: 16px; stroke-width: 2.4; }
+/* La hojita de calendario con el día de la cita. */
+.n-fe { flex: none; width: 25px; height: 25px; margin-right: -1px; padding-top: 6px; border-radius: 7px; text-align: center; font-size: 12px; line-height: 17px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-ink); background: linear-gradient(var(--n-azul) 5px, color-mix(in srgb, var(--n-ink) 12%, transparent) 5px); }
 .n-ic { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; color: var(--n-ink2); background: color-mix(in srgb, var(--n-ink) 11%, transparent); }
 .n-ic svg { width: 13px; height: 13px; stroke-width: 2.4; }
 .n-win .n-ic.v { background: color-mix(in srgb, var(--n-verde) 20%, transparent); color: var(--n-verde); }
@@ -217,7 +242,6 @@ html[data-nuevo="claro"] .n-g.yo { background: color-mix(in srgb, var(--n-ink) 1
 .n-win .n-ic.r { background: #e5281e; color: #fff; }
 .n-ev .n-ic { width: 18px; height: 18px; }
 .n-ev .n-ic svg { width: 10px; height: 10px; }
-.n-tl .n-rev { margin: 8px 0; }
 
 /* ── Escribir y grabar ── */
 .n-cita { display: flex; align-items: center; gap: 10px; margin: 0 14px; padding: 8px 4px 8px 18px; border-top: 1px solid var(--n-line); color: var(--n-ink2); animation: n-citasube 0.3s var(--n-e); }
@@ -239,6 +263,28 @@ html[data-nuevo="claro"] .n-g.yo { background: color-mix(in srgb, var(--n-ink) 1
 .n-mic { color: var(--n-ink2); transition: color 0.2s, background 0.2s; }
 .n-mic svg { width: 19px; height: 19px; }
 .n-win .n-mic:hover { color: var(--n-ink); background: color-mix(in srgb, var(--n-ink) 9%, transparent); }
+/* El micrófono dicta; las rayitas mandan nota de voz. */
+.n-win .n-pie.con-dicta textarea { padding-right: 92px; }
+.n-win .n-pie .n-mic.dicta { right: 57px; }
+.n-win .n-mic.dicta[aria-pressed="true"] { color: #0a1524; background: var(--n-azul); animation: n-oye 1.8s ease-in-out infinite; }
+html[data-nuevo="claro"] .n-win .n-mic.dicta[aria-pressed="true"] { color: #fff; }
+@keyframes n-oye { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--n-azul) 28%, transparent); } }
+.n-rayas path { transform-box: fill-box; transform-origin: 50% 50%; }
+@media (hover: hover) {
+  .n-mic:hover .n-rayas path { animation: n-rayas 0.5s ease-in-out infinite alternate; }
+  .n-mic:hover .n-rayas path:nth-child(2) { animation-delay: -0.35s; animation-duration: 0.42s; }
+  .n-mic:hover .n-rayas path:nth-child(3) { animation-delay: -0.15s; animation-duration: 0.58s; }
+  .n-mic:hover .n-rayas path:nth-child(4) { animation-delay: -0.45s; animation-duration: 0.46s; }
+  .n-mic:hover .n-rayas path:is(:first-child, :last-child) { --hasta: 1.9; }
+}
+@keyframes n-rayas { from { transform: scaleY(1); } to { transform: scaleY(var(--hasta, 0.5)); } }
+@media (prefers-reduced-motion: reduce) {
+  .n-mic .n-rayas path, .n-win .n-mic.dicta { animation: none !important; }
+}
+.n-win .n-leyo { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.n-win .n-leyo:hover { color: var(--n-ink); text-decoration: underline; text-underline-offset: 3px; }
+.n-lectores [role^="menuitem"] { min-height: 48px; }
+.n-lectores small { display: block; color: var(--n-ink2); font-size: 12.5px; }
 .n-grab { display: flex; align-items: center; gap: 10px; min-height: 68px; padding-left: 10px; }
 .n-win .n-grab .n-env { position: static; margin-left: auto; flex: none; }
 .n-grab time { min-width: 34px; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -264,6 +310,7 @@ html[data-nuevo="claro"] .n-g.yo { background: color-mix(in srgb, var(--n-ink) 1
 .n-panel.grande .n-pg > .n-sc > .n-rev { margin-inline: max(18px, calc(50% - 350px)); }
 .n-panel.grande .n-cita { margin-inline: max(18px, calc(50% - 350px)); }
 .n-win .n-panel.grande form.n-pie > button { right: max(23px, calc(50% - 345px)); }
+.n-win .n-panel.grande form.n-pie > .n-mic.dicta { right: max(61px, calc(50% - 307px)); }
 
 /* ── Buscar ── */
 dialog.n-buscar { overflow: hidden; }

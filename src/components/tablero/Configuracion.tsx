@@ -3,6 +3,7 @@
 // Configuración (paquete 1, punto 12; prototipo, #profile). Escritorio: ventana de 900 × 640 con
 // la barra de secciones a la izquierda. Teléfono: hoja inferior; primero la lista de secciones y,
 // al tocar una, esa sección con una flecha para volver.
+// En el diseño nuevo van en grupos (docs/02, sección 63); lo que sigue es el anterior.
 // Secciones: Perfil, Etiquetas, Mi día (tablero, lo que se repite, jornada), Archivo (la lista,
 // su buscador y «Regresar al tablero»; decisión 167) y Atajos.
 
@@ -28,14 +29,17 @@ import { MAX_ETIQUETA, PALETA_ETIQUETAS } from "@/lib/tablero/etiquetas";
 import type { Etiqueta, Ficha } from "@/lib/tablero/tipos";
 import { haceCuanto } from "@/lib/tiempo/tiempo";
 import { IconoBasurero, IconoCamara, IconoLupa, IconoPalomita, IconoVolver } from "./iconos";
-import { AjusteAvisos, AjusteCalendario, AjusteChat, AjustePerfil } from "../nuevo/Ajustes";
+import type { Repeticion } from "@/lib/tablero/repetir";
+import { AjusteApariencia, AjusteAvisos, AjusteCalendario, AjustePerfil, AjusteRepetidas } from "../nuevo/Ajustes";
+import type { Apariencia } from "../nuevo/Mesa";
+import type { GruposMundo } from "./useGrupos";
 import { AjusteRobots, type DeRobots } from "../nuevo/Robots";
 import type { CalendarioMundo } from "./useCalendario";
 import type { Notificaciones } from "./useNotificaciones";
 import { DibujoEtiqueta, MarcaEtiqueta, nombreIcono } from "./MarcaEtiqueta";
 import { iniciales } from "./PanelEnviados";
 
-export type SeccionConfig = "me" | "chat" | "notif" | "cal" | "robots" | "labels" | "day" | "archive" | "keys";
+export type SeccionConfig = "me" | "look" | "notif" | "cal" | "robots" | "labels" | "day" | "archive" | "keys";
 
 const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
   {
@@ -49,9 +53,14 @@ const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
     ),
   },
   {
-    id: "chat",
-    nombre: "Chat",
-    dibujo: <path d="M8 2.500c3.300 0 5.800 2.200 5.800 5s-2.500 5-5.800 5c-.8 0-1.500-.1-2.200-.3L2.900 13.300l.8-2.500C2.800 10 2.200 8.800 2.200 7.500c0-2.800 2.500-5 5.800-5z" />,
+    id: "look",
+    nombre: "Apariencia",
+    dibujo: (
+      <>
+        <path d="M8 2.300a5.700 5.700 0 1 0 0 11.400c.9 0 1.400-.6 1.400-1.300 0-.9-.7-1.100-.7-1.900 0-.7.5-1.200 1.300-1.200h1.500c1.300 0 2.200-.9 2.200-2.200C13.700 4.500 11.100 2.300 8 2.300z" />
+        <path d="M5 8.700v.1M5.900 5.600v.1M9 4.900v.1M11.300 6.700v.1" strokeWidth="1.8" />
+      </>
+    ),
   },
   {
     id: "notif",
@@ -107,6 +116,15 @@ const SECCIONES: { id: SeccionConfig; nombre: string; dibujo: ReactNode }[] = [
   },
 ];
 
+/** El orden del diseño nuevo: cómo es para mí, mis pendientes y lo conectado. El perfil es mi propia foto, arriba. */
+const GRUPOS: { nombre: string; ids: SeccionConfig[] }[] = [
+  { nombre: "", ids: ["look", "notif"] },
+  { nombre: "Pendientes", ids: ["labels", "day", "archive"] },
+  { nombre: "Conexiones", ids: ["cal", "robots"] },
+  { nombre: "", ids: ["keys"] },
+];
+const DIBUJO_REPITE = <path d="M3 7.200a5 5 0 0 1 8.700-2.500l1.300 1.400M13 3v3.100H9.900M13 8.800a5 5 0 0 1-8.700 2.500L3 9.900M3 13V9.900h3.100" />;
+
 /** La cara: la foto o, si no hay, las iniciales. */
 export function Cara({ clase, foto, nombre }: { clase: string; foto: string | null; nombre: string }) {
   return (
@@ -142,7 +160,12 @@ export function recortarFoto(archivo: File): Promise<string> {
 interface Props {
   /** Con el diseño nuevo no hay día, columnas con fondo ni vista compacta: aquí tampoco. */
   nuevo?: boolean;
-  tema?: "claro" | "oscuro";
+  /** Tema, fondo y animaciones, del diseño nuevo. */
+  apariencia?: Apariencia;
+  grupos?: GruposMundo;
+  zona: string;
+  repeticiones: Repeticion[];
+  alDejarDeRepetir: (id: string) => void;
   /** Sin ellas (o si este navegador no las ofrece), no hay sección. */
   notificaciones?: Notificaciones;
   /** Mis calendarios conectados. Si no se pueden conectar, no hay sección. */
@@ -173,7 +196,6 @@ interface Props {
   /** «Regresar al tablero»: la ficha vuelve a Hecho. */
   alRegresar: (ficha: Ficha) => void;
   hoy: string;
-  repetidas: number;
   alVerRepetidas: () => void;
   alError: (texto: string) => void;
   alCerrar: () => void;
@@ -183,7 +205,11 @@ interface Props {
 
 export function Configuracion({
   nuevo = false,
-  tema = "claro",
+  apariencia,
+  grupos,
+  zona,
+  repeticiones,
+  alDejarDeRepetir,
   notificaciones,
   calendario,
   conMonito,
@@ -203,7 +229,6 @@ export function Configuracion({
   archivadas,
   alRegresar,
   hoy,
-  repetidas,
   alVerRepetidas,
   alError,
   alCerrar,
@@ -255,7 +280,28 @@ export function Configuracion({
     if (cuerpo.current) cuerpo.current.scrollTop = 0;
   };
   const nombreDe = (s: (typeof SECCIONES)[number]) => (nuevo && s.id === "day" ? "Se repiten" : s.nombre);
-  const secciones = SECCIONES.filter((s) => (s.id === "chat" ? nuevo : s.id === "notif" ? nuevo && Boolean(notificaciones?.estado) : s.id === "cal" ? nuevo && Boolean(calendario?.conexion?.ofrece) : s.id === "robots" ? nuevo && robots !== undefined : true));
+  const hay = (id: SeccionConfig) => (id === "look" ? nuevo && apariencia !== undefined : id === "notif" ? nuevo : id === "cal" ? nuevo && Boolean(calendario?.conexion?.ofrece) : id === "robots" ? nuevo && robots !== undefined : true);
+  const secciones = (ids: readonly SeccionConfig[]) => ids.filter(hay).map((id) => SECCIONES.find((s) => s.id === id)!);
+  const porGrupo = nuevo ? GRUPOS.map((g) => ({ nombre: g.nombre, lista: secciones(g.ids) })).filter((g) => g.lista.length) : [{ nombre: "", lista: secciones(SECCIONES.map((s) => s.id)) }];
+  const boton = (s: (typeof SECCIONES)[number]) => (
+    <button key={s.id} type="button" className={nuevo && s.id === "keys" ? "con-teclado" : undefined} aria-current={s.id === seccion ? "page" : undefined} onClick={() => ir(s.id)}>
+      <span className="set-ic">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+          {nuevo && s.id === "day" ? DIBUJO_REPITE : s.dibujo}
+        </svg>
+      </span>
+      <span>{nombreDe(s)}</span>
+    </button>
+  );
+  const quien = (
+    <>
+      <Cara clase="set-face" foto={perfil.photo} nombre={nombre} />
+      <span className="me-txt">
+        <b>{nombre}</b>
+        <small>{subtituloPerfil(perfil, false)}</small>
+      </span>
+    </>
+  );
   const actual = SECCIONES.find((s) => s.id === seccion);
   const titulo = actual ? nombreDe(actual) : "Configuración";
 
@@ -303,24 +349,25 @@ export function Configuracion({
     >
       <div className={`set${dentro ? " in-pane" : ""}`}>
         <aside className="set-side">
-          <div className="set-me">
-            <Cara clase="set-face" foto={perfil.photo} nombre={nombre} />
-            <span className="me-txt">
-              <b>{nombre}</b>
-              <small>{subtituloPerfil(perfil, false)}</small>
-            </span>
-          </div>
+          {nuevo ? (
+            <button type="button" className="set-me" aria-current={seccion === "me" ? "page" : undefined} onClick={() => ir("me")}>
+              <span className="sr-only">Perfil de </span>
+              {quien}
+            </button>
+          ) : (
+            <div className="set-me">{quien}</div>
+          )}
           <nav className="set-nav" aria-label="Secciones de configuración">
-            {secciones.map((s) => (
-              <button key={s.id} type="button" aria-current={s.id === seccion ? "page" : undefined} onClick={() => ir(s.id)}>
-                <span className="set-ic">
-                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                    {s.dibujo}
-                  </svg>
-                </span>
-                <span>{nombreDe(s)}</span>
-              </button>
-            ))}
+            {porGrupo.map((g, i) =>
+              nuevo ? (
+                <div key={i} className="set-grupo" role="group" aria-label={g.nombre || undefined}>
+                  {g.nombre ? <small aria-hidden="true">{g.nombre}</small> : null}
+                  {g.lista.map(boton)}
+                </div>
+              ) : (
+                g.lista.map(boton)
+              ),
+            )}
           </nav>
         </aside>
         <section className="set-main">
@@ -334,8 +381,9 @@ export function Configuracion({
             </button>
           </header>
           <div className="set-body" ref={cuerpo}>
-            {seccion === "chat" ? <AjusteChat perfil={perfil} alPerfil={alPerfil} tema={tema} /> : null}
-            {seccion === "notif" && notificaciones ? <AjusteAvisos {...notificaciones} /> : null}
+            {seccion === "look" && apariencia ? <AjusteApariencia apariencia={apariencia} perfil={perfil} alPerfil={alPerfil} /> : null}
+            {seccion === "notif" ? <AjusteAvisos {...notificaciones} grupos={grupos} zona={zona} hoy={hoy} /> : null}
+            {seccion === "day" && nuevo ? <AjusteRepetidas repeticiones={repeticiones} hoy={hoy} alQuitar={alDejarDeRepetir} /> : null}
             {seccion === "cal" && calendario ? <AjusteCalendario {...calendario} /> : null}
             {seccion === "robots" && robots ? <AjusteRobots {...robots} /> : null}
             {seccion === "me" && nuevo ? <AjustePerfil nombre={nombre} perfil={perfil} alPerfil={alPerfil} hoy={hoy} foto={foto} conMonito={conMonito} /> : null}
@@ -383,7 +431,7 @@ export function Configuracion({
 
             {seccion === "labels" ? (
               <div className="pane">
-                <p className="pf-note">Son tuyas. Quien recibe una ficha usa las suyas.</p>
+                <p className="pf-note">{nuevo ? "Solo tú las ves." : "Son tuyas. Quien recibe una ficha usa las suyas."}</p>
                 <div className="pf-labels">
                   {etiquetas.map((l) => (
                     <div key={l.id} style={{ display: "contents" }}>
@@ -464,7 +512,7 @@ export function Configuracion({
                   ))}
                   <button
                     type="button"
-                    className="more-btn"
+                    className={nuevo ? "n-bt" : "more-btn"}
                     onClick={() => {
                       const id = alNuevaEtiqueta();
                       if (!id) return;
@@ -478,10 +526,8 @@ export function Configuracion({
               </div>
             ) : null}
 
-            {seccion === "day" ? (
+            {seccion === "day" && !nuevo ? (
               <div className="pane">
-                {nuevo ? null : (
-                  <>
                 <h4 className="pf-h">Tablero</h4>
                 <p className="pf-note">Qué tanto se nota la columna detrás de las fichas.</p>
                 <label className="pf-range" htmlFor="skinFill">
@@ -500,18 +546,12 @@ export function Configuracion({
                   <output htmlFor="skinFill">{textoDeFondo(fondo)}</output>
                 </label>
                 <h4 className="pf-h">Se repiten</h4>
-                  </>
-                )}
                 <p className="pf-note">Las tareas que se crean solas en tu Hoy cuando les toca.</p>
-                <button className="more-btn" type="button" disabled={!repetidas} onClick={alVerRepetidas}>
-                  {repetidas ? `Ver las tareas que se repiten (${repetidas})` : "Todavía no se repite ninguna"}
+                <button className="more-btn" type="button" disabled={!repeticiones.length} onClick={alVerRepetidas}>
+                  {repeticiones.length ? `Ver las tareas que se repiten (${repeticiones.length})` : "Todavía no se repite ninguna"}
                 </button>
-                {nuevo ? null : (
-                  <>
-                    <h4 className="pf-h">Jornada</h4>
-                    <p className="pf-note">{TEXTO_JORNADA}</p>
-                  </>
-                )}
+                <h4 className="pf-h">Jornada</h4>
+                <p className="pf-note">{TEXTO_JORNADA}</p>
               </div>
             ) : null}
 
@@ -540,7 +580,7 @@ export function Configuracion({
                             <small>{r.ficha.doneOn ? `Hecho ${haceCuanto(r.ficha.doneOn, hoy)}` : "Hecho"}</small>
                           </span>
                           <button className="link-sm" type="button" aria-label={`Regresar al tablero: ${r.ficha.title}`} onClick={() => alRegresar(r.ficha)}>
-                            Regresar al tablero
+                            {nuevo ? "Regresar" : "Regresar al tablero"}
                           </button>
                         </li>
                       ) : null,
@@ -549,9 +589,15 @@ export function Configuracion({
                 ) : (
                   <p className="pf-note">{textoArchivo.trim() ? `Nada con «${textoArchivo.trim()}».` : "El archivo está vacío."}</p>
                 )}
-                <h4 className="pf-h">Cuándo se archiva</h4>
-                <p className="pf-note">Lo hecho se guarda solo en el archivo después de:</p>
-                <div className="pf-seg" role="radiogroup" aria-label="Archivar lo hecho después de">
+                {nuevo ? (
+                  <h4 className="pf-h">Lo hecho se archiva solo después de</h4>
+                ) : (
+                  <>
+                    <h4 className="pf-h">Cuándo se archiva</h4>
+                    <p className="pf-note">Lo hecho se guarda solo en el archivo después de:</p>
+                  </>
+                )}
+                <div className={nuevo ? "n-aj-seg" : "pf-seg"} role="radiogroup" aria-label="Archivar lo hecho después de">
                   {DIAS_ARCHIVO.map((d) => (
                     <button key={d} type="button" role="radio" aria-checked={perfil.archiveDays === d} onClick={() => alPerfil({ archiveDays: d })}>
                       {textoDiasArchivo(d)}

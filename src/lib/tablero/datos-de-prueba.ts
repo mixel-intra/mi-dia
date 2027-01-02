@@ -2,6 +2,7 @@
 // Son las fichas del tablero de Eyder en el prototipo (prototype/src/body.html, seed()),
 // con las fechas contadas desde «hoy», para comparar capturas contra el prototipo.
 
+import type { Cita } from "./cita";
 import type { Grupo, Lado, Ocupado } from "./grupos";
 import type { Tema } from "./tu-chat";
 import { esDiaHabil, sumarDias } from "@/lib/tiempo/tiempo";
@@ -517,6 +518,16 @@ export function gruposDePrueba(ahora: number): { grupos: Grupo[]; lado: Lado; oc
     // A la siguiente media hora, con al menos 15 minutos por delante.
     ocupados: { luis: { que: "junta", hasta: new Date(Math.ceil((ahora + media / 2) / media) * media).toISOString() }, sofia: { que: "calma", hasta: new Date(Math.ceil((ahora + 2 * media) / media) * media).toISOString() } },
   };
+}
+/** Una cita de Ana y otra de Luis (docs/02 §66): a mano o con ?citas. */
+export function citasDePrueba(hoy: string): Movimiento[] {
+  const de = (n: number, autor: string, hora: string, texto: string, extra: Partial<Movimiento>, dia = hoy): Movimiento => ({ ...MOVIMIENTO_VACIO, id: `cita-${n}`, tipo: "mensaje", otro: autor, autor, texto, at: aLas(dia, hora), sinLeer: true, ...extra });
+  const cita = (titulo: string, dia: string, de: string, a: string): Cita => ({ titulo, inicia: aLas(dia, de), termina: aLas(dia, a), todo: false, repite: false, cancelada: false });
+  const [junta, arranque] = ["Revisar propuesta con el hotel", "Arranque de enero"];
+  return [
+    de(1, "ana", "08:10", `Te invité a una cita: ${junta}`, { cita: cita(junta, sumarDias(hoy, 1), "10:00", "11:00") }),
+    de(2, "luis", "08:30", `Te invité a una cita: ${arranque}`, { cita: { ...cita(arranque, sumarDias(hoy, 3), "09:00", "09:30"), repite: true } }),
+  ];
 }
 /** Uno que ya escribe en un grupo y otro recién creado, para meterlo. */
 export const ROBOTS_DE_PRUEBA: Robot[] = [

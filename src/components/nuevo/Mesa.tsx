@@ -3,7 +3,7 @@
 // El tablero del diseño nuevo: el menú de la izquierda (abajo en teléfono), el encabezado y las
 // cinco columnas sobre el vidrio. Aquí no hay reglas ni guardado: todo llega de Tablero.tsx.
 
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import type { FiltroEquipo } from "@/lib/tablero/chats";
 import type { Conversacion } from "@/lib/tablero/delegar";
 import { quienAprueba } from "@/lib/tablero/delegar";
@@ -13,15 +13,14 @@ import type { Columna, Etiqueta, Ficha, Filtros } from "@/lib/tablero/tipos";
 import type { EstadoArrastre } from "../tablero/useArrastre";
 import { useEnNavegador, useGuardado, useMedio } from "../tablero/useGuardado";
 import { movimientoReducido } from "../tablero/useFlip";
-import type { Notificaciones } from "../tablero/useNotificaciones";
 import { Pastilla } from "./Equipo";
-import { Detalles, estiloFoto, rutaMini } from "./Escena";
+import { Detalles, estiloFoto } from "./Escena";
 import { Cara, Icono, Isotipo, Dormido } from "./iconos";
 import { Menu } from "./Menu";
 import { useMundo } from "./mundo";
 import { Tarjeta } from "./Tarjeta";
 import { BotonFiltro, PastillasFiltro } from "./Filtro";
-import { AjusteNotificaciones } from "./AjusteNotificaciones";
+import { ElegirFondo } from "./Ajustes";
 import { Puntos, useMenuDeAbajo, useTeclado } from "./Telefono";
 
 export interface Apariencia {
@@ -33,7 +32,6 @@ export interface Apariencia {
   alTema: () => void;
   alVer: (v: number) => void;
   alAnima: () => void;
-  notificaciones: Notificaciones;
 }
 
 interface Props {
@@ -47,7 +45,7 @@ interface Props {
   hoy: string;
   filtros: Filtros;
   abierta: string | null;
-  yo: { nombre: string; foto: string | null };
+  yo: { nombre: string; foto: string | null; estado: string };
   apariencia: Apariencia;
   noche: boolean;
   porRevisar: number;
@@ -97,7 +95,7 @@ interface Props {
   alAvisos: () => void;
   alArchivar: () => void;
   alArchivo: () => void;
-  alConfigurar: () => void;
+  alConfigurar: (seccion?: "me") => void;
   alTocarFuera: () => void;
 }
 
@@ -299,7 +297,7 @@ function UnaColumna({ c, lista, ...p }: Omit<Props, "tablero"> & { c: Columna; l
   );
 }
 
-function MenuYo({ yo, apariencia: a, alInicio, alConfigurar }: { yo: Props["yo"]; apariencia: Apariencia; alInicio: () => void; alConfigurar: () => void }) {
+function MenuYo({ yo, apariencia: a, alInicio, alConfigurar }: { yo: Props["yo"]; apariencia: Apariencia; alInicio: () => void; alConfigurar: Props["alConfigurar"] }) {
   const { grupos, zona, hoy } = useMundo();
   const [ancla, setAncla] = useState<HTMLElement | null>(null);
   /** Por cuánto tiempo no molestar. */
@@ -329,42 +327,18 @@ function MenuYo({ yo, apariencia: a, alInicio, alConfigurar }: { yo: Props["yo"]
           nombre="Fondo y configuración"
           ancho
           alCerrar={() => setAncla(null)}
-          cabeza={
-            <>
-              <div className="n-fondos" role="group" aria-label="Fondo">
-                {FONDOS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    aria-pressed={f.id === a.fondo}
-                    aria-label={f.nombre}
-                    title={f.nombre}
-                    style={{ backgroundImage: `url("${rutaMini(f.id)}")` }}
-                    onClick={() => a.alFondo(f.id)}
-                  />
-                ))}
-              </div>
-              <label className="n-ver">
-                Cuánto se ve el fondo
-                <input type="range" className="n-rango" min={0} max={100} value={a.ver} style={{ "--p": `${a.ver}%` } as CSSProperties} onChange={(e) => a.alVer(Number(e.target.value))} />
-              </label>
-              <div className="n-anima">
-                <span id="n-anima">Animaciones de fondo</span>
-                <button type="button" className="n-sw" role="switch" aria-checked={a.anima} aria-labelledby="n-anima" onClick={a.alAnima} />
-              </div>
-              <AjusteNotificaciones {...a.notificaciones} />
-            </>
-          }
+          cabeza={<ElegirFondo {...a} />}
           opciones={[
+            { texto: yo.estado ? "Cambiar mi estado" : "Poner mi estado", icono: <Icono i="cara" />, alElegir: () => alConfigurar("me") },
             ...(grupos.hay
               ? [
                   calma
-                    ? { texto: `No molestar ${dichoHasta(calma, zona, hoy).toLowerCase()}`, puesta: true, alElegir: () => grupos.calmar(null) }
-                    : { texto: "No molestar", alElegir: () => setCalmas(ancla) },
+                    ? { texto: "No molestar", nota: dichoHasta(calma, zona, hoy), icono: <Icono i="calma" />, puesta: true, alElegir: () => grupos.calmar(null) }
+                    : { texto: "No molestar", icono: <Icono i="calma" />, alElegir: () => setCalmas(ancla) },
                 ]
               : []),
-            ...(telefono ? [{ texto: a.tema === "claro" ? "Modo oscuro" : "Modo claro", alElegir: a.alTema }, { texto: "Inicio", alElegir: alInicio }] : []),
-            { texto: "Configuración", alElegir: alConfigurar },
+            ...(telefono ? [{ texto: a.tema === "claro" ? "Modo oscuro" : "Modo claro", icono: <Icono i={a.tema === "claro" ? "luna" : "sol"} />, alElegir: a.alTema }, { texto: "Inicio", icono: <Icono i="casa" />, alElegir: alInicio }] : []),
+            { texto: "Configuración", icono: <Icono i="engrane" />, alElegir: () => alConfigurar() },
           ]}
         />
       ) : null}

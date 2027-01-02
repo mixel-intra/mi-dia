@@ -1,7 +1,7 @@
 "use client";
 
-// Las secciones de Configuración del diseño nuevo (docs/02, sección 49): Perfil, Chat, Notificaciones y
-// Calendario.
+// Las secciones de Configuración del diseño nuevo (docs/02, secciones 49 y 63): Perfil, Apariencia,
+// Notificaciones, Se repiten y Calendario.
 
 import { COLORES_CALENDARIO } from "@/lib/tablero/colores-calendario";
 import { ABAJO, ABAJOS, alAzar, BARBA, conParte, escribirMonito, GESTO, GORRO, GRUPOS_DE_PARTES, leerMonito, LENTES, ordenDe, PARTES, PEINADO, PELO, PELOS, PIEL, PIELES, ROPA, ROPAS, TENIS, TENIS_, type Monito as TipoMonito } from "@/lib/tablero/monito";
@@ -10,8 +10,15 @@ import { Monito } from "./Monito";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { cuandoSeQuita, DURACIONES, MAX_ESTADO, MAX_PUESTO, preguntaDelDia, type Perfil } from "@/lib/tablero/configuracion";
 import { COLORES_GLOBO, conColor, escribirGlobos, leerGlobos, pintaDe, vestirGlobos, type Lado } from "@/lib/tablero/globos";
-import { CLAVES_NUEVO } from "@/lib/tablero/nuevo";
+import { CALMAS, dichoHasta, enCalma, type Calma } from "@/lib/tablero/grupos";
+import { CLAVES_NUEVO, FONDOS } from "@/lib/tablero/nuevo";
+import { rutaMini } from "./Escena";
+import { proximaDespues, textoRegla, type Repeticion } from "@/lib/tablero/repetir";
+import { vencimiento } from "@/lib/tiempo/tiempo";
+import { IconoBasurero } from "../tablero/iconos";
 import { useGuardado } from "../tablero/useGuardado";
+import type { GruposMundo } from "../tablero/useGrupos";
+import type { Apariencia } from "./Mesa";
 import type { CalendarioMundo } from "../tablero/useCalendario";
 import type { Notificaciones } from "../tablero/useNotificaciones";
 import { Horario } from "./AjusteNotificaciones";
@@ -131,6 +138,7 @@ export function AjustePerfil({ nombre, perfil, alPerfil, hoy, foto, conMonito }:
           <p className="n-aj-hasta" aria-live="polite">{perfil.status ? cuandoSeQuita(dias, perfil.statusOn, hoy) : ""}</p>
         </div>
       </div>
+      {conMonito ? <h4 className="pf-h">Así sales en los grupos</h4> : null}
       {conMonito ? <TuMonito id={conMonito} perfil={perfil} alPerfil={alPerfil} /> : null}
     </div>
   );
@@ -143,9 +151,45 @@ const MUESTRA: [Lado, string][] = [
   ["el", "Va, aquí la espero"],
 ];
 
-export function AjusteChat({ perfil, alPerfil, tema }: DePerfil & { tema: Tema }) {
+/** El fondo y cuánto se ve: lo mismo en el menú de mi foto y en Configuración. */
+export function ElegirFondo({ fondo, ver, alFondo, alVer }: Pick<Apariencia, "fondo" | "ver" | "alFondo" | "alVer">) {
+  return (
+    <>
+      <div className="n-fondos" role="group" aria-label="Fondo">
+        {FONDOS.map((f) => (
+          <button key={f.id} type="button" aria-pressed={f.id === fondo} aria-label={f.nombre} title={f.nombre} style={{ backgroundImage: `url("${rutaMini(f.id)}")` }} onClick={() => alFondo(f.id)} />
+        ))}
+      </div>
+      <label className="n-ver">
+        Transparencia del fondo
+        <input type="range" className="n-rango" min={0} max={100} value={ver} style={{ "--p": `${ver}%` } as CSSProperties} onChange={(e) => alVer(Number(e.target.value))} />
+      </label>
+    </>
+  );
+}
+
+/** Cómo se ve Mi día: el tablero y, abajo, los globos del chat. */
+export function AjusteApariencia({ apariencia: a, ...p }: DePerfil & { apariencia: Apariencia }) {
+  return (
+    <div className="pane n-aj-chat n-aj-apa">
+      <div className="n-anima">
+        <span>Tema</span>
+        <Tramos nombre="Tema" valor={a.tema} opciones={[{ id: "claro" as Tema, texto: "Claro" }, { id: "oscuro" as Tema, texto: "Oscuro" }]} alElegir={(t) => t !== a.tema && a.alTema()} />
+      </div>
+      <h4 className="pf-h">Fondo</h4>
+      <ElegirFondo {...a} />
+      <div className="n-anima">
+        <span id="n-aj-anima">Animaciones de fondo</span>
+        <button type="button" className="n-sw" role="switch" aria-checked={a.anima} aria-labelledby="n-aj-anima" onClick={a.alAnima} />
+      </div>
+      <h4 className="pf-h">Colores del chat</h4>
+      <Globos {...p} tema={a.tema} />
+    </div>
+  );
+}
+
+function Globos({ perfil, alPerfil, tema }: DePerfil & { tema: Tema }) {
   const [lado, setLado] = useState<Lado>("yo");
-  const [recordar, setRecordar] = useGuardado(CLAVES_NUEVO.preguntas);
   // Mientras se mueve la barra se ve aquí; se guarda al soltar.
   const [globos, setGlobos] = useState(() => leerGlobos(perfil.bubbles));
   const id = useId();
@@ -157,7 +201,7 @@ export function AjusteChat({ perfil, alPerfil, tema }: DePerfil & { tema: Tema }
   };
   const pista = [0, 50, 100].map((fuerza) => pintaDe({ ...g, fuerza }, lado, tema).fondo).join(", ");
   return (
-    <div className="pane n-aj-chat">
+    <>
       <div className={`n-aj-muestra${clase}`} style={estilo} role="img" aria-label="Así se ve tu chat">
         {MUESTRA.map(([de, texto]) => (
           <span key={texto} className={`n-g${de === "yo" ? " yo" : ""}`}>
@@ -201,6 +245,46 @@ export function AjusteChat({ perfil, alPerfil, tema }: DePerfil & { tema: Tema }
           onBlur={() => guardar()}
         />
       </label>
+    </>
+  );
+}
+
+/** Apagado, o por cuánto tiempo. Al prenderlo empieza en una hora. */
+function NoMolestar({ grupos, zona, hoy }: { grupos: GruposMundo; zona: string; hoy: string }) {
+  const [cual, setCual] = useState<Calma | "">("");
+  const hasta = enCalma(grupos.lado, new Date().getTime()) ? grupos.lado.calmaHasta : null;
+  const poner = (c: Calma | "") => {
+    setCual(c);
+    grupos.calmar(c || null);
+  };
+  return (
+    <>
+      <div className="n-anima">
+        <span>
+          <span id="n-aj-calma">No molestar</span>
+          {hasta ? <small>{dichoHasta(hasta, zona, hoy)}</small> : null}
+        </span>
+        <button type="button" className="n-sw" role="switch" aria-checked={hasta !== null} aria-labelledby="n-aj-calma" onClick={() => poner(hasta ? "" : "1h")} />
+      </div>
+      {hasta ? <Tramos nombre="Por cuánto tiempo" valor={cual} opciones={CALMAS} alElegir={poner} /> : null}
+    </>
+  );
+}
+
+export function AjusteAvisos({ estado, alternar, horario, ponerHorario, grupos, zona, hoy }: Partial<Notificaciones> & { grupos?: GruposMundo; zona: string; hoy: string }) {
+  const [recordar, setRecordar] = useGuardado(CLAVES_NUEVO.preguntas);
+  const nota = estado === "bloqueadas" ? "Bloqueadas en los ajustes" : estado === "instalar" ? "Agrega Mi día a tu pantalla de inicio" : "";
+  return (
+    <div className="pane n-aj-not">
+      {estado ? <div className="n-anima">
+        <span>
+          <span id="n-aj-recibir">Recibir notificaciones</span>
+          {nota ? <small>{nota}</small> : null}
+        </span>
+        {nota ? null : <button type="button" className="n-sw" role="switch" aria-checked={estado === "si"} aria-labelledby="n-aj-recibir" onClick={alternar} />}
+      </div> : null}
+      {estado === "si" && horario !== undefined && ponerHorario ? <Horario horario={horario} poner={ponerHorario} /> : null}
+      {grupos?.hay ? <NoMolestar grupos={grupos} zona={zona} hoy={hoy} /> : null}
       <div className="n-anima">
         <span>
           <span id="n-aj-preguntas">Recordarme lo que me preguntan</span>
@@ -212,18 +296,33 @@ export function AjusteChat({ perfil, alPerfil, tema }: DePerfil & { tema: Tema }
   );
 }
 
-export function AjusteAvisos({ estado, alternar, horario, ponerHorario }: Notificaciones) {
-  const nota = estado === "bloqueadas" ? "Bloqueadas en los ajustes" : estado === "instalar" ? "Agrega Mi día a tu pantalla de inicio" : "";
+/** Lo que se crea solo en Hoy: cada cuándo, cuándo toca y dejar de repetirlo. */
+export function AjusteRepetidas({ repeticiones, hoy, alQuitar }: { repeticiones: readonly Repeticion[]; hoy: string; alQuitar: (id: string) => void }) {
   return (
-    <div className="pane n-aj-not">
-      <div className="n-anima">
-        <span>
-          <span id="n-aj-recibir">Recibir notificaciones</span>
-          {nota ? <small>{nota}</small> : null}
-        </span>
-        {nota ? null : <button type="button" className="n-sw" role="switch" aria-checked={estado === "si"} aria-labelledby="n-aj-recibir" onClick={alternar} />}
-      </div>
-      {estado === "si" && horario !== undefined ? <Horario horario={horario} poner={ponerHorario} /> : null}
+    <div className="pane">
+      {repeticiones.length ? (
+        <ul className="arch-list" aria-label="Se repiten">
+          {repeticiones.map((r) => {
+            const proxima = proximaDespues(r, hoy);
+            return (
+              <li key={r.id}>
+                <span className="arch-txt">
+                  <b>{r.title}</b>
+                  <small>
+                    {textoRegla(r)}
+                    {proxima ? ` · ${vencimiento(proxima, hoy).texto.toLowerCase()}` : ""}
+                  </small>
+                </span>
+                <button type="button" className="icon-sm" aria-label={`Dejar de repetir ${r.title}`} title="Dejar de repetir" onClick={() => alQuitar(r.id)}>
+                  <IconoBasurero />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="pf-note">Nada se repite todavía. En un pendiente, elige «Repetir».</p>
+      )}
     </div>
   );
 }

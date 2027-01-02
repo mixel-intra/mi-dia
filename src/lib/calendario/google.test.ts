@@ -92,7 +92,7 @@ function mundo(filas: Apartado[]) {
   const falta = () => new ErrorDeGoogle(404, "notFound");
   const con = (id: string, e: object) => nube.set(id, { ...nube.get(id), ...e, id });
   const cliente: Cliente = {
-    calendarios: async () => [],
+    recientes: async () => [], calendarios: async () => [],
     eventos: async () => [],
     mios: async () => [...nube.values()].filter((e) => e.status !== "cancelled"),
     uno: async (id) => nube.get(id) ?? null,

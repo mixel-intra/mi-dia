@@ -984,8 +984,8 @@ Casos de prueba (`chats.test.ts`, `reacciones.test.ts`, `e2e/nuevo-visor.*.spec.
 
 ## 49. Configuración, globos de color y dos detalles (29 dic 2026, decisiones 253 a 256)
 
-- El menú de mi foto solo prende y apaga las notificaciones. El horario vive en **Configuración > Notificaciones**, que también tiene el interruptor.
-- **Configuración > Chat.** El color de lo que mando y de lo que me mandan, cada uno por su lado: gris (el de siempre), azul, turquesa, salvia, arena, durazno, rosa, lila y grafito, con su intensidad de 0 a 100. Arriba, una muestra que cambia al momento.
+- El horario vive en **Configuración > Notificaciones**, junto al interruptor (desde el 1 ene, el único; §63).
+- **Configuración > Apariencia, Colores del chat.** El color de lo que mando y de lo que me mandan, cada uno por su lado: gris (el de siempre), azul, turquesa, salvia, arena, durazno, rosa, lila y grafito, con su intensidad de 0 a 100. Arriba, una muestra que cambia al momento.
 - Solo cambia lo que veo yo. Se guarda en mi cuenta y sale igual en todos mis equipos. Con el gris a la mitad no se toca nada.
 - La letra del globo se pone clara u oscura sola: siempre con contraste de 4.5 o más, en los dos temas.
 - **Estado.** La pregunta cambia cada día («¿En qué andas hoy?», «¿Qué traes en la cabeza?»…). Al escribir aparece «¿Cuánto lo dejas?»: Hoy (así empieza), 3 días, 1 semana o Siempre. Cumplido el tiempo ya no se enseña, ni a mí ni a mi equipo. Cambiar el texto o la duración vuelve a contar desde hoy. Lo escrito antes de esto se queda como Siempre.
@@ -1015,7 +1015,7 @@ Casos de prueba (`e2e/nuevo-visor.escritorio.spec.ts`):
 ## 51. Preguntas sin contestar, menú que se recoge y «Año nuevo» (30 dic 2026, decisiones 258 a 260)
 
 - **Pregunta sin contestar.** Si alguien me escribe algo que termina en signo de interrogación, al leerlo el punto azul se queda solo en contorno. Sigue así aunque después me escriba algo más, hasta que le conteste con un mensaje o con una reacción a su pregunta. Cuenta aunque la pregunta termine con un emoji.
-- Se apaga en **Configuración > Chat**, «Recordarme lo que me preguntan». Es de este equipo, no de la cuenta. De fábrica, prendido.
+- Se apaga en **Configuración > Notificaciones**, «Recordarme lo que me preguntan». Es de este equipo, no de la cuenta. De fábrica, prendido.
 - **Menú.** Tablero, Equipo y Chats van arriba. Debajo de una raya con flecha va Buscar; la flecha lo recoge y así se queda en este equipo. El modo claro u oscuro sigue abajo, arriba de mi foto. En teléfono no cambia nada.
 - **Fondo «Año nuevo».** Una ciudad de noche con fuegos artificiales de ocho tonos que suben, se abren y caen despacio. Salen en el inicio cada 1 o 2 segundos, a veces varios juntos, y nunca dos seguidos del mismo tono; dentro del tablero, más tenues y espaciados, y en claro no (decisión 306). Se apagan con «Animaciones de fondo» y con movimiento reducido.
 - «Año nuevo» es el fondo de fábrica. Al publicarse les sale a todos una vez, aunque tuvieran otro; lo que elijan después se queda (decisión 268).
@@ -1250,3 +1250,59 @@ Casos de prueba (`src/lib/mcp/herramientas.test.ts`):
 - Escribo en «diseno» → va a «Diseño». En «Vent» → no va a ningún lado y dice cuáles hay.
 - Digo persona y grupo a la vez, o ninguno → no manda nada.
 - Leo un grupo con un robot → sale con su nombre. Lo que no he leído sigue sin leer.
+
+## 63. El orden de Configuración (1 ene 2027, decisión 319)
+
+- **En Configuración está todo; el menú de mi foto solo trae lo de diario:** el fondo y cuánto se ve, mi estado, no molestar y Configuración (en teléfono, también el tema e Inicio). Las animaciones y las notificaciones se ajustan una vez, así que van adentro.
+- Mi foto, arriba, es el **Perfil**. Lo demás va en grupos: **Apariencia** y **Notificaciones**; **Pendientes** (Etiquetas, Se repiten, Archivo); **Conexiones** (Calendario, Robots); y al final Atajos, que en teléfono no sale.
+- **Apariencia** junta tema, fondo, cuánto se ve, animaciones y los colores del chat. **Notificaciones** junta recibirlas, mi horario, no molestar y recordarme lo que me preguntan. Ya no hay sección Chat.
+- **Se repiten** enseña la lista ahí mismo, sin abrir otra ventana.
+- La barra del fondo se llama **Transparencia del fondo**. Cada opción del menú de mi foto lleva su icono.
+- Todas las secciones usan los mismos renglones y botones. El rojo del bote solo sale al pasar encima.
+
+Casos de prueba (`e2e/nuevo-configuracion.escritorio.spec.ts`, `e2e/configuracion.escritorio.spec.ts`):
+- El menú de mi foto no lleva interruptores; «Poner mi estado» abre Perfil.
+- Cambio el tema y el fondo desde Apariencia → el tablero cambia al momento.
+- Prendo no molestar en Notificaciones → empieza en una hora; lo paso a «Hasta mañana»; lo apago.
+
+## 64. Quién leyó en un grupo (1 ene 2027, decisión 320)
+
+- Bajo mi último mensaje de un grupo dice quién ya lo leyó: «Visto por Ana y Diego». Al tocarlo sale la lista, con quien aún no lo lee.
+- Cuando lo leyeron todos, dice «Visto por todos».
+- Solo cuentan las personas que están en el grupo. Un robot no lee, así que no aparece ni hace falta.
+- Quien entró después de que lo escribí tampoco cuenta.
+
+Casos de prueba (`src/lib/tablero/chats.test.ts`, `supabase/pruebas/nucleo-grupos.test.ts`):
+- Lo leyeron dos de tres → sus nombres, y el tercero en «Aún no lo lee».
+- Lo leyeron todos y hay un robot en el grupo → «Visto por todos».
+
+## 65. Dictar y nota de voz (1 ene 2027, decisión 321)
+
+- En el campo del chat hay dos iconos: el **micrófono dicta** (lo que digo se escribe, y lo corrijo antes de mandarlo) y las **rayitas graban** una nota de voz.
+- Al pasar el cursor, las rayitas se mueven poquito. El micrófono, no. Mientras dicta, late. Con movimiento reducido, nada se mueve.
+- Lo dictado se agrega a lo que ya estaba escrito. Esc deja de dictar sin cerrar el chat.
+- Lo transcribe el navegador. Si el navegador no sabe dictar, el micrófono no sale.
+
+Casos de prueba (`src/lib/tablero/dictado.test.ts`, `e2e/voz.escritorio.spec.ts`).
+
+## 66. Una cita entre nosotros llega al chat (1 ene 2027, decisión 322)
+
+- Cuando alguien del equipo hace una cita en Google Calendar e invita a otros del equipo, a cada uno le llega **en su chat personal con quien la hizo**, nunca en un grupo. Con cliente o sin cliente: a la gente de fuera no le llega nada.
+- Es un aviso más del chat (sección 68), con su día en una hojita de calendario. Al tocarla se abre el calendario en ese día.
+- Una sola vez por cita y persona; algo que se repite cuenta como una. Si cambia de hora, el mismo aviso lo dice; si se cancela, también.
+- Mi día se entera al leer un calendario conectado: al abrirlo, al volver a la pestaña y cada cinco minutos, de quien invita o de quien recibe. Si ninguno de los dos conectó el suyo, no llega.
+- No se avisan las que ya existían antes de tener esto, las que ya pasaron ni las que rechacé.
+- Si elimino el mensaje, no vuelve a llegar.
+
+Casos de prueba (`src/lib/calendario/citas.test.ts`, `supabase/pruebas/citas-en-el-chat.test.ts`, `calendario-completo.test.ts`, `e2e/nuevo-citas.escritorio.spec.ts`).
+
+## 68. Los avisos del chat (1 ene 2027, decisión 324)
+
+- Cada aviso va en una **placa** baja y plana, de dos renglones: el pendiente y qué pasó, con para cuándo es si se pidió o urge (si no, la hora). Los que llegan seguidos comparten placa.
+- **Su seña va a la derecha, chica:** bandeja (te lo piden), avión (lo pediste), palomita verde en un aro (terminado o aprobado), aro ámbar vacío (falta tu respuesta), flecha de regreso (le falta). Llena solo una: urge, en rojo.
+- **La cita lleva una hojita de calendario con el día adentro.** Cancelada: el título va tachado.
+- No hay más colores: el color solo avisa.
+- Tocar la placa abre el pendiente; la cita abre el calendario en su día. Los avisos de un grupo («Ana agregó a Diego») siguen en un renglón.
+
+Casos de prueba (`src/lib/tablero/nuevo.test.ts`, `e2e/nuevo-citas.escritorio.spec.ts`):
+- Una cita y un pendiente seguidos → una sola placa; la cita con su día y el pendiente con su seña.

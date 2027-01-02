@@ -64,6 +64,8 @@ export interface Mundo {
   /** Del más viejo al más nuevo. */
   chat: Movimiento[];
   vistos: readonly VistoHasta[];
+  /** Abre el calendario en ese día. */
+  verDia: (dia: string) => void;
   enviados: Enviado[];
   fichas: Ficha[];
   archivo: Ficha[];

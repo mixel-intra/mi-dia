@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cuantoSeVe, cuentasDeInicio, etiquetaFiltrada, filtroAtrasados, fechasRapidas, filtroPorEtiqueta, fondoDe, haceRato, paraCuando, repeticionesRapidas, temaDe, tonosDe, vidrio, columnaALaVista, huecoDelTeclado, sentidoDelScroll } from "./nuevo";
+import { paraElDia, cuantoSeVe, cuentasDeInicio, etiquetaFiltrada, filtroAtrasados, fechasRapidas, filtroPorEtiqueta, fondoDe, haceRato, paraCuando, repeticionesRapidas, temaDe, tonosDe, vidrio, columnaALaVista, huecoDelTeclado, sentidoDelScroll } from "./nuevo";
 import { textoRegla, toca } from "./repetir";
 import { SIN_FILTROS } from "./tipos";
 
@@ -114,5 +114,11 @@ describe("el color de quien no puso foto (docs/02 §39)", () => {
     expect(new Set(t.values()).size).toBe(10);
     expect(tonosDe([...ids].reverse())).toEqual(t);
     expect(tonosDe([...ids, "otra"]).size).toBe(11);
+  });
+});
+
+describe("68 · Para cuándo, dicho completo", () => {
+  it("hoy, mañana, otro día y ya pasado", () => {
+    expect(["2027-01-01", "2027-01-02", "2027-01-05", "2026-12-31"].map((f) => paraElDia(f, "2027-01-01").texto)).toEqual(["Para hoy", "Para mañana", "Para el 5 ene", "Era para ayer"]);
   });
 });

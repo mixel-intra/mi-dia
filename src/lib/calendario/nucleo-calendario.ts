@@ -9,6 +9,7 @@ import { cargarApartados } from "@/lib/tablero/nucleo-delegar";
 import { hoy as hoyEn, minutosDelDia, ZONA_DEL_EQUIPO } from "@/lib/tiempo/tiempo";
 import { cifrar, descifrar } from "./cifrado";
 import { clienteGoogle, ErrorDeGoogle, revocar, SinPermiso, type Cliente, type Credenciales } from "./google";
+import { citasDe, DIAS_DE_CITAS } from "./citas";
 import { aEventos, esMio, legible, sinRepetir, type Apartado } from "./juntas";
 import { sincronizar, type Almacen } from "./sincronizar";
 
@@ -104,6 +105,28 @@ function almacenDe({ supabase, uid }: Sesion): Almacen {
       return (data ?? []).map((f) => `${f.account_id}/${f.event_id}`);
     },
   };
+}
+
+/**
+ * Las citas recientes entre gente del equipo: cada invitado recibe la suya en el chat (docs/02, sección 66).
+ * Regresa si hay alguna nueva. Si algo falla, el calendario se lee igual.
+ */
+export async function avisarCitas(s: Sesion, c: Credenciales | null): Promise<boolean> {
+  if (!c) return false;
+  const ahora = new Date();
+  const desde = new Date(ahora.getTime() - DIAS_DE_CITAS * 86_400_000).toISOString();
+  const leidas = await Promise.allSettled(
+    (await cuentasDe(s)).filter((x) => !x.broken).map(async (x) => {
+      const permiso = descifrar(x.secret, s.uid, c.secreto);
+      return permiso ? clienteGoogle(c, permiso).recientes(desde, ahora.toISOString()) : [];
+    }),
+  );
+  for (const l of leidas) if (l.status === "rejected") console.error("No se leyeron las citas recientes:", l.reason);
+  const citas = citasDe(leidas.flatMap((l) => (l.status === "fulfilled" ? l.value : []))).slice(0, 300);
+  if (!citas.length) return false;
+  const { data, error } = await s.supabase.rpc("anotar_citas", { p_citas: citas });
+  falla("avisar las citas", error);
+  return Number(data) > 0;
 }
 
 /** Todo lo del calendario entre dos días, y de paso deja a Google y a Mi día de acuerdo en lo que aparté. */

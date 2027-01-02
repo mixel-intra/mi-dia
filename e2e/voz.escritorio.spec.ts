@@ -27,7 +27,7 @@ async function abrirChat(page: Page, conMicrofono = true) {
   return p;
 }
 
-test("sin texto sale el micrófono; al escribir, la flecha de enviar", async ({ page }) => {
+test("sin texto salen las rayitas; al escribir, la flecha de enviar", async ({ page }) => {
   const p = await abrirChat(page);
   await expect(p.getByRole("button", { name: MICRO })).toBeVisible();
   await p.getByLabel("Escríbele a Ana").fill("Va");
@@ -59,4 +59,60 @@ test("sin permiso del micrófono lo dice y no cambia nada", async ({ page }) => 
   await p.getByRole("button", { name: MICRO }).click();
   await expect(aviso(page)).toContainText("No hay permiso para usar el micrófono");
   await expect(p.getByRole("button", { name: MICRO })).toBeVisible();
+});
+
+/** El navegador «entiende» lo que la prueba le diga con window.dicta(...). */
+async function conOido(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    class Oido {
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        w.dicta = (...partes: string[]) => this.onresult?.({ results: partes.map((transcript) => [{ transcript }]) });
+        w.falla = (error: string) => { this.onerror?.({ error }); this.onend?.(); };
+      }
+      abort() {}
+    }
+    w.SpeechRecognition = w.webkitSpeechRecognition = Oido;
+  });
+}
+const dicta = (page: Page, ...partes: string[]) => page.evaluate((p) => (window as unknown as { dicta: (...x: string[]) => void }).dicta(...p), partes);
+
+test("dicto después de lo escrito, lo detengo y lo mando", async ({ page }) => {
+  await conOido(page);
+  const p = await abrirChat(page);
+  const campo = p.getByLabel("Escríbele a Ana");
+  const micro = p.getByRole("button", { name: "Dictar" });
+  await expect(p.getByRole("button", { name: MICRO })).toBeVisible();
+  await campo.fill("Oye Ana,");
+  await micro.click();
+  await expect(micro).toHaveAttribute("aria-pressed", "true");
+  await dicta(page, "ya quedó");
+  await dicta(page, "ya quedó", " la propuesta");
+  await expect(campo).toHaveValue("Oye Ana, ya quedó la propuesta");
+  await micro.click();
+  await expect(micro).toHaveAttribute("aria-pressed", "false");
+  await dicta(page, "esto ya no");
+  await expect(campo).toHaveValue("Oye Ana, ya quedó la propuesta");
+  await micro.click();
+  await p.getByRole("button", { name: "Enviar", exact: true }).click();
+  await expect(p.locator(".n-g.yo").last()).toContainText("Oye Ana, ya quedó la propuesta");
+  await expect(micro).toHaveAttribute("aria-pressed", "false");
+  await expect(campo).toHaveValue("");
+});
+
+test("dictar sin permiso lo dice; Esc lo detiene sin cerrar el chat", async ({ page }) => {
+  await conOido(page);
+  const p = await abrirChat(page);
+  const micro = p.getByRole("button", { name: "Dictar" });
+  await micro.click();
+  await page.evaluate(() => (window as unknown as { falla: (x: string) => void }).falla("not-allowed"));
+  await expect(aviso(page)).toContainText("No hay permiso para usar el micrófono");
+  await expect(micro).toHaveAttribute("aria-pressed", "false");
+  await micro.click();
+  await page.keyboard.press("Escape");
+  await expect(micro).toHaveAttribute("aria-pressed", "false");
+  await expect(p.getByLabel("Escríbele a Ana")).toBeVisible();
 });

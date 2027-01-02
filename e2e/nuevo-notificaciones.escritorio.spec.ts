@@ -3,8 +3,19 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const abrirMenu = (page: Page) => page.locator(".n-yo").click();
-const interruptor = (page: Page) => page.getByRole("switch", { name: "Notificaciones" });
+/** Configuración > Notificaciones: el único lugar donde se prenden. */
+async function abrir(page: Page) {
+  await page.locator(".n-yo").click();
+  await page.getByRole("menuitem", { name: "Configuración" }).click();
+  await page.locator("dialog.settings").getByRole("button", { name: "Notificaciones" }).click();
+}
+const interruptor = (page: Page) => page.getByRole("switch", { name: "Recibir notificaciones" });
+async function prender(page: Page) {
+  await abrir(page);
+  await interruptor(page).click();
+  await expect(interruptor(page)).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+}
 
 /** El permiso ya está dado y suscribirse no sale a internet. */
 async function conPermiso(page: Page) {
@@ -52,16 +63,16 @@ async function conServicio(page: Page) {
   };
 }
 
-test("se prende en el menú de mi foto, se queda al volver y se apaga", async ({ page }) => {
+test("se prende en Configuración, se queda al volver y se apaga", async ({ page }) => {
   await conPermiso(page);
   await page.goto("/prueba?nuevo&tablero");
-  await abrirMenu(page);
+  await abrir(page);
   await expect(interruptor(page)).toHaveAttribute("aria-checked", "false");
   await interruptor(page).click();
   await expect(interruptor(page)).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("mi-dia:notificaciones"))).toBe("1");
   await page.reload();
-  await abrirMenu(page);
+  await abrir(page);
   await expect(interruptor(page)).toHaveAttribute("aria-checked", "true");
   await interruptor(page).click();
   await expect(interruptor(page)).toHaveAttribute("aria-checked", "false");
@@ -71,7 +82,7 @@ test("se prende en el menú de mi foto, se queda al volver y se apaga", async ({
 test("si el navegador las bloqueó, lo dice y no hay interruptor", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "denied" }));
   await page.goto("/prueba?nuevo&tablero");
-  await abrirMenu(page);
+  await abrir(page);
   await expect(page.getByText("Bloqueadas en los ajustes")).toBeVisible();
   await expect(interruptor(page)).toHaveCount(0);
 });
@@ -79,8 +90,7 @@ test("si el navegador las bloqueó, lo dice y no hay interruptor", async ({ page
 test("llega, se toca y abre ese chat; con el chat enfrente ya no sale", async ({ page }) => {
   await conPermiso(page);
   await page.goto("/prueba?nuevo&tablero");
-  await abrirMenu(page);
-  await interruptor(page).click();
+  await prender(page);
   const s = await conServicio(page);
   const n = { titulo: "Ana", texto: "¿Lo viste?", marca: "chat:ana", abrir: "chat:ana" };
   await s.llega(n);
@@ -110,17 +120,9 @@ test("si esa ficha ya no está, lo dice", async ({ page }) => {
 test("solo en mi horario, en Configuración: sale al prenderlas, empieza en horas de oficina y se queda como lo dejé", async ({ page }) => {
   await conPermiso(page);
   await page.goto("/prueba?nuevo&tablero");
-  await abrirMenu(page);
+  await abrir(page);
   const horario = page.getByRole("switch", { name: "Solo en mi horario" });
   await interruptor(page).click();
-  // El menú solo prende y apaga.
-  await expect(interruptor(page)).toHaveAttribute("aria-checked", "true");
-  await expect(horario).toHaveCount(0);
-  const enConfiguracion = async () => {
-    await page.getByRole("menuitem", { name: "Configuración" }).click();
-    await page.locator("dialog.settings").getByRole("button", { name: "Notificaciones" }).click();
-  };
-  await enConfiguracion();
   await expect(horario).toHaveAttribute("aria-checked", "false");
   await horario.click();
   const dia = (nombre: string) => page.getByRole("button", { name: nombre, exact: true });
@@ -133,8 +135,7 @@ test("solo en mi horario, en Configuración: sale al prenderlas, empieza en hora
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await page.waitForTimeout(600);
   await page.keyboard.press("Escape");
-  await abrirMenu(page);
-  await enConfiguracion();
+  await abrir(page);
   await expect(dia("Sábado")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Hasta")).toHaveValue("20:30");
 });
@@ -154,8 +155,7 @@ test("el icono lleva lo que no he visto, y con la app cerrada suma", async ({ pa
   const chats = Number(await page.locator(".n-tres").innerText());
   await expect.poll(ultimo).toBeGreaterThanOrEqual(chats);
   const antes = (await ultimo())!;
-  await abrirMenu(page);
-  await interruptor(page).click();
+  await prender(page);
   const s = await conServicio(page);
   const guardado = () => page.evaluate(async () => (await (await caches.open("mi-dia:cuenta")).match("/cuenta"))?.text());
   await expect.poll(guardado).toBe(String(antes));
