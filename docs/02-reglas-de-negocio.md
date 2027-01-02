@@ -1129,17 +1129,17 @@ Casos de prueba (`sorpresas.test.ts`, `e2e/nuevo-sorpresas.*.spec.ts`):
 ## 56. Fin de año (31 dic 2026, decisión 285)
 
 - El 31 de diciembre, un personaje de pixeles y el pixelito de Claude esperan en el inicio con un cohete: «Prende el último cohete». Le sale a todo el equipo.
-- Si te saltas el inicio, te esperan adentro: en el encabezado en la computadora, y junto al «+» en el teléfono. No se van hasta que los piques; quien entra hasta enero los encuentra igual, hasta el día 3.
+- Si te saltas el inicio, te esperan adentro: en el encabezado en la computadora, y junto al «+» en el teléfono. No se van hasta que los piques; quien entra el 1 de enero los encuentra igual. El 2 ya no salen, para no juntarse con otra sorpresa (decisión 325).
 - Al picarlos, el año que termina se vuelve cohetes y se junta como el que llega: «Mira hasta dónde llegaste. Y todo lo que lograste este año. Gracias por todo.» La música suena solo al picar.
-- Al cerrar entras al tablero, y se quedan parados sobre el año nuevo en el encabezado, también en el calendario, hasta el 3 de enero. Al picarlos se ve otra vez. Se recuerda en cada equipo.
+- Al cerrar entras al tablero, y se quedan parados sobre el año nuevo en el encabezado, también en el calendario, hasta que acabe el 1 de enero. Al picarlos se ve otra vez. Se recuerda en cada equipo.
 - El 31, ya visto, al lado del año nuevo sale lo que falta para las doce de cada quien. En el teléfono va sin segundos, y en el calendario angosto no sale. A las doce se va y queda el año.
 - Si ese día también es tu cumpleaños o aniversario, primero va ese regalo.
 - Con movimiento reducido no hay animación: sale el año nuevo con su mensaje.
 
 Casos de prueba (`fin-de-ano.test.ts`, `e2e/nuevo-fin-de-ano.*.spec.ts`):
-- El 30 de diciembre no hay nada; el 31 y hasta el 3 de enero, sí; el 4 ya no.
+- El 30 de diciembre no hay nada; el 31 y el 1 de enero, sí; el 2 ya no.
 - Lo prendo en el inicio y cierro → estoy en el tablero, con el número arriba. Recargo → sigue.
-- Entro el 2 de enero sin haberlo visto → me espera, y dice «en 2026» en vez de «este año».
+- Entro el 1 de enero sin haberlo visto → me espera, y dice «en 2026» en vez de «este año».
 
 ## 57. Grupos, chats fijos y no molestar (31 dic 2026, decisiones 287 a 292, 294 a 298 y 307 a 309)
 
@@ -1299,7 +1299,7 @@ Casos de prueba (`src/lib/calendario/citas.test.ts`, `supabase/pruebas/citas-en-
 ## 68. Los avisos del chat (1 ene 2027, decisión 324)
 
 - Cada aviso va en una **placa** baja y plana, de dos renglones: el pendiente y qué pasó, con para cuándo es si se pidió o urge (si no, la hora). Los que llegan seguidos comparten placa.
-- **Su seña va a la derecha, chica:** bandeja (te lo piden), avión (lo pediste), palomita verde en un aro (terminado o aprobado), aro ámbar vacío (falta tu respuesta), flecha de regreso (le falta). Llena solo una: urge, en rojo.
+- **Su seña va a la derecha, chica:** bandeja (te lo piden), avión (lo pediste), palomita verde en un aro (terminado o aprobado), aro ámbar punteado (falta tu respuesta), flecha de regreso (le falta). Llena solo una: urge, en rojo.
 - **La cita lleva una hojita de calendario con el día adentro.** Cancelada: el título va tachado.
 - No hay más colores: el color solo avisa.
 - Tocar la placa abre el pendiente; la cita abre el calendario en su día. Los avisos de un grupo («Ana agregó a Diego») siguen en un renglón.

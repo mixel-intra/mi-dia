@@ -227,11 +227,12 @@ button.n-sx:focus-visible { outline-offset: -3px; border-radius: 16px; }
 .n-sena svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .n-win .n-sena:is(.f, .v) { color: var(--n-verde); }
 .n-win .n-sena.a { color: var(--n-ambar); }
-/* Aro vacío, falta tu respuesta; con palomita, ya quedó. */
-.n-sena:is(.f, .v, .a) { box-shadow: inset 0 0 0 1.5px currentColor; }
+/* Aro punteado, falta tu respuesta; con palomita, ya quedó. */
+.n-sena:is(.f, .v) { box-shadow: inset 0 0 0 1.5px currentColor; }
 .n-sena:is(.f, .v) svg { width: 14px; height: 14px; stroke-width: 2.6; }
 /* Llena, solo la que se tiene que ver primero. */
 .n-win .n-sena.r { background: #e5281e; color: #fff; }
+.n-sena.a svg { width: 22px; height: 22px; stroke-width: 1.8; stroke-dasharray: 3.2 3.711; }
 .n-sena.r svg { width: 16px; height: 16px; stroke-width: 2.4; }
 /* La hojita de calendario con el día de la cita. */
 .n-fe { flex: none; width: 25px; height: 25px; margin-right: -1px; padding-top: 6px; border-radius: 7px; text-align: center; font-size: 12px; line-height: 17px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-ink); background: linear-gradient(var(--n-azul) 5px, color-mix(in srgb, var(--n-ink) 12%, transparent) 5px); }

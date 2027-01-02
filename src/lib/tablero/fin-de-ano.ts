@@ -1,13 +1,11 @@
 // Fin de año (docs/02, sección 56): el 31 de diciembre los monitos piden prender el último cohete.
 // Funciones puras; el día es el de la persona.
 
-import { DIAS_QUE_ESPERA } from "./sorpresas";
-
-/** El año que llega (el 31) o que acaba de llegar (del 1 al 3 de enero). El resto del año, nada. */
+/** El año que llega (el 31) o que acaba de llegar (el 1 de enero). El resto del año, nada. */
 export function anoQueLlega(hoy: string): number | null {
   const [ano, mes, dia] = hoy.split("-").map(Number);
   if (mes === 12 && dia === 31) return ano + 1;
-  return mes === 1 && dia <= DIAS_QUE_ESPERA ? ano : null;
+  return mes === 1 && dia === 1 ? ano : null;
 }
 
 /** Lo que se guarda es el año que ya vi: el siguiente vuelve a salir solo. */
