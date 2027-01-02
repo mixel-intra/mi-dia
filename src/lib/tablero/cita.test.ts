@@ -7,7 +7,7 @@ const c: Cita = { titulo: "Junta", inicia: "2027-01-06T01:30:00Z", termina: "202
 
 describe("66 · Cuándo es la cita", () => {
   it("el día es el de quien mira, no el de UTC", () => {
-    expect(cuandoEsLaCita(c, MX, "2027-01-01")).toEqual({ dia: "2027-01-05", texto: "Martes, 19:30 a 20:30" });
+    expect(cuandoEsLaCita(c, MX, "2027-01-01")).toEqual({ dia: "2027-01-05", mes: "ene", numero: "5", texto: "Martes, 19:30 a 20:30" });
   });
   it("hoy, mañana, todo el día, se repite y cancelada", () => {
     expect(cuandoEsLaCita(c, MX, "2027-01-05").texto).toBe("Hoy, 19:30 a 20:30");

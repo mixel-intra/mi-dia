@@ -89,6 +89,12 @@ export function paraCuando(fecha: string, hoy: string): { texto: string; vencida
   return { ...v, texto: diasEntre(hoy, fecha) === -1 ? "Era para ayer" : `Era para el ${diaYMes(fecha)}` };
 }
 
+/** Lo mismo, dicho completo: «Para hoy», «Para el 3 dic», «Era para ayer». */
+export function paraElDia(fecha: string, hoy: string): { texto: string; vencida: boolean } {
+  const { texto, vencida } = paraCuando(fecha, hoy);
+  return { texto: vencida ? texto : /^\d/.test(texto) ? `Para el ${texto}` : `Para ${texto.toLowerCase()}`, vencida };
+}
+
 /** El último estatus: «Ahora», «Hace 5 min», «Hace 3 h», «Ayer», «Hace 4 días». `dias`: días de calendario. */
 export function haceRato(ms: number, dias: number): string {
   const m = Math.floor(ms / 60_000);

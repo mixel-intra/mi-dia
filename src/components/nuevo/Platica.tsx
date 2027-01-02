@@ -22,6 +22,7 @@ import { ElegirReaccion } from "./AccionesEnGrande";
 import { brillar } from "./brillitos";
 import { Fuegos } from "./Fuegos";
 import { cuandoEsLaCita } from "@/lib/tablero/cita";
+import { paraElDia } from "@/lib/tablero/nuevo";
 import { Visor } from "./Visor";
 import { primero, useMundo, type MensajePorMandar } from "./mundo";
 import { useDictado } from "./useDictado";
@@ -83,6 +84,62 @@ export function IconoEvento({ m, espera }: { m: Movimiento; espera?: boolean }) 
   );
 }
 
+/** Lo que pasó, en su placa: qué fue, de qué y su seña a la derecha (docs/02, sección 68). Solo una cita lleva la fecha en grande. */
+function Aviso({ m, revisar, otro }: { m: Movimiento; revisar: boolean; otro: string }) {
+  const { yo, hoy, zona, nombre, corto, recien, fichas, enviados, irAFicha, verDia } = useMundo();
+  const dice = textoDeEvento(m, yo, nombre(otro));
+  if (m.cita) {
+    const { dia, mes, numero, texto } = cuandoEsLaCita(m.cita, zona, hoy);
+    return (
+      <button type="button" className={`n-sx${m.cita.cancelada ? " no" : ""}`} data-m={m.id} title="Ver en el calendario" onClick={() => verDia(dia)}>
+        <span>
+          <small>{dice}</small>
+          <b>{m.cita.titulo}</b>
+          <small>{texto}</small>
+        </span>
+        <span className="n-fe" aria-hidden="true">
+          {numero}
+          <small>{mes}</small>
+        </span>
+      </button>
+    );
+  }
+  const abrir = () => m.fichaId && irAFicha(m.fichaId, true);
+  if (revisar && m.fichaId) {
+    const ya = recien === m.fichaId;
+    return (
+      <div className="n-sx rev">
+        <button type="button" className="n-tq" onClick={abrir}>
+          <small role="status">{ya ? "Lo aprobaste" : `${corto(otro)} ya lo terminó`}</small>
+          <b>{m.titulo}</b>
+          {ya ? null : <small>¿Quedó bien?</small>}
+        </button>
+        <i className={`n-sena ${ya ? "v" : "a"}`}>
+          <Icono i={ya ? "ok" : "ojo"} />
+        </i>
+        {ya ? null : <QuedoBien id={m.fichaId} />}
+      </div>
+    );
+  }
+  const suya = m.tipo === "pide" || m.tipo === "urge" ? (fichas.find((f) => f.id === m.fichaId) ?? enviados.find((e) => e.id === m.fichaId)) : undefined;
+  const para = suya?.dueOn && suya.col !== "done" ? paraElDia(suya.dueOn, hoy) : null;
+  const [i, color] = DE_EVENTO[m.tipo] ?? ["burbuja", ""];
+  return (
+    <button type="button" className="n-sx" onClick={abrir}>
+      <span>
+        <small>
+          {dice} · {horaDe(m.at, zona)}
+        </small>
+        <b>{m.titulo}</b>
+        {para ? <small className={para.vencida ? "r" : undefined}>{para.texto}</small> : null}
+      </span>
+      <i className={`n-sena${m.tipo === "fin" ? " f" : color}`}>
+        <Icono i={m.tipo !== "pide" ? i : m.autor === yo ? "avion" : "bandeja"} />
+      </i>
+    </button>
+  );
+}
+
 /** «Sí, quedó» y «Le falta»; al aprobar, un momento dice «Quedó». */
 export function QuedoBien({ id }: { id: string }) {
   const { recien, enviados, aprobar, ir, pila } = useMundo();
@@ -135,7 +192,7 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
     setCorrige(null);
     responde(m);
   };
-  const { yo, zona, hoy, nombre, corto, grupos, robots, globos, porRevisar, recien, vistos, ir, irAFicha, verDia, destacar, reaccionar, borrarMensaje, hacerPendiente } = useMundo();
+  const { yo, zona, hoy, nombre, corto, grupos, robots, globos, porRevisar, recien, vistos, ir, irAFicha, destacar, reaccionar, borrarMensaje, hacerPendiente } = useMundo();
   const deGrupo = grupos.grupo(otro) !== null;
   const visto = deGrupo ? null : ultimoVisto(lista, yo, vistos);
   const leido = deGrupo ? leidoPor(lista, yo, vistos) : null;
@@ -172,7 +229,6 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
   const [viendo, setViendo] = useState<Archivo | null>(null);
   const seMovio = useRef(false);
   const eligiendo = Boolean(elige?.marcados.size);
-  const quien = corto(otro);
   const seguido = partesDelChat(lista, { yo, zona, hoy, porRevisar: conTitulo ? porRevisar : NADA, recien: conTitulo ? recien : null, juntar: conTitulo });
   const partes = conTitulo ? porTemas(seguido, nuevos) : seguido;
 
@@ -379,19 +435,6 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
         if (p.m.tipo === "grupo") return <p className="n-ev" key={p.clave}>{textoDeHecho(p.m, yo, nombre)}</p>;
         const dice = textoDeEvento(p.m, yo, nombre(otro));
         const hora = horaDe(p.m.at, zona);
-        // Dice cuándo es la cita, no a qué hora llegó: es lo que importa.
-        if (p.m.cita) {
-          const { dia, texto } = cuandoEsLaCita(p.m.cita, zona, hoy);
-          return (
-            <button type="button" className={`n-sx${p.m.cita.cancelada ? " no" : ""}`} key={p.clave} data-m={p.m.id} title="Ver en el calendario" onClick={() => verDia(dia)}>
-              <IconoEvento m={p.m} />
-              <span>
-                <b>{p.m.cita.titulo}</b>
-                {dice} · {texto}
-              </span>
-            </button>
-          );
-        }
         if (!conTitulo)
           return (
             <p className="n-ev" key={p.clave}>
@@ -399,26 +442,13 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
               {dice} · {hora}
             </p>
           );
-        if (p.tipo === "revisar") {
-          const ya = recien === p.m.fichaId;
-          return (
-            <div className={`n-rev${ya ? " fin" : ""}`} key={p.clave}>
-              <button type="button" className="n-tq" onClick={() => irAFicha(p.m.fichaId!, true)}>
-                {p.m.titulo}
-                <small>{ya ? "Lo aprobaste" : `${quien} ya lo terminó. ¿Quedó bien?`}</small>
-              </button>
-              <QuedoBien id={p.m.fichaId!} />
-            </div>
-          );
-        }
+        // Los avisos seguidos comparten placa: la pinta el primero.
+        if (esAviso(partes[i - 1])) return null;
+        const fin = partes.findIndex((x, n) => n > i && !esAviso(x));
         return (
-          <button type="button" className="n-sx" key={p.clave} onClick={() => p.m.fichaId && irAFicha(p.m.fichaId, true)}>
-            <IconoEvento m={p.m} />
-            <span>
-              <b>{p.m.titulo}</b>
-              {dice} · {hora}
-            </span>
-          </button>
+          <div className="n-placa" key={p.clave}>
+            {partes.slice(i, fin < 0 ? undefined : fin).map((x) => (esAviso(x) ? <Aviso key={x.clave} m={x.m} revisar={x.tipo === "revisar"} otro={otro} /> : null))}
+          </div>
         );
       })}
       {partes.length ? null : <p className="n-ev">{vacio}</p>}
@@ -482,6 +512,9 @@ export function Burbujas({ lista, otro, conTitulo, vacio, alResponder: responde,
 
 /** Lo que sigue es de quien ya venía escribiendo: su nombre no se repite. */
 const mismo = (antes: ReturnType<typeof porTemas>[number] | undefined, p: Mensajes) => antes?.tipo === "mensajes" && antes.mensajes[0].autor === p.mensajes[0].autor;
+
+type Trozo = ReturnType<typeof porTemas>[number];
+const esAviso = (p: Trozo | undefined): p is Extract<Trozo, { tipo: "evento" | "revisar" }> => (p?.tipo === "evento" || p?.tipo === "revisar") && p.m.tipo !== "grupo";
 
 const NADA: ReadonlySet<string> = new Set();
 
