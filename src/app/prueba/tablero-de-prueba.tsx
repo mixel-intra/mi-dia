@@ -52,7 +52,7 @@ const LLAVE_DE_PRUEBA = "BCHbVhI7yOU6Ia46T8W0G03nHRLbi6zGhTSpBVjW1Lkvz1HnUISMoFm
 // ?juntas: con dos calendarios conectados (docs/02 §54); ?juntas=falla: el segundo perdió el permiso.
 // ?nuevo / ?antes: el diseño nuevo (docs/02 §34) sale al abrir a mano, desde su inicio (?tablero lo
 // salta); las pruebas de siempre ven el publicado y las suyas lo piden con ?nuevo.
-/** `?sorpresa=cumple` o `?sorpresa=aniversario` (con `&anos=3`); `&nina`, y `&tarde` para dos días después.
+/** `?sorpresa=cumple` o `?sorpresa=aniversario` (con `&anos=3`); `&nina`, `&monito=3-3-10…` (el avatar que ya eligió) y `&tarde` para dos días después.
  * `?sorpresa=fin` es fin de año (docs/02 §56); con `&tarde`, ya en enero. Sin él no sale, aunque hoy sea 31. */
 function fechasDePrueba(p: URLSearchParams, hoy: string): MisFechas | null {
   const cual = p.get("sorpresa");
@@ -118,6 +118,7 @@ export default function TableroDePrueba() {
       home: parametros.has("home") || (nuevo && !navigator.webdriver && !parametros.has("tablero")),
       empezar: parametros.has("empezar"),
       fechas: fechasDePrueba(parametros, hoy),
+      monito: parametros.get("monito") ?? undefined,
       fin: parametros.get("sorpresa") === "fin" ? (parametros.has("tarde") ? "2027-01-01" : "2026-12-31") : null,
       calendario: parametros.get("juntas") === "falla" ? ("falla" as const) : parametros.has("juntas") ? ("conectada" as const) : ("sin" as const),
       conGrupos,
@@ -134,7 +135,7 @@ export default function TableroDePrueba() {
       etiquetas={ETIQUETAS_DE_PRUEBA}
       personas={inicio.personas}
       yo={YO_DE_PRUEBA}
-      perfil={{ ...PERFIL_INICIAL, role: "Dirección General" }}
+      perfil={{ ...PERFIL_INICIAL, role: "Dirección General", monito: inicio.monito }}
       archivoInicial={inicio.archivo}
       vistaInicial={inicio.vista}
       historialInicial={inicio.historial}

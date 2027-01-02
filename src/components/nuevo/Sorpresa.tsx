@@ -10,7 +10,7 @@ import { useEnNavegador, useGuardado } from "../tablero/useGuardado";
 import { movimientoReducido } from "../tablero/useFlip";
 import { Icono } from "./iconos";
 import { Menu } from "./Menu";
-import { casita, claudio, claudioDeFiesta, FANFARRIA, invitado, obra, pastel, PASTELERA, persona, regalo, type Cancion } from "./pixeles";
+import { casita, claudio, claudioDeFiesta, FANFARRIA, invitado, obra, pastel, PASTELERA, persona, regalo, type Cancion, type Quien } from "./pixeles";
 import "./sorpresa.css";
 
 /** Un dibujo de pixeles: viene de `pixeles.ts`, nunca de lo que alguien escribió. */
@@ -20,16 +20,16 @@ export interface EstadoSorpresa {
   s: Sorpresa | null;
   paso: Paso;
   nombre: string;
-  nina: boolean;
+  quien: Quien;
   hoy: string;
   poner: (paso: "queda" | "nada") => void;
 }
 
-export function useSorpresa(fechas: MisFechas | null | undefined, hoy: string, nombre: string): EstadoSorpresa {
+export function useSorpresa(fechas: MisFechas | null | undefined, hoy: string, nombre: string, quien: Quien): EstadoSorpresa {
   const [guardado, guardar] = useGuardado(CLAVES_NUEVO.sorpresa);
   const listo = useEnNavegador();
   const s = listo ? sorpresaDe(fechas, hoy) : null;
-  return { s, paso: s ? pasoDe(s, guardado, hoy) : "nada", nombre, nina: Boolean(fechas?.nina), hoy, poner: (paso) => s && guardar(marcaDe(s, paso, hoy)) };
+  return { s, paso: s ? pasoDe(s, guardado, hoy) : "nada", nombre, quien, hoy, poner: (paso) => s && guardar(marcaDe(s, paso, hoy)) };
 }
 
 /** En el encabezado del tablero. */
@@ -39,7 +39,7 @@ export function Visita({ e, alAbrir }: { e: EstadoSorpresa; alAbrir: () => void 
   return (
     <div className="n-visita">
       <button type="button" className="n-llegan" aria-label={`${titulo}. Abrir la sorpresa`} onClick={alAbrir}>
-        <Dibujo svg={persona(e.nina, 4)} />
+        <Dibujo svg={persona(e.quien, 4)} />
         <Dibujo svg={regalo()} clase="n-regalo" />
         <Dibujo svg={claudio(4)} />
         <span className="n-dicen">
@@ -70,7 +70,7 @@ export function Recuerdo({ e, alAbrir }: { e: EstadoSorpresa; alAbrir: () => voi
           setAncla((a) => (a ? null : b));
         }}
       >
-        <Dibujo svg={persona(e.nina, 3)} />
+        <Dibujo svg={persona(e.quien, 3)} />
         <Dibujo svg={e.s.tipo === "aniversario" ? casita(e.s.anos) : pastel(2.4)} />
         <Dibujo svg={claudio(3)} />
       </button>
@@ -221,11 +221,11 @@ function Escenario({ e, s, alRepetir }: { e: EstadoSorpresa; s: Sorpresa; alRepe
           aria-disabled={picado}
           onClick={picar}
         >
-          <Dibujo svg={obra(s.anos, e.nina)} />
+          <Dibujo svg={obra(s.anos, e.quien)} />
         </button>
       ) : (
         <div className={`n-pastelera${picado ? " sopla" : ""}`}>
-          <Dibujo clase="n-nene" svg={invitado(e.nina)} />
+          <Dibujo clase="n-nene" svg={invitado(e.quien)} />
           <Dibujo clase="n-bicho" svg={claudioDeFiesta()} />
           <button type="button" className="n-pastel" aria-label="Apagar la vela" aria-disabled={picado} onClick={picar}>
             <Dibujo svg={pastel(8)} />

@@ -173,6 +173,7 @@ import { Fiesta, Recuerdo, useSorpresa, Visita } from "../nuevo/Sorpresa";
 import { Calendario, LoQueViene, MandoCalendario, type Vistazo } from "../nuevo/Calendario";
 import { hora as horaDelDia, mesDe, ocupadoAhora, queEs, ratosOcupados, semanaDe, tituloDe as tituloDelCalendario } from "@/lib/tablero/calendario";
 import { useCalendario } from "./useCalendario";
+import { leerMonito } from "@/lib/tablero/monito";
 import type { MisFechas } from "@/lib/tablero/sorpresas";
 import { useGrupos } from "./useGrupos";
 import { useRobots } from "./useRobots";
@@ -2332,9 +2333,11 @@ export function Tablero({
 
   // ── El diseño nuevo: lo mismo, pintado de otra forma ──
   const fondoNuevo = fondoDe(nFondo);
-  const sorpresa = useSorpresa(nuevo ? misFechas : null, hoy, primerNombre);
+  // En las sorpresas salgo yo: mi avatar, si ya lo elegí.
+  const quien = perfil.monito ? leerMonito(perfil.monito, yo) : Boolean(misFechas?.nina);
+  const sorpresa = useSorpresa(nuevo ? misFechas : null, hoy, primerNombre, quien);
   const [abriendo, setAbriendo] = useState(false);
-  const fin = useFinDeAno(nuevo ? (diaDelFin === undefined ? hoy : diaDelFin) : null, Boolean(misFechas?.nina), zona);
+  const fin = useFinDeAno(nuevo ? (diaDelFin === undefined ? hoy : diaDelFin) : null, quien, zona);
   const temaNuevo = temaDe(nTema);
   const animado = nAnima !== "0";
   const nochePlena = minutos !== null && cieloA(minutos).noche;

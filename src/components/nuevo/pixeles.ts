@@ -1,6 +1,8 @@
 // Los dibujos de pixeles de las sorpresas (docs/02, sección 55) y sus canciones. Cada letra es un
 // color y cada renglón una fila de cuadritos.
 
+import { ALTO, ANCHO, conParte, cuadros as cuadrosDe, GORRO as EN_LA_CABEZA, PARTES, type Monito } from "@/lib/tablero/monito";
+
 const PAL: Record<string, string> = { h: "#3b2a22", p: "#f1c7a4", r: "#7db7ff", R: "#5a93dc", z: "#2c3a55", n: "#1c1410", c: "#cd7b5f", w: "#fff6ea", W: "#e9d7c0", k: "#e98aa6", K: "#c9607f", v: "#7ec8e3", f: "#ffc94d", F: "#ff8f3d", g: "#cfd6e2", m: "#a86a4a", q: "#ffd66b", l: "#b79cf0", L: "#9377d6" };
 
 const cuadros = (filas: readonly string[], x0 = 0, y0 = 0) =>
@@ -17,18 +19,38 @@ const F_BICHO = ["..cccccccc..", "..cnccccnc..", "cccccccccccc", "cccccccccccc",
 const CASCO = ["...ffff...", "..ffffff..", ".ffffffff."];
 const deQuien = (nina: boolean) => (nina ? F_NINA : F_NENE);
 
+/** El avatar que alguien eligió; si no ha elegido, niña o niño. */
+export type Quien = Monito | boolean;
+/** Su avatar; si la ocasión pide algo en la cabeza, eso va en lugar de lo suyo. */
+const suAvatar = (m: Monito, gorro?: "Casco" | "De fiesta") => cuadrosDe(gorro ? conParte(m, EN_LA_CABEZA, (PARTES[EN_LA_CABEZA].opciones as readonly string[]).indexOf(gorro)) : m);
+const pintaAvatar = (lista: ReturnType<typeof cuadrosDe>, x0 = 0, y0 = 0) => lista.map(({ x, y, c }) => `<path style="fill:${c}" d="M${x0 + x} ${y0 + y}h1.02v1.02h-1.02z"/>`).join("");
+/** Lo que trae en la mano o en la espalda ocupa su lugar: no se encima en lo de al lado. */
+const sobraDe = (lista: ReturnType<typeof cuadrosDe>) => Math.max(0, ...lista.map((c) => c.x - ANCHO + 1));
+const svgAvatar = (lista: ReturnType<typeof cuadrosDe>, px: number, dentro = pintaAvatar(lista)) => {
+  const ancho = ANCHO + sobraDe(lista);
+  return `<svg class="n-pix" viewBox="0 0 ${ancho} ${ALTO}" width="${ancho * px}" height="${ALTO * px}" aria-hidden="true">${dentro}</svg>`;
+};
+
 /** Parados, como llegan al tablero y como se quedan. */
-export const persona = (nina: boolean, px: number) => svg(deQuien(nina), px);
+export const persona = (q: Quien, px: number) => (typeof q === "boolean" ? svg(deQuien(q), px) : svgAvatar(suAvatar(q), px));
 export const claudio = (px: number) => svg(F_BICHO, px);
 export const regalo = () => svg(["...rr..rr...", "..rRrrrrRr..", "....rrrr....", "kkkkkwwkkkkk", "KKKKKwwKKKKK", ".kkkkwwkkkk.", ".kkkkwwkkkk.", ".kkkkwwkkkk.", ".kkkkwwkkkk.", ".KKKKWWKKKK."], 4);
 
 /** Fin de año: con gorrito, y el pantalón más claro para que en chico no se pierda en la noche. */
 const GORRO = ["....qq....", "...qkkq..."];
-export const festejando = (nina: boolean, px: number) => svg([...GORRO, ...deQuien(nina)], px).replaceAll(PAL.z, "#7189bd");
+export const festejando = (q: Quien, px: number) =>
+  typeof q === "boolean" ? svg([...GORRO, ...deQuien(q)], px).replaceAll(PAL.z, "#7189bd") : svgAvatar(suAvatar(q, "De fiesta"), px);
 export const cohete = (px: number) => svg(["...rr...", "..rrrr..", "..rwwr..", "..rrrr..", "..RrrR..", ".RR..RR.", "...qq...", "...q...."], px);
 
 /** Con gorrito y pies que caminan. */
-export const invitado = (nina: boolean) =>
+export function invitado(q: Quien): string {
+  if (typeof q === "boolean") return invitadoDeSiempre(q);
+  const lista = suAvatar(q, "De fiesta");
+  const pierna = (x: number) => lista.filter((c) => c.y >= ALTO - 2 && (c.x === x || c.x === x + 1));
+  const [una, otra] = [pierna(2), pierna(6)];
+  return svgAvatar(lista, 8, `${pintaAvatar(lista.filter((c) => !una.includes(c) && !otra.includes(c)))}<g class="pie1">${pintaAvatar(una)}</g><g class="pie2">${pintaAvatar(otra)}</g>`);
+}
+const invitadoDeSiempre = (nina: boolean) =>
   nina
     ? svg(["....qq....", "...qkkq...", ...F_NINA.slice(0, 12), "..........", ".........."], 8, pie(2, 14, 2, "#f1c7a4", 1) + pie(6, 14, 2, "#f1c7a4", 2))
     : svg(["....qq....", "...qkkq...", "..hhhhhh..", ".hhhhhhhh.", ".hpppppph.", ".pnppppnp.", ".pppppppp.", ".kppnnppk.", "..pppppp..", ".rrrrrrrr.", "rrrrrrrrrr", "prrRRRRrrp", "p.rrrrrr.p", "..zzzzzz..", "..........", ".........."], 8, pie(2, 14, 2, "#2c3a55", 1) + pie(6, 14, 2, "#2c3a55", 2));
@@ -54,7 +76,7 @@ const planta = (y: number, abajo: boolean, luces: number) =>
 /** Más de cinco ya no caben bajo la grúa. */
 const pisos = (anos: number) => Math.min(5, Math.max(1, anos));
 
-export function obra(cuantos: number, nina: boolean): string {
+export function obra(cuantos: number, q: Quien): string {
   const anos = pisos(cuantos);
   const suelo = 58;
   const colgado = 13;
@@ -65,7 +87,7 @@ export function obra(cuantos: number, nina: boolean): string {
     <g class="grua"><path fill="#ffc94d" d="M72 4h3v54h-3zM40 4h42v2h-42zM69 57h9v1h-9z"/><path fill="#d99a2b" d="M72 9h3v1h-3zM72 15h3v1h-3zM72 21h3v1h-3zM72 27h3v1h-3zM72 33h3v1h-3zM72 39h3v1h-3zM72 45h3v1h-3zM72 51h3v1h-3z"/><path fill="#8d95a5" d="M79 6h4v5h-4z"/></g>
     <g class="cuelga"><path class="cable" fill="#dfe5ee" d="M44.5 6h1v5h-1zM36 11h18v1h-18zM36 12h1v1h-1zM53 12h1v1h-1z"/><g class="cae"><g class="bandera"><path fill="#dfe5ee" d="M44 2h1v11h-1z"/><g class="tela"><path fill="#7db7ff" d="M45 2h8v5h-8z"/><path fill="#fff" d="M48 3h2v3h-2z"/></g></g><g class="suelta">${planta(colgado, anos === 1, 0)}</g></g></g>
     <path fill="rgba(255,255,255,.3)" d="M2 58h86v1h-86z"/>
-    <g class="quien">${cuadros(deQuien(nina), 6, 44)}${cuadros(CASCO, 6, 42)}</g><g class="quien">${cuadros(F_BICHO, 18, 51)}${cuadros(CASCO, 19, 48)}</g></svg>`;
+    <g class="quien">${typeof q === "boolean" ? cuadros(deQuien(q), 6, 44) + cuadros(CASCO, 6, 42) : pintaAvatar(suAvatar(q, "Casco"), 6 - sobraDe(suAvatar(q)), suelo - ALTO)}</g><g class="quien">${cuadros(F_BICHO, 18, 51)}${cuadros(CASCO, 19, 48)}</g></svg>`;
 }
 
 /** Ya terminado y en chico, para el recuerdo. */

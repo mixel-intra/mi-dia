@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { debajoDeSorpresa, leerFechas, marcaDe, pasoDe, sorpresaDe, tituloDeSorpresa } from "./sorpresas";
+import { invitado, obra, persona } from "@/components/nuevo/pixeles";
+import { leerMonito } from "./monito";
 
 // docs/02, sección 55. Fechas inventadas.
 const YO = { cumple: "03-06", entro: "2026-06-10" };
@@ -44,5 +46,19 @@ describe("55 · Cumpleaños y aniversario", () => {
     expect(leerFechas(secreto, "otra@intralabs.ai")).toBeNull();
     expect(leerFechas("no es json", "ana@intralabs.ai")).toBeNull();
     expect(leerFechas(undefined, "ana@intralabs.ai")).toBeNull();
+  });
+});
+
+describe("55 · salgo yo, con mi avatar", () => {
+  const mio = leerMonito("3-3-10-1-8-0-0-0-7-9-1-0-2-1-0", "ana");
+  it("el que elegí llega con lo suyo y en la obra lleva casco", () => {
+    expect(persona(mio, 4)).toContain("#b27a52");
+    expect(persona(mio, 4)).not.toBe(persona(true, 4));
+    expect(obra(1, mio)).toContain("#dda32c");
+    expect(invitado(mio)).toContain('class="pie2"');
+  });
+  it("lo que traigo en la mano no se encima en el regalo", () => {
+    expect(persona(mio, 4)).toContain('width="48"');
+    expect(persona(leerMonito("0-1-0-0-0-0-0-0-0-0-0-0-0-0-0", "ana"), 4)).toContain('width="40"');
   });
 });
