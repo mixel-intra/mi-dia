@@ -11,7 +11,7 @@ import { useEnNavegador, useGuardado } from "../tablero/useGuardado";
 import { movimientoReducido } from "../tablero/useFlip";
 import { estiloFoto } from "./Escena";
 import { Icono } from "./iconos";
-import { ANO_NUEVO, claudio, cohete, festejando } from "./pixeles";
+import { ANO_NUEVO, claudio, cohete, festejando, type Quien } from "./pixeles";
 import { Dibujo } from "./Sorpresa";
 import "./sorpresa.css";
 import "./fin-de-ano.css";
@@ -21,13 +21,13 @@ export interface EstadoFin {
   hoy: string;
   zona: string;
   visto: boolean;
-  nina: boolean;
+  quien: Quien;
   abierto: boolean;
   abrir: () => void;
   cerrar: () => void;
 }
 
-export function useFinDeAno(hoy: string | null, nina: boolean, zona: string): EstadoFin {
+export function useFinDeAno(hoy: string | null, quien: Quien, zona: string): EstadoFin {
   const [guardado, guardar] = useGuardado(CLAVES_NUEVO.finDeAno);
   const [abierto, setAbierto] = useState(false);
   const callar = useRef<(() => void) | null>(null);
@@ -39,7 +39,7 @@ export function useFinDeAno(hoy: string | null, nina: boolean, zona: string): Es
     hoy: hoy ?? "",
     zona,
     visto: ano !== null && yaVi(ano, guardado),
-    nina,
+    quien,
     abierto: abierto && ano !== null,
     abrir: () => {
       // La música arranca en el mismo toque: Safari no deja que empiece después.
@@ -130,7 +130,7 @@ export function MonitosFin({ e, enInicio }: { e: EstadoFin; enInicio?: boolean }
   return (
     <button type="button" className={`n-fin ${e.visto ? "visto" : "invita"}${enInicio ? " en-inicio" : ""}`} aria-label={e.visto ? `${e.ano}. Ver los cohetes otra vez` : undefined} title={e.visto ? "Verlo otra vez" : undefined} onClick={e.abrir}>
       <span className="n-fin-monos">
-        <Dibujo svg={festejando(e.nina, 2)} />
+        <Dibujo svg={festejando(e.quien, 2)} />
         {e.visto ? null : <Dibujo clase="n-fin-cohete" svg={cohete(2.5)} />}
         <Dibujo svg={claudio(2)} />
       </span>
@@ -295,7 +295,7 @@ export function FinDeAno({ e, alCerrar }: { e: EstadoFin; alCerrar: () => void }
         ) : null}
       </div>
       <div className={`n-fin-duo${llego ? " brincan" : ""}`}>
-        <Dibujo svg={festejando(e.nina, 6)} />
+        <Dibujo svg={festejando(e.quien, 6)} />
         <Dibujo svg={claudio(6)} />
       </div>
     </dialog>

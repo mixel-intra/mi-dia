@@ -7,7 +7,7 @@ Formato de cada entrada:
 ```
 ## 2 de enero de 2027 · Fin de año termina antes
 
-**Hecho:** fin de año sale el 31 y el 1 de enero nada más (decisión 325), y lo que espera mi respuesta en el chat lleva un aro punteado (`docs/02` §68).
+**Hecho:** fin de año sale el 31 y el 1 de enero nada más (decisión 325), y lo que espera mi respuesta en el chat lleva un aro punteado (`docs/02` §68). En las sorpresas sale el avatar de cada quien (§55, decisión 326).
 
 ## AAAA-MM-DD · Fase N · título corto
 **Hecho:** qué quedó funcionando, con evidencia (pruebas que pasan, comando, captura).

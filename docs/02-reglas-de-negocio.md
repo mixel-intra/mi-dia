@@ -1114,6 +1114,7 @@ Casos de prueba (`calendario.test.ts`, `colores-calendario.test.ts`, `src/lib/ca
 ## 55. Cumpleaños y aniversario (30 dic 2026, decisiones 269 y 270)
 
 - El día de tu cumpleaños, o el día que entraste a intra, un personaje de pixeles y el pixelito de Claude llegan al encabezado del tablero con un regalo. Solo lo ve quien cumple.
+- El personaje es el avatar de cada quien, si ya lo eligió (decisión 326): con casco en la obra y gorrito en el pastel. Si no, el de siempre, niña o niño. En fin de año (§56) también.
 - Al abrirlo sale a pantalla completa. **Cumpleaños:** se apaga la vela del pastel. **Aniversario:** se pone un piso; el edificio tiene uno por año. La música suena solo al picar.
 - Al cerrar, se quedan parados en la orilla de la ventana hasta que acabe el día. Al picarlos: «Verlo otra vez» o «Quitar». Se recuerda en cada equipo.
 - Si ese día no abriste Mi día, te espera hasta tres días. El cumpleaños lo dice: «Fue el sábado, pero te guardamos pastel».
