@@ -118,7 +118,7 @@ export default function TableroDePrueba() {
       home: parametros.has("home") || (nuevo && !navigator.webdriver && !parametros.has("tablero")),
       empezar: parametros.has("empezar"),
       fechas: fechasDePrueba(parametros, hoy),
-      fin: parametros.get("sorpresa") === "fin" ? (parametros.has("tarde") ? "2027-01-02" : "2026-12-31") : null,
+      fin: parametros.get("sorpresa") === "fin" ? (parametros.has("tarde") ? "2027-01-01" : "2026-12-31") : null,
       calendario: parametros.get("juntas") === "falla" ? ("falla" as const) : parametros.has("juntas") ? ("conectada" as const) : ("sin" as const),
       conGrupos,
       conRobots,

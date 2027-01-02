@@ -2,7 +2,7 @@
 
 // Fin de año (docs/02, sección 56): los monitos piden prender el último cohete, en el inicio o ya
 // adentro. Al picarlo, el año se vuelve cohetes y regresa como el que sigue; después se quedan
-// arriba, sobre el número, hasta el 3 de enero.
+// arriba, sobre el número, hasta que acabe el 1 de enero.
 
 import { useEffect, useRef, useState } from "react";
 import { anchoDe, anoQueLlega, cuadrosDe, cuadrosDeHora, debajoDelFin, enReloj, paraLasDoce, TITULO_FIN, yaVi } from "@/lib/tablero/fin-de-ano";

@@ -114,7 +114,7 @@ function Aviso({ m, revisar, otro }: { m: Movimiento; revisar: boolean; otro: st
           <small role="status">{ya ? "Lo aprobaste" : `${corto(otro)} ya lo terminó. ¿Quedó bien?`}</small>
         </button>
         <i className={`n-sena ${ya ? "v" : "a"}`}>
-          {ya ? <Icono i="ok" /> : null}
+          <Icono i={ya ? "ok" : "aro"} />
         </i>
         {ya ? null : <QuedoBien id={m.fichaId} />}
       </div>

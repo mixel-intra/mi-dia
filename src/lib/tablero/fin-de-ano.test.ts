@@ -13,12 +13,11 @@ describe("56 · Fin de año", () => {
     expect(cuadrosDeHora("11:11:11").ancho).toBe(cuadrosDeHora("08:08:08").ancho);
     expect(Math.max(...cuadrosDeHora("08:08:08").cuadros.map((c) => c.x))).toBeLessThan(cuadrosDeHora("08:08:08").ancho);
   });
-  it("sale el 31 y espera hasta el 3 de enero", () => {
+  it("sale el 31 y el 1 de enero; el 2 ya no", () => {
     expect(anoQueLlega("2026-12-30")).toBeNull();
     expect(anoQueLlega("2026-12-31")).toBe(2027);
     expect(anoQueLlega("2027-01-01")).toBe(2027);
-    expect(anoQueLlega("2027-01-03")).toBe(2027);
-    expect(anoQueLlega("2027-01-04")).toBeNull();
+    expect(anoQueLlega("2027-01-02")).toBeNull();
     expect(anoQueLlega("2027-10-31")).toBeNull();
   });
 
@@ -30,7 +29,7 @@ describe("56 · Fin de año", () => {
 
   it("en enero ya no dice «este año»", () => {
     expect(debajoDelFin(2027, "2026-12-31")).toBe("Y todo lo que lograste este año. Gracias por todo.");
-    expect(debajoDelFin(2027, "2027-01-02")).toBe("Y todo lo que lograste en 2026. Gracias por todo.");
+    expect(debajoDelFin(2027, "2027-01-01")).toBe("Y todo lo que lograste en 2026. Gracias por todo.");
   });
 
   it("las diez cifras caben en su cuadro de 5 por 7", () => {
