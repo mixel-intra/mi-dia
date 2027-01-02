@@ -1299,7 +1299,7 @@ Casos de prueba (`src/lib/calendario/citas.test.ts`, `supabase/pruebas/citas-en-
 ## 68. Los avisos del chat (1 ene 2027, decisión 324)
 
 - Cada aviso va en una **placa** baja y plana, de dos renglones: el pendiente y qué pasó, con para cuándo es si se pidió o urge (si no, la hora). Los que llegan seguidos comparten placa.
-- **Su seña va a la derecha, chica y sin aro:** bandeja (te lo piden), avión (lo pediste), palomita verde (terminado o aprobado), palomita ámbar (falta tu respuesta), flecha de regreso (le falta). Llena solo una: urge, en rojo.
+- **Su seña va a la derecha, chica (las palomitas, con aro fino):** bandeja (te lo piden), avión (lo pediste), palomita verde (terminado o aprobado), palomita ámbar (falta tu respuesta), flecha de regreso (le falta). Llena solo una: urge, en rojo.
 - **La cita lleva una hojita de calendario con el día adentro.** Cancelada: el título va tachado.
 - No hay más colores: el color solo avisa.
 - Tocar la placa abre el pendiente; la cita abre el calendario en su día. Los avisos de un grupo («Ana agregó a Diego») siguen en un renglón.
