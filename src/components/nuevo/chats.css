@@ -227,9 +227,9 @@ button.n-sx:focus-visible { outline-offset: -3px; border-radius: 16px; }
 .n-sena svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .n-win .n-sena:is(.f, .v) { color: var(--n-verde); }
 .n-win .n-sena.a { color: var(--n-ambar); }
-/* Las palomitas llevan aro: pesan parecido al círculo de urge, sin competirle. */
+/* Aro vacío, falta tu respuesta; con palomita, ya quedó. */
 .n-sena:is(.f, .v, .a) { box-shadow: inset 0 0 0 1.5px currentColor; }
-.n-sena:is(.f, .v, .a) svg { width: 14px; height: 14px; stroke-width: 2.6; }
+.n-sena:is(.f, .v) svg { width: 14px; height: 14px; stroke-width: 2.6; }
 /* Llena, solo la que se tiene que ver primero. */
 .n-win .n-sena.r { background: #e5281e; color: #fff; }
 .n-sena.r svg { width: 16px; height: 16px; stroke-width: 2.4; }
