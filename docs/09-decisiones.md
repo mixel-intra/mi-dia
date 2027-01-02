@@ -352,7 +352,7 @@ Decide: **E** = Eyder lo pidió · **M** = lo pidió Mixel · **C** = lo propuso
 | 321 | **(1 ene) El micrófono dicta y las rayitas graban.** Dicta el navegador, sin servicio propio. | Eyder lo pidió como en Claude. En Chrome la voz pasa por el servicio de Google; a cambio no cuesta ni guarda audio. |
 | 322 | **(1 ene) Las citas entre el equipo llegan como mensaje, al leer el calendario de alguien.** Se guardan título y horario. | Lo pidió Eyder. El aviso instantáneo de Google pide un permiso que funcione sin que nadie esté en la página; hoy no existe y este camino llega en minutos. |
 | 323 | **(1 ene) «Con copia» se descarta por ahora.** Se armó (una tarjeta en el chat de quien solo debe estar al tanto) y se quitó antes de publicarse. | A Eyder no le convenció todavía. Lo armado está en el commit `5ea5ba5`. |
-| 324 | **(1 ene) Los avisos del chat van en placas, con su seña a la derecha; la fecha en grande es solo de las citas.** Se ve en `docs/02` §68. | Eyder eligió la placa entre dos opciones. Con la fecha en todas, todo parecía calendario y se perdía de qué se trataba. |
+| 324 | **(1 ene) Los avisos del chat van en placas bajas, con su seña a la derecha; la cita, con su día en una hojita de calendario.** Se ve en `docs/02` §68. | Eyder eligió la placa entre dos opciones. Con la fecha grande en todas, todo parecía calendario; con degradado, sombra y tres renglones se sentía tosca, y el ojo de «falta tu respuesta» no gustó. |
 
 ## Referencias que se consultaron
 

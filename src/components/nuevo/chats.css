@@ -205,35 +205,34 @@ html[data-nuevo="claro"] .n-g.yo { background: color-mix(in srgb, var(--n-ink) 1
 .n-fav:hover, .n-fav[aria-pressed="true"] { color: var(--n-ink); }
 .n-fav:active { transform: scale(0.75); }
 .n-fav[aria-pressed="true"] svg { fill: currentColor; }
-/* Los avisos: una placa con un filo de luz; los seguidos la comparten. La seña va a la derecha. */
-.n-placa { --luz: rgba(255, 255, 255, 0.16); margin: 9px 0; border-radius: 22px; overflow: hidden; background: linear-gradient(color-mix(in srgb, var(--n-ink) 9.5%, var(--n-panel)), color-mix(in srgb, var(--n-ink) 5.5%, var(--n-panel))); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 1px 0 var(--luz), 0 10px 30px rgba(0, 0, 0, 0.24); }
-html[data-nuevo="claro"] .n-placa { background: #fff; box-shadow: inset 0 0 0 1px rgba(23, 24, 29, 0.07), 0 1px 2px rgba(20, 26, 40, 0.05), 0 12px 28px rgba(20, 26, 40, 0.07); }
-.n-sx { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; transition: background 0.2s; }
-.n-win .n-sx { padding: 13px 16px 14px 18px; }
-button.n-sx:hover { background: color-mix(in srgb, var(--n-ink) 5%, transparent); }
-button.n-sx:focus-visible { outline-offset: -3px; border-radius: 22px; }
-.n-sx + .n-sx::before { content: ""; position: absolute; left: 18px; right: 16px; top: 0; height: 1px; background: var(--n-line); }
+/* Los avisos: una placa plana y baja; los seguidos la comparten. La seña va a la derecha, sin aro. */
+.n-placa { margin: 6px 0; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--n-ink) 4.5%, transparent); }
+.n-sx { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; transition: background 0.2s; }
+.n-win .n-sx { padding: 9px 13px 10px 14px; }
+button.n-sx:hover { background: color-mix(in srgb, var(--n-ink) 4%, transparent); }
+button.n-sx:focus-visible { outline-offset: -3px; border-radius: 16px; }
+.n-sx + .n-sx::before { content: ""; position: absolute; left: 14px; right: 13px; top: 0; height: 1px; background: var(--n-line); }
 .n-sx > span:first-child { flex: 1; }
-.n-sx small { display: block; font-size: 13px; line-height: 1.4; font-weight: 400; color: var(--n-ink2); font-variant-numeric: tabular-nums; }
-.n-sx small.r { color: var(--n-rojo); }
-.n-sx b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 1px 0; font-size: 15.5px; line-height: 1.3; font-weight: 600; letter-spacing: -0.012em; color: var(--n-ink); overflow-wrap: anywhere; }
+.n-sx small { display: block; font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--n-ink2); font-variant-numeric: tabular-nums; }
+.n-sx small .r { color: var(--n-rojo); }
+.n-sx b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 1.35; font-weight: 550; letter-spacing: -0.006em; color: var(--n-ink); overflow-wrap: anywhere; }
 .n-sx.no b { text-decoration: line-through; text-decoration-thickness: 1px; }
 .n-sx.no :is(b, .n-fe) { opacity: 0.7; }
-.n-sx.rev { flex-wrap: wrap; row-gap: 12px; }
+.n-sx.rev { flex-wrap: wrap; row-gap: 9px; }
 .n-sx.rev .n-tq { flex: 1; width: auto; margin: 0; }
-.n-sx.rev > .n-ok { flex-basis: 100%; padding: 0; }
-.n-sena { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--n-ink); box-shadow: inset 0 0 0 1.25px color-mix(in srgb, currentColor 42%, transparent); }
-.n-sena svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.n-sena.f { color: var(--n-verde); }
+.n-sx.rev > .n-ok { flex-basis: 100%; padding: 0 0 2px; }
+.n-sx.rev .n-bt { height: 32px; padding: 0 14px; font-size: 13.5px; }
+@media (pointer: coarse) { .n-sx.rev .n-bt { height: 36px; } }
+.n-sena { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--n-ink2); }
+.n-sena svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.n-win .n-sena:is(.f, .v) { color: var(--n-verde); }
 .n-win .n-sena.a { color: var(--n-ambar); }
-/* Llenas, las dos que se tienen que ver primero: urge y quedó. */
-.n-win .n-sena.v { background: var(--n-verde); color: #07130b; box-shadow: none; }
-html[data-nuevo="claro"] .n-win .n-sena.v, html[data-nuevo="claro"] .n-sena.v { color: #fff; }
-.n-win .n-sena.r { background: #e5281e; color: #fff; box-shadow: none; }
-.n-sena:is(.v, .r) svg { stroke-width: 2.2; }
-.n-sena.r svg { width: 22px; height: 22px; }
-.n-fe { flex: none; width: 36px; text-align: center; font-size: 29px; line-height: 1; font-weight: 300; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--n-ink); }
-.n-sx .n-fe small { margin-top: 2px; font-size: 12.5px; font-weight: 500; line-height: 1.2; letter-spacing: 0; }
+.n-sena:is(.f, .v, .a) svg { stroke-width: 2; }
+/* Llena, solo la que se tiene que ver primero. */
+.n-win .n-sena.r { background: #e5281e; color: #fff; }
+.n-sena.r svg { width: 16px; height: 16px; stroke-width: 2.4; }
+/* La hojita de calendario con el día de la cita. */
+.n-fe { flex: none; width: 25px; height: 25px; margin-right: -1px; padding-top: 6px; border-radius: 7px; text-align: center; font-size: 12px; line-height: 17px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-ink); background: linear-gradient(var(--n-azul) 5px, color-mix(in srgb, var(--n-ink) 12%, transparent) 5px); }
 .n-ic { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; color: var(--n-ink2); background: color-mix(in srgb, var(--n-ink) 11%, transparent); }
 .n-ic svg { width: 13px; height: 13px; stroke-width: 2.4; }
 .n-win .n-ic.v { background: color-mix(in srgb, var(--n-verde) 20%, transparent); color: var(--n-verde); }

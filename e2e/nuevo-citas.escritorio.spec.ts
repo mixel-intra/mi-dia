@@ -19,7 +19,7 @@ test("la cita llega al chat de quien invita y abre el calendario en su día", as
   await expect(page.locator(".n-panel")).toHaveCount(0);
 });
 
-test("los avisos seguidos comparten placa; solo la cita lleva la fecha en grande", async ({ page }) => {
+test("los avisos seguidos comparten placa; solo la cita lleva su hojita de calendario", async ({ page }) => {
   await abrirTablero(page, "?nuevo&citas");
   await abrirChat(page, /Luis/);
   const placa = page.locator(".n-placa", { hasText: "Arranque de enero" });

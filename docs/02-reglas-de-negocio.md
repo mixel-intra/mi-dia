@@ -1288,7 +1288,7 @@ Casos de prueba (`src/lib/tablero/dictado.test.ts`, `e2e/voz.escritorio.spec.ts`
 ## 66. Una cita entre nosotros llega al chat (1 ene 2027, decisión 322)
 
 - Cuando alguien del equipo hace una cita en Google Calendar e invita a otros del equipo, a cada uno le llega **en su chat personal con quien la hizo**, nunca en un grupo. Con cliente o sin cliente: a la gente de fuera no le llega nada.
-- Es un aviso más del chat (sección 68), con el día en grande. Al tocarla se abre el calendario en ese día.
+- Es un aviso más del chat (sección 68), con su día en una hojita de calendario. Al tocarla se abre el calendario en ese día.
 - Una sola vez por cita y persona; algo que se repite cuenta como una. Si cambia de hora, el mismo aviso lo dice; si se cancela, también.
 - Mi día se entera al leer un calendario conectado: al abrirlo, al volver a la pestaña y cada cinco minutos, de quien invita o de quien recibe. Si ninguno de los dos conectó el suyo, no llega.
 - No se avisan las que ya existían antes de tener esto, las que ya pasaron ni las que rechacé.
@@ -1298,9 +1298,10 @@ Casos de prueba (`src/lib/calendario/citas.test.ts`, `supabase/pruebas/citas-en-
 
 ## 68. Los avisos del chat (1 ene 2027, decisión 324)
 
-- Cada aviso va en una **placa**: qué pasó, el pendiente y, si le pediste o te pidieron algo, para cuándo es. Los que llegan seguidos comparten placa.
-- **Su seña va a la derecha y dice de qué se trata de un vistazo:** bandeja (te lo piden), avión (lo pediste), palomita (lo terminó), flecha de regreso (le falta), ojo ámbar (falta tu respuesta). Llenas solo dos: urge en rojo y aprobado en verde.
-- **La fecha en grande es solo de las citas.** Cancelada: el título va tachado.
+- Cada aviso va en una **placa** baja y plana, de dos renglones: el pendiente y qué pasó, con para cuándo es si se pidió o urge (si no, la hora). Los que llegan seguidos comparten placa.
+- **Su seña va a la derecha, chica y sin aro:** bandeja (te lo piden), avión (lo pediste), palomita verde (terminado o aprobado), palomita ámbar (falta tu respuesta), flecha de regreso (le falta). Llena solo una: urge, en rojo.
+- **La cita lleva una hojita de calendario con el día adentro.** Cancelada: el título va tachado.
+- No hay más colores: el color solo avisa.
 - Tocar la placa abre el pendiente; la cita abre el calendario en su día. Los avisos de un grupo («Ana agregó a Diego») siguen en un renglón.
 
 Casos de prueba (`src/lib/tablero/nuevo.test.ts`, `e2e/nuevo-citas.escritorio.spec.ts`):

@@ -89,17 +89,17 @@ function Aviso({ m, revisar, otro }: { m: Movimiento; revisar: boolean; otro: st
   const { yo, hoy, zona, nombre, corto, recien, fichas, enviados, irAFicha, verDia } = useMundo();
   const dice = textoDeEvento(m, yo, nombre(otro));
   if (m.cita) {
-    const { dia, mes, numero, texto } = cuandoEsLaCita(m.cita, zona, hoy);
+    const { dia, numero, texto } = cuandoEsLaCita(m.cita, zona, hoy);
     return (
       <button type="button" className={`n-sx${m.cita.cancelada ? " no" : ""}`} data-m={m.id} title="Ver en el calendario" onClick={() => verDia(dia)}>
         <span>
-          <small>{dice}</small>
           <b>{m.cita.titulo}</b>
-          <small>{texto}</small>
+          <small>
+            {dice} · {texto}
+          </small>
         </span>
         <span className="n-fe" aria-hidden="true">
           {numero}
-          <small>{mes}</small>
         </span>
       </button>
     );
@@ -110,12 +110,11 @@ function Aviso({ m, revisar, otro }: { m: Movimiento; revisar: boolean; otro: st
     return (
       <div className="n-sx rev">
         <button type="button" className="n-tq" onClick={abrir}>
-          <small role="status">{ya ? "Lo aprobaste" : `${corto(otro)} ya lo terminó`}</small>
           <b>{m.titulo}</b>
-          {ya ? null : <small>¿Quedó bien?</small>}
+          <small role="status">{ya ? "Lo aprobaste" : `${corto(otro)} ya lo terminó. ¿Quedó bien?`}</small>
         </button>
         <i className={`n-sena ${ya ? "v" : "a"}`}>
-          <Icono i={ya ? "ok" : "ojo"} />
+          <Icono i="ok" />
         </i>
         {ya ? null : <QuedoBien id={m.fichaId} />}
       </div>
@@ -127,11 +126,10 @@ function Aviso({ m, revisar, otro }: { m: Movimiento; revisar: boolean; otro: st
   return (
     <button type="button" className="n-sx" onClick={abrir}>
       <span>
-        <small>
-          {dice} · {horaDe(m.at, zona)}
-        </small>
         <b>{m.titulo}</b>
-        {para ? <small className={para.vencida ? "r" : undefined}>{para.texto}</small> : null}
+        <small>
+          {dice} · {para ? <span className={para.vencida ? "r" : undefined}>{para.texto.toLowerCase()}</span> : horaDe(m.at, zona)}
+        </small>
       </span>
       <i className={`n-sena${m.tipo === "fin" ? " f" : color}`}>
         <Icono i={m.tipo !== "pide" ? i : m.autor === yo ? "avion" : "bandeja"} />
